@@ -75,3 +75,7 @@
   };
   window.WillowmereProfiles={activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,activate,classes};
 })();
+
+/* Combat page only: load the Dusk Crow "Feed the Nest" mechanic. If this fails to
+   load, the crow simply falls back to the original answer buttons. */
+if(/^\/combat(\/|$)/.test(location.pathname))document.write('<script src="/crow-nest.js"><\/script>');
