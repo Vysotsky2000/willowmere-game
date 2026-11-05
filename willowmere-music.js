@@ -37,10 +37,13 @@
       return veil && !veil.hidden;
     });
   }
+  let horrorDuck=0,targetVolume=.52;
   function updateVolume() {
     // The sound effects of scares need space to be heard.
-    audio.volume = isScareVisible() ? 0.06 : 0.52;
+    targetVolume = (isScareVisible() ? 0.06 : 0.52)*(1-horrorDuck);
   }
+  window.WillowmereMusic={horrorDuck(value){horrorDuck=Math.max(0,Math.min(.8,value));updateVolume();},tick(dt){audio.volume+=(targetVolume-audio.volume)*Math.min(1,dt*3);}};
+  audio.volume=.52;
   function updateButton() {
     const playing = enabled && !audio.paused;
     button.textContent = !enabled ? '♫ Off' : playing ? '♫ On' : '♫ Play';

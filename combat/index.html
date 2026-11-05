@@ -594,12 +594,12 @@ M.equippedWeaponName=function(s){return M.SECONDHAND_NAMES[s.weaponVariant]||M.W
 M.equippedArmourName=function(s){return M.SECONDHAND_NAMES[s.armourVariant]||M.ARMOR[s.armor||0].name;};
 M.accessoryGuard=function(s){var e=s.equipment||{};return (e.greaves==='rusty-greaves'?1:0)+(e.helm==='dented-helm'?1:0);};
 M.CLASSES={
-Fighter:{icon:"⚔️",hitDie:10,baseHp:20,stats:{STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10},skills:{Climb:2,Swim:1,Ride:1,"Open Lock":0,Spot:1},description:"Tough, reliable with swords, and strong at climbing."},
-Rogue:{icon:"🗝️",hitDie:6,baseHp:16,stats:{STR:11,DEX:15,CON:12,INT:13,WIS:11,CHA:12},skills:{Climb:1,Swim:1,Ride:1,"Open Lock":3,Spot:2},description:"Excellent with locks and discoveries, but less tough."},
-Ranger:{icon:"🏹",hitDie:8,baseHp:18,stats:{STR:13,DEX:14,CON:12,INT:11,WIS:13,CHA:10},skills:{Climb:2,Swim:2,Ride:2,"Open Lock":0,Spot:3},description:"A wilderness expert with keen eyes and riding skills."},
-Cleric:{icon:"☀️",hitDie:8,baseHp:20,stats:{STR:12,DEX:10,CON:13,INT:10,WIS:15,CHA:12},skills:{Climb:1,Swim:1,Ride:0,"Open Lock":0,Spot:2},description:"Resilient and perceptive; regains some health after victories."}
+Fighter:{icon:"⚔️",hitDie:10,baseHp:20,stats:{STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10},skills:{Climb:2,Swim:1,Ride:1,"Open Lock":0,Spot:1,Hide:0},description:"Tough, reliable with swords, and strong at climbing."},
+Rogue:{icon:"🗝️",hitDie:6,baseHp:16,stats:{STR:11,DEX:15,CON:12,INT:13,WIS:11,CHA:12},skills:{Climb:1,Swim:1,Ride:1,"Open Lock":3,Spot:2,Hide:0},description:"Excellent with locks and discoveries, but less tough."},
+Ranger:{icon:"🏹",hitDie:8,baseHp:18,stats:{STR:13,DEX:14,CON:12,INT:11,WIS:13,CHA:10},skills:{Climb:2,Swim:2,Ride:2,"Open Lock":0,Spot:3,Hide:0},description:"A wilderness expert with keen eyes and riding skills."},
+Cleric:{icon:"☀️",hitDie:8,baseHp:20,stats:{STR:12,DEX:10,CON:13,INT:10,WIS:15,CHA:12},skills:{Climb:1,Swim:1,Ride:0,"Open Lock":0,Spot:2,Hide:0},description:"Resilient and perceptive; regains some health after victories."}
 };
-M.SKILL_ABILITY={Climb:"STR",Swim:"STR",Ride:"DEX","Open Lock":"DEX",Spot:"WIS"};
+M.SKILL_ABILITY={Climb:"STR",Swim:"STR",Ride:"DEX","Open Lock":"DEX",Spot:"WIS",Hide:"DEX"};
 M.newSave=function(){return {started:false,className:"Fighter",level:1,xp:0,hp:4,maxHp:4,gold:12,weapon:0,armor:0,roamWins:0,streetWins:0,questWins:0,steps:0,worldX:1082,worldY:714,questStage:0,activeJob:null,jobProgress:0,stats:Object.assign({},M.CLASSES.Fighter.stats),skills:Object.assign({},M.CLASSES.Fighter.skills),feats:[],quest:"locked",completed:{},answeredSkills:{},winCount:0,lossCount:0,story:{lockpicksFound:false,postLevelWins:0,healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,tavernVisited:false,tavernRatScoutsDefeated:false,tavernRatsCleared:false,tavernClueRead:false,tavernShadeCleared:false,tavernQuestComplete:false},inventory:{lockpickTools:false},equipment:{},shopOwned:{},shopEquip:{}};};
 M.load=function(){
 try{var data=JSON.parse(localStorage.getItem(M.KEY));if(!data||typeof data!=="object")return M.newSave();

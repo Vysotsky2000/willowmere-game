@@ -14,10 +14,10 @@
     'willowmere-tavern-combat','willowmere-tavern-foe','willowmere-tavern-rat-flight'
   ];
   const classes={
-    Fighter:{stats:{STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10},skills:{Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1}},
-    Rogue:{stats:{STR:11,DEX:15,CON:12,INT:13,WIS:11,CHA:12},skills:{Climb:1,Swim:1,Ride:1,'Open Lock':3,Spot:2}},
-    Ranger:{stats:{STR:13,DEX:14,CON:12,INT:11,WIS:13,CHA:10},skills:{Climb:2,Swim:2,Ride:2,'Open Lock':0,Spot:3}},
-    Cleric:{stats:{STR:12,DEX:10,CON:13,INT:10,WIS:15,CHA:12},skills:{Climb:1,Swim:1,Ride:0,'Open Lock':0,Spot:2}}
+    Fighter:{stats:{STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10},skills:{Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1,Hide:0}},
+    Rogue:{stats:{STR:11,DEX:15,CON:12,INT:13,WIS:11,CHA:12},skills:{Climb:1,Swim:1,Ride:1,'Open Lock':3,Spot:2,Hide:0}},
+    Ranger:{stats:{STR:13,DEX:14,CON:12,INT:11,WIS:13,CHA:10},skills:{Climb:2,Swim:2,Ride:2,'Open Lock':0,Spot:3,Hide:0}},
+    Cleric:{stats:{STR:12,DEX:10,CON:13,INT:10,WIS:15,CHA:12},skills:{Climb:1,Swim:1,Ride:0,'Open Lock':0,Spot:2,Hide:0}}
   };
   const validSlot=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=3?Number(n):null;
   const storageGet=key=>{try{return localStorage.getItem(key);}catch(e){return null;}};
