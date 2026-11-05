@@ -1,0 +1,218 @@
+{
+  "source": "math-quest-build-26.html",
+  "sourceHash": "e95db6a041cf75d9a42e4d721eb2258fd0a8c18ca0e1407d8ffacbe1a3aa31eb",
+  "units": [
+    {
+      "type": "style",
+      "order": 0,
+      "file": "00-foundation.css",
+      "sha256": "c23be42d335640574b8fd6427d64a265df8bd218aecc650d553f2f9ab8bcd19a",
+      "bytes": 14495
+    },
+    {
+      "type": "style",
+      "order": 1,
+      "file": "01-overworld-ui.css",
+      "sha256": "cc035d929f3d7161c4537d2543d7bb88aea746d68afa06469b8e798f57775729",
+      "bytes": 5314
+    },
+    {
+      "type": "style",
+      "order": 2,
+      "file": "02-dialogue.css",
+      "sha256": "0ad12a1df03b6aa6c84ce65face53fcb916d10bf60ae10ee18d0f60381ef74de",
+      "bytes": 1520
+    },
+    {
+      "type": "style",
+      "order": 3,
+      "file": "03-mobile-battle.css",
+      "sha256": "5811d4c3659a0b67836211065ea4fd18c057e68cfe72fb5243c7a7fe1589b0fa",
+      "bytes": 7592
+    },
+    {
+      "type": "style",
+      "order": 4,
+      "file": "04-painted-battle.css",
+      "sha256": "c7aafc901b2264a731c7332ea10eb97502e489cb5f86336caa96934be04874e0",
+      "bytes": 2296370
+    },
+    {
+      "type": "script",
+      "order": 0,
+      "file": "00-bootstrap.js",
+      "sha256": "229dac58b86c30f2da17e26e1115d0e12ce3e80128edba7d6d2fd52ff3649696",
+      "bytes": 18105
+    },
+    {
+      "type": "script",
+      "order": 1,
+      "file": "01-quests.js",
+      "sha256": "c831ff0ff6165c4cdefe953bf759ef4ca719abec2615dd447355fc584e539076",
+      "bytes": 8058
+    },
+    {
+      "type": "script",
+      "order": 2,
+      "file": "02-combat.js",
+      "sha256": "fdf67536e66eb537a33a37ebc6b0c9ceaf8b734679cbf8ee7c977110d6d4c4dd",
+      "bytes": 7777
+    },
+    {
+      "type": "script",
+      "order": 3,
+      "file": "03-jobs.js",
+      "sha256": "2bd63d699d80f384c74d88459bd859093ead853aaab82c862f17e4687275f8ef",
+      "bytes": 5507
+    },
+    {
+      "type": "script",
+      "order": 4,
+      "file": "04-raster-base.js",
+      "sha256": "5857615c18b26ad75ea0c4362ae8ea0f5ea1b5fe60839c2677eb7ae77da2be1a",
+      "bytes": 14213
+    },
+    {
+      "type": "script",
+      "order": 5,
+      "file": "05-world-painter.js",
+      "sha256": "d8a781c004bd078c6f1d8136810c7b089e8654da946da6fccd2e56e2b7e25aa3",
+      "bytes": 19250
+    },
+    {
+      "type": "script",
+      "order": 6,
+      "file": "06-dialogue-art.js",
+      "sha256": "f94476508c65b2792494e41c4242f1b03b198f125ff8df7c80f0ae5175ad3ddd",
+      "bytes": 7600
+    },
+    {
+      "type": "script",
+      "order": 7,
+      "file": "07-world-assets.js",
+      "sha256": "7108fbf74bf731d4cbacc4beb8daf50ab13a958f3ea87f939f1e3739926f0342",
+      "bytes": 5082017
+    },
+    {
+      "type": "script",
+      "order": 8,
+      "file": "08-terrain-weather.js",
+      "sha256": "04d9a46b1e1cdf3f1a26b5f46dfe242af1ac9ffda46f890ac2abc601ed6cf7e7",
+      "bytes": 5484
+    },
+    {
+      "type": "script",
+      "order": 9,
+      "file": "09-lighting-collision.js",
+      "sha256": "829e471312595a9dafe45c98a897aeb9691a557964ae666fa4ba873c72850fad",
+      "bytes": 21651
+    },
+    {
+      "type": "script",
+      "order": 10,
+      "file": "10-exploration.js",
+      "sha256": "19ada92165a3a293635b3b25ddb95e93c7b029bd007b250aa8257654bd00177e",
+      "bytes": 16862
+    },
+    {
+      "type": "script",
+      "order": 11,
+      "file": "11-battle-art.js",
+      "sha256": "80b0aa8b8c614652f560ce6cb11fe56c749b6acd5f184a77aa209b656a604747",
+      "bytes": 1275602
+    },
+    {
+      "type": "script",
+      "order": 12,
+      "file": "12-swimming.js",
+      "sha256": "26585c0064a097d42de44253f6f4b2fa8dd5ad5d103d7ab0e98780ca9e86e837",
+      "bytes": 3825
+    },
+    {
+      "type": "script",
+      "order": 13,
+      "file": "13-controls-debug.js",
+      "sha256": "6f36b36a1d8b0548df926decdd29c6ed3ff14724d3b839268fd4409066cd1eee",
+      "bytes": 2781
+    }
+  ],
+  "assets": [
+    {
+      "file": "asset-d9afb107aefd2322.jpg",
+      "sha256": "d9afb107aefd2322ab4e80199d43b22107ad66a077452c03a380ff9ec9b056b6",
+      "bytes": 283218
+    },
+    {
+      "file": "asset-e70b48167016299a.jpg",
+      "sha256": "e70b48167016299ae5c683872cb4245f62dcae8a45c52b5bbcc6bb6a0721e42d",
+      "bytes": 418037
+    },
+    {
+      "file": "asset-3fc77c54815aa8cb.jpg",
+      "sha256": "3fc77c54815aa8cbfd73133f91461508918d00016f8dfa8cda455400de60495d",
+      "bytes": 413527
+    },
+    {
+      "file": "asset-142e3e8a69ca36dc.webp",
+      "sha256": "142e3e8a69ca36dcbd6a77efd7cd970b95356aee4777791fbdd055cc9360ec93",
+      "bytes": 599856
+    },
+    {
+      "file": "asset-adcc386f9448d49b.webp",
+      "sha256": "adcc386f9448d49baff5b6b809a0e9012bd1a7852691909be4630808b9b0365a",
+      "bytes": 749100
+    },
+    {
+      "file": "asset-51837aaf7f58833f.webp",
+      "sha256": "51837aaf7f58833fda3983e1a88e488e6699ccf4d49dd0fc8884b76ac4c4bb95",
+      "bytes": 639416
+    },
+    {
+      "file": "asset-11d378362d8a4892.webp",
+      "sha256": "11d378362d8a4892317f15b25a211cf81e0050348f3cf9ee19193a86760865df",
+      "bytes": 668714
+    },
+    {
+      "file": "asset-7e8e866e56555c1b.webp",
+      "sha256": "7e8e866e56555c1b2abadc8ee5354598b25750767b0a6cbe780fecfb163b907f",
+      "bytes": 430728
+    },
+    {
+      "file": "asset-59df275c7cd4a8cc.webp",
+      "sha256": "59df275c7cd4a8ccdc7e64eb20228e988a607e19138d43b7845cef8bdce1c5f5",
+      "bytes": 459382
+    },
+    {
+      "file": "asset-f58863e0a5524fa1.webp",
+      "sha256": "f58863e0a5524fa164bdf13a96b71f813bb1752ee66f1ccb4bd973192867296e",
+      "bytes": 470514
+    },
+    {
+      "file": "asset-5286a9d75a46840f.webp",
+      "sha256": "5286a9d75a46840f4fa337576b0dbc1941e1b5786e56af2ffe84d9c8b8dfc018",
+      "bytes": 366246
+    },
+    {
+      "file": "asset-bfaaf01d04c7676e.webp",
+      "sha256": "bfaaf01d04c7676e424e6c0b2fa3028791ce961951597e65f93c31b61080640b",
+      "bytes": 523432
+    }
+  ],
+  "externalAssets": [
+    {
+      "file": "properties-neutral.webp",
+      "sha256": "1b963eabf7965605c6885c4b5e257dcd426218f4164d02d55171085fc5c84e2a",
+      "bytes": 371142
+    },
+    {
+      "file": "buildings-neutral.webp",
+      "sha256": "b057de32abc0495e173a6de13c88f4b8e330f00291e078ee2a85884a2d537417",
+      "bytes": 345718
+    },
+    {
+      "file": "streetlamp-v25.webp",
+      "sha256": "5d1c4a4e18ac55014aee62a5ee58a275d383f1f3ada73879e0c844ff891bde24",
+      "bytes": 135604
+    }
+  ]
+}

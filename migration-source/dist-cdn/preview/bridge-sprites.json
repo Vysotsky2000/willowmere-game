@@ -1,0 +1,34 @@
+{
+  "sprites": [
+    {
+      "id": "bridge-back",
+      "url": "./assets/pixi-bridge/bridge-back.webp",
+      "layer": "bridge",
+      "worldPosition": {
+        "x": 1003,
+        "y": 978
+      },
+      "size": {
+        "x": 330,
+        "y": 148
+      },
+      "depthY": 1200
+    },
+    {
+      "id": "bridge-front",
+      "url": "./assets/pixi-bridge/bridge-front.webp",
+      "layer": "overlay",
+      "worldPosition": {
+        "x": 1081,
+        "y": 1041
+      },
+      "size": {
+        "x": 244,
+        "y": 121
+      },
+      "depthY": 1160
+    }
+  ],
+  "source": "Build 26 / W.drawRegisteredBridge affine geometry",
+  "limitations": "Static painted bridge; original Canvas still owns water animation and riverbank physics"
+}

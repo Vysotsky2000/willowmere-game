@@ -1,0 +1,26 @@
+{
+  "id": "river-flow",
+  "url": "./assets/pixi-water/flow-00.webp",
+  "frames": [
+    "./assets/pixi-water/flow-00.webp",
+    "./assets/pixi-water/flow-01.webp",
+    "./assets/pixi-water/flow-02.webp",
+    "./assets/pixi-water/flow-03.webp",
+    "./assets/pixi-water/flow-04.webp",
+    "./assets/pixi-water/flow-05.webp",
+    "./assets/pixi-water/flow-06.webp",
+    "./assets/pixi-water/flow-07.webp"
+  ],
+  "frameDurationMs": 130,
+  "layer": "water",
+  "worldPosition": {
+    "x": 434,
+    "y": 682
+  },
+  "size": {
+    "x": 1580,
+    "y": 800
+  },
+  "depthY": -950,
+  "source": "Build26 river location: v=20.13..21.87, full u=0..30; an overlay, not a replaced gameplay surface"
+}

@@ -1,0 +1,32 @@
+{
+  "name": "math-quest-willowmere-migration",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "compile-types": "tsc",
+    "test": "npm run compile-types && node --test --test-concurrency=1 tests/*.test.mjs && python tests/scene-assets.py && node scripts/verify-import.mjs",
+    "build:offline": "node scripts/build-offline.mjs",
+    "sync": "node scripts/sync-legacy.mjs",
+    "predev": "npm run sync && npm run preview:generate",
+    "prebuild": "npm run sync && npm run preview:generate",
+    "preview:generate": "npm run compile-types && python scripts/build-preview-terrain.py && python scripts/build-preview-bridge.py && python scripts/build-preview-water.py && node scripts/export-pixi-preview.mjs && node scripts/export-preview-nav.mjs",
+    "test:visual": "python tests/visual-assets.py",
+    "test:browser": "python tests/browser-ui-smoke.py reference && python tests/browser-ui-smoke.py modular",
+    "test:all": "npm test && npm run test:visual && python tests/water-visual.py",
+    "test:gpu": "python tests/gpu-preview-browser.py",
+    "preview:scene": "python scripts/build-scene-preview.py && MQ_PREVIEW_TARGET=bridge python scripts/build-scene-preview.py",
+    "preview:cdn": "npm run compile-types && node scripts/export-cdn-preview.mjs",
+    "test:canvas": "python tests/canvas-proof-browser.py"
+  },
+  "dependencies": {
+    "pixi.js": "8.16.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0"
+  }
+}

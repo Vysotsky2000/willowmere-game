@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16251f">
+<meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
+<title>Math Quest — The Village of Willowmere</title>
+<script>
+// Keep the illustrated battle route visually separate from the old overworld
+// while its lightweight combat code and images initialize.
+var entryParams=new URLSearchParams(location.search);
+// This retained page supplies only the shared battle/level engine. The
+// obsolete overworld is no longer an entry point to the game.
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
+ location.replace('/village-2d/');
+if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness'].includes(entryParams.get('villageEncounter')))
+ document.documentElement.classList.add('encounter-route');
+else if(entryParams.get('villageLevel')==='1')
+ document.documentElement.classList.add('village-level-route');
+// The battle engine is shared, but its illustrated backdrop follows the
+// scene that began the encounter. An indoor rat is still an indoor fight.
+try{if(sessionStorage.getItem('willowmere-healer-combat')==='1')document.documentElement.classList.add('indoor-encounter');}catch(e){}
+try{if(sessionStorage.getItem('willowmere-tavern-combat')==='1')document.documentElement.classList.add('tavern-encounter');}catch(e){}
+try{if(sessionStorage.getItem('willowmere-library-combat')==='1')document.documentElement.classList.add('library-encounter');}catch(e){}
+</script>
+<style>
+html.encounter-route #world,html.village-level-route #world{display:none!important}
+html.encounter-route .top-actions,html.village-level-route .top-actions{display:none!important}
+html.encounter-route .bottom-controls,html.village-level-route .bottom-controls{display:none!important}
+html.encounter-route:not(.encounter-ready) body:after{
+ content:'A creature approaches…';position:fixed;inset:0;z-index:100;
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ background:#08131b;color:#f2dfb8;font:600 20px Georgia,serif;
+ letter-spacing:.09em;text-shadow:0 2px 14px #000;
+}
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap');
+:root{font-family:'Nunito Sans',system-ui,sans-serif;color:#eee8d5;background:#111c19;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#345045 0,transparent 60%),#111c19}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,[role=button]:focus-visible{outline:3px solid #e8c985;outline-offset:3px}button:disabled{cursor:default;opacity:.55}h1,h2,h3,p{margin:0}small{font-size:11px;letter-spacing:1.7px}strong,b{font-weight:800}.hidden{display:none!important}
+.app{max-width:1160px;margin:0 auto;padding:0 18px}.topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 3px 12px;gap:12px}.brand{display:flex;align-items:center;gap:13px}.brand strong{display:block;font-family:Cinzel,Georgia,serif;font-size:clamp(18px,3.5vw,26px);letter-spacing:2px;color:#f5e1aa}.brand small{color:#9dbaa5;display:block;margin-top:1px;letter-spacing:.7px}.crest{font-family:Georgia;font-size:29px;border:1px solid #bfa877;background:linear-gradient(145deg,#4d5942,#273c32);color:#e9c882;border-radius:12px;width:44px;height:44px;text-align:center;line-height:43px;box-shadow:0 3px 14px #0007}.top-actions{display:flex;gap:6px}.quiet{border:1px solid #61766b;color:#e6dec9;background:#26392f;border-radius:9px;padding:10px 13px;font-size:13px;font-weight:800}.quiet:hover,.quick-buttons button:hover{background:#344f41}
+.top-actions a.quiet{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap;background:#3f4d38;border-color:#b59a67;color:#ffe4b0}
+.hud{display:grid;grid-template-columns:1.3fr 1.8fr .85fr 1.25fr;gap:9px;margin:0 0 11px}.hud-block{border:1px solid #435c50;background:linear-gradient(155deg,#243a33,#1a2a25);padding:10px 13px;border-radius:10px;min-height:62px;display:flex;flex-direction:column;justify-content:center;gap:4px}.hud-block small{color:#92ad9a;font-weight:800}.hud-block b{color:#f3dfb4;font-size:14px}.hearts{display:flex;align-items:center;flex-wrap:wrap;gap:1px;min-height:25px}.heart{font-family:Arial,sans-serif;font-size:25px;line-height:1.05;background:linear-gradient(90deg,#ed6c6d var(--p),#6b6865 var(--p));background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px #0009)}#hp-label{font-size:10px;color:#e5c99c}.xp-track{height:5px;border-radius:4px;background:#15231d;overflow:hidden}.xp-track>div{height:100%;width:0;background:linear-gradient(90deg,#78a97a,#d2c77d);transition:width .3s}
+.board{position:relative;border:1px solid #63796b;border-radius:17px;overflow:hidden;box-shadow:0 20px 60px #0009,0 0 0 3px #15261f;background:#243f3a}.world,.battle{position:relative;aspect-ratio:980/620;min-height:340px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#3b6355,#192e2d 78%,#101d20)}.world:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 37%,#0f171b88 94%);z-index:1}.village{display:block;width:100%;height:100%}.poi{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:filter .2s}.poi:hover,.poi:focus-visible{filter:drop-shadow(0 0 13px #f8d58b)}.poi:hover .map-label{fill:#fff7bc}.map-label{fill:#fff2cb;stroke:#20342d;stroke-width:3px;paint-order:stroke;letter-spacing:1.7px;font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:800}.map-compass{position:absolute;z-index:2;top:17px;right:22px;color:#e8d3a6;font-size:32px;display:flex;align-items:center;flex-direction:column;line-height:.8;opacity:.75;pointer-events:none}.map-compass span{font-size:10px;letter-spacing:0}.map-quest{position:absolute;z-index:2;bottom:13px;left:16px;background:#142820df;border:1px solid #b6a37b8a;border-radius:8px;color:#f6dba1;padding:8px 11px;font-size:12px;font-weight:800;max-width:65%}.bottom-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 3px}.help-line{color:#c3cbb8;font-size:13px;flex:1}.quick-buttons{display:flex;gap:7px;flex-wrap:wrap}.quick-buttons button{padding:9px 12px;border:1px solid #60786a;border-radius:8px;background:#2b4238;color:#f2e9d4;font-size:12px;font-weight:800}footer{font-size:11px;letter-spacing:1.2px;color:#688273;text-align:center;padding:12px 0 22px}
+.overlay{position:fixed;inset:0;z-index:20;background:#09140fca;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(5px)}.dialog{position:relative;width:min(540px,100%);max-height:min(94dvh,800px);overflow-y:auto;background:linear-gradient(160deg,#f4e9cd,#dac7a2);border:4px solid #a48b60;outline:2px solid #3f4b36;border-radius:17px;box-shadow:0 20px 65px #000c;color:#34342c;padding:21px;animation:popin .22s ease-out}.dialog h2{font-family:Cinzel,Georgia,serif;font-size:21px;color:#3f4534;line-height:1.25}.dialog h3{font-family:Cinzel,Georgia,serif;font-size:16px;margin:15px 0 7px}.dialog p{line-height:1.6;margin:8px 0;font-size:14px}.dialog small{color:#655f4b}.dialog button{transition:transform .08s,filter .12s}.dialog button:active{transform:scale(.985)}.dialog .primary,.dialog .option{background:linear-gradient(#476957,#2e5142);color:#ffefd1;border:1px solid #264235;padding:12px 14px;border-radius:9px;font-weight:800;text-align:left;min-height:43px}.dialog .primary:hover,.dialog .option:hover{filter:brightness(1.15)}.dialog .muted{background:#e8d7b3;border:1px solid #ac9775;color:#4d4c3f;padding:11px 13px;border-radius:9px;font-weight:800}.dialog .muted:hover{background:#ddc69d}.dialog .close-x{position:absolute;right:10px;top:10px;background:#decba8;color:#5a5548;border:0;border-radius:100%;width:31px;height:31px;font-size:18px;z-index:5}.options{display:grid;gap:8px;margin-top:13px}.options.two{grid-template-columns:repeat(2,minmax(0,1fr))}.intro{text-align:center}.intro .mark{font-size:54px;margin-bottom:7px}.intro p{max-width:410px;margin:10px auto 18px}.badge{display:inline-flex;border:1px solid #b6a27d;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.4px;background:#e4d3ae;color:#56533d;margin-bottom:10px}
+.npc-row{display:flex;align-items:flex-start;gap:14px;padding-top:5px}.portrait{width:93px;min-width:93px;height:100px;background:radial-gradient(ellipse at 40% 25%,#c6bd97,#617c66);border:5px ridge #ad9068;border-radius:13px;font-size:61px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 5px #655a4966}.speech{position:relative;flex:1;background:#fff8e8;border:2px solid #968361;border-radius:12px;padding:14px 14px 12px;min-height:96px;color:#393730;line-height:1.55;font-size:15px;box-shadow:1px 3px 0 #c3af8b}.speech:before{content:'';position:absolute;top:26px;left:-12px;border-top:12px solid transparent;border-right:12px solid #968361;border-bottom:12px solid transparent}.speech:after{content:'';position:absolute;top:28px;left:-8px;border-top:10px solid transparent;border-right:10px solid #fff8e8;border-bottom:10px solid transparent}.speaker{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:14px;color:#3b5744;margin-bottom:8px}.thought{background:#fffaee;border:2px dashed #ab9980;border-radius:45%;padding:10px 15px;text-align:center;display:flex;gap:12px;align-items:center;justify-content:center;max-width:260px;margin:12px 0 0 auto;box-shadow:0 3px 9px #77674744}.thought .icon{font-size:46px}.thought span{font-style:italic;font-size:13px}.npc-picture{border:1px solid #9c9775;background:#e3d5b7;border-radius:9px;margin:10px 0;padding:10px;display:flex;gap:10px;align-items:center}.npc-picture .pic{font-size:44px}.npc-picture p{margin:0;font-size:12px}.voice-options{margin-top:16px}
+.rows{display:grid;gap:7px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.row.line{border-bottom:1px solid #ac987344;padding:8px 1px}.sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:15px 0}.ability{background:#efe0bd;border:1px solid #b7a17c;text-align:center;border-radius:10px;padding:9px 5px}.ability strong{display:block;font:700 23px Cinzel,Georgia,serif}.ability small{display:block}.ability em{font-size:12px;font-style:normal;color:#53715b}.sheet-footer{border:1px solid #c1ae8a;border-radius:10px;padding:12px;background:#ede0bf;margin-top:13px}.progress-shell{height:8px;border-radius:10px;background:#c7b695;margin-top:6px;overflow:hidden}.progress-shell>div{height:100%;background:#60876b}.skill-row{display:flex;justify-content:space-between;align-items:center;padding:8px 5px;border-bottom:1px solid #b6a17b66;font-size:13px}.skill-row b{color:#305c48}.weapon-row{display:grid;grid-template-columns:43px 1fr auto;align-items:center;gap:9px;padding:9px;border:1px solid #c2b18b;border-radius:10px;background:#eee0bd;margin:9px 0}.weapon-row .weapon-icon{font-size:28px;text-align:center}.weapon-row p{margin:1px 0;font-size:12px}.weapon-row button{font-size:12px}.weapon-row .muted{padding:9px}.number-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.number-picks button{background:linear-gradient(#fff8e4,#e6d4ae);border:2px solid #ae9771;color:#314a3b;border-radius:10px;font:700 23px Cinzel,Georgia,serif;padding:15px 4px;min-height:58px}.number-picks button:hover{background:#dcecc9;border-color:#779a75}.math-box{background:#fff7e5;border:2px solid #b69c6f;border-radius:10px;text-align:center;padding:16px 10px;margin:13px 0}.math-box .equation{font:700 25px Cinzel,Georgia,serif;letter-spacing:1px;color:#354936}.math-box small{display:block;margin-top:4px}.result{background:#dce7cc;border:1px solid #8aa277;border-radius:10px;padding:12px;margin:11px 0;color:#31513d}.warning{background:#f3ddc4;border:1px solid #c49a68;border-radius:9px;color:#6b4a38;padding:10px;font-size:13px}.feature{border:1px solid #c1ad83;border-radius:10px;padding:11px;background:#eee0bf;margin:8px 0}.feature strong{display:block;color:#315b46}.feature small{display:block;line-height:1.5;letter-spacing:0;margin-top:2px}.feat-star{color:#b68434;font-size:18px}
+.battle{background:radial-gradient(ellipse at center 25%,#52675b 0,#253e3b 58%,#19292b 85%)}.battle:before{content:'✧  ✦     ✧          ✦             ✧     ✦';position:absolute;top:18%;left:0;right:0;text-align:center;letter-spacing:30px;color:#e6d39e38;font-size:23px}.battle-land{position:absolute;bottom:0;width:100%;height:48%;background:linear-gradient(#314e40,#182f2a);clip-path:polygon(0 25%,100% 6%,100% 100%,0 100%)}.battle-land:after{content:'';position:absolute;top:13%;left:12%;width:75%;height:24%;border-radius:50%;background:#47674c55}.battle-top{position:absolute;top:16px;left:19px;right:19px;display:flex;justify-content:space-between;z-index:1}.battle-top small{font-weight:800;color:#e9d8b7}.battle-top .hearts{max-width:265px}.enemy-panel{text-align:right}.enemy-panel .hearts{justify-content:flex-end}.combatant{position:absolute;bottom:28%;display:flex;flex-direction:column;align-items:center;transition:transform .2s,opacity .25s;z-index:1}.fighter{left:20%}.monster{right:20%}.combatant-figure{font-size:clamp(62px,11vw,118px);filter:drop-shadow(0 12px 7px #0d1c18b0);line-height:1.2}.shadow{height:10px;width:75px;border-radius:50%;background:#10262190;filter:blur(5px)}.fighter.lunge{transform:translateX(95px) scale(1.17)}.monster.hurt{transform:translateX(15px) rotate(12deg);filter:brightness(1.9)}.fighter.hurt{transform:translateX(-16px) rotate(-11deg);filter:brightness(1.5)}.monster.dead{transform:translateY(20px) rotate(85deg);opacity:.3}.damage-pop{position:absolute;top:39%;left:50%;z-index:3;font:800 30px Cinzel,Georgia,serif;color:#f7d79a;text-shadow:0 2px 5px #000;opacity:0;pointer-events:none}.damage-pop.show{animation:damage .6s}.battle-message{position:absolute;left:3%;right:3%;bottom:135px;z-index:2;text-align:center;font-weight:800;color:#f7e7be;text-shadow:0 2px 5px #15241a;font-size:14px}.combat-question{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);width:min(94%,540px);z-index:3;background:#f4e8c9;color:#3c4437;border:3px solid #bba075;border-radius:13px;padding:10px 12px;box-shadow:0 7px 18px #0a1a17c0;text-align:center}.combat-question .question-label{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#6c6953}.combat-question .question{font:700 20px Cinzel,Georgia,serif}.combat-question .number-picks{margin:8px 0 0}.combat-question .number-picks button{min-height:44px;padding:7px;font-size:20px}.battle-message{bottom:139px}.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#e7d4a9;border:2px solid #b79f72;border-radius:12px;z-index:30;color:#2e493b;font-size:14px;font-weight:800;padding:12px 18px;box-shadow:0 6px 20px #0008}
+@keyframes damage{0%{opacity:0;transform:translateY(20px) scale(.7)}35%{opacity:1;transform:translateY(0) scale(1.3)}100%{opacity:0;transform:translateY(-42px) scale(1)}}@keyframes popin{0%{opacity:0;transform:translateY(12px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:680px){.app{padding:0 8px}.topbar{padding:12px 3px}.brand strong{font-size:18px;letter-spacing:1px}.brand small{font-size:10px}.crest{width:38px;height:38px;line-height:37px}.quiet{padding:8px}.quiet span{display:none}.hud{grid-template-columns:1fr 1.25fr;gap:6px}.hud-block{min-height:48px;padding:8px 10px}.hud-block small{font-size:9px}.hud-block b{font-size:12px}.world,.battle{aspect-ratio:1/1;min-height:0}.village{width:128%;height:100%;max-width:none;transform:translateX(-11%)}.map-quest{font-size:10px;max-width:64%;padding:7px}.map-compass{font-size:22px;top:10px;right:12px}.bottom-controls{flex-direction:column;align-items:stretch;text-align:center;padding:10px 2px}.quick-buttons{justify-content:center}.quick-buttons button{flex:1}.dialog{padding:15px;max-height:94dvh}.portrait{min-width:70px;width:70px;height:80px;font-size:48px}.speech{min-height:80px;font-size:13px;padding:10px}.combatant{bottom:33%}.combatant-figure{font-size:77px}.battle-message{bottom:140px;font-size:12px}.combat-question{padding:7px 10px}.combat-question .question{font-size:19px}.number-picks{gap:6px}.number-picks button{min-height:49px}footer{padding-bottom:18px}}
+@media(max-width:380px){.village{width:140%;transform:translateX(-14%)}.brand small{display:none}.combatant-figure{font-size:65px}.npc-row{gap:9px}.portrait{min-width:60px;width:60px;height:70px;font-size:41px}.sheet-grid{gap:5px}.map-quest{max-width:75%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+</style>
+<style>
+/* Raster-painted, freely walkable opening; no SVG map art. */
+.world.world-paint{aspect-ratio:980 / 620;min-height:0;background:#1b2523;isolation:isolate;}
+#walk-map{image-rendering:pixelated;position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;image-rendering:auto;user-select:none;-webkit-user-select:none}
+.world.world-paint:after{position:absolute;content:"";inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 44px 8px #0c171bb5;border-radius:15px}
+.walk-label{position:absolute;top:16px;left:18px;z-index:2;font:700 17px/1.1 Cinzel,Georgia,serif;letter-spacing:2px;color:#f2dab0;text-shadow:0 2px 6px #101915,0 1px 2px #000;padding:10px 15px;border:1px solid #b7a07792;border-radius:7px;background:linear-gradient(90deg,#151e1bdd,#17272292);box-shadow:0 8px 20px #0b130fa8}
+.walk-label span{display:block;font:700 9px/1.5 'Nunito Sans',sans-serif;letter-spacing:2px;color:#c5b899;margin-top:5px}
+.nearby-place{position:absolute;right:14px;bottom:13px;z-index:2;background:#0d1d1acc;padding:8px 12px;border:1px solid #947d55a3;border-radius:8px;color:#f1e0bb;font-size:12px;text-shadow:0 1px #0b1411;max-width:48%;text-align:center;pointer-events:none}
+.world.world-paint .map-quest{max-width:42%;font-size:12px;line-height:1.35;padding:9px 12px}
+.world.world-paint .map-compass{display:none}
+.world.world-paint .map-quest,.walk-label,.nearby-place{backdrop-filter:blur(4px)}
+/* Dark-fantasy UI, with painted-light treatment and restrained chrome */
+.board{border:2px solid #8c7858;box-shadow:0 0 0 4px #16211e,0 17px 45px #000c}
+.hud-block{background:linear-gradient(160deg,#1a2626,#202b2a 54%,#111f20);border-color:#6c6957;box-shadow:inset 0 1px #ffffff15,0 3px 12px #09181666}
+.hud-block small{color:#c3b58e}
+.hud-block b{color:#e7d7b8}
+.xp-track>div{background:linear-gradient(90deg,#c99452,#e9c58a)}
+.heart{filter:drop-shadow(0 2px 1px #200b13)}
+.dialog{background:linear-gradient(155deg,#e9dcc1,#c7ab83);border-color:#846c47;box-shadow:0 30px 70px #000e,0 0 0 5px #111d1b}
+.speech{background:linear-gradient(160deg,#fff7e8,#e9d8b8)}
+.dialog h2{color:#3d362f}
+.dialog .primary,.dialog .option{background:linear-gradient(#31413d,#1b302d);border:1px solid #9c8561;color:#f6dfb5}
+.dialog .primary:hover,.dialog .option:hover{background:linear-gradient(#4e5f4d,#30473a)}
+.number-picks button{background:linear-gradient(#f9e8c6,#dcc397);color:#3b372e}
+.quick-buttons button{background:#1d302c;border-color:#887558;color:#ead5ae}
+@media(max-width:680px){
+.world.world-paint{aspect-ratio:600 / 760;min-height:0}
+.walk-label{top:11px;left:11px;padding:8px 10px;font-size:15px}
+.walk-label span{font-size:8px}
+.world.world-paint .map-quest{max-width:51%;left:9px;bottom:9px;font-size:10px;line-height:1.25}
+.nearby-place{max-width:46%;right:9px;bottom:9px;font-size:10px;line-height:1.25;padding:7px 8px}
+}
+@media(max-width:390px){.world.world-paint .map-quest{max-width:51%}.walk-label{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.walk-label,.nearby-place{backdrop-filter:none}}
+
+#battle-canvas{image-rendering:pixelated;position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:auto;pointer-events:none}
+.battle .battle-land{display:none}
+.battle .combatant-figure,.battle .combatant .shadow{visibility:hidden}
+.battle-top{z-index:3}
+.battle-message{z-index:3}
+.combat-question{z-index:4}
+
+/* Illustrated scenes are authored at native raster resolution; smooth minification
+   preserves their fine pixel grain on phone screens. Sprites stay pixel-aligned. */
+#walk-map{image-rendering:auto!important}
+.world.world-paint{background:#102027}
+.world.world-paint .walk-label{background:#0b1820bb;border-color:#bda47b8a}
+.world.world-paint .map-quest{max-width:55%;background:#0c1920ac;color:#eed8a8}
+.world.world-paint .nearby-place{background:#0b1820ac}
+/* Keep almost the whole portrait viewport available to the village. */
+@media(max-width:680px){
+ body{overflow:hidden;background:#0b1820}
+ .app{padding:0!important;max-width:none!important}
+ .topbar{height:52px;padding:8px 12px!important;margin:0!important}
+ .brand small,.top-actions span,footer,.bottom-controls{display:none!important}
+ .brand strong{font-size:14px!important}
+ .hud{display:flex!important;gap:8px!important;padding:0 10px 7px!important;margin:0!important;height:63px}
+ .hud-block{flex:1;padding:6px!important;min-width:0}
+ .hud-block small{font-size:8px!important}.hud-block b{font-size:10px!important}
+ .hud .heart{font-size:19px!important}.hud .hud-block:first-child{display:none}
+ main{padding:0!important}.board{border:0;border-radius:0;box-shadow:none}
+ .world.world-paint{height:calc(100dvh - 115px);aspect-ratio:auto;border-radius:0!important}
+ .world.world-paint:after{border-radius:0;box-shadow:inset 0 0 35px #07121b55}
+ .world.world-paint .map-quest{display:none}
+ .walk-label{font-size:12px;padding:7px 9px;top:10px}.walk-label span{font-size:7px}
+ .nearby-place{bottom:155px;right:10px;max-width:70%;font-size:11px}
+ .touch-controls{bottom:max(22px,env(safe-area-inset-bottom))!important;left:18px!important;right:18px!important}
+ .touch-pad{width:116px!important;height:116px!important;opacity:.82}
+ .touch-interact{min-height:48px!important;min-width:104px!important;background:#0c1c27c9!important}
+ .dialog{max-height:88dvh;overflow:auto}
+}
+
+</style>
+<style>
+/* Pixel interior art lives behind the dialogue itself rather than in a detached card. */
+.dialog-scene{position:relative;width:100%;min-height:242px;margin:7px 0 13px;border:3px solid #5d4d3b;border-radius:8px;background:#243b38;overflow:hidden;box-shadow:inset 0 0 25px #0c181aba,0 3px 12px #2b241e75;}
+.dialog-scene .interior-art{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;object-fit:cover;}
+.dialog-scene .npc-row{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;gap:10px;align-items:flex-end;}
+.dialog-scene .portrait{width:72px;min-width:72px;height:87px;font-size:0;padding:0;box-shadow:0 4px 11px #0009;border:2px solid #ad9166;border-radius:4px;overflow:hidden;background:#293e38;}
+.dialog-scene .portrait-pixels{width:100%;height:100%;display:block;image-rendering:pixelated;}
+.dialog-scene .speech{background:#f1e6d3ed;border:2px solid #6d5b42;border-radius:8px;padding:10px 12px;min-height:82px;font-size:14px;line-height:1.35;box-shadow:2px 3px 11px #0008;}
+.dialog-scene .speaker{color:#394b3c;font-size:13px;margin-bottom:4px;}
+.dialog-scene .speech:before{border-right-color:#6d5b42;}
+.dialog-scene .speech:after{border-right-color:#f1e6d3;}
+@media(max-width:680px){.dialog-scene{min-height:214px}.dialog-scene .npc-row{left:7px;right:7px;bottom:7px;gap:8px}.dialog-scene .portrait{width:55px;min-width:55px;height:70px}.dialog-scene .speech{font-size:12.5px;line-height:1.25;padding:9px;min-height:75px}.dialog-scene .speaker{font-size:11px}}
+
+</style>
+<style>
+/* v3 mobile-first controls + full-viewport, side-view raster combat.
+   No SVG shapes or vector art in combat. Everything behind the UI is raster canvas. */
+:root {--battle-cream:#f3e2b7;--battle-ink:#132025;}
+#world .touch-controls {
+ position:absolute;left:15px;right:15px;bottom:16px;display:flex;
+ justify-content:space-between;align-items:flex-end;z-index:5;pointer-events:none;
+}
+.touch-pad {
+ position:relative;width:132px;height:132px;flex:0 0 132px;
+ border-radius:50%;border:2px solid #bba77a90;
+ background:radial-gradient(circle,#3f564b48 0%,#192b2acf 80%);
+ box-shadow:inset 0 0 19px #06181bd1,0 3px 24px #071417a9;
+ touch-action:none;user-select:none;-webkit-user-select:none;
+ pointer-events:auto;overscroll-behavior:none;
+}
+.touch-pad-ring {
+ position:absolute;inset:20px;border:1px dashed #d6c29a79;border-radius:50%;
+}
+.touch-pad:before,.touch-pad:after {
+ content:"";position:absolute;background:#d9c59638;pointer-events:none;
+}
+.touch-pad:before{height:1px;width:74px;top:64px;left:27px}
+.touch-pad:after{width:1px;height:74px;left:64px;top:27px}
+.touch-knob {
+ position:absolute;left:calc(50% - 27px);top:calc(50% - 27px);
+ width:54px;height:54px;border:2px solid #ead4a9af;border-radius:50%;
+ box-shadow:inset 0 0 15px #e5c68d18,0 3px 14px #0008;
+ background:linear-gradient(150deg,#52685aeb,#283a35ee);
+ pointer-events:none;will-change:transform;
+}
+.touch-pad.engaged .touch-knob {background:linear-gradient(130deg,#8b9c75,#435c4a)}
+.touch-interact {
+ pointer-events:auto;touch-action:manipulation;min-height:62px;min-width:121px;
+ padding:13px;border-radius:10px;border:2px solid #dfbe7d;
+ box-shadow:0 4px 18px #061a1ba1;
+ background:linear-gradient(#445f4fef,#273d35f0);color:#f6e4b9;
+ font-family:'Nunito Sans',system-ui,sans-serif;font-size:13px;letter-spacing:.5px;font-weight:800;
+}
+.touch-interact:disabled {opacity:.53;border-color:#777e6e;background:#192c2cd6}
+.touch-interact:not(:disabled):active {background:#637e61;transform:scale(.98)}
+.world.world-paint .map-quest {bottom:auto;top:83px;left:11px;max-width:min(66%,350px);font-size:11px}
+.world.world-paint .nearby-place{bottom:auto;top:130px;left:11px;right:auto;max-width:74%;text-align:left}
+#walk-map {image-rendering:pixelated!important}
+#battle-canvas {image-rendering:pixelated!important}
+/* Cover the full phone screen in combat, keeping battle sprites above the answer strip. */
+.battle:not(.hidden) {
+ position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
+ height:100dvh!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:auto!important;overflow:hidden!important;z-index:14;
+ border-radius:0!important;background:#111f20;
+}
+.battle .battle-veil {
+ position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(to bottom, #071319a1 0%, #07131912 22%, transparent 45%, #09171a33 62%, #081414a3 95%);
+}
+.battle .battle-top {
+ position:absolute;left:clamp(12px,3vw,40px);right:clamp(12px,3vw,40px);
+ top:max(16px,env(safe-area-inset-top));z-index:4;
+ display:flex;justify-content:space-between;gap:20px;pointer-events:none;
+}
+.battle .battle-top>div {
+ padding:11px 15px;border:1px solid #cdb89187;border-radius:9px;
+ background:#101b20a8;box-shadow:0 4px 15px #0005;backdrop-filter:blur(5px);
+}
+.battle .battle-top small{font-size:12px;color:#fff0ce;letter-spacing:1.4px}
+.battle .battle-top .heart{font-size:27px}
+.battle .battle-message {
+ position:absolute;bottom:clamp(232px,29vh,318px);left:6%;right:6%;
+ font-size:clamp(14px,2.8vw,19px);text-align:center;z-index:5;
+ text-shadow:0 2px 8px #030e10,0 0 14px #0b1f20;
+ pointer-events:none;
+}
+.battle .combat-question {
+ position:absolute!important;bottom:max(17px,env(safe-area-inset-bottom))!important;
+ left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(700px,calc(100vw - 30px))!important;max-width:none!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ padding:8px!important;z-index:6;overflow:visible;
+}
+.battle .combat-question .question-label {
+ display:inline-block;border:1px solid #e5d0a15e;color:#f5e9cc;
+ background:#0f2023a9;border-radius:8px;padding:7px 13px;
+ font:800 clamp(11px,1.8vw,15px) 'Nunito Sans',system-ui,sans-serif;
+ text-transform:uppercase;letter-spacing:1.1px;
+}
+.battle .combat-question .question {
+ color:#fff2d2;font:700 clamp(31px,7vw,48px) Cinzel,Georgia,serif;
+ margin:8px 0 11px;text-shadow:0 2px 6px #041214,0 0 22px #d3a46b5c;
+}
+.battle .combat-question .number-picks {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2vw,17px);
+ margin:0;
+}
+.battle .combat-question .number-picks button {
+ min-width:0;min-height:clamp(70px,10vh,99px);padding:12px 3px;
+ border:2px solid #e8d4a69c!important;border-radius:12px;
+ background:#1020239c!important;backdrop-filter:blur(8px);
+ color:#fff2d5!important;font:700 clamp(29px,5.2vw,41px) Cinzel,Georgia,serif;
+ text-shadow:0 2px 5px #0008;box-shadow:inset 0 1px #ffffff19,0 5px 12px #05151640;
+ touch-action:manipulation;
+}
+.battle .combat-question .number-picks button:not(:disabled):active {
+ background:#5d7159c7!important;transform:scale(.97);
+}
+.battle .combat-question .number-picks button:focus-visible {outline:3px solid #ffdfa0;outline-offset:2px}
+.battle .combat-question .number-picks button:disabled{opacity:.52}
+.battle .damage-pop {
+ z-index:7;top:40%;left:52%;color:#ffe4af;font-size:clamp(23px,5vw,39px);
+}
+/* Battle must remain 2D side view and raster-drawn; the world is isometric only. */
+.battle .combatant-figure,.battle .combatant .shadow{visibility:hidden}
+.battle .battle-land{display:none}
+.overlay {z-index:30}
+.toast {z-index:40}
+@media (hover:hover) and (pointer:fine) and (min-width:900px) {
+ #world .touch-controls {display:none}
+}
+@media(max-width:680px) {
+ .world.world-paint{aspect-ratio:600 / 850;min-height:440px}
+ .walk-label {font-size:14px;padding:7px 11px}
+ #world .touch-controls{left:13px;right:13px;bottom:max(14px,env(safe-area-inset-bottom))}
+ .touch-pad{width:140px;height:140px;flex-basis:140px}
+ .touch-pad:before{left:32px;top:69px}
+ .touch-pad:after{left:69px;top:32px}
+ .touch-interact{min-height:72px;min-width:132px}
+ .battle .battle-top{top:max(13px,env(safe-area-inset-top));gap:9px}
+ .battle .battle-top>div{padding:8px 9px;max-width:49%}
+ .battle .battle-top small{font-size:10px;letter-spacing:.8px}
+ .battle .battle-top .heart{font-size:25px}
+ .battle .battle-message{bottom:clamp(236px,29vh,330px);font-size:14px}
+ .battle .combat-question{width:calc(100vw - 16px)!important;padding:5px!important}
+ .battle .combat-question .question-label{font-size:10px}
+ .battle .combat-question .question{font-size:37px}
+ .battle .combat-question .number-picks button{min-height:76px;font-size:32px}
+ .battle .combat-question .number-picks{gap:7px}
+}
+@media(max-width:360px) {
+ #world .touch-controls{left:9px;right:9px}
+ .touch-pad{width:121px;height:121px;flex-basis:121px}
+ .touch-pad:before{left:25px;top:59px}
+ .touch-pad:after{left:59px;top:25px}
+ .touch-interact{min-width:111px;font-size:12px}
+ .battle .combat-question .number-picks button{font-size:29px}
+}
+
+/* Two stacked large thumb targets, leaving the center of the map unobstructed. */
+.touch-actions{pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+.touch-actions button{pointer-events:auto}
+.touch-places{background:#223530e8;min-height:47px;min-width:122px;border-color:#a99977a8;font-size:12px}
+@media(max-width:680px){.touch-places{min-height:51px;min-width:132px}}
+@media(max-width:360px){.touch-places{min-width:111px}}
+
+</style>
+<style>
+/* Moonlit battle art direction — v4. Real raster illustration for moss beetle.
+   All HUD, questions, answers and current HP remain live DOM elements. */
+.battle[data-foe="beetle"] {
+  background-color:#08171c!important;
+  background-image:url("/assets/asset-d9afb107aefd2322.jpg")!important;
+  background-position:center 46%!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+}
+.battle[data-foe="beetle"] #battle-canvas { visibility:hidden; }
+.battle[data-foe="beetle"] .battle-veil{
+  background:linear-gradient(to bottom,
+    #041019ed 0%,
+    #051219bd 14%,
+    #05121937 23%,
+    #09191e04 34%,
+    #0b1a2008 52%,
+    #07151b86 60%,
+    #051319ee 70%,
+    #041319f5 80%,
+    #041117f9 100%)!important;
+}
+.battle .battle-top>div{
+  position:relative;
+  background:linear-gradient(155deg,#0c191ee8,#0b151bdc)!important;
+  border:1px solid #bba47d!important;
+  box-shadow:0 7px 24px #041114a0,inset 0 0 0 2px #28322c,inset 0 0 0 3px #977d5138!important;
+  border-radius:7px!important;
+  padding:12px 15px!important;
+}
+.battle .battle-top>div:before,
+.battle .battle-top>div:after{
+  content:"";position:absolute;top:0;height:6px;width:6px;
+  border:1px solid #dec28a;background:#3a3931;transform:rotate(45deg);
+}
+.battle .battle-top>div:before{left:-3px;top:-3px;}
+.battle .battle-top>div:after{right:-3px;top:-3px;}
+.battle .battle-top small {
+  font:700 clamp(11px,2vw,16px) Georgia,serif!important;
+  letter-spacing:1.7px!important;color:#f1dfb9!important;
+}
+.battle .battle-top .hearts{padding-top:9px;gap:2px;}
+.battle .battle-top .heart{font-size:clamp(24px,4vw,35px)!important;}
+.battle .battle-message{
+  opacity:0;
+  transition:opacity .2s ease;
+  bottom:clamp(225px,31vh,335px)!important;
+  font:600 clamp(13px,2.8vw,17px) Georgia,serif!important;
+  color:#f4e6c4!important;text-align:center;
+  text-shadow:0 3px 9px #000,0 0 6px #000;
+}
+.battle .battle-message.is-visible{opacity:1;}
+.battle .combat-question{
+  padding:0 0 4px!important;
+  bottom:max(18px,env(safe-area-inset-bottom))!important;
+}
+.battle .combat-question .question-label{
+  background:#091a1fc5!important;
+  color:#f2deba!important;
+  border:1px solid #c8ad7b8c!important;
+  box-shadow:inset 0 0 0 1px #7c6e5155,0 5px 18px #09131d59;
+  border-radius:5px;
+  padding:9px 12px!important;
+  font:700 clamp(10px,1.8vw,13px) 'Nunito Sans',sans-serif!important;
+  letter-spacing:1.5px!important;
+  text-shadow:0 2px 6px #000;
+}
+.battle .combat-question .question{
+  color:#ffebc0!important;
+  font:600 clamp(36px,8vw,59px) Cinzel,Georgia,serif!important;
+  text-shadow:0 2px 5px #020d10,0 0 28px #c5985557!important;
+  margin:14px 0 18px!important;
+}
+.battle .combat-question .number-picks{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;
+}
+.battle .combat-question .number-picks button{
+  border:2px solid #c7ac79e5!important;
+  border-radius:11px!important;
+  background:linear-gradient(155deg,#102129d9,#081b21c4)!important;
+  color:#fae5b8!important;
+  box-shadow:inset 0 0 0 2px #a18a5247,inset 0 1px #e7d5ac29,0 5px 21px #020c15b3!important;
+  text-shadow:0 2px 7px #020b11!important;
+  font:700 clamp(30px,5.5vw,46px) Cinzel,Georgia,serif!important;
+  min-height:clamp(70px,11vh,110px)!important;
+  touch-action:manipulation;
+}
+.battle .combat-question .number-picks button:not(:disabled):active{
+  background:linear-gradient(150deg,#526a56cb,#233f39d5)!important;
+  transform:scale(.96);
+}
+.battle .combat-question .number-picks button:disabled{opacity:.52;}
+/* Original painting already depicts adventurer and moss-beetle.
+   Additional combat-state glows are overlaid only during a strike. */
+.battle[data-foe="beetle"] .combatant {opacity:1!important;}
+.battle[data-foe="beetle"] .fighter.lunge:after{
+  content:"";position:absolute;left:150%;top:1%;width:120px;height:7px;
+  pointer-events:none;
+  background:linear-gradient(90deg,#a6c5c900,#f4f4cdcc,#daeee600);
+  filter:drop-shadow(0 0 10px #fff0af);
+  transform:rotate(-31deg);
+  animation:blade-glint .26s ease-out forwards;
+}
+.battle[data-foe="beetle"] .monster.hurt:after{
+  content:"";position:absolute;left:-70%;top:-40%;
+  width:190px;height:165px;pointer-events:none;
+  background:radial-gradient(ellipse,#f7de9d92 0,#cd98604a 35%,transparent 70%);
+  animation:hit-glow .38s ease-out forwards;
+}
+.battle[data-foe="beetle"] .monster.dead:after{
+  content:"";position:absolute;width:190px;height:165px;left:-70%;top:-40%;
+  background:radial-gradient(ellipse,#112120a6,transparent 75%);
+  pointer-events:none;
+}
+@keyframes blade-glint{from{opacity:1;transform:translateX(-26px) rotate(-31deg)}to{opacity:0;transform:translateX(26px) rotate(-31deg)}}
+@keyframes hit-glow{from{opacity:1}to{opacity:0}}
+/* Encounter notifications must never cover the live answer choices. */
+#toast{transition:opacity .12s ease-out;max-width:min(320px,75vw);pointer-events:none;}
+.battle:not(.hidden)~#toast{display:none!important;}
+@media(max-width:680px){
+  .battle .battle-top>div{padding:9px 11px!important;min-width:119px;}
+  .battle .battle-top small{font-size:11px!important;letter-spacing:1px!important;}
+  .battle .battle-top .heart{font-size:27px!important;}
+  .battle .combat-question{width:calc(100vw - 20px)!important;}
+  .battle .combat-question .question-label{font-size:10px!important;padding:7px 10px!important;}
+  .battle .combat-question .question{font-size:41px!important;margin:13px 0 15px!important;}
+  .battle .combat-question .number-picks{gap:8px!important;}
+  .battle .combat-question .number-picks button{font-size:32px!important;min-height:75px!important;}
+}
+@media(max-height:680px){
+  .battle .combat-question .question{margin:6px 0!important;font-size:32px!important;}
+  .battle .combat-question .number-picks button{min-height:56px!important;}
+  .battle .battle-message{bottom:205px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+  .battle .battle-message{transition:none}
+  .battle[data-foe="beetle"] .fighter.lunge:after,
+  .battle[data-foe="beetle"] .monster.hurt:after{animation:none}
+}
+
+
+/* Detailed hand-painted raster scenes replace procedural trees/flat shapes.
+   Live quiz widgets are intentionally separate layers, not baked into artwork. */
+.battle:not(.hidden){
+ background-image:url("/assets/asset-e70b48167016299a.jpg")!important;
+ background-position:center center!important;
+ background-size:cover!important;
+ background-color:#0d1d26!important;
+}
+.battle[data-foe="beetle"]:not(.hidden){
+ background-image:url("/assets/asset-3fc77c54815aa8cb.jpg")!important;
+ background-position:center center!important;
+}
+.battle[data-foe="beetle"] #battle-canvas{visibility:visible!important;}
+.battle #battle-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;}
+.battle .battle-top{z-index:5;}
+.battle .battle-message{z-index:6;}
+.battle .combat-question{z-index:7;}
+.battle .damage-pop{z-index:8;}
+.battle .battle-veil{z-index:3;pointer-events:none;}
+.battle[data-foe="beetle"] .battle-veil{
+ background:linear-gradient(to bottom,
+ rgba(4,16,25,.68) 0%,rgba(4,16,25,.18) 14%,
+ transparent 26%,transparent 48%,
+ rgba(6,18,24,.15) 63%,rgba(5,17,22,.61) 83%,rgba(5,15,20,.82) 100%)!important;
+}
+.battle .battle-top>div{backdrop-filter:blur(4px);}
+.battle .combat-question .number-picks button{
+ background:rgba(8,22,31,.60)!important;
+ backdrop-filter:blur(4px);
+}
+.battle .combat-question .question-label{background:rgba(7,19,26,.51)!important;}
+/* Moonlit edition: all actors are independent raster animation layers. */
+.battle:not(.hidden),.battle[data-foe="beetle"]:not(.hidden){background-image:url("/assets/asset-142e3e8a69ca36dc.webp")!important;background-position:center!important}
+html.indoor-encounter .battle:not(.hidden){background-image:url('/healer/healer-battle-room-v1.webp')!important;background-size:cover!important;background-position:center 58%!important}
+html.tavern-encounter .battle:not(.hidden){background-image:url('/tavern/tavern-battle-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
+html.library-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#09101db8,#0b1016b5),url('/house-books/library-interior-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
+/* The visitor brings a pocket of unnatural darkness to the normally moonlit road. */
+.battle[data-foe="candlegrin"]:not(.hidden){background-image:linear-gradient(180deg,#0607138f,#090615ac 56%,#02040bdf),url('/assets/asset-142e3e8a69ca36dc.webp')!important;background-size:cover!important;background-position:center!important}
+.battle[data-foe="candlegrin"] .battle-veil{background:radial-gradient(ellipse at 65% 40%,transparent 4%,#02031088 66%,#01020bd0 100%)!important}
+.battle[data-foe="candlegrin"] .boss-speech{background:linear-gradient(145deg,#291b28f2,#060910f5);border-color:#b99583}
+.reward-art{display:block;width:min(100%,205px);height:138px;object-fit:cover;border:2px solid #9c8560;border-radius:9px;margin:10px auto;box-shadow:0 8px 18px #0005}
+.reward-portrait{width:126px;height:112px;object-position:center 38%}
+.battle .battle-veil,.battle[data-foe="beetle"] .battle-veil{background:linear-gradient(#04101933,transparent 20%,transparent 65%,#04101966)!important}
+.battle .combatant:after{display:none!important}
+.battle .combat-question .number-picks button{background:#08162270!important;backdrop-filter:blur(2px);min-height:72px!important}
+.battle .combat-question .question-label{padding:5px 10px!important}
+.battle .battle-message{top:18%;bottom:auto!important;padding:6px 12px;background:#07141d99;border-radius:5px;left:12%;width:76%;font-size:13px!important}
+/* Duke Gnaw speaks from his side of the painted battlefield. The separate
+   panel leaves math questions and ordinary damage messages undisturbed. */
+.battle .boss-speech{position:absolute;z-index:7;top:25%;right:4%;width:min(42%,300px);padding:11px 14px 13px;border:1px solid #aa8556;border-radius:15px 15px 3px 15px;background:linear-gradient(145deg,#18232bee,#08131cf2);box-shadow:0 7px 24px #000c,0 0 16px #7b273f48;color:#f3ddbd;font:italic 700 clamp(13px,1.7vw,18px)/1.42 Georgia,serif;text-shadow:0 2px 4px #000b;opacity:0;transform:translateY(9px) scale(.97);transition:opacity .22s,transform .22s;pointer-events:none;visibility:hidden}
+.battle .boss-speech.is-visible{visibility:visible;opacity:1;transform:translateY(0) scale(1)}
+.battle .boss-speech strong{display:block;margin-bottom:4px;color:#cfb075;font:800 10px system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.battle .boss-speech:after{content:'';position:absolute;right:18px;bottom:-10px;width:17px;height:17px;transform:rotate(45deg);background:#08131c;border-right:1px solid #aa8556;border-bottom:1px solid #aa8556}
+@media(max-width:680px){.battle .boss-speech{top:24%;right:3%;width:54%;padding:9px 11px 10px;font-size:13px;line-height:1.37}.battle .boss-speech strong{font-size:9px}}
+.battle .damage-pop{display:block!important;pointer-events:none;left:72%;top:43%;font-size:clamp(24px,5vw,40px);text-shadow:0 3px 9px #071018,0 0 15px #ffcf68}
+.battle .battle-top>div{min-width:0!important;max-width:47%;padding:9px!important}
+.battle .battle-top .hearts{flex-wrap:wrap;gap:0}
+.battle .battle-top .heart{font-size:23px!important}
+.battle .battle-top small{font-size:10px!important;letter-spacing:.6px!important}
+@media(max-width:680px){
+ .world.world-paint{width:100%!important;aspect-ratio:auto!important;height:calc(100dvh - 115px)!important}
+ .world.world-paint .nearby-place{top:58px!important;bottom:auto!important;left:11px!important;max-width:90%!important}
+ .touch-pad{flex:0 0 116px!important}
+ .touch-pad:before{top:56px;left:20px}.touch-pad:after{left:56px;top:20px}
+}
+/* Shared quiet night palette for shops, dialogue and progression. */
+.dialog{background:linear-gradient(145deg,#18272e,#0b1820)!important;color:#e9ddc6!important;border:1px solid #a58c62!important;outline:3px solid #101c24}
+.dialog h2,.dialog h3,.dialog strong,.dialog b{color:#f2ddb2!important}
+.dialog p,.dialog small{color:#c8c5b9!important}
+.dialog .feature,.dialog .ability,.dialog .result,.dialog .warning,.dialog .sheet-footer{background:#24343d!important;border-color:#71654f!important;color:#eadac0!important}
+.dialog .badge{background:#26333a;color:#ddc79e;border-color:#7a6a4c}
+.dialog button,.dialog .muted{background:#20333c!important;color:#ead6b0!important;border:1px solid #8b7959!important;border-radius:7px;padding:10px;min-height:44px}
+.dialog .mark{display:none}.dialog .weapon-icon{display:none}
+.dialog .speech{background:#23343d;color:#e6d9c2}.dialog .close-x{padding:0;min-height:32px}
+/* Keep the forge readable after hiding decorative emoji icons. */
+.dialog .weapon-row{grid-template-columns:minmax(0,1fr) auto;background:#152831;border-color:#61716b;color:#f1e3c0;padding:12px;gap:12px}
+.dialog .weapon-row p{color:#bbc9c8;line-height:1.5}
+.dialog .weapon-row button{min-width:74px;width:auto;min-height:44px}
+.dialog .weapon-row button:disabled{opacity:.5}
+.dialog .weapon-row .badge{width:auto}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="crest">✦</div><div><strong>MATH QUEST</strong><small>Willowmere · Battle &amp; skills</small></div></div>
+  <div class="top-actions"><a class="quiet" href="/village-2d/" aria-label="Open the illustrated 2D village">2D Map</a><button class="quiet" data-action="journal">☷ <span>Journal</span></button><button class="quiet" data-action="sheet">⚔ <span>Character</span></button></div>
+</header>
+<div class="hud">
+ <div class="hud-block"><small>ADVENTURER</small><b id="hud-class">Fighter · Level 1</b></div>
+ <div class="hud-block life"><small>HEALTH <span id="hp-label"></span></small><div id="hud-hearts" class="hearts"></div></div>
+ <div class="hud-block"><small>COINS</small><b id="hud-gold">12 ◈</b></div>
+ <div class="hud-block"><small>EXPERIENCE</small><b id="hud-xp">0 / 22 XP</b><div class="xp-track"><div id="xp-fill"></div></div></div>
+</div>
+<main>
+<div class="board">
+<div id="world" class="world world-paint">
+  <canvas id="walk-map" aria-label="Walkable isometric village. Tap a path, use the thumbstick, or choose Places."></canvas>
+  <div class="walk-label">WILLOWMERE <span>• FREE EXPLORATION</span></div>
+  <div class="map-quest" id="map-quest">Explore freely. No quest required.</div>
+  <div class="nearby-place" id="nearby-place">Tap a destination or use the thumbstick</div>
+  <div id="touch-controls" class="touch-controls" aria-label="Touch movement controls">
+    <div id="touch-pad" class="touch-pad" role="application" aria-label="Drag joystick to walk">
+      <div class="touch-pad-ring"></div><div id="touch-knob" class="touch-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <button id="touch-places" class="touch-interact touch-places" type="button" aria-label="Choose a village destination">PLACES</button>
+      <button id="touch-interact" class="touch-interact" type="button" aria-label="Talk or interact with nearby place" disabled>INTERACT</button>
+    </div>
+  </div>
+</div>
+<section id="battle" class="battle hidden" aria-label="Combat" role="region">
+ <canvas id="battle-canvas" aria-hidden="true"></canvas>
+ <div class="battle-veil" aria-hidden="true"></div>
+ <div class="battle-land"></div>
+ <div class="battle-top"><div><small>ADVENTURER</small><div id="battle-player-hp" class="hearts"></div></div><div class="enemy-panel"><small id="enemy-name">FOREST RAT</small><div id="battle-enemy-hp" class="hearts"></div></div></div>
+ <div id="fighter" class="combatant fighter"><div class="combatant-figure">🧝</div><div class="shadow"></div></div>
+ <div id="monster" class="combatant monster"><div id="monster-figure" class="combatant-figure">🐀</div><div class="shadow"></div></div>
+ <div class="damage-pop" id="damage-pop"></div>
+ <div class="battle-message" id="battle-message">A creature blocks the path.</div>
+ <div class="boss-speech" id="boss-speech" aria-live="polite" aria-atomic="true"><strong>Duke Gnaw</strong><span id="boss-speech-line"></span></div>
+ <div class="combat-question" id="combat-question"></div>
+</section>
+</div>
+<div class="bottom-controls">
+ <div class="help-line" id="help-line">Walk around Willowmere. No quest is required.</div>
+ <div class="quick-buttons"><button data-action="sheet">Character sheet</button><button data-action="journal">Quest journal</button><button data-action="rest">Rest</button></div>
+</div>
+</main>
+<footer>✦ A little adventure in numbers · Progress saves on this device</footer>
+</div>
+<div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="/profile-saves.js"></script>
+<script>
+
+(function () {
+"use strict";
+var M=window.MQ={};
+M.KEY=window.WillowmereProfiles.saveKey();
+M.$=function(id){return document.getElementById(id);};
+M.dice=function(n){return Math.floor(Math.random()*n)+1;};
+M.wait=function(ms){return new Promise(function(done){setTimeout(done,ms);});};
+M.esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};
+M.WEAPONS=[
+{name:"Wooden sword",damage:1,cost:0,icon:"🪵"},
+{name:"Stone sword",damage:2,cost:100,icon:"🪨"},
+{name:"Iron sword",damage:3,cost:240,icon:"⚔️"},
+{name:"Steel sword",damage:4,cost:420,icon:"🗡️"},
+{name:"Knight's sword",damage:6,cost:700,icon:"⚔️"},
+{name:"Runeblade",damage:8,cost:1100,icon:"✨"}];
+M.ARMOR=[{name:"Travel clothes",guard:0,cost:0},{name:"Leather armor",guard:1,cost:80},{name:"Mail armor",guard:2,cost:200}];
+// The little Willowmere outfitter sells named secondhand variants without
+// renumbering saved legacy weapon/armour ranks or changing strong-tier balance.
+M.SECONDHAND_NAMES={'stone-sword':'Stone sword','copper-sword':'Copper sword','worn-iron':'Worn iron sword','old-padded':'Old padded coat','cracked-leather':'Cracked leather armour','rusted-mail':'Rusted chain shirt'};
+M.equippedWeaponName=function(s){return M.SECONDHAND_NAMES[s.weaponVariant]||M.WEAPONS[s.weapon].name;};
+M.equippedArmourName=function(s){return M.SECONDHAND_NAMES[s.armourVariant]||M.ARMOR[s.armor||0].name;};
+M.accessoryGuard=function(s){var e=s.equipment||{};return (e.greaves==='rusty-greaves'?1:0)+(e.helm==='dented-helm'?1:0);};
+M.CLASSES={
+Fighter:{icon:"⚔️",hitDie:10,baseHp:20,stats:{STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10},skills:{Climb:2,Swim:1,Ride:1,"Open Lock":0,Spot:1},description:"Tough, reliable with swords, and strong at climbing."},
+Rogue:{icon:"🗝️",hitDie:6,baseHp:16,stats:{STR:11,DEX:15,CON:12,INT:13,WIS:11,CHA:12},skills:{Climb:1,Swim:1,Ride:1,"Open Lock":3,Spot:2},description:"Excellent with locks and discoveries, but less tough."},
+Ranger:{icon:"🏹",hitDie:8,baseHp:18,stats:{STR:13,DEX:14,CON:12,INT:11,WIS:13,CHA:10},skills:{Climb:2,Swim:2,Ride:2,"Open Lock":0,Spot:3},description:"A wilderness expert with keen eyes and riding skills."},
+Cleric:{icon:"☀️",hitDie:8,baseHp:20,stats:{STR:12,DEX:10,CON:13,INT:10,WIS:15,CHA:12},skills:{Climb:1,Swim:1,Ride:0,"Open Lock":0,Spot:2},description:"Resilient and perceptive; regains some health after victories."}
+};
+M.SKILL_ABILITY={Climb:"STR",Swim:"STR",Ride:"DEX","Open Lock":"DEX",Spot:"WIS"};
+M.newSave=function(){return {started:false,className:"Fighter",level:1,xp:0,hp:4,maxHp:4,gold:12,weapon:0,armor:0,roamWins:0,streetWins:0,questWins:0,steps:0,worldX:1082,worldY:714,questStage:0,activeJob:null,jobProgress:0,stats:Object.assign({},M.CLASSES.Fighter.stats),skills:Object.assign({},M.CLASSES.Fighter.skills),feats:[],quest:"locked",completed:{},answeredSkills:{},winCount:0,lossCount:0,story:{lockpicksFound:false,postLevelWins:0,healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,tavernVisited:false,tavernRatScoutsDefeated:false,tavernRatsCleared:false,tavernClueRead:false,tavernShadeCleared:false,tavernQuestComplete:false},inventory:{lockpickTools:false},equipment:{},shopOwned:{},shopEquip:{}};};
+M.load=function(){
+try{var data=JSON.parse(localStorage.getItem(M.KEY));if(!data||typeof data!=="object")return M.newSave();
+var s=Object.assign(M.newSave(),data);
+if(!M.CLASSES[s.className]||!s.stats||!s.skills||!Array.isArray(s.feats))return M.newSave();
+function integer(value,fallback,min,max){return Number.isFinite(Number(value))?Math.max(min,Math.min(max,Math.floor(Number(value)))):fallback;}
+s.weapon=integer(s.weapon,0,0,M.WEAPONS.length-1);s.armor=integer(s.armor,0,0,2);
+s.level=integer(s.level,1,1,1000);s.maxHp=integer(s.maxHp,4,1,4000);s.hp=integer(s.hp,1,1,s.maxHp);
+["xp","gold","roamWins","winCount","lossCount","steps"].forEach(function(k){s[k]=integer(s[k],0,0,100000000);});
+s.streetWins=integer(data.streetWins,s.roamWins,0,100000000);s.questWins=integer(data.questWins,0,0,100000000);
+s.questStage=integer(s.questStage,0,0,3);s.jobProgress=integer(s.jobProgress,0,0,2);
+if(![0,1,2].includes(s.activeJob))s.activeJob=null;
+s.stats=Object.assign({},M.CLASSES[s.className].stats,s.stats);s.skills=Object.assign({},M.CLASSES[s.className].skills,s.skills);
+Object.keys(M.CLASSES[s.className].stats).forEach(function(k){s.stats[k]=integer(s.stats[k],10,1,99);});
+Object.keys(M.SKILL_ABILITY||M.CLASSES[s.className].skills).forEach(function(k){s.skills[k]=integer(s.skills[k],0,0,1000);});
+s.feats=Array.from(new Set(s.feats.filter(function(f){return f==="combo"||f==="combo2";})));
+s.completed=s.completed||{};s.answeredSkills=s.answeredSkills||{};
+s.story=Object.assign({},M.newSave().story,s.story&&typeof s.story==="object"?s.story:{});
+s.inventory=Object.assign({},M.newSave().inventory,s.inventory&&typeof s.inventory==="object"?s.inventory:{});
+return s;}catch(e){return M.newSave();}
+};
+M.s=M.load();
+M.save=function(){try{localStorage.setItem(M.KEY,JSON.stringify(M.s));}catch(e){}};
+M.xpTarget=function(){return 70+M.s.level*30;};
+M.mod=function(stat){return Math.floor((M.s.stats[stat]-10)/2);};
+M.signed=function(n){return (n>=0?"+":"")+n;};
+M.skillBonus=function(skill){return Number(M.s.skills[skill]||0)+M.mod(M.SKILL_ABILITY[skill]);};
+M.frac=function(n){
+if(n<=0)return "0 hearts";
+var a=Math.floor(n/4),b=["","¼","½","¾"][n%4];
+return (a?(a+(b?" "+b:"")):b)+" "+(n<=4?"heart":"hearts");
+};
+M.hearts=function(hp,max){
+var html="",amount=Math.ceil(max/4);
+for(var i=0;i<Math.min(14,amount);i++){
+var part=Math.max(0,Math.min(4,hp-i*4));
+html+='<span class="heart" style="--p:'+(part*25)+'%" aria-hidden="true">♥</span>';
+}
+if(amount>14)html+='<small>+'+(amount-14)+'</small>';
+return html;
+};
+M.hud=function(){
+var s=M.s;
+M.$("hud-class").textContent=s.className+" · Level "+s.level;
+M.$("hp-label").textContent=s.hp+"/"+s.maxHp+" HP";
+M.$("hud-hearts").innerHTML=M.hearts(s.hp,s.maxHp);
+M.$("hud-gold").textContent=s.gold+" ◈";
+M.$("hud-xp").textContent=s.xp+" / "+M.xpTarget()+" XP";
+M.$("xp-fill").style.width=Math.min(100,100*s.xp/M.xpTarget())+"%";
+var msgs={locked:"Explore freely. Walk with a tap or the arrow keys; easy monsters appear along the roads.",none:"Mara at the Old Stag has something to tell you.",search:"Find the alchemist for a scent-tracking tincture.",tonic:"Search the wilderness for the innkeeper's cat.",found:"Return Bramble to the Old Stag.",done:"Keep exploring Willowmere and improving your skills."};
+if(s.activeJob!==null)msgs.locked="Notice-board task: "+["Pests in the Orchard","Rats on the Road","Bridge Trouble"][s.activeJob]+", defeated "+s.jobProgress+"/2.";
+else if(s.roamWins>=5&&s.questStage<3)msgs.locked="The notice board has work available, or keep wandering freely.";
+else if(s.quest==="locked")msgs.locked="Explore freely · "+s.roamWins+" wandering victories. No quest is required.";
+M.$("help-line").textContent=msgs[s.quest]||msgs.none;
+M.$("map-quest").textContent=msgs[s.quest]||msgs.none;
+};
+M._typeTimer=null;M._toastTimer=null;M.levelling=false;M.pendingQuiz=null;
+M.dismissToast=function(){var e=M.$("toast");clearTimeout(M._toastTimer);e.classList.add("hidden");};
+M.toast=function(msg,duration){
+var e=M.$("toast");e.textContent=msg;e.classList.remove("hidden");
+clearTimeout(M._toastTimer);M._toastTimer=setTimeout(function(){e.classList.add("hidden");},duration===undefined?1100:duration);
+};
+M.close=function(){clearInterval(M._typeTimer);M.$("overlay").classList.add("hidden");M.$("dialog").innerHTML="";};
+M.open=function(content,closable){
+clearInterval(M._typeTimer);M.$("overlay").classList.remove("hidden");
+M.$("dialog").innerHTML=(closable===false?"":'<button class="close-x" data-action="close" aria-label="Close">×</button>')+content;
+};
+M.options=function(arr){
+return '<div class="options voice-options">'+arr.map(function(a){
+return '<button class="'+(a.muted?"muted":"option")+'" data-action="'+M.esc(a.action)+'"'+(a.value?' data-value="'+M.esc(a.value)+'"':'')+'>'+M.esc(a.text)+'</button>';
+}).join("")+'</div>';
+};
+M.speak=function(name,emoji,line,buttons,thought,picture){
+var html='<div class="npc-row"><div class="portrait">'+emoji+'</div><div class="speech"><div class="speaker">'+M.esc(name)+'</div><div id="speech-line"></div></div></div>';
+if(thought)html+='<div class="thought"><span class="icon">'+thought.icon+'</span><span>'+M.esc(thought.text)+'</span></div>';
+if(picture)html+='<div class="npc-picture"><div class="pic">'+picture.icon+'</div><div><b>'+M.esc(picture.title)+'</b><p>'+M.esc(picture.text)+'</p></div></div>';
+html+='<div id="speech-options" class="hidden">'+M.options(buttons)+'</div>';
+M.open(html,false);
+var n=0,el=M.$("speech-line"),opts=M.$("speech-options");
+function finish(){clearInterval(M._typeTimer);el.textContent=line;opts.classList.remove("hidden");}
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)finish();
+else M._typeTimer=setInterval(function(){n=Math.min(line.length,n+1);el.textContent=line.slice(0,n);if(n===line.length)finish();},26);
+el.addEventListener("click",finish);
+};
+M.shuffled=function(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),tmp=b[i];b[i]=b[j];b[j]=tmp;}return b;};
+M.numberChoices=function(correct){
+var vals=[correct],offsets=M.shuffled([-9,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,9]);
+offsets.forEach(function(d){if(vals.length<3&&correct+d>=0&&!vals.includes(correct+d))vals.push(correct+d);});
+return M.shuffled(vals);
+};
+M.answerButtons=function(correct,attr){
+return '<div class="number-picks">'+M.numberChoices(correct).map(function(n){return '<button '+attr+'="'+n+'">'+n+'</button>';}).join("")+'</div>';
+};
+M.gainXP=function(amount){M.s.xp+=amount;M.save();M.hud();};
+M.intro=function(){
+var html='<div class="intro"><div class="mark">🏰</div><span class="badge">CHAPTER ONE</span><h2>The Village of Willowmere</h2><p>Begin with one heart, a wooden sword, and an open village. Wander freely, encounter easy creatures, collect coins and grow stronger. Optional notices are available whenever you feel ready.</p></div>';
+Object.keys(M.CLASSES).forEach(function(name){var c=M.CLASSES[name];html+='<div class="feature"><div class="row"><strong>'+c.icon+' '+name+'</strong><button class="primary" data-action="class" data-value="'+name+'">Choose</button></div><small>'+c.description+'</small></div>';});
+M.open(html,false);
+};
+M.selectClass=function(name){
+if(!M.CLASSES[name])return;
+var c=M.CLASSES[name];M.s=M.newSave();M.s.started=true;M.s.className=name;
+M.s.maxHp=4;M.s.hp=4;M.s.stats=Object.assign({},c.stats);M.s.skills=Object.assign({},c.skills);
+M.save();M.close();M.hud();M.toast("Wander freely. Tap a road to walk!");
+if(M.explore)M.explore.resume();
+};
+M.weaponUnlocked=function(n){return n<=M.s.weapon||n===0||(M.s.streetWins>=10||M.s.questWins>=3);};
+M.smith=function(){
+var s=M.s,html='<span class="badge">WILLOWMERE SWORDSMITH</span><h2>Brother Alden’s Forge</h2><p>"A sharp blade helps, but knowing when you are outmatched is just as important."</p><p><b>Coins: '+s.gold+' ◈</b> · '+M.esc(M.WEAPONS[s.weapon].name)+'</p>';
+html+='<p><small>Stone sword: 100 coins. Earn the smith’s trust with 10 street victories ('+s.streetWins+'/10) or 3 quest victories ('+s.questWins+'/3). Later blades also require this milestone.</small></p>';
+M.WEAPONS.forEach(function(w,i){
+html+='<div class="weapon-row"><div class="weapon-icon">'+w.icon+'</div><div><b>'+M.esc(w.name)+'</b><p>'+M.frac(w.damage)+' damage per strike</p></div>'+
+(i<=s.weapon?'<span class="badge">'+(i===s.weapon?"Equipped":"Owned")+'</span>':'<button class="muted" data-action="buy" data-value="'+i+'" '+(s.gold<w.cost||!M.weaponUnlocked(i)?"disabled":"")+'>'+w.cost+' ◈</button>')+'</div>';
+});
+html+='<h3>Armor</h3>';
+M.ARMOR.forEach(function(a,i){html+='<div class="weapon-row"><div><b>'+a.name+'</b><p>Reduces incoming damage by '+M.frac(a.guard)+'; minimum ¼ heart.</p></div>'+(i<=s.armor?'<span class="badge">'+(i===s.armor?'Equipped':'Owned')+'</span>':'<button data-action="buy-armor" data-value="'+i+'" '+(s.gold<a.cost?'disabled':'')+'>'+a.cost+' ◈</button>')+'</div>';});
+html+='<p><small>Heavier weapons can break through armor that blocks a wooden sword.</small></p>';
+M.open(html,true);
+};
+M.buy=function(i){
+var n=Number(i),w=M.WEAPONS[n];if(!w||n<=M.s.weapon)return;
+if(!M.weaponUnlocked(n)){M.toast("Earn 10 street victories or 3 quest victories first.");return;}
+if(M.s.gold<w.cost){M.toast("Not enough gold.");return;}
+M.s.gold-=w.cost;M.s.weapon=n;M.save();M.hud();M.smith();M.toast("Equipped "+w.name);
+};
+M.buyArmor=function(value){var i=Number(value),a=M.ARMOR[i];if(!a||i<=M.s.armor||M.s.gold<a.cost)return;M.s.gold-=a.cost;M.s.armor=i;M.save();M.hud();M.smith();M.toast('Equipped '+a.name);};
+M.rest=function(){
+if(M.s.hp>=M.s.maxHp){M.toast("Already at full health.");M.close();return;}
+var cost=Math.min(M.s.gold,2);M.s.gold-=cost;M.s.hp=M.s.maxHp;M.save();M.hud();M.close();M.toast("Health restored. −"+cost+" gold.");
+};
+M.sheet=function(){
+var s=M.s,c=M.CLASSES[s.className];
+var html='<span class="badge">D&D 3.5-INSPIRED CHARACTER</span><h2>'+c.icon+' '+s.className+' · Level '+s.level+'</h2><p><b>HP:</b> '+s.hp+'/'+s.maxHp+' quarter-heart units · <b>Gold:</b> '+s.gold+' · <b>Weapon:</b> '+M.esc(M.equippedWeaponName(s))+'</p>';
+html+='<div class="progress-shell"><div style="width:'+Math.min(100,100*s.xp/M.xpTarget())+'%"></div></div><p><small>XP '+s.xp+' / '+M.xpTarget()+'</small></p><div class="sheet-grid">';
+Object.keys(s.stats).forEach(function(k){html+='<div class="ability"><small>'+k+'</small><strong>'+s.stats[k]+'</strong><em>'+M.signed(M.mod(k))+'</em></div>';});
+html+='</div><h3>Skills</h3>';
+Object.keys(s.skills).forEach(function(k){html+='<div class="skill-row"><span>'+M.esc(k)+' · rank '+s.skills[k]+'</span><b>'+M.signed(M.skillBonus(k))+'</b></div>';});
+html+='<h3>Armour and equipment</h3><p>'+M.esc(M.equippedArmourName(s))+'</p>';
+var e=s.equipment||{},names={'patched-boots':'Patched boots','hobnail-boots':'Hobnailed boots','cloth-wraps':'Cloth hand wraps','worn-gauntlets':'Worn iron gauntlets','leather-greaves':'Leather greaves','rusty-greaves':'Rusted iron greaves','leather-cap':'Stiff leather cap','dented-helm':'Dented iron helm'};
+['boots','gauntlets','greaves','helm'].forEach(function(k){if(e[k])html+='<p>'+k.charAt(0).toUpperCase()+k.slice(1)+': '+M.esc(names[e[k]]||e[k])+'</p>';});
+html+='<h3>Feats</h3>';
+if(!s.feats.length)html+='<p>Unlock combat feats as you level.</p>';
+s.feats.forEach(function(f){html+='<div class="feature"><strong>✦ '+(f==="combo"?"Combat Combination":"Improved Combination")+'</strong><small>'+(f==="combo"?"Two strikes after two consecutive correct answers; then reset.":"Three strikes after two consecutive correct answers; then reset.")+'</small></div>';});
+html+='<div class="sheet-footer"><b>Combat rules</b><p>Each heart contains four HP units. Answers determine whether you attack. Equipment, enemy armor, and HP decide whether you win. Correct answers grant 1 learning XP even in a losing battle.</p></div>';
+M.open(html,true);
+};
+M.journal=function(){
+var s=M.s,q=s.quest;
+var html='<span class="badge">ADVENTURE JOURNAL</span><h2>Willowmere Journal</h2>';
+html+='<div class="feature"><strong>The Beginning</strong><small>No urgent quest. Explore and battle wandering creatures. Random victories: '+s.roamWins+'. Grow stronger at your own pace.</small></div>';
+var titles=["Pests in the Orchard","Rats on the Road","Bridge Trouble"];
+for(var i=0;i<3;i++){
+var status=i<s.questStage?"Completed":s.activeJob===i?"In progress: "+s.jobProgress+"/2":(s.roamWins>=5&&i===s.questStage?"Available from the notice board":"Not yet introduced");
+html+='<div class="feature"><strong>'+(i+1)+'. '+titles[i]+'</strong><small>'+status+'</small></div>';
+}
+var story={locked:"The missing-cat story is held back until later.",none:"Talk to Mara at the Old Stag when ready.",search:"Visit Selene for a scent-tracking potion.",tonic:"Follow Bramble's trail into the forest.",found:"Return Bramble to the tavern.",done:"Completed! Bramble is safe."};
+html+='<div class="feature"><strong>The Missing Cat</strong><small>'+M.esc(story[q]||story.locked)+'</small></div>';
+html+='<div class="feature"><strong>Combat Combination</strong><small>At level 2 you can gain two strikes per correct answer. A later feat adds a third strike.</small></div>';
+html+='<div class="row line"><span>Battle victories</span><b>'+s.winCount+'</b></div><div class="row line"><span>Defeats</span><b>'+s.lossCount+'</b></div>';
+html+='<div class="options"><button class="muted" data-action="reset-prompt">Start a new adventure</button></div>';
+M.open(html,true);
+};
+M.resetPrompt=function(){M.open('<h2>Start over?</h2><p>This erases this device’s saved character, coins, quests and equipment.</p>'+M.options([{text:"Keep progress",action:"close"},{text:"Erase and start again",action:"reset",muted:true}]),false);};
+M.reset=function(){M.levelling=false;M.s=M.newSave();M.save();M.close();M.hud();M.intro();};
+M.maybeLevel=function(){
+if(M.levelling||M.battle||!M.s.started||(!M.s.pendingLevel&&M.s.xp<M.xpTarget()))return;
+var s=M.s,die,roll,con,gain;
+if(!s.pendingLevel){
+ s.xp-=M.xpTarget();s.level++;die=M.CLASSES[s.className].hitDie;roll=M.dice(die);con=M.mod("CON");gain=Math.max(1,Math.ceil((roll+con)/4));
+ s.maxHp+=gain;s.hp=Math.min(s.maxHp,s.hp+gain);s.pendingLevel={die:die,roll:roll,con:con,gain:gain};
+}else{die=s.pendingLevel.die;roll=s.pendingLevel.roll;con=s.pendingLevel.con;gain=s.pendingLevel.gain;}
+M.levelling=true;M.save();M.hud();
+var html='<div class="intro"><div class="mark">🎲</div><span class="badge">LEVEL UP</span><h2>Level '+s.level+' '+s.className+'</h2><p>Your hit die rolled <b>d'+die+': '+roll+'</b>, with Constitution '+M.signed(con)+'. The result is scaled to quarter-heart HP.</p><div class="result">+'+gain+' HP units ('+M.frac(gain)+')</div><p>Choose one more improvement:</p></div><div class="options"><button class="option" data-action="level-vitality">♥ Vitality — +1 whole heart</button><button class="option" data-action="level-skill">🎲 Train a skill — +1 rank</button>';
+if(s.level>=3&&!s.feats.includes("combo"))html+='<button class="option" data-action="level-feat" data-value="combo">⚔ Combat Combination — double strike after two correct answers in a row</button>';
+else if(s.level>=5&&s.feats.includes("combo")&&!s.feats.includes("combo2"))html+='<button class="option" data-action="level-feat" data-value="combo2">⚔ Improved Combination — triple strike after two correct answers in a row</button>';
+html+='</div><p><small>D&D 3.5-inspired; feat choices are simplified for this game.</small></p>';
+M.open(html,false);
+};
+M.finishLevel=function(){delete M.s.pendingLevel;M.levelling=false;M.save();M.hud();M.close();if(M.s.xp>=M.xpTarget())setTimeout(M.maybeLevel,160);else M.toast("Level "+M.s.level+" reached!");};
+M.trainSkill=function(){
+var html='<span class="badge">SKILL TRAINING</span><h2>Spend one skill rank</h2><p>Each rank adds +1 to the skill check.</p>';
+Object.keys(M.s.skills).forEach(function(k){html+='<div class="skill-row"><span>'+M.esc(k)+' · '+M.signed(M.skillBonus(k))+'</span><button class="muted" data-action="train-skill" data-value="'+M.esc(k)+'">+1 rank</button></div>';});
+M.open(html,false);
+};
+M.chooseLevel=function(action,value){
+if(!M.levelling)return;
+if(action==="level-vitality"){M.s.maxHp+=4;M.s.hp+=4;M.finishLevel();}
+else if(action==="level-skill")M.trainSkill();
+else if(action==="train-skill"&&Object.prototype.hasOwnProperty.call(M.s.skills,value)){M.s.skills[value]++;M.finishLevel();}
+else if(action==="level-feat"&&((value==="combo"&&M.s.level>=3&&!M.s.feats.includes("combo"))||(value==="combo2"&&M.s.level>=5&&M.s.feats.includes("combo")&&!M.s.feats.includes("combo2")))){M.s.feats.push(value);M.finishLevel();}
+};
+})();
+
+</script>
+<script>
+
+(function(M){
+"use strict";
+M.tavern=function(){
+var q=M.s.quest;
+if(q==="none") M.speak("Mara the innkeeper","👩‍🦰","My cat Bramble went missing in the forest. I am worried about him. Will you help?",[{text:"I'll find your cat.",action:"accept-cat"},{text:"Not yet.",action:"close",muted:true}],{icon:"🐈",text:"Bramble, the missing cat"});
+if(q==="search") M.speak("Mara the innkeeper","👩‍🦰","Ask Selene in the blue-roofed house for a scent-tracking tincture.",[{text:"I'll visit the alchemist.",action:"close"},{text:"Rest here",action:"rest",muted:true}],{icon:"🐈",text:"Missing!"},{icon:"🧙‍♀️",title:"Selene the alchemist",text:"The blue-roofed house on the right."});
+if(q==="tonic") M.speak("Mara the innkeeper","👩‍🦰","Your green tracking tincture is ready! Follow the glowing trail into the woods.",[{text:"Go to the forest",action:"go-forest"},{text:"Rest first",action:"rest",muted:true}],{icon:"🐾",text:"Follow the scent."});
+if(q==="found") M.speak("Mara the innkeeper","👩‍🦰","Bramble! You found him! Please take this reward.",[{text:"Return Bramble safely",action:"return-cat"}],{icon:"🐈",text:"Safe at last."});
+if(q==="done") M.speak("Mara the innkeeper","👩‍🦰","Bramble sleeps by the hearth. The woods still hold mysteries. A bed costs two coins.",[{text:"Rest here",action:"rest"},{text:"Goodbye",action:"close",muted:true}],{icon:"🐈",text:"Bramble is home."});
+};
+M.acceptCat=function(){
+M.s.quest="search";M.save();M.hud();
+M.speak("Mara the innkeeper","👩‍🦰","Thank you. First find Selene, the alchemist. Her tracking potion will let you follow Bramble's scent.",[{text:"Find the alchemist",action:"close"}],{icon:"🐈",text:"Find Bramble"},{icon:"🧙‍♀️",title:"Selene",text:"Blue roof, east of the village square."});
+};
+M.alchemist=function(){
+var q=M.s.quest;
+if(q==="search") M.speak("Selene the alchemist","🧙‍♀️","For the tracking tincture I need three bottles, each with four drops of moonwater. Can you measure them?",[{text:"Measure the potion",action:"potion-quiz"},{text:"Later",action:"close",muted:true}],{icon:"🧪",text:"Scent tracking tincture"});
+else if(q==="tonic") M.speak("Selene the alchemist","🧙‍♀️","Hold the bottle near the ground. It glows when Bramble has passed.",[{text:"Follow the trail",action:"go-forest"},{text:"Goodbye",action:"close",muted:true}],{icon:"🧪",text:"The bottle glows."});
+else M.speak("Selene the alchemist","🧙‍♀️","Every potion is a little equation. If you need help, try the Old Stag tavern.",[{text:"Thank you",action:"close"}],{icon:"⚗️",text:"Bubbling tinctures"});
+};
+M.potionQuiz=function(){
+M.pendingQuiz={kind:"potion",correct:12};
+M.open('<span class="badge">ALCHEMY</span><h2>Measure the Moonwater</h2><p>Three bottles need four drops each.</p><div class="math-box"><div class="equation">3 × 4 = ?</div></div>'+M.answerButtons(12,"data-quiz-answer")+'<div id="quiz-status"></div>',true);
+};
+M.foundCat=function(){
+M.s.quest="found";M.save();M.hud();
+M.speak("Bramble","🐈","Meow! Bramble emerges from behind a log. He is frightened but unharmed, and lets you carry him home.",[{text:"Take Bramble to the tavern",action:"go-tavern"}],{icon:"🐈",text:"Rescued!"});
+};
+M.returnCat=function(){
+if(M.s.quest!=="found")return;
+M.s.quest="done";M.s.gold+=12;M.gainXP(14);M.save();M.hud();
+M.open('<div class="intro"><div class="mark">🐈</div><span class="badge">QUEST COMPLETE</span><h2>The Missing Cat</h2><p>Bramble curls up beside the fire. Mara thanks you for saving him.</p><div class="result">+12 gold · +14 XP</div></div>'+M.options([{text:"Continue exploring",action:"finish-reward"}]),false);
+};
+M.forest=function(){if(M.s.quest==="tonic")M.skillCheck("cat","Spot",10,"The potion glows beside a fallen tree. Which tracks belong to Bramble?");else M.startBattle("rat","forest");};
+M.bridge=function(){
+M.speak("Bridge keeper","🧓","A goblin blocks the crossing and a bandit watches the road. You could also try swimming.",[{text:"Challenge the goblin",action:"fight",value:"goblin"},{text:"Practice a Swim check",action:"skill",value:"river"},{text:"Fight the bandit",action:"fight",value:"bandit"},{text:"Go back",action:"close",muted:true}]);
+};
+M.tower=function(){
+M.speak("The old tower","🏰","A locked door guards an ancient stairway. Farther inside waits an armored sentinel. Be careful.",[{text:"Try opening the lock",action:"skill",value:"lock"},{text:"Fight the sentinel",action:"fight",value:"knight"},{text:"Go back",action:"close",muted:true}]);
+};
+M.stable=function(){
+M.speak("Stable master","🐴","A steady rider must keep balanced when a horse jumps. Care to practice?",[{text:"Try a Ride skill check",action:"skill",value:"ride"},{text:"Goodbye",action:"close",muted:true}]);
+};
+M.skillFromId=function(id){
+var data={
+river:["Swim",12,"The stream runs quickly. Can you swim to the far bank?"],
+lock:["Open Lock",15,"The rusty lock clicks. One last pin is stuck."],
+ride:["Ride",11,"Your horse approaches a fallen branch. Stay balanced!"],
+climb:["Climb",13,"The old stone tower wall has narrow handholds."]
+};
+if(data[id])M.skillCheck(id,data[id][0],data[id][1],data[id][2]);
+};
+M.skillCheck=function(id,skill,dc,description){
+var roll=M.dice(20),bonus=M.skillBonus(skill),total=roll+bonus;
+M.pendingQuiz={kind:"skill",id:id,skill:skill,dc:dc,roll:roll,bonus:bonus,correct:total};
+M.open('<span class="badge">D20 SKILL CHECK</span><h2>'+M.esc(skill)+'</h2><p>'+M.esc(description)+'</p><div class="math-box"><div class="equation">'+roll+' '+(bonus<0?"− ":"+ ")+Math.abs(bonus)+' = ?</div><small>Dice: '+roll+' · Bonus: '+M.signed(bonus)+' · Difficulty: '+dc+'</small></div>'+M.answerButtons(total,"data-quiz-answer")+'<div id="quiz-status"></div>',true);
+};
+M.answerQuiz=function(value){
+var q=M.pendingQuiz;if(!q)return;
+if(Number(value)!==q.correct){M.$("quiz-status").innerHTML='<p class="warning">Try the calculation again. The dice do not change.</p>';return;}
+M.pendingQuiz=null;
+if(q.kind==="potion"){
+M.s.quest="tonic";M.gainXP(2);M.save();M.hud();
+M.speak("Selene the alchemist","🧙‍♀️","Exactly twelve drops! Here is your scent-tracking tincture. The green glow will lead you to Bramble.",[{text:"Find the cat in the forest",action:"go-forest"}],{icon:"🧪",text:"Tincture acquired!"});return;
+}
+if(q.kind!=="skill")return;
+var s=M.s,passed=q.correct>=q.dc;
+if(!s.answeredSkills[q.id]){s.answeredSkills[q.id]=true;M.gainXP(1);}
+if(passed&&q.id==="cat"){M.foundCat();return;}
+var html='<span class="badge">'+M.esc(q.skill.toUpperCase())+' CHECK</span><h2>'+(passed?"Success!":"The check failed.")+'</h2><div class="math-box"><div class="equation">'+q.roll+' '+(q.bonus<0?"− ":"+ ")+Math.abs(q.bonus)+' = '+q.correct+'</div><small>Difficulty '+q.dc+'</small></div>';
+if(passed){
+if(!s.completed[q.id]){var coins=q.id==="river"?4:(q.id==="ride"?3:6),xp=q.id==="lock"?5:3;s.completed[q.id]=true;s.gold+=coins;M.gainXP(xp);html+='<p class="result">You found '+coins+' coins and earned '+xp+' XP!</p>';}
+else html+='<p class="result">Success! You have already collected this reward.</p>';
+html+=q.id==="lock"?M.options([{text:"Climb the inner stairs",action:"skill",value:"climb"},{text:"Return",action:"close",muted:true}]):M.options([{text:"Return to village",action:"close"}]);
+}else{
+html+='<p class="warning">'+(q.id==="cat"?"You lose the trail and startle a forest rat. Beat it to find Bramble.":"You can try again after you improve your skills.")+'</p>';
+html+=q.id==="cat"?M.options([{text:"Face the rat",action:"fight-cat"},{text:"Retreat",action:"close",muted:true}]):M.options([{text:"Return to village",action:"close"}]);
+}
+M.save();M.hud();M.open(html,false);
+};
+M.visit=function(spot){
+if(M.battle||M.levelling||!M.$("overlay").classList.contains("hidden"))return;
+if(spot==="tavern")M.tavern();
+if(spot==="alchemist")M.alchemist();
+if(spot==="smith")M.smith();
+if(spot==="forest")M.forest();
+if(spot==="bridge")M.bridge();
+if(spot==="tower")M.tower();
+if(spot==="stable")M.stable();
+};
+})(window.MQ);
+
+</script>
+<script>
+
+(function(M){
+"use strict";
+M.FOES={
+slime:{name:"Wandering slime",icon:"🟢",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"The slime bounces away into the grass."},
+beetle:{name:"Moss beetle",icon:"🪲",hp:4,attack:1,armor:0,xp:9,gold:7,taunt:"The little beetle disappears under a stone."},
+rat:{name:"Forest rat",icon:"🐀",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"Squeak! You will have to be faster than that."},
+crow:{name:"Dusk Crow",icon:"🐦‍⬛",hp:3,attack:1,armor:0,xp:8,gold:3,taunt:"The crow shrieks toward the shuttered mill."},
+hound:{name:"Shadow Hound",icon:"🐺",hp:6,attack:2,armor:0,xp:14,gold:4,taunt:"The hound unravels into wisps of living darkness."},
+candlegrin:{name:"The Candlegrin",icon:"🎭",hp:6,attack:1,armor:0,xp:17,gold:6,taunt:"You cannot shut a smile behind a door. I know the way through the roots."},
+'cellar-rats':{name:"Cellar Rats",icon:"🐀",hp:7,attack:1,armor:0,xp:9,gold:3,taunt:"Duke Gnaw will avenge us!"},
+'rat-duke':{name:"Duke Gnaw",icon:"🐀",hp:10,attack:2,armor:0,xp:19,gold:11,taunt:"No one steals from my pantry kingdom!"},
+ 'ink-wraith':{name:"The Inkbound Librarian",icon:"📖",hp:8,attack:1,armor:0,xp:19,gold:6,taunt:"The roots remember every name you have forgotten."},
+listener:{name:"The Listener",icon:"👁",hp:7,attack:2,armor:0,xp:17,gold:4,taunt:"I heard you counting. I have been counting your footsteps."},
+'night-witness':{name:"The Night Witness",icon:"🌑",hp:12,attack:2,armor:1,xp:30,gold:0,taunt:"You have named me. Now I know your name."},
+moonshade:{name:"Moon Shade",icon:"🌘",hp:5,attack:1,armor:0,xp:13,gold:3,taunt:"From the cracks between the boards, the night watches you."},
+shadecat:{name:"The Shadebound Cat",icon:"🐈",hp:6,attack:1,armor:0,xp:17,gold:0,taunt:"The thing in the cat's eyes hisses. 'He belongs to the darkness.'"},
+goblin:{name:"Bridge goblin",icon:"👺",hp:8,attack:1,armor:0,xp:14,gold:10,taunt:"Ha! Your little sword is made of twigs!"},
+bandit:{name:"Highway bandit",icon:"🥷",hp:12,attack:3,armor:1,xp:20,gold:13,taunt:"Come back when you have a real blade."},
+knight:{name:"Armored sentinel",icon:"🛡️",hp:24,attack:7,armor:2,xp:29,gold:24,taunt:"You cannot pierce my armor. Find a better sword."},
+guardian:{name:"Stone guardian",icon:"🗿",hp:40,attack:8,armor:3,xp:39,gold:37,taunt:"Your weapon cannot even scratch ancient stone."}
+};
+M.battle=null;M.battleDone=false;
+M.animateBattle=function(state){if(M.battle){M.battle.anim=state;M.battle.animAt=typeof performance!=="undefined"?performance.now():0;}};
+M.startBattle=function(id,source){
+var enemy=M.FOES[id];if(!enemy||M.battle||M.levelling)return;
+if(M.explore&&M.explore.releaseTouch)M.explore.releaseTouch();
+if(M.dismissToast)M.dismissToast();
+clearTimeout(M._battleMessageTimer);
+M.close();M.pendingQuiz=null;M.battleDone=false;
+M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
+if(id==='candlegrin'){
+ // A successful three-match Spot roll at the mill reveals the intruder's
+ // weak spots. Consume the one-time advantage before battle begins.
+ if(M.s.story?.candlegrinPrepared)M.battle.hp=Math.max(1,enemy.hp-2);
+ if(M.s.story)M.s.story.candlegrinPrepared=false;
+ M.save();
+}
+M.$("world").classList.add("hidden");M.$("battle").classList.remove("hidden");
+M.$("battle").dataset.foe=id;
+M.$("fighter").className="combatant fighter";M.$("monster").className="combatant monster";
+M.$("monster-figure").textContent=enemy.icon;M.$("enemy-name").textContent=enemy.name.toUpperCase();
+M.fightMessage(enemy.name+" blocks your path.",950);
+M.clearDukeSpeech();if(id==='rat-duke')M.dukeSpeak(M.battle);if(id==='candlegrin')M.candleSpeak(M.battle);
+M.battleHearts();M.combatQuestion();if(M.BattleArt&&M.BattleArt.resize)M.BattleArt.resize();
+};
+M.battleHearts=function(){
+if(!M.battle)return;
+M.$("battle-player-hp").innerHTML=M.hearts(M.s.hp,M.s.maxHp);
+M.$("battle-enemy-hp").innerHTML=M.hearts(M.battle.hp,M.battle.enemy.hp);
+};
+// Each creature changes the *form* of the arithmetic, not the curriculum.
+// Everything here stays in 3–9 times tables or easy two-digit sums without regrouping.
+M.creatureQuestion=function(id){
+ var a,b,answer;
+ if(id==='crow'){
+  a=M.dice(7)+2;b=M.dice(7)+2;answer=b;
+  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor'};
+ }
+ if(id==='candlegrin'){
+  a=M.dice(5)+4;b=M.dice(7)+2;answer=b;
+  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor'};
+ }
+ if(id==='moonshade'||id==='shadecat'||id==='listener'||id==='night-witness'){
+  a=M.dice(4)+5;b=M.dice(4)+5;answer=a;
+  return {question:'? × '+b+' = '+(a*b),answer:answer,kind:'Missing factor'};
+ }
+ if(id==='hound'){
+  var leftTens=M.dice(5)+2,leftUnits=M.dice(3)+3;
+  var rightTens=M.dice(2),rightUnits=M.dice(3);
+  if(M.dice(2)===1){a=leftTens*10+leftUnits;b=rightTens*10+rightUnits;answer=a+b;
+   return {question:a+' + '+b+' = ?',answer:answer,kind:'Addition'};}
+  a=(leftTens+2)*10+leftUnits;b=rightTens*10+rightUnits;answer=a-b;
+  return {question:a+' − '+b+' = ?',answer:answer,kind:'Subtraction'};
+ }
+ a=M.dice(7)+2;b=M.dice(7)+2;answer=a*b;
+ return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication'};
+};
+M.combatQuestion=function(){
+if(!M.battle||M.battleDone)return;
+var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
+M.battle.answer=answer;M.battle.busy=false;M.animateBattle("idle");
+var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
+M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.s.testKit?'Tester’s One-Hit Sword':M.equippedWeaponName(M.s))+combo+'</div>'+
+'<div class="question">'+M.esc(exercise.question)+'</div>'+M.answerButtons(answer,"data-combat-answer");
+// Start the clock only once the new question is visible. No visible countdown.
+M.battle.questionAt=performance.now();
+};
+M.popDamage=function(txt,target){
+var e=M.$("damage-pop");e.textContent=txt;e.style.left=target==="hero"?"25%":"73%";e.style.top=target==="hero"?"39%":"43%";e.classList.remove("show");void e.offsetWidth;e.classList.add("show");
+};
+M.fightMessage=function(t,duration){
+ var el=M.$("battle-message");
+ clearTimeout(M._battleMessageTimer);
+ el.textContent=t;
+ el.classList.add("is-visible");
+ M._battleMessageTimer=setTimeout(function(){el.classList.remove("is-visible");},duration===undefined?900:duration);
+};
+M.DUKE_LINES=[
+ 'Mind the cracks in the boards. Something down there is looking back.',
+ 'Under the old mill, the rats whisper your name before you speak it.',
+ 'We gnawed a page from the Bellkeeper’s book. It knew why morning died.',
+ 'I am only a duke, little lantern. Our Queen never comes into the light.',
+ 'When the buried bell tolls three times, even the rats will run.'
+];
+M.CANDLE_LINES=[
+ 'Who gave the garden its first drink, little lantern?',
+ 'The roots remembered a road even the villagers forgot.',
+ 'I can hear the bellkeeper counting under the mill.',
+ 'I never chased you. You walked toward my smile.',
+ 'There is someone beneath this town who never learned to laugh.'
+];
+M.clearDukeSpeech=function(){clearTimeout(M._dukeSpeechTimer);var el=M.$('boss-speech');if(el)el.classList.remove('is-visible');};
+M.dukeSpeak=function(b){
+ if(!b||b.id!=='rat-duke'||M.battleDone)return;
+ var index=b.dukeTalkIndex||0;if(index>=M.DUKE_LINES.length)return;
+ b.dukeTalkIndex=index+1;
+ var el=M.$('boss-speech'),line=M.$('boss-speech-line');if(!el||!line)return;
+ el.querySelector('strong').textContent='Duke Gnaw';
+ clearTimeout(M._dukeSpeechTimer);line.textContent='“'+M.DUKE_LINES[index]+'”';
+ el.classList.remove('is-visible');void el.offsetWidth;el.classList.add('is-visible');
+ M._dukeSpeechTimer=setTimeout(function(){if(M.battle===b)el.classList.remove('is-visible');},3900);
+};
+M.candleSpeak=function(b){
+ if(!b||b.id!=='candlegrin'||M.battleDone)return;
+ var i=b.candleLineIndex||0;if(i>=M.CANDLE_LINES.length)return;
+ b.candleLineIndex=i+1;
+ var el=M.$('boss-speech'),line=M.$('boss-speech-line');if(!el||!line)return;
+ el.querySelector('strong').textContent='The Candlegrin';
+ clearTimeout(M._dukeSpeechTimer);line.textContent='“'+M.CANDLE_LINES[i]+'”';
+ el.classList.remove('is-visible');void el.offsetWidth;el.classList.add('is-visible');
+ M._dukeSpeechTimer=setTimeout(function(){if(M.battle===b)el.classList.remove('is-visible');},4000);
+};
+M.answerCombat=function(value){
+var b=M.battle;if(!b||b.busy||M.battleDone)return;
+b.responseMs=Math.max(0,performance.now()-(b.questionAt||performance.now()));
+b.busy=true;
+M.$("combat-question").querySelectorAll("button").forEach(function(button){button.disabled=true;});
+if(Number(value)===b.answer){
+b.streak++;b.chain++;b.lastAnswerCorrect=true;
+// Tempo affects presentation and defense, not weapon damage or unlocked feats.
+b.impactForce=Math.min(4,1+(b.responseMs<=3900?1:0)+(b.responseMs<=2200?1:0)+(b.chain>=3?1:0));
+M.gainXP(1);M.fightMessage(b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
+}else{
+b.streak=0;b.chain=0;b.comboActive=false;b.lastAnswerCorrect=false;b.impactForce=1;
+M.fightMessage("Incorrect. "+b.enemy.name+" takes the opening!");
+M.enemyStrike();
+}
+};
+M.guardChance=function(b){
+ if(!b.lastAnswerCorrect)return 0;
+ var ms=b.responseMs;
+ var chance=ms<=1800?.76:ms<=3200?.62:ms<=5000?.46:ms<=7500?.30:ms<=11000?.18:.10;
+ return Math.min(.87,chance+Math.min(.12,Math.max(0,b.chain-1)*.04));
+};
+M.attackSequence=async function(){
+var b=M.battle;if(!b||M.battleDone)return;
+b.comboActive=b.streak>=2&&(M.s.feats.includes("combo")||M.s.feats.includes("combo2"));
+var strikes=b.comboActive?(M.s.feats.includes("combo2")?3:2):1;
+if(b.comboActive)b.streak=0;
+for(var i=0;i<strikes && b.hp>0;i++){
+b.strikeIndex=i;
+b.attackStyle=b.impactForce>=3?((b.chain+i)%2?"leap":"spin"):b.impactForce===2?"lunge":"thrust";
+M.animateBattle("windup");
+await M.wait(b.impactForce>=3?105:65);if(M.battle!==b||M.battleDone)return;
+M.animateBattle("attack");M.$("fighter").classList.add("lunge");
+await M.wait(b.impactForce>=3?245:185);if(M.battle!==b||M.battleDone)return;
+var dealt=M.s.testKit?Math.max(1,b.hp):Math.max(0,M.WEAPONS[M.s.weapon].damage-b.enemy.armor);
+if(b.id==='candlegrin'&&!M.s.testKit)dealt=Math.max(2,dealt+(b.responseMs<=5000?2:1));
+b.hp=Math.max(0,b.hp-dealt);
+M.animateBattle("enemy-hit");M.$("monster").classList.add("hurt");
+M.popDamage(dealt?"−"+M.frac(dealt):"BLOCKED");
+M.fightMessage(dealt?(b.attackStyle==="leap"?"LEAP STRIKE! ":b.attackStyle==="spin"?"SPINNING SLASH! ":b.impactForce===2?"Driving thrust! ":"")+"Strike "+(i+1)+" deals "+M.frac(dealt)+".":b.enemy.name+" blocks your weak weapon!");
+M.battleHearts();
+await M.wait(b.impactForce>=3?365:285);if(M.battle!==b||M.battleDone)return;
+M.$("fighter").classList.remove("lunge");M.$("monster").classList.remove("hurt");
+await M.wait(75);if(M.battle!==b||M.battleDone)return;
+}
+if(b.hp<=0){M.victory();return;}
+// Gentle early encounters sometimes retaliate so quick answers and guarding matter.
+if((b.id==="slime"||b.id==="beetle"||(b.id==="rat"&&M.s.roamWins<5))&&Math.random()<.58){
+ M.fightMessage("The creature reels from your hit!");M.combatQuestion();return;
+}
+await M.enemyStrike();
+};
+M.enemyStrike=async function(){
+var b=M.battle;if(!b||M.battleDone)return;
+M.fightMessage(b.enemy.name+" counterattacks!");
+if(b.id==='rat-duke')M.dukeSpeak(b);
+if(b.id==='candlegrin')M.candleSpeak(b);
+M.animateBattle("enemy-attack");
+await M.wait(230);if(M.battle!==b||M.battleDone)return;
+if(Math.random()<M.guardChance(b)){
+ var blocked=M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4;
+ M.animateBattle(blocked?"hero-block":"hero-dodge");
+ M.popDamage(blocked?"BLOCK!":"DODGE!","hero");
+ M.fightMessage(blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!");
+ await M.wait(450);if(M.battle!==b||M.battleDone)return;
+ M.combatQuestion();return;
+}
+M.animateBattle("hero-hit");
+var damage=Math.max(1,b.enemy.attack-M.ARMOR[M.s.armor||0].guard-M.accessoryGuard(M.s));
+M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
+M.popDamage("−"+M.frac(damage),"hero");
+await M.wait(280);if(M.battle!==b||M.battleDone)return;
+M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
+if(M.s.hp<=0){M.defeat();return;}
+M.fightMessage("Stay focused. Choose the correct answer to attack.");
+M.combatQuestion();
+};
+M.victory=function(){
+var b=M.battle;if(!b||M.battleDone)return;
+M.clearDukeSpeech();
+M.battleDone=true;M.animateBattle("victory");M.$("monster").classList.add("dead");
+var reward=b.questVictory?34:(b.source==="roam"?10:b.enemy.gold);
+M.s.gold+=reward;M.s.winCount++;
+if(M.s.roamWins<5)M.s.hp=Math.min(M.s.maxHp,M.s.hp+1);
+M.gainXP(b.enemy.xp);
+if(M.s.className==="Cleric")M.s.hp=Math.min(M.s.maxHp,M.s.hp+4);
+var cat=b.source==="cat"&&M.s.quest==="tonic";
+if(cat)M.s.quest="found";
+var healerFoe='';try{healerFoe=sessionStorage.getItem('willowmere-healer-monster')||'';}catch(e){}
+if(healerFoe==='shade-bed')M.s.story.healerShades|=1;
+if(healerFoe==='shade-table')M.s.story.healerShades|=2;
+if(healerFoe==='shade-corner')M.s.story.healerShades|=4;
+if(healerFoe==='shadecat')M.s.story.healerCatFreed=true;
+var tavernFoe='';try{tavernFoe=sessionStorage.getItem('willowmere-tavern-foe')||'';}catch(e){}
+if(tavernFoe==='tavern-rat')M.s.story.tavernRatsCleared=true; // legacy battle in progress
+if(tavernFoe==='tavern-rat-scouts'){
+ M.s.story.tavernRatScoutsDefeated=true;
+ try{sessionStorage.setItem('willowmere-tavern-rat-flight','1');}catch(e){}
+}
+if(tavernFoe==='tavern-rat-duke')M.s.story.tavernRatsCleared=true;
+if(tavernFoe==='tavern-shade')M.s.story.tavernShadeCleared=true;
+var libraryFoe='';try{libraryFoe=sessionStorage.getItem('willowmere-library-foe')||'';}catch(e){}
+if(libraryFoe==='library-shade')M.s.story.libraryShadeDefeated=true;
+if(libraryFoe==='library-cursed-book'){M.s.story.cursedBookCleansed=true;M.s.story.cursedBookBattle=false;M.s.inventory=M.s.inventory||{};M.s.inventory.silverBookmark=true;}
+if(libraryFoe==='library-inkbound'){
+ M.s.story.libraryWraithDefeated=true;
+ M.s.story.libraryQuestComplete=true;
+ M.s.inventory=M.s.inventory||{};
+ M.s.inventory.libraryRootMap=true;
+}
+if(b.id==='candlegrin')M.s.story.candlegrinDefeated=true;
+var itemNotice='';
+if(M.s.level>=2&&!M.s.story.lockpicksFound&&b.source==='roam'&&!healerFoe){
+ M.s.story.postLevelWins=(M.s.story.postLevelWins||0)+1;
+ if(M.s.story.postLevelWins>=3||Math.random()<.45){
+  M.s.story.lockpicksFound=true;M.s.inventory.lockpickTools=true;
+  itemNotice='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll containing steel lockpicks and brass tension wrenches" width="205" height="138"><strong>Found: a leather roll of lockpicks!</strong><small>The defeated creature carried tiny brass picks and a tension wrench. Someone may have tried to open the healer\'s shuttered cottage. Train one rank of Open Lock, then investigate its door.</small></div>';
+ }
+}
+M.save();M.hud();M.battleHearts();
+var line=tavernFoe==='tavern-rat-scouts'?"The last cellar rat falls, hissing, ‘You will never defeat our master—Duke Gnaw!’ Two smaller rats break from a crack in the floor and race toward the grain sacks at the bottom right of the tavern. Follow them!":tavernFoe==='tavern-rat-duke'?"Duke Gnaw's crooked coronet clatters to the boards. ‘You haven't beaten her,’ he rasps. ‘The Queen heard your footsteps through the roots.’ He flees beneath the pantry, and his little court scatters. You can finally examine the cellar latch.":tavernFoe==='tavern-rat'?"The enormous rat flees between the floorboards. The pantry sacks are quiet; now you can search the cellar latch.":tavernFoe==='tavern-shade'?"The Moon Shade dissolves into silver smoke. The last candle straightens, its flame bright and steady. Mara must hear of this.":healerFoe==='shadecat'?"The last Moon Shade tears free of the cat and streaks out into the night. The cat collapses, breathing. You saved him.":healerFoe.startsWith('shade-')?"The Moon Shade unravels into silver smoke. For a moment, the room feels warmer.":cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.";
+var storyPortrait=tavernFoe==='tavern-rat-duke'?'<img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="Duke Gnaw, the defeated rat lord" width="150" height="100">':healerFoe==='shadecat'?'<img class="reward-art reward-portrait" src="/healer/moth-freed-portrait-v1.webp" alt="Moth the cat, finally free from the shade" width="126" height="112">':'';
+if(libraryFoe==='library-shade')line='The whispering page folds itself shut. In its last breath, the Moon Shade murmurs, “The page was torn before the first sunrise failed.” Something scratches at the locked archive cabinet.';
+if(libraryFoe==='library-inkbound'){
+ line='The Inkbound Librarian breaks apart into a storm of ancient pages. Beneath its robes lies a map of pale roots. Every line converges beneath the gardener’s soil—and the map bears a fresh stain of blue alchemical ink. Someone knew where those roots led.';
+ storyPortrait='<img class="reward-art reward-portrait" src="/house-books/inkbound-librarian-v1.webp" alt="The fallen Inkbound Librarian" width="126" height="150">';
+}
+if(b.id==='candlegrin'){
+ line='The Candlegrin folds into itself like a dying flame. One little bell rolls across the stones. “The first light was stolen long before you came,” it whispers. Beneath the mill, another bell answers. The stranger has been driven away—but its master has not.';
+ storyPortrait='<img class="reward-art reward-portrait" src="/assets/creature-candlegrin-v1.webp" alt="The Candlegrin dissolving into shadows" width="126" height="150">';
+}
+M.open('<div class="intro"><div class="mark">'+(cat?"🐈":"🏆")+'</div><span class="badge">VICTORY</span><h2>'+(cat?"Bramble is found!":healerFoe==='shadecat'?"Moth is free!":b.id==='candlegrin'?"The smiling stranger flees":"Well fought!")+'</h2>'+storyPortrait+'<p>'+M.esc(line)+'</p><div class="result"><b>+'+reward+' gold · +'+b.enemy.xp+' battle XP</b><p>Your correct answers earned learning XP too.</p></div>'+itemNotice+'</div>'+M.options([{text:"Continue the adventure",action:"end-battle"}]),false);
+};
+M.defeat=function(){
+var b=M.battle;if(!b||M.battleDone)return;
+M.clearDukeSpeech();
+M.battleDone=true;M.animateBattle("defeat");
+var witness=b.id==='night-witness';
+var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&M.WEAPONS[M.s.weapon].damage<=b.enemy.armor;
+var xpLoss=witness?Math.min(2,Math.max(0,Math.floor(Number(M.s.xp)||0))):0;
+M.s.gold-=loss;M.s.xp-=xpLoss;M.s.lossCount++;
+var healerSafe=!!(M.s.story&&M.s.story.healerRescued);
+if(witness)M.s.villagePosition=healerSafe?{x:438,y:563,face:'down'}:{x:260,y:216,face:'down'};
+M.s.hp=healerSafe?M.s.maxHp:Math.min(M.s.maxHp,Math.max(1,Math.ceil(M.s.maxHp*.75)));M.save();M.hud();
+if(witness){
+ M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-face-v1.webp" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
+}else if(healerSafe){
+ M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>A familiar voice in the dark</h2><img class="reward-art reward-portrait" src="/healer/healer-portrait-v1.webp" alt="Alden the healer" width="126" height="112"><p>"Easy now, my friend. I found you near the road. You are safe here."</p><p>The healer carries you home and restores your health.</p><div class="warning">You lost '+loss+' gold, but kept all your XP and woke fully healed.</div></div>'+M.options([{text:"Wake at the healer’s house",action:"end-battle"}]),false);
+}else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
+};
+M.endBattle=function(){
+clearTimeout(M._battleMessageTimer);
+M.close();M.$("battle").classList.add("hidden");
+if(!M.illustratedVillageTransition)M.$("world").classList.remove("hidden");
+M.$("battle").dataset.foe="";
+M.battle=null;M.battleDone=false;M.hud();
+if(!M.illustratedVillageTransition&&M.explore)M.explore.resume();
+M.maybeLevel();
+};
+})(window.MQ);
+
+</script>
+<script>
+
+(function(M){
+"use strict";
+var JOBS=[
+{name:"Pests in the Orchard",target:"slime",count:1,gold:0,xp:10,story:"The orchard keeper needs a wandering slime driven off the road."},
+{name:"Rats on the Road",target:"rat",count:1,gold:0,xp:12,story:"A large rat is scattering the grain carts near the village gates."},
+{name:"Bridge Trouble",target:"beetle",count:1,gold:0,xp:16,story:"The bridge guard needs help driving off a moss beetle blocking the crossing."}
+];
+M.JOBS=JOBS;
+M.noticeBoard=function(){
+var s=M.s,html='<span class="badge">WILLOWMERE NOTICE BOARD</span><h2>Village Notices</h2>';
+if(s.questStage>=3){
+html+='<p>The early village jobs are finished. Mara at the Old Stag might have a different kind of problem to discuss.</p>'+M.options([{text:"Back to the village",action:"close"}]);
+M.open(html,true);return;
+}
+var job=JOBS[s.questStage];
+html+='<div class="feature"><strong>'+M.esc(job.name)+'</strong><small>'+M.esc(job.story)+'</small></div>';
+if(s.activeJob===null){
+html+='<p>This is optional. You can keep wandering and earning coins without accepting anything.</p>';
+html+=M.options([{text:"Accept this simple battle job",action:"job-accept"},{text:"Not now",action:"close",muted:true}]);
+}else if(s.jobProgress>=job.count){
+html+='<div class="result"><b>Task completed!</b><p>Collect '+job.gold+' gold and '+job.xp+' XP.</p></div>';
+html+=M.options([{text:"Collect your reward",action:"job-reward"},{text:"Later",action:"close",muted:true}]);
+}else{
+html+='<p>You have defeated '+s.jobProgress+' of '+job.count+' '+job.target+' enemies. Keep walking and more creatures will appear.</p>';
+html+=M.options([{text:"Continue exploring",action:"close"}]);
+}
+M.open(html,true);
+};
+M.acceptJob=function(){
+var s=M.s;
+if(s.questStage>=3||s.activeJob!==null)return;
+s.activeJob=s.questStage;s.jobProgress=0;M.save();M.hud();
+M.speak("Town notice keeper","🧔","No rush, adventurer. Those creatures appear along the roads whenever you take a stroll. Defeat the creature and come back for your reward.",
+[{text:"I'll explore the roads",action:"close"}]);
+};
+M.collectJob=function(){
+var s=M.s,job=JOBS[s.questStage];
+if(!job||s.activeJob!==s.questStage||s.jobProgress<job.count)return;
+s.gold+=job.gold;M.gainXP(job.xp);
+s.activeJob=null;s.jobProgress=0;s.questStage++;
+if(s.questStage===3)s.quest="none";
+M.save();M.hud();
+var message=s.questStage===3?"The village jobs are complete. The innkeeper now has a different kind of request, but you may explore as long as you like.":"The next notice will be here when you want more work.";
+M.open('<div class="intro"><div class="mark">🏅</div><span class="badge">JOB COMPLETED</span><h2>'+M.esc(job.name)+'</h2><p>'+message+'</p><div class="result">+'+job.gold+' gold · +'+job.xp+' XP</div></div>'+
+M.options([{text:"Return to village",action:"finish-reward"}]),false);
+};
+var originalTavern=M.tavern;
+M.tavern=function(){
+if(M.s.quest==="locked"){
+M.speak("Mara the innkeeper","👩‍🦰","Welcome to the Old Stag. Travelers are always welcome by our fire. You're free to explore—nothing urgent needs doing.",
+[{text:"A room for the night",action:"rest"},{text:"Thanks, I'll explore",action:"close",muted:true}],
+{icon:"🍲",text:"Warm food and a quiet table."});
+return;
+}
+originalTavern();
+};
+var originalAlchemist=M.alchemist;
+M.alchemist=function(){
+if(M.s.quest==="locked"){
+M.speak("Selene the alchemist","🧙‍♀️","Hello, young traveler. I've been collecting herbs by the stream. There will be plenty of time for experiments later.",
+[{text:"Goodbye",action:"close"}]);
+return;
+}
+originalAlchemist();
+};
+var originalBridge=M.bridge;
+M.bridge=function(){
+if(M.s.roamWins<5){
+M.speak("Bridge keeper","🧓","The stream is high today. The village lanes are safe for practicing with little creatures. The wider world can wait.",
+[{text:"I'll explore nearby",action:"close"}]);
+return;
+}
+originalBridge();
+};
+var originalTower=M.tower;
+M.tower=function(){
+if(M.s.roamWins<5){
+M.speak("The old tower","🏰","The broken tower waits quietly beyond the lane. You feel you're not yet ready to explore it.",
+[{text:"Leave it for another day",action:"close"}]);
+return;
+}
+originalTower();
+};
+var originalForest=M.forest;
+M.forest=function(){
+if(M.s.quest==="locked")M.speak("The Forest Path","🌲","The trees rustle softly. A small creature could emerge from the brush at any moment. Explore on foot to find one.",
+[{text:"Continue exploring",action:"close"}]);
+else originalForest();
+};
+var originalVisit=M.visit;
+M.visit=function(spot){
+if(spot==="board"){
+if(M.battle||M.levelling||!M.$("overlay").classList.contains("hidden"))return;
+M.noticeBoard();return;
+}
+originalVisit(spot);
+};
+var originalVictory=M.victory;
+M.victory=function(){
+var s=M.s,b=M.battle;
+if(!b||M.battleDone)return;
+b.questVictory=!!(b.source==="roam"&&s.activeJob===s.questStage&&JOBS[s.questStage]&&JOBS[s.questStage].target===b.id&&s.jobProgress<JOBS[s.questStage].count);
+if(b.questVictory)s.questWins++;else if(b.source==="roam")s.streetWins++;
+if(b&&b.source==="roam"){
+s.roamWins=(Number(s.roamWins)||0)+1;
+if(s.activeJob!==null&&s.activeJob===s.questStage){
+var job=JOBS[s.questStage];
+if(job&&job.target===b.id)s.jobProgress=Math.min(job.count,s.jobProgress+1);
+}
+}
+M.save();originalVictory();
+if(s.activeJob!==null&&s.jobProgress>=JOBS[s.questStage].count){
+M.toast("Village job completed! Visit the notice board.");
+}else if(s.roamWins===5&&s.questStage===0){
+M.toast("A new village notice is available whenever you're ready.");
+}
+};
+})(window.MQ);
+
+</script>
+
+
+
+
+
+
+
+<script>
+
+/* Independent original raster sprites; gameplay owns animation states. */
+(function(M){
+'use strict';
+var B=M.BattleArt={canvas:null,ctx:null,w:0,h:0,images:{},lastDraw:0};
+var heroRects=[[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
+var beetleRects=[[0,550,385,420],[390,550,430,420],[825,550,330,420],[1160,550,376,420]];
+var foes={slime:[0,190,420,370],rat:[385,250,465,310],goblin:[855,40,399,520],bandit:[0,610,420,590],knight:[385,590,475,610],guardian:[865,590,389,610]};
+function image(name,path){var im=new Image();B.images[name]=im;im.src=path;im.onerror=function(){M.toast('Combat artwork could not load. Please reload.',3000);};}
+B.pixelRatio=function(){var mobile=window.innerWidth<700||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);return Math.min(window.devicePixelRatio||1,mobile?1.5:2);};
+B.resize=function(){if(!B.canvas)return;var box=B.canvas.getBoundingClientRect(),d=B.pixelRatio();B.w=Math.round(box.width*d);B.h=Math.round(box.height*d);B.canvas.width=B.w;B.canvas.height=B.h;};
+B.init=function(){B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;B.ctx=B.canvas.getContext('2d');image('combat','/assets/asset-7e8e866e56555c1b.webp');image('foes','/assets/asset-bfaaf01d04c7676e.webp');var roam=new URLSearchParams(location.search).get('villageEncounter');if(['moonshade','shadecat'].includes(roam)){image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');image('shadecat','/healer/shadecat-v1.webp');}if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-v1.webp');window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);};
+function draw(im,r,x,y,width,alpha,flip,rotation){if(!im||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
+B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||document.hidden||M.$('battle').classList.contains('hidden'))return;
+ // startBattle and resize events size the canvas; avoid a layout read and
+ // accidental reallocation each frame when CSS widths are fractional.
+ if(!B.w)B.resize();
+ if(window.innerWidth<700&&t-B.lastDraw<30)return;
+ B.lastDraw=t;
+ var c=B.ctx,w=B.w,h=B.h,b=M.battle,anim=b.anim||'idle',age=Math.max(0,t-(b.animAt||t)),floor=h*.68;
+ var force=Math.max(1,Math.min(4,b.impactForce||1)),style=b.attackStyle||'thrust';
+ var spread=Math.max(0,Math.min(1,(w/h-.8)/.65));
+ var baseHx=w*(.24+.07*spread),baseEx=w*(.76-.07*spread);
+ var baseHw=Math.min(w*.43,h*.25),attackHw=baseHw*1.27,blockHw=baseHw*1.1,ew=Math.min(w*.46,h*.29);
+ var enemyContact=baseEx-w*.06,attackContact=enemyContact-ew*.28-attackHw*.44;
+ var guardHx=baseHx+w*.045,guardPoint=guardHx+blockHw*.32,guardEnemy=guardPoint+ew*.30;
+ var ease=function(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+ var hit=anim==='enemy-hit',block=anim==='hero-block',dodge=anim==='hero-dodge';
+ var strikeDuration=force>=3?245:185,windDuration=force>=3?105:65;
+ var step=ease(age/strikeDuration),withdraw=ease((age-(force>=3?75:45))/(force>=3?290:240));
+ var enemyReturn=ease((age-110)/320),approach=ease(age/230);
+ var hx=baseHx,ex=baseEx,lift=0,hf=0,flip=false,tilt=0;
+ if(anim==='windup'){
+  hx-=w*.035*ease(age/windDuration);hf=style==='leap'?2:0;flip=style==='spin';tilt=style==='spin'?.08:0;
+ }else if(anim==='attack'){
+  hx=baseHx+(attackContact-baseHx)*step;ex=baseEx+(enemyContact-baseEx)*step;
+  lift=style==='leap'?h*.14*Math.sin(Math.PI*Math.min(1,age/strikeDuration)):style==='spin'?h*.022*Math.sin(Math.PI*step):0;
+  hf=style==='spin'&&step<.34?0:1;
+  tilt=(style==='leap'?.26:style==='spin'?.19:.14)*step-.04*Math.sin(Math.PI*step);
+ }else if(hit){
+  hx=attackContact+(baseHx-attackContact)*withdraw;
+  ex=enemyContact+(baseEx+w*.05-enemyContact)*withdraw;
+  hf=withdraw>.76?0:1;tilt=(style==='leap'?.26:style==='spin'?.19:.14)*(1-withdraw);
+ }else if(anim==='enemy-attack'){
+  ex=baseEx+(guardEnemy-baseEx)*approach;hx=baseHx+(guardHx-baseHx)*approach;
+  hf=2;
+ }else if(block||dodge||anim==='hero-hit'){
+  ex=guardEnemy+(baseEx-guardEnemy)*enemyReturn;
+  hx=guardHx+(baseHx-guardHx)*enemyReturn;
+  if(dodge)hx-=w*.11*Math.sin(Math.PI*Math.min(1,age/440));
+  if(anim==='hero-hit')hx-=w*.05*Math.sin(Math.PI*Math.min(1,age/350));
+  hf=block||anim==='hero-hit'?2:0;
+ }else if(anim==='defeat')hf=3;
+ var hw=hf===1?attackHw:((block||anim==='enemy-attack'||anim==='hero-hit')&&hf===2?blockHw:baseHw);
+ c.clearRect(0,0,w,h);c.imageSmoothingEnabled=true;
+ if(b.id==='candlegrin'){c.fillStyle='rgba(2,3,9,.30)';c.fillRect(0,0,w,h);}
+ // Grounding shadows stay on the stones while a leaping adventurer rises above them.
+ c.fillStyle='#07101788';
+ [hx,ex].forEach(function(x){c.beginPath();c.ellipse(x,floor,w*.085,h*.008,0,0,Math.PI*2);c.fill();});
+ if(style==='spin'&&anim==='attack'){
+  // A readable turning silhouette, never a disappearing paper-thin sprite.
+  var turn=Math.cos(Math.PI*2*step);
+  c.save();c.translate(hx,floor-lift);c.scale((turn<0?-1:1)*(.5+.5*Math.abs(turn)),1);
+  draw(B.images.combat,heroRects[hf],0,0,hw,1,false,-.10*Math.sin(Math.PI*step));c.restore();
+ }else{
+  draw(B.images.combat,heroRects[hf],hx,floor-lift+(anim==='idle'?Math.sin(t/450)*1.4:0),hw,1,flip,tilt);
+ }
+ var dead=anim==='victory',ef=dead?3:hit?2:anim==='enemy-attack'||block?1:0;
+ c.save();c.translate(ex,floor);
+ if(hit)c.scale(1+.07*(1-withdraw),1-.13*(1-withdraw));
+ if(anim==='enemy-attack')c.rotate(-.06*approach);
+ if(block)c.rotate(.11*(1-enemyReturn));
+ if(b.id==='beetle')draw(B.images.combat,beetleRects[ef],0,0,ew,dead?.6:1,false,0);
+ else if(b.id==='candlegrin'){
+  var masked=B.images.candlegrin;
+  if(masked?.naturalWidth)draw(masked,[0,0,masked.naturalWidth,masked.naturalHeight],0,0,ew,dead?.16:1,false,dead?-.24:0);
+  else draw(B.images.foes,foes.goblin,0,0,ew,dead?.35:1,false,0);
+ }
+ else if(b.id==='crow'||b.id==='hound'){
+  var roamingCreature=B.images[b.id];if(roamingCreature?.naturalWidth)draw(roamingCreature,[0,0,roamingCreature.naturalWidth,roamingCreature.naturalHeight],0,0,ew*(b.id==='crow'?1.2:1.27),dead?.2:1,false,dead?-.18:0);
+  else draw(B.images.foes,foes.rat,0,0,ew,dead?.35:1,false,0);
+ }
+ else if(b.id==='ink-wraith'){
+  var librarian=B.images['ink-wraith'];if(librarian?.naturalWidth)draw(librarian,[0,0,librarian.naturalWidth,librarian.naturalHeight],0,0,ew*1.18,dead?.18:1,false,dead?-.2:0);
+ }
+ else if(b.id==='night-witness'){
+  var witnessFace=B.images['night-witness'];if(witnessFace?.naturalWidth)draw(witnessFace,[0,0,witnessFace.naturalWidth,witnessFace.naturalHeight],0,0,ew*1.35,dead?.1:1,false,dead?-.24:0);
+ }
+ else if(b.id==='listener'){
+  var stalker=B.images.listener;if(stalker?.naturalWidth)draw(stalker,[0,0,stalker.naturalWidth,stalker.naturalHeight],0,0,ew*1.23,dead?.19:1,false,dead?-.2:0);
+ }
+ else if(b.id==='moonshade'||b.id==='shadecat'){
+  var creature=B.images[b.id];if(creature?.naturalWidth)draw(creature,[0,0,creature.naturalWidth,creature.naturalHeight],0,0,b.id==='shadecat'?ew*.84:ew,dead?.20:1,false,dead?-.22:0);
+ }else if(b.id==='rat-duke'){
+  var duke=B.images['rat-duke'];if(duke?.naturalWidth)draw(duke,[0,0,duke.naturalWidth,duke.naturalHeight],0,0,ew*1.47,dead?.2:1,false,dead?-.18:0);
+  else draw(B.images.foes,foes.rat,0,0,ew,dead?.35:1,false,dead?-.22:0);
+ }else if(b.id==='cellar-rats'){
+  var count=dead?1:b.hp>4?3:b.hp>2?2:1;
+  for(var k=0;k<count;k++)draw(B.images.foes,foes.rat,(k-(count-1)/2)*ew*.55,0,ew*.62,dead?.24:1,k%2===1,dead?-.15:0);
+ }else draw(B.images.foes,foes[b.id]||foes.rat,0,0,ew,dead?.35:1,false,dead?-.22:0);
+ c.restore();
+ if(hit&&age<230){
+  // The sword stays buried briefly, then pulls free as the creature recoils.
+  var tipDx=hw*.49,tipDy=-hw*.66;
+  var bladeX=hx+tipDx*Math.cos(tilt)-tipDy*Math.sin(tilt);
+  var bladeY=floor+tipDx*Math.sin(tilt)+tipDy*Math.cos(tilt);
+  c.save();c.globalAlpha=(1-age/230)*(.55+force*.1);c.strokeStyle='#edcda1';c.lineWidth=Math.max(1,w*.002);
+  for(var i=0;i<Math.min(7,3+force);i++){
+   var a=i*2.39996,reach=Math.min(w*.021,ew*.10)*(0.45+age/230);
+   c.beginPath();c.moveTo(bladeX,bladeY);c.lineTo(bladeX+Math.cos(a)*reach,bladeY+Math.sin(a)*reach);c.stroke();
+  }
+  c.restore();
+ }
+ if(block&&age<175){
+  // The monster's leading edge meets the raised steel, then is knocked backward.
+  var clash=1-age/175,cx=guardPoint,cy=floor-blockHw*.59;
+  c.save();c.strokeStyle='#ffe3ac';c.lineWidth=Math.max(1.5,w*.002);c.globalAlpha=clash;
+  for(var j=0;j<5;j++){
+   var ra=j*2.51;var reach2=Math.min(w*.026,h*.045)*(1-clash*.4);
+   c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(ra)*reach2,cy+Math.sin(ra)*reach2);c.stroke();
+  }
+  c.restore();
+ }
+ if(hit&&style==='leap'&&age<170){
+  c.save();c.fillStyle='#b6a68b';c.globalAlpha=.35*(1-age/170);
+  for(var k=0;k<4;k++){c.beginPath();c.ellipse(hx+(k-1.5)*w*.016,floor-h*.008-k*h*.004,w*.013,h*.005,0,0,Math.PI*2);c.fill();}
+  c.restore();
+ }
+};
+})(window.MQ);
+
+
+</script>
+
+
+<script>window.MQ.MasterVillage={ready:Promise.resolve()};</script>
+<script>window.MQ.MasterVillage.ready.then(function(){
+
+(function(M){
+"use strict";
+function action(key,val){
+if(["level-vitality","level-skill","train-skill","level-feat"].includes(key)){M.chooseLevel(key,val);return;}
+switch(key){
+case "close":if(M.pendingSwim){M.cancelRiverSwim();}else{M.close();M.maybeLevel();}break;
+case "class":M.selectClass(val);break;
+case "accept-cat":M.acceptCat();break;
+case "go-tavern":M.close();M.tavern();break;
+case "go-forest":M.close();M.forest();break;
+case "return-cat":M.returnCat();break;
+case "finish-reward":M.close();M.maybeLevel();break;
+case "potion-quiz":M.potionQuiz();break;
+case "sheet":M.sheet();break;
+case "journal":M.journal();break;
+case "job-accept":M.acceptJob();break;
+case "job-reward":M.collectJob();break;
+case "rest":M.rest();break;
+case "buy-armor":M.buyArmor(val);break;
+case "buy":M.buy(val);break;
+case "fight":M.startBattle(val,"");break;
+case "fight-cat":M.startBattle("rat","cat");break;
+case "skill":M.skillFromId(val);break;
+case "end-battle":M.endBattle();break;
+case "reset-prompt":M.resetPrompt();break;
+case "reset":M.reset();break;
+}
+}
+document.addEventListener("click",function(e){
+var combat=e.target.closest("[data-combat-answer]");
+if(combat){M.answerCombat(combat.getAttribute("data-combat-answer"));return;}
+var quiz=e.target.closest("[data-quiz-answer]");
+if(quiz){M.answerQuiz(quiz.getAttribute("data-quiz-answer"));return;}
+var btn=e.target.closest("[data-action]");
+if(btn){action(btn.dataset.action,btn.dataset.value||"");return;}
+var poi=e.target.closest("[data-spot]");
+if(poi)M.visit(poi.dataset.spot);
+});
+document.querySelectorAll("[data-spot]").forEach(function(poi){
+poi.addEventListener("keydown",function(e){
+if(e.key==="Enter"||e.key===" "){e.preventDefault();M.visit(poi.dataset.spot);}
+});
+});
+M.$("overlay").addEventListener("click",function(e){
+if(e.target===M.$("overlay")&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.cancelRiverSwim();else M.close();}
+});
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.cancelRiverSwim();else M.close();}
+});
+// The illustrated 2D village delegates encounters to this established battle
+// system. Use its same character save, rewards, learning XP and defeat rules,
+// then return to the walkable map without resetting the overworld position.
+var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness'].includes(villageEncounter))villageEncounter=null;
+// A copied combat URL must not bypass the iron-sword gate in the overworld.
+if(villageEncounter==='night-witness'&&Number(M.s.weapon)<2){
+ try{sessionStorage.setItem('willowmere-altar-wake','1');}catch(e){}
+ location.replace('/village-2d/');return;
+}
+var villageLevel=new URLSearchParams(location.search).get('villageLevel')==='1';
+if((villageEncounter||villageLevel)&&!M.s.started){M.s.started=true;M.save();}
+M.hud();
+if(!villageEncounter&&!villageLevel&&M.explore)M.explore.init();
+if(M.BattleArt&&!villageLevel)M.BattleArt.init();
+if(villageEncounter||villageLevel){
+ // The painted village is the overworld. Stay here long enough to spend each
+ // earned level-up (including skill ranks and feats), then return to the same
+ // map position. Previously the immediate redirect hid the choices entirely.
+ var returnQueued=false,encounterOutcome='';
+ // Function expression is intentionally function-scoped: the encounter handler
+ // below is outside this if block. A block-scoped function declaration caused
+ // ReferenceError after the victory/defeat dialog was dismissed.
+ var returnToIllustratedVillage=function(){
+  if(returnQueued)return;
+  returnQueued=true;
+  if(encounterOutcome)try{
+   sessionStorage.setItem('willowmere-2d-encounter-result',encounterOutcome);
+  }catch(e){}
+  var healerOrigin=false,tavernOrigin=false,libraryOrigin=false;
+  try{healerOrigin=sessionStorage.getItem('willowmere-healer-combat')==='1';
+   tavernOrigin=sessionStorage.getItem('willowmere-tavern-combat')==='1';
+   libraryOrigin=sessionStorage.getItem('willowmere-library-combat')==='1';
+   sessionStorage.removeItem('willowmere-healer-combat');
+   sessionStorage.removeItem('willowmere-healer-monster');
+   sessionStorage.removeItem('willowmere-tavern-combat');
+   sessionStorage.removeItem('willowmere-tavern-foe');
+   sessionStorage.removeItem('willowmere-library-combat');
+   sessionStorage.removeItem('willowmere-library-foe');
+  }catch(e){}
+  if(encounterOutcome==='defeat'&&villageEncounter==='night-witness'&&!(M.s.story&&M.s.story.healerRescued)){
+   try{sessionStorage.setItem('willowmere-altar-wake','1');}catch(e){}
+   location.replace('/village-2d/');
+  }else if(encounterOutcome==='defeat'&&M.s.story&&M.s.story.healerRescued){
+   try{sessionStorage.setItem('willowmere-healer-wake','1');}catch(e){}
+   location.replace('/healer/');
+  }else if(encounterOutcome==='victory'&&healerOrigin){
+   location.replace('/healer/');
+  }else if(encounterOutcome==='victory'&&tavernOrigin){
+   location.replace('/tavern/');
+  }else if(encounterOutcome==='victory'&&libraryOrigin){
+   location.replace('/house-books/');
+  }else location.replace('/village-2d/');
+ };
+ var finishVillageLevel=M.finishLevel;
+ M.finishLevel=function(){
+  finishVillageLevel();
+  // Existing XP can cover several levels. Complete all queued dice rolls and
+  // improvements before navigating away.
+  if(!M.levelling&&!M.s.pendingLevel&&M.s.xp<M.xpTarget())
+   setTimeout(returnToIllustratedVillage,260);
+ };
+}
+if(villageEncounter){
+ var finishVillageEncounter=M.endBattle;
+ M.endBattle=function(){
+  encounterOutcome=M.battle&&M.battle.anim==='defeat'?'defeat':'victory';
+  // Do not unhide or resume the legacy overworld during the handoff.
+  M.illustratedVillageTransition=true;
+  try{finishVillageEncounter();}
+  finally{M.illustratedVillageTransition=false;}
+  if(!M.levelling)returnToIllustratedVillage();
+ };
+ if(M.s.pendingLevel)M.maybeLevel();
+ else {
+  var fromHealer=false,fromTavern=false,fromLibrary=false;try{fromHealer=sessionStorage.getItem('willowmere-healer-combat')==='1';fromTavern=sessionStorage.getItem('willowmere-tavern-combat')==='1';fromLibrary=sessionStorage.getItem('willowmere-library-combat')==='1';}catch(e){}
+  M.startBattle(villageEncounter,fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':'roam');
+ }
+ document.documentElement.classList.add('encounter-ready');
+}else if(villageLevel){
+ M.maybeLevel();
+ if(!M.levelling)returnToIllustratedVillage();
+}else if(!M.s.started)M.intro();else M.maybeLevel();
+window.addEventListener('pagehide',M.save);
+document.addEventListener('visibilitychange',function(){if(document.hidden){M.save();if(M.explore){M.explore.keys={};M.explore.releaseTouch();}}});
+window.MathQuestDebug={
+getState:function(){return JSON.parse(JSON.stringify(M.s));},
+getEnemy:function(){return M.battle?M.battle.id:null;}
+};
+})(window.MQ);
+
+
+}).catch(function(e){document.getElementById('nearby-place').textContent='Map failed to load. Reload to retry.';console.error(e)});</script>
+</body>
+</html>

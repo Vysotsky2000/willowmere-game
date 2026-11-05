@@ -1,0 +1,72 @@
+
+/* Raster-painted, freely walkable opening; no SVG map art. */
+.world.world-paint{aspect-ratio:980 / 620;min-height:0;background:#1b2523;isolation:isolate;}
+#walk-map{image-rendering:pixelated;position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair;image-rendering:auto;user-select:none;-webkit-user-select:none}
+.world.world-paint:after{position:absolute;content:"";inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 44px 8px #0c171bb5;border-radius:15px}
+.walk-label{position:absolute;top:16px;left:18px;z-index:2;font:700 17px/1.1 Cinzel,Georgia,serif;letter-spacing:2px;color:#f2dab0;text-shadow:0 2px 6px #101915,0 1px 2px #000;padding:10px 15px;border:1px solid #b7a07792;border-radius:7px;background:linear-gradient(90deg,#151e1bdd,#17272292);box-shadow:0 8px 20px #0b130fa8}
+.walk-label span{display:block;font:700 9px/1.5 'Nunito Sans',sans-serif;letter-spacing:2px;color:#c5b899;margin-top:5px}
+.nearby-place{position:absolute;right:14px;bottom:13px;z-index:2;background:#0d1d1acc;padding:8px 12px;border:1px solid #947d55a3;border-radius:8px;color:#f1e0bb;font-size:12px;text-shadow:0 1px #0b1411;max-width:48%;text-align:center;pointer-events:none}
+.world.world-paint .map-quest{max-width:42%;font-size:12px;line-height:1.35;padding:9px 12px}
+.world.world-paint .map-compass{display:none}
+.world.world-paint .map-quest,.walk-label,.nearby-place{backdrop-filter:blur(4px)}
+/* Dark-fantasy UI, with painted-light treatment and restrained chrome */
+.board{border:2px solid #8c7858;box-shadow:0 0 0 4px #16211e,0 17px 45px #000c}
+.hud-block{background:linear-gradient(160deg,#1a2626,#202b2a 54%,#111f20);border-color:#6c6957;box-shadow:inset 0 1px #ffffff15,0 3px 12px #09181666}
+.hud-block small{color:#c3b58e}
+.hud-block b{color:#e7d7b8}
+.xp-track>div{background:linear-gradient(90deg,#c99452,#e9c58a)}
+.heart{filter:drop-shadow(0 2px 1px #200b13)}
+.dialog{background:linear-gradient(155deg,#e9dcc1,#c7ab83);border-color:#846c47;box-shadow:0 30px 70px #000e,0 0 0 5px #111d1b}
+.speech{background:linear-gradient(160deg,#fff7e8,#e9d8b8)}
+.dialog h2{color:#3d362f}
+.dialog .primary,.dialog .option{background:linear-gradient(#31413d,#1b302d);border:1px solid #9c8561;color:#f6dfb5}
+.dialog .primary:hover,.dialog .option:hover{background:linear-gradient(#4e5f4d,#30473a)}
+.number-picks button{background:linear-gradient(#f9e8c6,#dcc397);color:#3b372e}
+.quick-buttons button{background:#1d302c;border-color:#887558;color:#ead5ae}
+@media(max-width:680px){
+.world.world-paint{aspect-ratio:600 / 760;min-height:0}
+.walk-label{top:11px;left:11px;padding:8px 10px;font-size:15px}
+.walk-label span{font-size:8px}
+.world.world-paint .map-quest{max-width:51%;left:9px;bottom:9px;font-size:10px;line-height:1.25}
+.nearby-place{max-width:46%;right:9px;bottom:9px;font-size:10px;line-height:1.25;padding:7px 8px}
+}
+@media(max-width:390px){.world.world-paint .map-quest{max-width:51%}.walk-label{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.walk-label,.nearby-place{backdrop-filter:none}}
+
+#battle-canvas{image-rendering:pixelated;position:absolute;inset:0;width:100%;height:100%;z-index:0;image-rendering:auto;pointer-events:none}
+.battle .battle-land{display:none}
+.battle .combatant-figure,.battle .combatant .shadow{visibility:hidden}
+.battle-top{z-index:3}
+.battle-message{z-index:3}
+.combat-question{z-index:4}
+
+/* Illustrated scenes are authored at native raster resolution; smooth minification
+   preserves their fine pixel grain on phone screens. Sprites stay pixel-aligned. */
+#walk-map{image-rendering:auto!important}
+.world.world-paint{background:#102027}
+.world.world-paint .walk-label{background:#0b1820bb;border-color:#bda47b8a}
+.world.world-paint .map-quest{max-width:55%;background:#0c1920ac;color:#eed8a8}
+.world.world-paint .nearby-place{background:#0b1820ac}
+/* Keep almost the whole portrait viewport available to the village. */
+@media(max-width:680px){
+ body{overflow:hidden;background:#0b1820}
+ .app{padding:0!important;max-width:none!important}
+ .topbar{height:52px;padding:8px 12px!important;margin:0!important}
+ .brand small,.top-actions span,footer,.bottom-controls{display:none!important}
+ .brand strong{font-size:14px!important}
+ .hud{display:flex!important;gap:8px!important;padding:0 10px 7px!important;margin:0!important;height:63px}
+ .hud-block{flex:1;padding:6px!important;min-width:0}
+ .hud-block small{font-size:8px!important}.hud-block b{font-size:10px!important}
+ .hud .heart{font-size:19px!important}.hud .hud-block:first-child{display:none}
+ main{padding:0!important}.board{border:0;border-radius:0;box-shadow:none}
+ .world.world-paint{height:calc(100dvh - 115px);aspect-ratio:auto;border-radius:0!important}
+ .world.world-paint:after{border-radius:0;box-shadow:inset 0 0 35px #07121b55}
+ .world.world-paint .map-quest{display:none}
+ .walk-label{font-size:12px;padding:7px 9px;top:10px}.walk-label span{font-size:7px}
+ .nearby-place{bottom:155px;right:10px;max-width:70%;font-size:11px}
+ .touch-controls{bottom:max(22px,env(safe-area-inset-bottom))!important;left:18px!important;right:18px!important}
+ .touch-pad{width:116px!important;height:116px!important;opacity:.82}
+ .touch-interact{min-height:48px!important;min-width:104px!important;background:#0c1c27c9!important}
+ .dialog{max-height:88dvh;overflow:auto}
+}
+

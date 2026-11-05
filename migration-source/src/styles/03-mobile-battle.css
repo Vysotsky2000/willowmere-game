@@ -1,0 +1,153 @@
+
+/* v3 mobile-first controls + full-viewport, side-view raster combat.
+   No SVG shapes or vector art in combat. Everything behind the UI is raster canvas. */
+:root {--battle-cream:#f3e2b7;--battle-ink:#132025;}
+#world .touch-controls {
+ position:absolute;left:15px;right:15px;bottom:16px;display:flex;
+ justify-content:space-between;align-items:flex-end;z-index:5;pointer-events:none;
+}
+.touch-pad {
+ position:relative;width:132px;height:132px;flex:0 0 132px;
+ border-radius:50%;border:2px solid #bba77a90;
+ background:radial-gradient(circle,#3f564b48 0%,#192b2acf 80%);
+ box-shadow:inset 0 0 19px #06181bd1,0 3px 24px #071417a9;
+ touch-action:none;user-select:none;-webkit-user-select:none;
+ pointer-events:auto;overscroll-behavior:none;
+}
+.touch-pad-ring {
+ position:absolute;inset:20px;border:1px dashed #d6c29a79;border-radius:50%;
+}
+.touch-pad:before,.touch-pad:after {
+ content:"";position:absolute;background:#d9c59638;pointer-events:none;
+}
+.touch-pad:before{height:1px;width:74px;top:64px;left:27px}
+.touch-pad:after{width:1px;height:74px;left:64px;top:27px}
+.touch-knob {
+ position:absolute;left:calc(50% - 27px);top:calc(50% - 27px);
+ width:54px;height:54px;border:2px solid #ead4a9af;border-radius:50%;
+ box-shadow:inset 0 0 15px #e5c68d18,0 3px 14px #0008;
+ background:linear-gradient(150deg,#52685aeb,#283a35ee);
+ pointer-events:none;will-change:transform;
+}
+.touch-pad.engaged .touch-knob {background:linear-gradient(130deg,#8b9c75,#435c4a)}
+.touch-interact {
+ pointer-events:auto;touch-action:manipulation;min-height:62px;min-width:121px;
+ padding:13px;border-radius:10px;border:2px solid #dfbe7d;
+ box-shadow:0 4px 18px #061a1ba1;
+ background:linear-gradient(#445f4fef,#273d35f0);color:#f6e4b9;
+ font-family:'Nunito Sans',system-ui,sans-serif;font-size:13px;letter-spacing:.5px;font-weight:800;
+}
+.touch-interact:disabled {opacity:.53;border-color:#777e6e;background:#192c2cd6}
+.touch-interact:not(:disabled):active {background:#637e61;transform:scale(.98)}
+.world.world-paint .map-quest {bottom:auto;top:83px;left:11px;max-width:min(66%,350px);font-size:11px}
+.world.world-paint .nearby-place{bottom:auto;top:130px;left:11px;right:auto;max-width:74%;text-align:left}
+#walk-map {image-rendering:pixelated!important}
+#battle-canvas {image-rendering:pixelated!important}
+/* Cover the full phone screen in combat, keeping battle sprites above the answer strip. */
+.battle:not(.hidden) {
+ position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;
+ height:100dvh!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:auto!important;overflow:hidden!important;z-index:14;
+ border-radius:0!important;background:#111f20;
+}
+.battle .battle-veil {
+ position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(to bottom, #071319a1 0%, #07131912 22%, transparent 45%, #09171a33 62%, #081414a3 95%);
+}
+.battle .battle-top {
+ position:absolute;left:clamp(12px,3vw,40px);right:clamp(12px,3vw,40px);
+ top:max(16px,env(safe-area-inset-top));z-index:4;
+ display:flex;justify-content:space-between;gap:20px;pointer-events:none;
+}
+.battle .battle-top>div {
+ padding:11px 15px;border:1px solid #cdb89187;border-radius:9px;
+ background:#101b20a8;box-shadow:0 4px 15px #0005;backdrop-filter:blur(5px);
+}
+.battle .battle-top small{font-size:12px;color:#fff0ce;letter-spacing:1.4px}
+.battle .battle-top .heart{font-size:27px}
+.battle .battle-message {
+ position:absolute;bottom:clamp(232px,29vh,318px);left:6%;right:6%;
+ font-size:clamp(14px,2.8vw,19px);text-align:center;z-index:5;
+ text-shadow:0 2px 8px #030e10,0 0 14px #0b1f20;
+ pointer-events:none;
+}
+.battle .combat-question {
+ position:absolute!important;bottom:max(17px,env(safe-area-inset-bottom))!important;
+ left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(700px,calc(100vw - 30px))!important;max-width:none!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ padding:8px!important;z-index:6;overflow:visible;
+}
+.battle .combat-question .question-label {
+ display:inline-block;border:1px solid #e5d0a15e;color:#f5e9cc;
+ background:#0f2023a9;border-radius:8px;padding:7px 13px;
+ font:800 clamp(11px,1.8vw,15px) 'Nunito Sans',system-ui,sans-serif;
+ text-transform:uppercase;letter-spacing:1.1px;
+}
+.battle .combat-question .question {
+ color:#fff2d2;font:700 clamp(31px,7vw,48px) Cinzel,Georgia,serif;
+ margin:8px 0 11px;text-shadow:0 2px 6px #041214,0 0 22px #d3a46b5c;
+}
+.battle .combat-question .number-picks {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,2vw,17px);
+ margin:0;
+}
+.battle .combat-question .number-picks button {
+ min-width:0;min-height:clamp(70px,10vh,99px);padding:12px 3px;
+ border:2px solid #e8d4a69c!important;border-radius:12px;
+ background:#1020239c!important;backdrop-filter:blur(8px);
+ color:#fff2d5!important;font:700 clamp(29px,5.2vw,41px) Cinzel,Georgia,serif;
+ text-shadow:0 2px 5px #0008;box-shadow:inset 0 1px #ffffff19,0 5px 12px #05151640;
+ touch-action:manipulation;
+}
+.battle .combat-question .number-picks button:not(:disabled):active {
+ background:#5d7159c7!important;transform:scale(.97);
+}
+.battle .combat-question .number-picks button:focus-visible {outline:3px solid #ffdfa0;outline-offset:2px}
+.battle .combat-question .number-picks button:disabled{opacity:.52}
+.battle .damage-pop {
+ z-index:7;top:40%;left:52%;color:#ffe4af;font-size:clamp(23px,5vw,39px);
+}
+/* Battle must remain 2D side view and raster-drawn; the world is isometric only. */
+.battle .combatant-figure,.battle .combatant .shadow{visibility:hidden}
+.battle .battle-land{display:none}
+.overlay {z-index:30}
+.toast {z-index:40}
+@media (hover:hover) and (pointer:fine) and (min-width:900px) {
+ #world .touch-controls {display:none}
+}
+@media(max-width:680px) {
+ .world.world-paint{aspect-ratio:600 / 850;min-height:440px}
+ .walk-label {font-size:14px;padding:7px 11px}
+ #world .touch-controls{left:13px;right:13px;bottom:max(14px,env(safe-area-inset-bottom))}
+ .touch-pad{width:140px;height:140px;flex-basis:140px}
+ .touch-pad:before{left:32px;top:69px}
+ .touch-pad:after{left:69px;top:32px}
+ .touch-interact{min-height:72px;min-width:132px}
+ .battle .battle-top{top:max(13px,env(safe-area-inset-top));gap:9px}
+ .battle .battle-top>div{padding:8px 9px;max-width:49%}
+ .battle .battle-top small{font-size:10px;letter-spacing:.8px}
+ .battle .battle-top .heart{font-size:25px}
+ .battle .battle-message{bottom:clamp(236px,29vh,330px);font-size:14px}
+ .battle .combat-question{width:calc(100vw - 16px)!important;padding:5px!important}
+ .battle .combat-question .question-label{font-size:10px}
+ .battle .combat-question .question{font-size:37px}
+ .battle .combat-question .number-picks button{min-height:76px;font-size:32px}
+ .battle .combat-question .number-picks{gap:7px}
+}
+@media(max-width:360px) {
+ #world .touch-controls{left:9px;right:9px}
+ .touch-pad{width:121px;height:121px;flex-basis:121px}
+ .touch-pad:before{left:25px;top:59px}
+ .touch-pad:after{left:59px;top:25px}
+ .touch-interact{min-width:111px;font-size:12px}
+ .battle .combat-question .number-picks button{font-size:29px}
+}
+
+/* Two stacked large thumb targets, leaving the center of the map unobstructed. */
+.touch-actions{pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+.touch-actions button{pointer-events:auto}
+.touch-places{background:#223530e8;min-height:47px;min-width:122px;border-color:#a99977a8;font-size:12px}
+@media(max-width:680px){.touch-places{min-height:51px;min-width:132px}}
+@media(max-width:360px){.touch-places{min-width:111px}}
+

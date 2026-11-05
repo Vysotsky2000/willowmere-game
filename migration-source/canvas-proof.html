@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Willowmere — Walking Test</title><style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111c20;color:#e4d4ac;font-family:system-ui}
+#stage{width:100vw;height:100dvh;display:block;touch-action:none}
+#panel{position:absolute;left:12px;right:12px;top:12px;max-width:475px;background:#0d1a20df;border:1px solid #a78d5b;border-radius:10px;padding:10px 12px;pointer-events:none}
+#panel strong{font:17px Georgia,serif;letter-spacing:.09em}#status{font-size:13px;margin-top:6px;line-height:1.5}
+</style></head><body><canvas id="stage"></canvas><div id="panel"><strong>WILLOWMERE · WALKING TEST</strong><div id="status">Loading real Build 26 artwork…</div></div>
+<script type="module">
+// This is NOT PixiJS and not a gameplay replacement. It is a browser-level
+// composition, layering, animation and movement reference for the experimental
+// GPU renderer. Never reads or writes save data or starts encounters.
+import {decodeRaster,findRoute,worldToCell,cellToWorld,roadSafe} from './build/typed/engine/navigation.js';
+import {rasterizeLight} from './build/typed/renderer/lighting.js';
+import {captureLegacyHero} from './build/typed/engine/legacy-state-bridge.js';
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:false});
+const status=document.getElementById('status');
+const fallback=new URLSearchParams(location.search).get('fallback');
+if(fallback){document.querySelector('#panel strong').textContent='WILLOWMERE · WALKING TEST';}
+const setStatus=t=>{status.textContent=(fallback?'Canvas mode · ':'' )+t};
+const fetchJson=async p=>{const r=await fetch(p);if(!r.ok)throw Error('Missing '+p+' ('+r.status+')');return r.json()};
+const images=new Map(),lightTextures=[];
+const scratch=document.createElement('canvas');
+const imgLoad=url=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Cannot decode '+url));im.src=url});
+let scene,nav,actor,camera,route=[],routeIndex=0,walked=0,facing='se',last=0,dragging=false,dragged=false,dragAt=null;
+const sorted=items=>items.slice().sort((a,b)=>a.depthY-b.depthY);
+function screenshotState(){return {ready:!!scene,objects:scene?.sprites.length||0,images:images.size,lights:lightTextures.length,actor:{...actor},route:route.length,depthOrder:sorted((scene?.sprites.filter(s=>['scenery','actor','overlay'].includes(s.layer))||[]).map(s=>s.id==='preview-hero'?{...s,depthY:actor.y}:s)).map(s=>s.id)}};
+window.__mqCanvasProof={getState:screenshotState,goToWorld:(x,y)=>goToWorld(x,y),focusWorld:(x,y)=>{camera={x:x-innerWidth/2,y:y-innerHeight/2};route=[];return {...camera}}};
+function resize(){const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.max(1,Math.floor(innerWidth*dpr));canvas.height=Math.max(1,Math.floor(innerHeight*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)}
+function goToWorld(x,y){const path=findRoute(nav,worldToCell(actor,nav),worldToCell({x,y},nav));if(path.length<2){setStatus('Unreachable or already at destination');return false}
+route=path.slice(1).map(p=>cellToWorld(p,nav));routeIndex=0;setStatus(`Walking ${path.length} waypoints · ${roadSafe(nav,path.at(-1))?'safe road':'wilderness'} · no encounters in preview`);return true}
+function onTap(px,py){goToWorld(px+camera.x,py+camera.y)}
+canvas.addEventListener('pointerdown',e=>{dragging=true;dragged=false;dragAt={x:e.clientX,y:e.clientY,downX:e.clientX,downY:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragging||!dragAt)return;if(Math.hypot(e.clientX-dragAt.downX,e.clientY-dragAt.downY)>10)dragged=true;
+if(dragged){camera.x-=e.clientX-dragAt.x;camera.y-=e.clientY-dragAt.y;route=[]}dragAt.x=e.clientX;dragAt.y=e.clientY});
+canvas.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;if(!dragged)onTap(e.clientX,e.clientY)});
+canvas.addEventListener('pointercancel',()=>dragging=false);
+function drawSprite(item,now){let url=item.url;if(item.frames?.length)url=item.frames[Math.floor(now/item.frameDurationMs)%item.frames.length];
+const im=images.get(url);if(!im)return;const x=item.id==='preview-hero'?actor.x-item.size.x/2:item.worldPosition.x;
+const y=item.id==='preview-hero'?actor.y-item.size.y:item.worldPosition.y;
+const sx=x-camera.x,sy=y-camera.y;
+if(sx+item.size.x<0||sy+item.size.y<0||sx>innerWidth||sy>innerHeight)return;
+if(item.id==='preview-hero'){
+ const pose=captureLegacyHero({s:{started:true,worldVersion:6,worldX:actor.x,worldY:actor.y},explore:{moving:route.length>0,facing,walked}});
+ if(pose){ctx.save();if(pose.mirror){ctx.translate(sx+item.size.x,0);ctx.scale(-1,1);ctx.drawImage(im,pose.frame.x,pose.frame.y,pose.frame.width,pose.frame.height,0,sy,item.size.x,item.size.y)}
+ else ctx.drawImage(im,pose.frame.x,pose.frame.y,pose.frame.width,pose.frame.height,sx,sy,item.size.x,item.size.y);ctx.restore();return}
+}
+if(item.frame)ctx.drawImage(im,item.frame.x,item.frame.y,item.frame.width,item.frame.height,sx,sy,item.size.x,item.size.y);
+else ctx.drawImage(im,sx,sy,item.size.x,item.size.y);
+}
+function move(dt){let remaining=Math.min(.06,dt)*85;
+while(remaining>0&&routeIndex<route.length){const n=route[routeIndex],dx=n.x-actor.x,dy=n.y-actor.y,d=Math.hypot(dx,dy);if(d<.001){routeIndex++;continue}
+facing=dy<0?(dx>=0?'ne':'nw'):(dx>=0?'se':'sw');const step=Math.min(remaining,d);actor.x+=dx/d*step;actor.y+=dy/d*step;remaining-=step;walked+=step;if(step>=d-.001)routeIndex++}
+if(routeIndex>=route.length)route=[];if(route.length)camera={x:actor.x-innerWidth/2,y:actor.y-innerHeight/2};
+}
+function paint(time){if(!scene)return;const delta=last?(time-last)/1000:0;last=time;move(delta);ctx.fillStyle='#131a20';ctx.fillRect(0,0,innerWidth,innerHeight);
+const objs=scene.sprites;for(const item of objs.filter(s=>s.layer==='terrain'))drawSprite(item,time);
+for(const item of objs.filter(s=>s.layer==='water'))drawSprite(item,time);
+// Light masks are generated from actual occlusion geometry. Preview uses
+// Canvas 'lighter' to approximate GPU additive blending, NOT a GPU pass.
+ctx.save();ctx.globalCompositeOperation='lighter';
+for(const {canvas:c,light} of lightTextures)ctx.drawImage(c,light.position.x-light.radius-camera.x,light.position.y-light.radius-camera.y,light.radius*2,light.radius*2);
+ctx.restore();
+for(const item of objs.filter(s=>s.layer==='bridge'))drawSprite(item,time);
+for(const item of sorted(objs.filter(s=>['scenery','actor','overlay'].includes(s.layer)).map(s=>s.id==='preview-hero'?{...s,depthY:actor.y}:s)))drawSprite(item,time);
+requestAnimationFrame(paint);
+}
+(async()=>{resize();const [s,n]=await Promise.all([fetchJson('./preview/scene-build26.json'),fetchJson('./preview/navigation-build26.json')]);scene=s;nav=decodeRaster(n);
+const unique=[...new Set(scene.sprites.flatMap(o=>[o.url,...(o.frames||[])]))];
+let cursor=0;await Promise.all(Array.from({length:4},async()=>{while(cursor<unique.length){const url=unique[cursor++];images.set(url,await imgLoad(url))}}));
+for(const light of scene.lights){const pixel=rasterizeLight(light,96);const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');const data=g.createImageData(96,96);data.data.set(pixel.rgba);g.putImageData(data,0,0);lightTextures.push({canvas:c,light})}
+const hero=scene.sprites.find(o=>o.id==='preview-hero');actor={x:hero.worldPosition.x+hero.size.x/2,y:hero.depthY};camera={x:actor.x-innerWidth/2,y:actor.y-innerHeight/2};
+setStatus(`READY · ${scene.sprites.length} sprites · ${images.size} decoded images · ${lightTextures.length} occluded lamps · tap roads to move`);
+window.addEventListener('resize',()=>{resize();camera={x:actor.x-innerWidth/2,y:actor.y-innerHeight/2}});requestAnimationFrame(paint);
+})().catch(e=>{console.error(e);setStatus('ERROR · '+e.message)})
+</script></body></html>

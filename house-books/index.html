@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0e141d"><title>Willowmere · House of Books</title>
+<link rel="preload" href="./library-interior-v1.webp" as="image">
+<link rel="preload" href="/assets/moon-shade-hollow-choir-v1.webp" as="image">
+<link rel="stylesheet" href="/moon-scare.css">
+<link rel="preload" href="/assets/creature-listener-v1.webp" as="image">
+<link rel="stylesheet" href="/listener-encounter.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0a0e14;color:#f4dec0;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
+button{min-height:45px;padding:9px 14px;border:1px solid #b69a72;border-radius:12px;background:linear-gradient(145deg,#394448,#12232d);color:#f8e5c6;font:650 13px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{background:#755c3a}
+#scene{display:block;width:100vw;height:100dvh;touch-action:none}
+.heading{position:fixed;z-index:2;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.heading button{pointer-events:auto}.nameplate{max-width:69vw;background:#071722ed;border:1px solid #937a56;border-radius:12px;padding:11px 12px;box-shadow:0 5px 22px #000b;backdrop-filter:blur(4px)}
+.nameplate strong{font-size:12px;letter-spacing:.14em;text-transform:uppercase}.nameplate small{display:block;margin-top:5px;color:#d5c0a1;font:12px/1.5 system-ui,sans-serif}
+.bottom{position:fixed;left:0;right:0;bottom:calc(11px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 11px;pointer-events:none}
+.actions{display:flex;flex-direction:column;gap:8px;pointer-events:auto}.actions button{min-width:78px}#interact{background:linear-gradient(145deg,#806033,#263b39);box-shadow:0 0 17px #d5a34d43}
+#interact[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;top:88px;left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
+#dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#020814da;backdrop-filter:blur(4px)}
+.dialog{width:min(540px,100%);max-height:92dvh;overflow-y:auto;padding:15px;border:1px solid #bfa577;border-radius:15px;background:linear-gradient(155deg,#1e3036,#0b1722);box-shadow:0 24px 58px #000d}
+.dialog-top{display:flex;align-items:flex-start;gap:13px}.portrait{width:105px;height:125px;flex:none;object-fit:cover;object-position:center 25%;border:1px solid #957750;border-radius:10px}.portrait[hidden]{display:none}
+.dialog h2{margin:0 0 9px;color:#f8e4bc;font-size:20px}.dialog p{min-height:84px;margin:0;color:#e8ddce;white-space:pre-line;font:14px/1.6 system-ui,sans-serif}.dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}.dialog-actions button{flex:1;min-width:112px}.dialog-actions .primary{background:linear-gradient(145deg,#765a31,#364445)}
+@media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:99px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
+</style></head><body>
+<canvas id="scene" aria-label="Explore the House of Books. Move with the circular joystick, arrow keys, or tap the painted floor."></canvas>
+<div class="heading"><div class="nameplate"><strong>House of Books</strong><small id="hint">A missing page. A locked archive.</small></div><button id="leave">↶ Village</button></div>
+<div class="note" id="note" role="status"></div>
+<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag the joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<script src="/profile-saves.js"></script><script src="/assets/hero-appearance-v2.js"></script><script src="/skill-challenge.js"></script><script src="/indoor-joystick.js"></script><script src="/indoor-atmosphere.js"></script><script src="/indoor-geometry.js"></script><script src="/indoor-layouts.js"></script><script src="/moon-scare.js"></script><script src="/listener-encounter.js"></script>
+<script>
+(()=>{'use strict';
+const W=1024,H=1536,profiles=window.WillowmereProfiles,key=profiles.saveKey();
+const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false}),hint=document.querySelector('#hint'),interact=document.querySelector('#interact'),note=document.querySelector('#note');
+const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
+const map=new Image();map.src='./library-interior-v1.webp';const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
+const art='./library-interior-v1.webp',inkArt='./inkbound-librarian-v1.webp',shadeArt=window.WillowmereMoonScare.image;
+const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){}s.story={libraryVisited:false,libraryPageRead:false,libraryShadeDefeated:false,libraryCabinetOpen:false,libraryWraithDefeated:false,libraryQuestComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
+const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Storage unavailable. Your progress may not save.');return false;}};
+let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-library-return')||'null');sessionStorage.removeItem('willowmere-library-return');}catch(e){}
+const stored=read().libraryPosition;
+const hero={x:returned?.x??stored?.x??512,y:returned?.y??stored?.y??1276,face:stored?.face||'up'};
+const geometry=window.WillowmereIndoorGeometry.create(window.WillowmereIndoorLayouts.library),walkable=geometry.walkable;
+if(!walkable(hero.x,hero.y)){const old={...hero};let found=false;for(let r=14;r<=320&&!found;r+=14){for(let a=0;a<Math.PI*2;a+=Math.PI/16){const x=old.x+Math.cos(a)*r,y=old.y+Math.sin(a)*r;if(walkable(x,y)){hero.x=x;hero.y=y;found=true;break;}}}if(!found){hero.x=512;hero.y=1276;}}
+const things=[
+ {id:'curse',x:650,y:1000,label:'Open the chained book'},
+ {id:'table',x:455,y:758,label:'Examine the open chronicle'},
+ {id:'shelf',x:510,y:552,label:'Listen at the whispering shelf'},
+ {id:'archive',x:802,y:294,label:'Open the locked archive'},
+ {id:'exit',x:511,y:1415,label:'Leave the House of Books'}
+];
+const zoom=innerWidth<600?.90:Math.max(.68,Math.min(1.22,innerHeight/1490));let cam={x:hero.x,y:hero.y},route=[],near=null,ready=false,last=performance.now(),lastPaint=0,noteTimer=0,dialogTimer=0,typing=false,fullLine='',lastSave=0,fighting=false;
+const keys=new Set();let joystick=null;
+const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.39,
+ lights:[{x:170,y:155,r:280,strength:.84},{x:596,y:72,r:205,strength:.79},{x:368,y:468,r:225,strength:.72},{x:636,y:468,r:240,strength:.72},
+  {x:165,y:660,r:260,strength:.74},{x:828,y:690,r:260,strength:.70},{x:385,y:1104,r:205,strength:.62},{x:898,y:977,r:230,strength:.59},{x:405,y:1422,r:170,strength:.66},{x:617,y:1421,r:170,strength:.64}],
+ fog:[{x:811,y:611,rx:296,ry:100,alpha:.095,drift:75},{x:273,y:1054,rx:365,ry:98,alpha:.07,drift:91}]});
+function toast(message){note.textContent=message;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),3000);}
+function persist(){const s=read();s.libraryPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
+function dialogue(heading,line,choices=[{label:'Continue',primary:true,act:()=>{}}],picture=art){
+ route=[];joystick?.reset();keys.clear();shade.hidden=false;title.textContent=heading;speech.textContent='';actions.innerHTML='';portrait.hidden=!picture;
+ if(picture){portrait.src=picture;portrait.alt=heading;portrait.style.objectPosition=picture===inkArt?'50% 18%':'50% 40%';}
+ clearInterval(dialogTimer);fullLine=line;typing=true;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
+ else{let index=0;dialogTimer=setInterval(()=>{speech.textContent=line.slice(0,++index);if(index>=line.length){clearInterval(dialogTimer);typing=false;}},24);}
+ for(const choice of choices){const b=document.createElement('button');b.textContent=choice.label;if(choice.primary)b.className='primary';b.onclick=()=>{if(typing){clearInterval(dialogTimer);speech.textContent=fullLine;typing=false;return;}closeDialogue();choice.act?.();};actions.append(b);}
+}
+function closeDialogue(){clearInterval(dialogTimer);shade.hidden=true;actions.innerHTML='';typing=false;}
+function leave(){if(curseActive)return;persist();location.assign('/village-2d/');}
+document.querySelector('#leave').onclick=leave;
+let curseActive=false,curseStage=0,curseCorrect=0;
+const curseImage=new Image();curseImage.src=shadeArt;
+function cursedBook(){
+ if(read().story.cursedBookCleansed){dialogue('The quiet book','Your silver bookmark rests between clean pages. Nothing follows you now.');return;}
+ dialogue('The chained book','“If you hear someone reading behind you, finish the sentence. Do not turn around.” Five seals wait beneath the writing.',[
+ {label:'Read aloud',primary:true,act:startCurse},{label:'Leave it closed',act:()=>{}}]);
+}
+function startCurse(){
+ curseActive=true;curseStage=0;curseCorrect=0;route=[];keys.clear();joystick.reset();
+ const panel=document.createElement('section');panel.id='curse-panel';panel.style.cssText='position:fixed;z-index:35;bottom:16px;left:4%;width:92%;padding:18px;background:#101922ed;border:1px solid #baa071;border-radius:12px;text-align:center';
+ panel.innerHTML='<div id="curse-candles"></div><p id="curse-line" aria-live="polite">You begin to read.</p><form><label id="curse-question" for="curse-answer"></label><input id="curse-answer" inputmode="numeric" autocomplete="off" style="width:75px;font-size:22px;margin:12px"><button>Read the next line</button></form><button type="button" id="curse-close">Close the book</button>';
+ document.body.append(panel);
+ let a,b;
+ const next=()=>{a=3+Math.floor(Math.random()*7);b=3+Math.floor(Math.random()*7);panel.querySelector('#curse-question').textContent=a+' × '+b+' = ';panel.querySelector('input').value='';panel.querySelector('#curse-candles').textContent='🕯 '.repeat(curseCorrect)+'◇ '.repeat(5-curseCorrect);};
+ const stop=()=>{curseActive=false;curseStage=0;panel.remove();keys.clear();joystick.reset();};
+ panel.querySelector('#curse-close').onclick=stop;
+ panel.querySelector('form').onsubmit=e=>{e.preventDefault();const input=panel.querySelector('input');if(!/^\d+$/.test(input.value.trim()))return;
+ curseStage++;if(Number(input.value)===a*b)curseCorrect++;
+ else{panel.querySelector('#curse-line').textContent='The flame bends. '+a+' × '+b+' = '+a*b+'. The seal still waits.';next();return;}
+ if(curseCorrect<5){panel.querySelector('#curse-line').textContent=['','A page turns behind you.','Something stands between the shelves.','It is closer. Another candle catches.','The figure is gone. One seal remains.'][curseCorrect];next();return;}
+ stop();toast('The book closes. The room is quiet.');
+ const started=performance.now();let elapsed=0,lastTick=started;
+ function wait(now){if(!document.hidden)elapsed+=Math.min(now-lastTick,100);lastTick=now;if(elapsed<2200){requestAnimationFrame(wait);return;}curseActive=true;route=[];keys.clear();joystick.reset();window.WillowmereMoonScare.play({omen:'The shelf beside you breaks open.'}).then(()=>{curseActive=false;const t=read();t.story.cursedBookBattle=true;save(t);battle('moonshade','library-cursed-book');});}requestAnimationFrame(wait);
+ };
+ next();
+}
+function chronicle(){const s=read();if(s.story.libraryPageRead){dialogue('The Bellkeeper’s chronicle','A ragged page is missing. In the margin, someone wrote: “The roots were thirsty long before the darkness came.” The writing glitters with faded blue ink.');return;}
+ const bonus=(Number(s.skills?.Spot)||0)+Math.floor(((Number(s.stats?.WIS)||10)-10)/2);
+ dialogue('A page that should not exist','An enormous book lies open under the candle. Its ink is moving. A corner of its binding is torn, and a note lies beneath it. Can you read the faded numbers?',[
+  {label:'Study the numbers',primary:true,act:()=>window.WillowmereSkillChallenge.openQuick({title:'Spot · The hidden page',description:'Solve a math question, then roll to notice the marks concealed in the chronicle.',skillName:'Spot',skillBonus:bonus,dc:9,onComplete:result=>{if(result.success){const t=read();t.story.libraryPageRead=true;t.xp=(Number(t.xp)||0)+4;save(t);dialogue('The torn page','The markings reveal a missing page from the Bellkeeper’s chronicle. “Beneath the garden: roots like fingers, following water downward.” Another sound begins at the whispering bookshelf. +4 XP',[{label:'Follow the whisper',primary:true,act:()=>{}}]);}else dialogue('The ink slips away','The numbers blur as you look. The book waits patiently. You may try again.',[{label:'Try again',primary:true,act:chronicle},{label:'Later',act:()=>{}}]);},onCancel:()=>{}})},
+  {label:'Close the book',act:()=>{}}]);
+}
+function shelf(){const s=read();if(s.story.libraryShadeDefeated){dialogue('The whispering bookshelf','The books no longer speak, but one spine is missing. The open gap points toward the locked archive cabinet.');return;}
+ if(!s.story.libraryPageRead){dialogue('A whisper between the books','You lean close. Every volume says the same thing: “Read the torn chronicle.” The words die away.');return;}
+ const reveal=()=>dialogue('Something between the pages','The shelf breathes. A row of books bends outward, then a long hand formed from ink reaches through the gap. “The first page belongs to the last night,” it whispers.',[
+  {label:'Fight the Moon Shade',primary:true,act:()=>battle('moonshade','library-shade')},{label:'Step back',act:()=>{}}],shadeArt);
+ if(!s.story.libraryScareSeen){s.story.libraryScareSeen=true;save(s);route=[];joystick?.reset();keys.clear();window.WillowmereMoonScare.play({omen:'The books stop whispering.'}).then(reveal);}
+ else reveal();
+}
+function archive(){const s=read();
+ // Older saves may already have defeated the bookshelf shade. Their next
+ // archive interaction still gets one unexpected echo, without resetting XP,
+ // the lock, or any quest flags.
+ if(s.story.libraryShadeDefeated&&!s.story.libraryArchiveEchoSeen){s.story.libraryArchiveEchoSeen=true;save(s);route=[];joystick?.reset();keys.clear();
+  window.WillowmereMoonScare.play({omen:'Someone turns a page behind you.'}).then(()=>dialogue('The last echo','For one heartbeat the ink takes the shape of a face. Then the page lies flat. The shade is gone—but the archive remembers it.',[{label:'Touch the archive again',primary:true,act:archive}],shadeArt));return;}
+ if(s.story.libraryQuestComplete){dialogue('The archive · Root Map','The cabinet is open. Inside is the map you won from the Inkbound Librarian: pale roots converge beneath the gardener’s soil. Beside them is the seal of an alchemist. He must know more, though he has not told you.',[{label:'Take another look',primary:true,act:()=>{}}],inkArt);return;}
+ if(!s.story.libraryShadeDefeated){dialogue('The sealed archive','A brass keyhole is warm beneath your fingers. From inside, someone turns a page. Something in the whispering shelf must be guarding this lock.');return;}
+ if(s.story.libraryCabinetOpen){dialogue('The Inkbound Librarian','The cabinet is impossibly deep. A towering figure sewn from parchment stoops inside, waiting to be noticed. “YOU HAVE OPENED THE WRONG STORY.”',[
+  {label:'Face the Librarian',primary:true,act:()=>battle('ink-wraith','library-inkbound')},{label:'Close the cabinet',act:()=>{}}],inkArt);return;}
+ const bonus=(Number(s.skills?.['Open Lock'])||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);
+ dialogue('The archive lock','Three tumblers have been filed with tiny root-shaped teeth. The librarian’s whisper comes from the other side. You could attempt the lock—or return when you are stronger.',[
+  {label:'Pick the lock',primary:true,act:()=>window.WillowmereSkillChallenge.openQuick({title:'Open Lock · The sealed archive',description:'Solve a math question and lift the three root-shaped tumblers.',skillName:'Open Lock',skillBonus:bonus,dc:10,onComplete:result=>{if(result.success){const t=read();t.story.libraryCabinetOpen=true;save(t);dialogue('The cabinet opens','One last tooth catches, then the entire door swings inward. Darkness pours over the floor. A figure made of old pages unfolds from the shadows.',[{label:'Defend yourself',primary:true,act:()=>battle('ink-wraith','library-inkbound')},{label:'Step away',act:()=>{}}],inkArt);}else dialogue('The lock holds','The tumblers slip. The cabinet laughs softly—but your tools are undamaged.',[{label:'Try again',primary:true,act:archive},{label:'Later',act:()=>{}}]);},onCancel:()=>{}})},
+  {label:'Leave it alone',act:()=>{}}]);
+}
+function battle(enemy,foe){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-library-combat','1');sessionStorage.setItem('willowmere-library-foe',foe);sessionStorage.setItem('willowmere-library-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}document.body.style.transition='filter .25s';document.body.style.filter='brightness(.25)';setTimeout(()=>location.assign('/combat/?villageEncounter='+enemy),260);}
+function interactHere(){if(!near||curseActive)return;({curse:cursedBook,table:chronicle,shelf,archive,exit:leave})[near.id]?.();}
+interact.onclick=interactHere;
+function scareSettings(){const scare=window.WillowmereMoonScare;dialogue('Moon Shade scares','Current intensity: '+scare.getMode().toUpperCase()+'.\nFull: a sudden close-up, screen jolt, and low horror sound. Gentle: a quiet apparition with no jolt. Off: the story and fights remain, without sudden scares.\nYou can change this at any time.',[
+ {label:'Full terror',primary:true,act:()=>{scare.setMode('full');toast('Moon Shade scares: FULL.');}},
+ {label:'Gentle',act:()=>{scare.setMode('soft');toast('Moon Shade scares: GENTLE.');}},
+ {label:'Off',act:()=>{scare.setMode('off');toast('Sudden scares disabled.');}},
+ {label:'Preview',act:()=>scare.play({omen:'Something watches you.'})}],shadeArt);}
+document.querySelector('#character').onclick=()=>{const s=read();dialogue(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),'Level '+(s.level||1)+' · '+(s.gold||0)+' gold.\nHouse of Books: '+(s.story.libraryQuestComplete?'complete · root map found':s.story.libraryShadeDefeated?'investigate the locked archive':s.story.libraryPageRead?'investigate the whispering bookshelf':'read the open chronicle')+'.\nThe alchemist is still keeping something secret.',[{label:'Continue',primary:true,act:()=>{}},{label:'Scare settings',act:scareSettings}],inkArt);};
+function closest(){let best=null,range=142;for(const thing of things){const d=Math.hypot(hero.x-thing.x,hero.y-thing.y);if(d<range&&(thing.id!=='exit'||d<94)){range=d;best=thing;}}return best;}
+function move(dx,dy){let moved=false;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/6));for(let i=0;i<steps;i++){const x=dx/steps,y=dy/steps;
+ if(walkable(hero.x+x,hero.y+y)){hero.x+=x;hero.y+=y;moved=true;}
+ else if(walkable(hero.x+x,hero.y)){hero.x+=x;moved=true;}else if(walkable(hero.x,hero.y+y)){hero.y+=y;moved=true;}}
+ if(moved&&performance.now()-lastSave>4800){lastSave=performance.now();persist();}return moved;}
+const step=27,nx=39,ny=58,id=(x,y)=>y*nx+x;
+function gridPoint(p){return{x:Math.max(0,Math.min(nx-1,Math.round(p.x/step))),y:Math.max(0,Math.min(ny-1,Math.round(p.y/step)))}};
+function nearestCell(p){const origin=gridPoint(p);let best=null,d=Infinity;for(let y=Math.max(0,origin.y-7);y<=Math.min(ny-1,origin.y+7);y++)for(let x=Math.max(0,origin.x-7);x<=Math.min(nx-1,origin.x+7);x++){const range=Math.hypot(p.x-x*step,p.y-y*step);if(range<d&&walkable(x*step,y*step)){best={x,y};d=range;}}return best;}
+function walkTo(p){if(!ready||!shade.hidden)return;const from=nearestCell(hero),to=nearestCell(p);if(!from||!to)return;
+ const queue=[{...from,g:0,f:0}],seen=new Map([[id(from.x,from.y),{g:0,prev:null}]]),closed=new Set();let end=null,count=0;
+ while(queue.length&&count++<4000){queue.sort((a,b)=>a.f-b.f);const c=queue.shift(),k=id(c.x,c.y);if(closed.has(k))continue;closed.add(k);if(c.x===to.x&&c.y===to.y){end=k;break;}
+  for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){const x=c.x+dx,y=c.y+dy,k2=id(x,y);if(x<0||x>=nx||y<0||y>=ny||!walkable(x*step,y*step)||closed.has(k2))continue;const next=c.g+1;if(next<(seen.get(k2)?.g??Infinity)){seen.set(k2,{g:next,prev:k});queue.push({x,y,g:next,f:next+Math.hypot(x-to.x,y-to.y)});}}}
+ if(end===null){toast('The shelves block that route. Tap a clear part of the floor.');return;}
+ const path=[];for(let k=end;k!==null;k=seen.get(k).prev)path.push({x:k%nx*step,y:Math.floor(k/nx)*step});path.reverse();route=path.slice(1);if(walkable(p.x,p.y))route.push(p);
+}
+joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
+const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
+addEventListener('keydown',e=>{if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}if(e.key==='Escape')leave();});
+addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
+function release(){joystick.reset();keys.clear();}addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();if(document.hidden)persist();last=performance.now();});
+const listener=window.WillowmereListener.make({hero,read,save,
+ onFreeze:()=>{route=[];release();persist();},
+ onWhisper:line=>toast(line),
+ onEscape:()=>dialogue('The Listener retreats','You slam the latch shut before the long fingers reach you. Three slow knocks answer from the other side. The room is quiet again. +5 XP',[{label:'Keep exploring',primary:true,act:()=>{}}],'/assets/creature-listener-v1.webp'),
+ onFight:()=>battle('listener','library-listener')});
+let pointer=null;const point=(x,y)=>({x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y});
+canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const d=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y);pointer=null;if(d<13)walkTo(point(e.clientX,e.clientY));});canvas.addEventListener('pointercancel',()=>pointer=null);
+function render(now){requestAnimationFrame(render);if(document.hidden||!ready)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
+ const dt=Math.min(.06,(now-last)/1000||0);last=now;
+ if(shade.hidden&&!curseActive){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
+  if(dx||dy){const len=Math.hypot(dx,dy),speed=Math.min(1,len);move(dx/len*166*dt*speed,dy/len*166*dt*speed);hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
+  else if(route.length){const p=route[0],dx=p.x-hero.x,dy=p.y-hero.y,d=Math.hypot(dx,dy);if(d<4)route.shift();else{const v=Math.min(d,153*dt);if(!move(dx/d*v,dy/d*v))route=[];hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}}}
+ listener.update(now,shade.hidden&&!fighting&&!curseActive);
+ const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ cam.x+=(hero.x-cam.x)*Math.min(1,dt*9);cam.y+=(hero.y-cam.y)*Math.min(1,dt*9);
+ const hx=innerWidth/(2*zoom),hy=innerHeight/(2*zoom);cam.x=Math.max(Math.min(W/2,hx),Math.min(W-Math.min(W/2,hx),cam.x));cam.y=Math.max(Math.min(H/2,hy),Math.min(H-Math.min(H/2,hy),cam.y));
+ g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#101218';g.fillRect(0,0,innerWidth,innerHeight);g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);g.drawImage(map,0,0,W,H);
+ // The apparition shares the bookshelf depth masks, rather than covering the entire screen.
+ listener.paint(g,now);
+ g.save();const contact=g.createRadialGradient(hero.x,hero.y-2,1,hero.x,hero.y-2,34);contact.addColorStop(0,'rgba(0,0,0,.36)');contact.addColorStop(.53,'rgba(0,0,0,.15)');contact.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=contact;g.fillRect(hero.x-37,hero.y-37,74,74);
+ {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length,frame=moving?[1,0,1,2][Math.floor(now/160)%4]:1;
+  window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:320,fallback:atlas});}g.restore();
+ // Restore only the precisely cut painted pixels that stand in FRONT of
+ // the player; never use rectangular dark panels or thick collision lines.
+ geometry.foreground(g,map,hero,320,283);
+ if(!read().story.libraryQuestComplete){const glow=g.createRadialGradient(913,600,1,913,600,140);glow.addColorStop(0,'rgba(102,199,215,.045)');glow.addColorStop(1,'rgba(102,199,215,0)');g.fillStyle=glow;g.fillRect(765,460,300,290);}
+ atmosphere(g,now);
+ if(curseActive&&curseCorrect>0&&curseCorrect<4&&curseImage.complete&&curseImage.naturalWidth&&window.WillowmereMoonScare.getMode()!=='off'){
+ const size=95+curseCorrect*45;g.save();g.globalAlpha=.65;g.drawImage(curseImage,hero.x+100-curseCorrect*25,hero.y-330+curseCorrect*45,size,size);g.restore();}
+ near=closest();interact.hidden=!near;if(near)interact.textContent=near.label;
+ const s=read();hint.textContent=s.story.libraryQuestComplete?'The Root Map · Recovered':s.story.libraryShadeDefeated?'Unlock the ancient archive':s.story.libraryPageRead?'Find the whispering bookshelf':'Read the Bellkeeper’s chronicle';canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.libraryQuestComplete);canvas.dataset.listener=JSON.stringify(listener.debug());
+}
+map.onload=()=>{ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(s.story.libraryWraithDefeated&&!s.story.libraryQuestComplete){s.story.libraryQuestComplete=true;save(s);}
+ if(!s.story.libraryVisited){s.story.libraryVisited=true;save(s);dialogue('The House of Books','Dust and candlelight mingle between ancient shelves. On a table rests the Bellkeeper’s chronicle—but one page has been torn away. Behind a locked cabinet, something turns pages in the dark.',[{label:'Explore the reading hall',primary:true,act:()=>toast('Read the open chronicle on the left table.')}]);}
+ else toast('House of Books · Thumbstick or tap the floor.');};
+map.onerror=()=>hint.textContent='The library painting failed to load. Please refresh.';
+})();
+</script></body></html>

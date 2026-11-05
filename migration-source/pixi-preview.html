@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#102022"/>
+<title>Willowmere — Experimental GPU Village</title>
+<style>
+:root{color-scheme:dark;font-family:Georgia,serif;color:#ead8ad;background:#101b1e}*{box-sizing:border-box}
+body{margin:0;overflow:hidden}#stage{width:100vw;height:100dvh;touch-action:none;background:#142027}
+#caption{position:fixed;top:12px;left:12px;right:12px;max-width:440px;padding:12px 15px;border:1px solid #ad9665;background:#122126ee;border-radius:12px;pointer-events:none}
+h1{font-weight:normal;letter-spacing:.1em;font-size:18px;margin:0 0 6px}
+p{margin:0;color:#d2c4a4;font:13px/1.5 system-ui,sans-serif}#status{margin-top:8px;color:#c9ae72}
+.back{position:fixed;bottom:12px;right:12px;padding:9px 12px;border:1px solid #786f55;border-radius:9px;background:#142428e8;color:#e4d3b0;text-decoration:none;font:13px system-ui,sans-serif}
+</style></head><body><div id="stage"></div>
+<div id="caption"><h1>WILLOWMERE · RENDERING TEST</h1>
+<p>Experimental GPU village. Tap to walk and drag to inspect. If WebGL2 or PixiJS is unavailable, the page automatically opens the Canvas walking demo. No battles or save changes.</p>
+<p id="status" role="status" aria-live="polite">Checking graphics support…</p></div>
+<a class="back" href="./">Test grounds</a>
+<script type="importmap">{"imports":{"pixi.js":"https://cdn.jsdelivr.net/npm/pixi.js@8.16.0/dist/pixi.min.mjs"}}</script>
+<script type="module" src="./preview/gpu-bootstrap.js"></script>
+</body></html>

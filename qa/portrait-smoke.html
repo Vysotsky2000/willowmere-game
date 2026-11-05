@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Math Quest portrait scene QA</title>
+<style>body{margin:0;background:#263139;color:white;font:14px system-ui}iframe{border:0;width:393px;height:900px;display:block}pre{white-space:pre-wrap;padding:10px;background:#17242a}</style>
+</head><body><iframe id="phone" src="/" title="Mobile viewport"></iframe><pre id="status">Waiting for image assets...</pre>
+<script>
+function inspect(){
+ var w=document.getElementById('phone').contentWindow,m=w.MQ;
+ if(!m||!m.RasterVillage||!m.explore){document.getElementById('status').textContent='Loading game and images';return;}
+ var art=m.WorldArt,p=art.project(14,18),wild=art.project(25,25);
+ document.getElementById('status').textContent=JSON.stringify({
+  mobileRender:art.lowMemoryGraphics,
+  fullArchitectureAtlas:!!art.staticArchitecture,
+  objects:m.RasterVillage.objects.length,
+  trees:m.RasterVillage.objects.filter(o=>o.kind===6).length,
+  lamps:art.streetLamps.length,
+  sceneReady:art.width>0&&!!m.explore.ctx,
+  safeRoad:art.isVillagePath(p.x,p.y),
+  safeWilderness:art.isVillagePath(wild.x,wild.y),
+  frameSize:[m.explore.pixelW,m.explore.pixelH],
+  hero:[m.s.worldX,m.s.worldY]
+ },null,2);
+}
+setInterval(inspect,1000);
+</script></body></html>

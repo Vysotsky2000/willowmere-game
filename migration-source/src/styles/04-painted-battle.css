@@ -1,0 +1,207 @@
+
+/* Moonlit battle art direction — v4. Real raster illustration for moss beetle.
+   All HUD, questions, answers and current HP remain live DOM elements. */
+.battle[data-foe="beetle"] {
+  background-color:#08171c!important;
+  background-image:url("../assets/asset-d9afb107aefd2322.jpg")!important;
+  background-position:center 46%!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+}
+.battle[data-foe="beetle"] #battle-canvas { visibility:hidden; }
+.battle[data-foe="beetle"] .battle-veil{
+  background:linear-gradient(to bottom,
+    #041019ed 0%,
+    #051219bd 14%,
+    #05121937 23%,
+    #09191e04 34%,
+    #0b1a2008 52%,
+    #07151b86 60%,
+    #051319ee 70%,
+    #041319f5 80%,
+    #041117f9 100%)!important;
+}
+.battle .battle-top>div{
+  position:relative;
+  background:linear-gradient(155deg,#0c191ee8,#0b151bdc)!important;
+  border:1px solid #bba47d!important;
+  box-shadow:0 7px 24px #041114a0,inset 0 0 0 2px #28322c,inset 0 0 0 3px #977d5138!important;
+  border-radius:7px!important;
+  padding:12px 15px!important;
+}
+.battle .battle-top>div:before,
+.battle .battle-top>div:after{
+  content:"";position:absolute;top:0;height:6px;width:6px;
+  border:1px solid #dec28a;background:#3a3931;transform:rotate(45deg);
+}
+.battle .battle-top>div:before{left:-3px;top:-3px;}
+.battle .battle-top>div:after{right:-3px;top:-3px;}
+.battle .battle-top small {
+  font:700 clamp(11px,2vw,16px) Georgia,serif!important;
+  letter-spacing:1.7px!important;color:#f1dfb9!important;
+}
+.battle .battle-top .hearts{padding-top:9px;gap:2px;}
+.battle .battle-top .heart{font-size:clamp(24px,4vw,35px)!important;}
+.battle .battle-message{
+  opacity:0;
+  transition:opacity .2s ease;
+  bottom:clamp(225px,31vh,335px)!important;
+  font:600 clamp(13px,2.8vw,17px) Georgia,serif!important;
+  color:#f4e6c4!important;text-align:center;
+  text-shadow:0 3px 9px #000,0 0 6px #000;
+}
+.battle .battle-message.is-visible{opacity:1;}
+.battle .combat-question{
+  padding:0 0 4px!important;
+  bottom:max(18px,env(safe-area-inset-bottom))!important;
+}
+.battle .combat-question .question-label{
+  background:#091a1fc5!important;
+  color:#f2deba!important;
+  border:1px solid #c8ad7b8c!important;
+  box-shadow:inset 0 0 0 1px #7c6e5155,0 5px 18px #09131d59;
+  border-radius:5px;
+  padding:9px 12px!important;
+  font:700 clamp(10px,1.8vw,13px) 'Nunito Sans',sans-serif!important;
+  letter-spacing:1.5px!important;
+  text-shadow:0 2px 6px #000;
+}
+.battle .combat-question .question{
+  color:#ffebc0!important;
+  font:600 clamp(36px,8vw,59px) Cinzel,Georgia,serif!important;
+  text-shadow:0 2px 5px #020d10,0 0 28px #c5985557!important;
+  margin:14px 0 18px!important;
+}
+.battle .combat-question .number-picks{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;
+}
+.battle .combat-question .number-picks button{
+  border:2px solid #c7ac79e5!important;
+  border-radius:11px!important;
+  background:linear-gradient(155deg,#102129d9,#081b21c4)!important;
+  color:#fae5b8!important;
+  box-shadow:inset 0 0 0 2px #a18a5247,inset 0 1px #e7d5ac29,0 5px 21px #020c15b3!important;
+  text-shadow:0 2px 7px #020b11!important;
+  font:700 clamp(30px,5.5vw,46px) Cinzel,Georgia,serif!important;
+  min-height:clamp(70px,11vh,110px)!important;
+  touch-action:manipulation;
+}
+.battle .combat-question .number-picks button:not(:disabled):active{
+  background:linear-gradient(150deg,#526a56cb,#233f39d5)!important;
+  transform:scale(.96);
+}
+.battle .combat-question .number-picks button:disabled{opacity:.52;}
+/* Original painting already depicts adventurer and moss-beetle.
+   Additional combat-state glows are overlaid only during a strike. */
+.battle[data-foe="beetle"] .combatant {opacity:1!important;}
+.battle[data-foe="beetle"] .fighter.lunge:after{
+  content:"";position:absolute;left:150%;top:1%;width:120px;height:7px;
+  pointer-events:none;
+  background:linear-gradient(90deg,#a6c5c900,#f4f4cdcc,#daeee600);
+  filter:drop-shadow(0 0 10px #fff0af);
+  transform:rotate(-31deg);
+  animation:blade-glint .26s ease-out forwards;
+}
+.battle[data-foe="beetle"] .monster.hurt:after{
+  content:"";position:absolute;left:-70%;top:-40%;
+  width:190px;height:165px;pointer-events:none;
+  background:radial-gradient(ellipse,#f7de9d92 0,#cd98604a 35%,transparent 70%);
+  animation:hit-glow .38s ease-out forwards;
+}
+.battle[data-foe="beetle"] .monster.dead:after{
+  content:"";position:absolute;width:190px;height:165px;left:-70%;top:-40%;
+  background:radial-gradient(ellipse,#112120a6,transparent 75%);
+  pointer-events:none;
+}
+@keyframes blade-glint{from{opacity:1;transform:translateX(-26px) rotate(-31deg)}to{opacity:0;transform:translateX(26px) rotate(-31deg)}}
+@keyframes hit-glow{from{opacity:1}to{opacity:0}}
+/* Encounter notifications must never cover the live answer choices. */
+#toast{transition:opacity .12s ease-out;max-width:min(320px,75vw);pointer-events:none;}
+.battle:not(.hidden)~#toast{display:none!important;}
+@media(max-width:680px){
+  .battle .battle-top>div{padding:9px 11px!important;min-width:119px;}
+  .battle .battle-top small{font-size:11px!important;letter-spacing:1px!important;}
+  .battle .battle-top .heart{font-size:27px!important;}
+  .battle .combat-question{width:calc(100vw - 20px)!important;}
+  .battle .combat-question .question-label{font-size:10px!important;padding:7px 10px!important;}
+  .battle .combat-question .question{font-size:41px!important;margin:13px 0 15px!important;}
+  .battle .combat-question .number-picks{gap:8px!important;}
+  .battle .combat-question .number-picks button{font-size:32px!important;min-height:75px!important;}
+}
+@media(max-height:680px){
+  .battle .combat-question .question{margin:6px 0!important;font-size:32px!important;}
+  .battle .combat-question .number-picks button{min-height:56px!important;}
+  .battle .battle-message{bottom:205px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+  .battle .battle-message{transition:none}
+  .battle[data-foe="beetle"] .fighter.lunge:after,
+  .battle[data-foe="beetle"] .monster.hurt:after{animation:none}
+}
+
+
+/* Detailed hand-painted raster scenes replace procedural trees/flat shapes.
+   Live quiz widgets are intentionally separate layers, not baked into artwork. */
+.battle:not(.hidden){
+ background-image:url("../assets/asset-e70b48167016299a.jpg")!important;
+ background-position:center center!important;
+ background-size:cover!important;
+ background-color:#0d1d26!important;
+}
+.battle[data-foe="beetle"]:not(.hidden){
+ background-image:url("../assets/asset-3fc77c54815aa8cb.jpg")!important;
+ background-position:center center!important;
+}
+.battle[data-foe="beetle"] #battle-canvas{visibility:visible!important;}
+.battle #battle-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;}
+.battle .battle-top{z-index:5;}
+.battle .battle-message{z-index:6;}
+.battle .combat-question{z-index:7;}
+.battle .damage-pop{z-index:8;}
+.battle .battle-veil{z-index:3;pointer-events:none;}
+.battle[data-foe="beetle"] .battle-veil{
+ background:linear-gradient(to bottom,
+ rgba(4,16,25,.68) 0%,rgba(4,16,25,.18) 14%,
+ transparent 26%,transparent 48%,
+ rgba(6,18,24,.15) 63%,rgba(5,17,22,.61) 83%,rgba(5,15,20,.82) 100%)!important;
+}
+.battle .battle-top>div{backdrop-filter:blur(4px);}
+.battle .combat-question .number-picks button{
+ background:rgba(8,22,31,.60)!important;
+ backdrop-filter:blur(4px);
+}
+.battle .combat-question .question-label{background:rgba(7,19,26,.51)!important;}
+/* Moonlit edition: all actors are independent raster animation layers. */
+.battle:not(.hidden),.battle[data-foe="beetle"]:not(.hidden){background-image:url("../assets/asset-142e3e8a69ca36dc.webp")!important;background-position:center!important}
+.battle .battle-veil,.battle[data-foe="beetle"] .battle-veil{background:linear-gradient(#04101933,transparent 20%,transparent 65%,#04101966)!important}
+.battle .combatant:after{display:none!important}
+.battle .combat-question .number-picks button{background:#08162270!important;backdrop-filter:blur(2px);min-height:72px!important}
+.battle .combat-question .question-label{padding:5px 10px!important}
+.battle .battle-message{top:18%;bottom:auto!important;padding:6px 12px;background:#07141d99;border-radius:5px;left:12%;width:76%;font-size:13px!important}
+.battle .damage-pop{display:none!important}
+.battle .battle-top>div{min-width:0!important;max-width:47%;padding:9px!important}
+.battle .battle-top .hearts{flex-wrap:wrap;gap:0}
+.battle .battle-top .heart{font-size:23px!important}
+.battle .battle-top small{font-size:10px!important;letter-spacing:.6px!important}
+@media(max-width:680px){
+ .world.world-paint{width:100%!important;aspect-ratio:auto!important;height:calc(100dvh - 115px)!important}
+ .world.world-paint .nearby-place{top:58px!important;bottom:auto!important;left:11px!important;max-width:90%!important}
+ .touch-pad{flex:0 0 116px!important}
+ .touch-pad:before{top:56px;left:20px}.touch-pad:after{left:56px;top:20px}
+}
+/* Shared quiet night palette for shops, dialogue and progression. */
+.dialog{background:linear-gradient(145deg,#18272e,#0b1820)!important;color:#e9ddc6!important;border:1px solid #a58c62!important;outline:3px solid #101c24}
+.dialog h2,.dialog h3,.dialog strong,.dialog b{color:#f2ddb2!important}
+.dialog p,.dialog small{color:#c8c5b9!important}
+.dialog .feature,.dialog .ability,.dialog .result,.dialog .warning,.dialog .sheet-footer{background:#24343d!important;border-color:#71654f!important;color:#eadac0!important}
+.dialog .badge{background:#26333a;color:#ddc79e;border-color:#7a6a4c}
+.dialog button,.dialog .muted{background:#20333c!important;color:#ead6b0!important;border:1px solid #8b7959!important;border-radius:7px;padding:10px;min-height:44px}
+.dialog .mark{display:none}.dialog .weapon-icon{display:none}
+.dialog .speech{background:#23343d;color:#e6d9c2}.dialog .close-x{padding:0;min-height:32px}
+/* Keep the forge readable after hiding decorative emoji icons. */
+.dialog .weapon-row{grid-template-columns:minmax(0,1fr) auto;background:#152831;border-color:#61716b;color:#f1e3c0;padding:12px;gap:12px}
+.dialog .weapon-row p{color:#bbc9c8;line-height:1.5}
+.dialog .weapon-row button{min-width:74px;width:auto;min-height:44px}
+.dialog .weapon-row button:disabled{opacity:.5}
+.dialog .weapon-row .badge{width:auto}
+

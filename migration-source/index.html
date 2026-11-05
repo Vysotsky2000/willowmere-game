@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16251f">
+<meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
+<title>Math Quest — The Village of Willowmere</title>
+<link rel="stylesheet" href="./styles/00-foundation.css">
+<link rel="stylesheet" href="./styles/01-overworld-ui.css">
+<link rel="stylesheet" href="./styles/02-dialogue.css">
+<link rel="stylesheet" href="./styles/03-mobile-battle.css">
+<link rel="stylesheet" href="./styles/04-painted-battle.css">
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="crest">✦</div><div><strong>MATH QUEST · 26</strong><small>Build 26 · Mobile scenery repair</small></div></div>
+  <div class="top-actions"><button class="quiet" data-action="journal">☷ <span>Journal</span></button><button class="quiet" data-action="sheet">⚔ <span>Character</span></button></div>
+</header>
+<div class="hud">
+ <div class="hud-block"><small>ADVENTURER</small><b id="hud-class">Fighter · Level 1</b></div>
+ <div class="hud-block life"><small>HEALTH <span id="hp-label"></span></small><div id="hud-hearts" class="hearts"></div></div>
+ <div class="hud-block"><small>COINS</small><b id="hud-gold">12 ◈</b></div>
+ <div class="hud-block"><small>EXPERIENCE</small><b id="hud-xp">0 / 22 XP</b><div class="xp-track"><div id="xp-fill"></div></div></div>
+</div>
+<main>
+<div class="board">
+<div id="world" class="world world-paint">
+  <canvas id="walk-map" aria-label="Walkable isometric village. Tap a path, use the thumbstick, or choose Places."></canvas>
+  <div class="walk-label">WILLOWMERE <span>• FREE EXPLORATION</span></div>
+  <div class="map-quest" id="map-quest">Explore freely. No quest required.</div>
+  <div class="nearby-place" id="nearby-place">Tap a destination or use the thumbstick</div>
+  <div id="touch-controls" class="touch-controls" aria-label="Touch movement controls">
+    <div id="touch-pad" class="touch-pad" role="application" aria-label="Drag joystick to walk">
+      <div class="touch-pad-ring"></div><div id="touch-knob" class="touch-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <button id="touch-places" class="touch-interact touch-places" type="button" aria-label="Choose a village destination">PLACES</button>
+      <button id="touch-interact" class="touch-interact" type="button" aria-label="Talk or interact with nearby place" disabled>INTERACT</button>
+    </div>
+  </div>
+</div>
+<section id="battle" class="battle hidden" aria-label="Combat" role="region">
+ <canvas id="battle-canvas" aria-hidden="true"></canvas>
+ <div class="battle-veil" aria-hidden="true"></div>
+ <div class="battle-land"></div>
+ <div class="battle-top"><div><small>ADVENTURER</small><div id="battle-player-hp" class="hearts"></div></div><div class="enemy-panel"><small id="enemy-name">FOREST RAT</small><div id="battle-enemy-hp" class="hearts"></div></div></div>
+ <div id="fighter" class="combatant fighter"><div class="combatant-figure">🧝</div><div class="shadow"></div></div>
+ <div id="monster" class="combatant monster"><div id="monster-figure" class="combatant-figure">🐀</div><div class="shadow"></div></div>
+ <div class="damage-pop" id="damage-pop"></div>
+ <div class="battle-message" id="battle-message">A creature blocks the path.</div>
+ <div class="combat-question" id="combat-question"></div>
+</section>
+</div>
+<div class="bottom-controls">
+ <div class="help-line" id="help-line">Walk around Willowmere. No quest is required.</div>
+ <div class="quick-buttons"><button data-action="sheet">Character sheet</button><button data-action="journal">Quest journal</button><button data-action="rest">Rest</button></div>
+</div>
+</main>
+<footer>✦ A little adventure in numbers · Progress saves on this device</footer>
+</div>
+<div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
+<div class="toast hidden" id="toast" role="status"></div>
+<script src="./legacy/00-bootstrap.js"></script>
+<script src="./legacy/01-quests.js"></script>
+<script src="./legacy/02-combat.js"></script>
+<script src="./legacy/03-jobs.js"></script>
+<script src="./legacy/04-raster-base.js"></script>
+<script src="./legacy/05-world-painter.js"></script>
+<script src="./legacy/06-dialogue-art.js"></script>
+<script src="./legacy/07-world-assets.js"></script>
+<script src="./legacy/08-terrain-weather.js"></script>
+<script src="./legacy/09-lighting-collision.js"></script>
+<script src="./legacy/10-exploration.js"></script>
+<script src="./legacy/11-battle-art.js"></script>
+
+<script src="./legacy/12-swimming.js"></script>
+<script src="./legacy/13-controls-debug.js"></script>
+</body>
+</html>
