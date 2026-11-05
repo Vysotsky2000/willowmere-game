@@ -1,0 +1,116 @@
+/* Willowmere's original overworld theme. Music is local to the village map;
+   settings and playback position survive navigation without touching saves. */
+(() => {
+  'use strict';
+  const button = document.getElementById('music-toggle');
+  if (!button) return;
+
+  const preferenceKey = 'willowmere-overworld-music-enabled-v1';
+  const positionKey = 'willowmere-overworld-music-position-v1';
+  const audio = new Audio('/assets/willowmere-overworld-theme.mp3');
+  audio.loop = true;
+  audio.preload = 'metadata';
+  audio.setAttribute('playsinline', '');
+
+  function read(storage, key) {
+    try { return storage.getItem(key); } catch { return null; }
+  }
+  function write(storage, key, value) {
+    try { storage.setItem(key, String(value)); } catch { /* Private browsing. */ }
+  }
+
+  let enabled = read(localStorage, preferenceKey) !== '0';
+  let pending = false;
+  let userGestureSeen = false;
+  const previousPosition = Number(read(sessionStorage, positionKey));
+
+  audio.addEventListener('loadedmetadata', () => {
+    if (Number.isFinite(previousPosition) && previousPosition > 0 &&
+        Number.isFinite(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(previousPosition, Math.max(0, audio.duration - 0.25));
+    }
+  }, { once: true });
+
+  function isScareVisible() {
+    return ['horror-veil', 'witness-veil'].some(id => {
+      const veil = document.getElementById(id);
+      return veil && !veil.hidden;
+    });
+  }
+  function updateVolume() {
+    // The sound effects of scares need space to be heard.
+    audio.volume = isScareVisible() ? 0.06 : 0.52;
+  }
+  function updateButton() {
+    const playing = enabled && !audio.paused;
+    button.textContent = !enabled ? '♫ Off' : playing ? '♫ On' : '♫ Play';
+    button.setAttribute('aria-pressed', String(playing));
+    button.setAttribute('aria-label', !enabled ? 'Turn on village music' :
+      playing ? 'Turn off village music' : 'Play village music');
+  }
+  async function play() {
+    if (!enabled || document.hidden || pending || !audio.paused) return;
+    pending = true;
+    updateVolume();
+    try {
+      await audio.play();
+    } catch {
+      // Android and iOS may require a tap after returning from an interior.
+    } finally {
+      pending = false;
+      updateButton();
+    }
+  }
+
+  button.addEventListener('click', () => {
+    userGestureSeen = true;
+    if (enabled && !audio.paused) {
+      enabled = false;
+      audio.pause();
+    } else {
+      enabled = true;
+      void play();
+    }
+    write(localStorage, preferenceKey, enabled ? '1' : '0');
+    updateButton();
+  });
+
+  // Start on the first normal game gesture; never rely on forbidden autoplay.
+  function onGameGesture(event) {
+    if (event.target instanceof Element && event.target.closest('#music-toggle')) return;
+    userGestureSeen = true;
+    if (enabled) void play();
+  }
+  document.addEventListener('pointerdown', onGameGesture, { passive: true });
+  document.addEventListener('keydown', onGameGesture);
+
+  const scareObserver = new MutationObserver(updateVolume);
+  for (const id of ['horror-veil', 'witness-veil']) {
+    const veil = document.getElementById(id);
+    if (veil) scareObserver.observe(veil, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  function rememberPosition() {
+    if (Number.isFinite(audio.currentTime)) write(sessionStorage, positionKey, audio.currentTime);
+  }
+  window.addEventListener('pagehide', () => {
+    rememberPosition();
+    audio.pause();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      rememberPosition();
+      audio.pause();
+    } else if (enabled && userGestureSeen) {
+      void play();
+    }
+    updateButton();
+  });
+  audio.addEventListener('play', updateButton);
+  audio.addEventListener('pause', updateButton);
+  audio.addEventListener('error', () => {
+    button.textContent = '♫ Error';
+    button.setAttribute('aria-label', 'Village music could not be loaded');
+  });
+  updateButton();
+})();

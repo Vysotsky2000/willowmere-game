@@ -1,0 +1,1979 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#111b20">
+  <title>Math Quest · Willowmere by Night</title>
+  <link rel="preload" href="/assets/hero-walk-cloth-v2.webp" as="image">
+  <!-- Warm the battle images in the background while the player explores. -->
+  <link rel="prefetch" href="/assets/asset-142e3e8a69ca36dc.webp" as="image">
+  <link rel="prefetch" href="/assets/asset-7e8e866e56555c1b.webp" as="image">
+  <link rel="prefetch" href="/assets/asset-bfaaf01d04c7676e.webp" as="image">
+  <style>
+    :root { color-scheme: dark; --gold:#eed5a6; --muted:#c0b9a7; --edge:#a98d5d; }
+    * { box-sizing:border-box; }
+    html,body { width:100%;height:100%;margin:0;overflow:hidden;background:#0a1419;color:var(--gold);font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none; }
+    body::after {content:'';position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;background:radial-gradient(ellipse at center,#050b16b3 0%,#020710f5 70%);transition:opacity .8s ease-in;}
+    body.encountering::after {opacity:1;}
+    #world { display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair; }
+    .hud { position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none; }
+    .title { min-width:0;max-width:min(420px,85vw);background:#09181ddd;border:1px solid #907c58b8;border-radius:12px;padding:10px 13px 9px;box-shadow:0 8px 28px #0008,inset 0 1px #ffffff1c;backdrop-filter:blur(9px); }
+    .title strong { display:block;font-size:14px;letter-spacing:.15em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase;text-shadow:0 1px 3px #000; }
+    .title small { color:#d7c7a5;display:block;font:12px/1.4 system-ui,sans-serif;margin-top:3px; }
+    .music-toggle {pointer-events:auto;flex:none;min-width:81px;min-height:44px;padding:8px 10px;border-radius:11px;border:1px solid #a88d64;background:#101e23e8;color:#f4dfb8;box-shadow:0 4px 12px #0008;font:650 12px system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+    .music-toggle[aria-pressed="true"] {border-color:#d6b579;background:#344c45e8;}
+    .music-toggle:focus-visible {outline:2px solid #e8c78f;outline-offset:3px;}
+    #message { color:#e5c990; }
+    a.back { pointer-events:auto;display:inline-block;flex:none;text-decoration:none;color:#f7e1b8;border:1px solid #a88d64;background:#101e23e8;padding:10px;border-radius:9px;font:600 12px system-ui,sans-serif;box-shadow:0 4px 12px #0008; }
+    .bottom {position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom));pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;gap:8px;}
+    .tools button { -webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;color:#ffebbd;background:linear-gradient(160deg,#264149dc,#0d2028e8);border:1px solid #ad9469b8;border-radius:13px;box-shadow:0 4px 14px #000a,inset 0 1px 1px #ffffff20;font:700 13px system-ui,sans-serif; }
+    .tools {pointer-events:auto;display:grid;gap:8px;justify-items:end;}
+    .tools button {min-width:48px;min-height:45px;padding:8px 11px;font:650 13px system-ui,sans-serif;}
+    .tools .zooms {display:flex;gap:7px;}
+    .tools button[aria-pressed="true"] {background:#66522edc;border-color:#edcd91}
+    .note {position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:85vw;background:#081c22df;border:1px solid #ba9e66;border-radius:12px;padding:9px 14px;text-align:center;font:13px system-ui,sans-serif;color:#f7e2b8;opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 5px 22px #0008}
+    .note.show {opacity:1}
+    .sheet-shade {position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:16px;background:#030b14bc;backdrop-filter:blur(3px);}
+    .sheet-shade[hidden] {display:none;}
+    .sheet {position:relative;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:linear-gradient(155deg,#1d3037,#101d27 72%);border:1px solid #ae9062;border-radius:16px;padding:21px;box-shadow:0 22px 70px #000c;color:#f3dfbd;}
+    .sheet h2 {font:700 23px Georgia,serif;margin:4px 0 9px}.sheet h3 {font:700 16px Georgia,serif;margin:17px 0 8px;color:#f0d7a6}.sheet p,.sheet small {color:#c9cbbe;line-height:1.5}.sheet p {font:13px/1.5 system-ui,sans-serif;margin:8px 0}.sheet .sheet-close {position:absolute;right:12px;top:11px;}
+    .sheet button {color:#f9e7c7;background:#29434b;border:1px solid #ab9166;border-radius:9px;padding:9px 12px;font:650 13px system-ui,sans-serif;min-height:39px;}
+    .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
+    .sheet .quest-art{display:block;width:100%;height:min(27vh,185px);object-fit:cover;object-position:center 36%;border-radius:10px;border:1px solid #a58c63;margin:10px 0;box-shadow:0 6px 20px #0008}
+    .horror-veil{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 57% 38%,#17131b 0%,#060910 50%,#010204 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;color:#f2e3cb;padding:22px;text-align:center;}
+    .horror-veil[hidden]{display:none}
+    .horror-veil::before{content:'';position:absolute;inset:-10%;background:repeating-radial-gradient(ellipse at center,#0000 0 42px,#58372b1a 43px 44px);opacity:.22;pointer-events:none}
+    .horror-face{position:absolute;z-index:-1;bottom:6%;height:min(96dvh,900px);max-width:96vw;object-fit:contain;opacity:.66;filter:brightness(.63) contrast(1.16) drop-shadow(0 0 23px #08050b);animation:horror-arrive 3.4s cubic-bezier(.16,.72,.24,1) both;pointer-events:none}
+    .horror-scene{position:relative;z-index:2;align-self:flex-end;width:min(470px,100%);padding:18px 14px 15px;margin-bottom:max(10px,env(safe-area-inset-bottom));background:linear-gradient(#070a0de8,#0b141be9);border:1px solid #907459;border-radius:12px;box-shadow:0 18px 80px #000;}
+    .horror-scene small{font:700 10px system-ui,sans-serif;color:#ba9980;letter-spacing:.24em;text-transform:uppercase}.horror-scene h2{font:700 clamp(25px,5.5vw,37px) Georgia,serif;color:#f3e1bf;margin:5px 0 8px;text-shadow:0 2px 8px #000}.horror-scene p{line-height:1.55;font:15px Georgia,serif;margin:10px auto 16px;color:#e4d5c4}.horror-buttons{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}.horror-buttons button{min-height:45px;border:1px solid #ab9069;border-radius:8px;color:#f1dfbe;padding:10px 16px;background:#253a3d;font:650 13px system-ui,sans-serif}.horror-buttons .danger{background:#693c3f;border-color:#d8a18c}.horror-veil.quiet .horror-face{animation:none;opacity:.45}.horror-veil.quiet::before{display:none}
+    .witness-veil{position:fixed;inset:0;z-index:45;background:radial-gradient(ellipse at 50% 34%,#19202aaa,#010204f5 65%,#000 100%);display:grid;place-items:end center;padding:18px 18px max(35px,env(safe-area-inset-bottom));isolation:isolate;color:#e8decb;text-align:center;overflow:hidden}
+    .witness-veil[hidden]{display:none}.witness-veil::before{content:'';position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in;z-index:4}.witness-veil.is-blackout::before{opacity:1}
+    .witness-portrait{position:absolute;z-index:-1;top:45%;left:50%;width:min(108vw,740px);height:93dvh;object-fit:contain;transform:translate(-50%,-50%);opacity:.68;filter:brightness(.7) contrast(1.32) drop-shadow(0 0 25px #272c39);pointer-events:none}
+    .witness-choice{max-width:460px;padding:19px 20px;border:1px solid #9f8163;background:#060c13e9;box-shadow:0 15px 85px #000;border-radius:13px;position:relative;z-index:3}.witness-choice h2{font:700 28px Georgia;margin:3px 0 10px;color:#f1dfc5}.witness-choice p{font:15px/1.55 Georgia;margin:8px 0 15px}.witness-choice small{letter-spacing:.2em;text-transform:uppercase;font:700 11px system-ui;color:#b2a7a0}.witness-choice .actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+    .witness-choice button{min-height:48px;padding:10px 14px;background:#3d3330;border:1px solid #c7a27a;border-radius:8px;color:#f5dfbe;font:650 14px system-ui,sans-serif;touch-action:manipulation}.witness-choice button.primary{background:#623536;border-color:#daa39b}
+    .witness-veil.is-blackout .witness-choice,.witness-veil.is-blackout .witness-portrait{visibility:hidden}.witness-wake{position:absolute;inset:0;z-index:5;display:grid;align-content:center;justify-items:center;gap:12px;padding:24px;color:#d4c2ae;text-shadow:0 3px 15px #000;font:17px/1.6 Georgia;opacity:0;transition:opacity .8s ease .3s;pointer-events:none}.witness-veil.is-blackout .witness-wake{opacity:1}.witness-wake strong{font:700 24px Georgia;letter-spacing:.1em}
+    @keyframes horror-arrive{from{opacity:0;transform:scale(.72) translateY(12%);filter:brightness(.22) blur(9px)}45%{opacity:.21}to{opacity:.66;transform:scale(1);filter:brightness(.63) contrast(1.16) drop-shadow(0 0 23px #08050b)}}
+    @media(prefers-reduced-motion:reduce){.horror-face{animation:none}}
+    .sheet .progress-track {height:8px;background:#09151b;border-radius:9px;overflow:hidden;margin:10px 0}.sheet .progress-track i {display:block;height:100%;background:linear-gradient(90deg,#80ab8b,#e5c17a);}
+    .sheet .skill-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}.sheet .rune {font-size:24px;color:#e8bc75}.sheet .quiz-answer {min-width:70px;font-size:19px;}
+    .save-card {border:1px solid #927d598c;border-radius:12px;padding:12px 13px;margin:10px 0;background:#09192388;}
+    .save-card.active {border-color:#e3ba70;background:#39402b6b;}
+    .save-card h3 {margin:0 0 5px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+    .save-card h3 span {font:650 10px system-ui,sans-serif;letter-spacing:.07em;color:#e5c582;text-transform:uppercase;}
+    .save-card .slot-row {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:9px;}
+    .save-card label {display:grid;gap:4px;min-width:115px;flex:1;color:#d7c19c;font:12px system-ui,sans-serif;}
+    .save-card input,.save-card select {width:100%;min-height:39px;border:1px solid #b89a6d;border-radius:7px;background:#08151d;color:#f4dfb8;padding:7px 9px;font:14px system-ui,sans-serif;}
+    .save-card input:focus,.save-card select:focus {outline:2px solid #d7b478;outline-offset:1px;}
+    @media(max-width:480px){.hud{left:8px;right:8px;top:calc(7px + env(safe-area-inset-top))}.title{padding:9px 11px;max-width:calc(100% - 91px)}.title strong{font-size:12px}.title small{font-size:11px}.back{padding:9px!important;font-size:11px!important}.bottom{padding:0 10px}.tools button{min-height:43px}.note{top:85px}}
+    @media(max-height:540px){.bottom{bottom:6px}.title small{display:none}}
+  </style>
+</head>
+<body>
+  <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
+  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small></div><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button></div>
+  <div class="note" id="note" role="status"></div>
+  <div class="bottom">
+    <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+  </div>
+  <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
+  <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
+    <img class="horror-face" src="/assets/creature-candlegrin-v1.webp" alt="The Candlegrin, a towering masked stranger with a melted candle-wax smile" width="1024" height="1536">
+    <div class="horror-scene"><small>From behind the old mill</small><h2>The Candlegrin</h2><p id="horror-line">The bells are silent. Then something smiles in the dark.</p><div class="horror-buttons"><button id="horror-leave">Back away quietly</button><button id="horror-face" class="danger">Stand your ground</button></div></div>
+  </div>
+  <div class="witness-veil" id="witness-veil" role="dialog" aria-modal="true" aria-label="The Night Witness has caught you" hidden>
+    <img class="witness-portrait" src="/assets/night-witness-face-v1.webp" alt="The Night Witness emerges from the darkness" width="790" height="865">
+    <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
+    <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
+  </div>
+  <link rel="stylesheet" href="/moon-scare.css"><script src="/moon-scare.js"></script><script src="/road-follower.js"></script><script src="/profile-saves.js"></script><script src="/assets/hero-appearance-v2.js"></script>
+  <script src="/skill-challenge.js"></script>
+  <script src="/indoor-joystick.js"></script>
+  <script src="./road-centerlines-v1.js"></script>
+  <script src="/willowmere-music.js" defer></script>
+  <script>
+  (() => {
+    'use strict';
+    const bootAt=performance.now();
+    const W=1536,H=1024;
+    const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
+    // Mobile browsers are fill-rate constrained, especially with translucent
+    // fog and long shadows. Keep the illustrated map crisp enough to read,
+    // while avoiding a full double-resolution repaint sixty times a second.
+    const mobileLightweight=innerWidth<700||
+      !!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
+    const message=document.querySelector('#message'),note=document.querySelector('#note');
+    const interact=document.querySelector('#interact');
+    // Versioned raster keeps the original reference available for rollback.
+    const img=new Image();img.src='./willowmere-overworld-lamps-v2.png';
+    const hero={x:787,y:544,face:'down',pace:0};
+    // Character positions are independent too. A recent battle/healer return
+    // overrides this snapshot later in the boot sequence.
+    const savedLocation=window.WillowmereProfiles.readSlot(window.WillowmereProfiles.activeSlot())?.villagePosition;
+    if(savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.y)){
+      hero.x=Math.max(22,Math.min(W-22,savedLocation.x));
+      hero.y=Math.max(22,Math.min(H-22,savedLocation.y));
+      if(['up','down','left','right'].includes(savedLocation.face))hero.face=savedLocation.face;
+    }
+    // Painterly walking poses derived from the actual side-view combatant.
+    // Four equally sized frames for each of three cardinal directions;
+    // the profile row is mirrored for walking left.
+    const heroWalkAtlas=new Image();
+    heroWalkAtlas.decoding='async';
+    heroWalkAtlas.src='/assets/hero-walk-painterly-v1.webp';
+    let gradedHeroAtlas=null,heroAtlasPrepared=false;
+    function preparedHeroAtlas(){
+      if(!heroWalkAtlas.complete||!heroWalkAtlas.naturalWidth)return null;
+      if(heroAtlasPrepared)return gradedHeroAtlas||heroWalkAtlas;
+      heroAtlasPrepared=true;
+      try{
+        const c=document.createElement('canvas');
+        c.width=heroWalkAtlas.naturalWidth;c.height=heroWalkAtlas.naturalHeight;
+        const g=c.getContext('2d',{willReadFrequently:true});
+        g.drawImage(heroWalkAtlas,0,0);
+        const pixels=g.getImageData(0,0,c.width,c.height),data=pixels.data;
+        // Match the former per-frame saturation/contrast/night filter once,
+        // without a costly canvas filter (or modifying transparent edges).
+        for(let i=0;i<data.length;i+=4){
+          if(!data[i+3])continue;
+          const r=data[i],green=data[i+1],b=data[i+2];
+          const grey=.213*r+.715*green+.072*b;
+          data[i]=Math.max(0,Math.min(255,(grey+(r-grey)*.88-127.5)*.95*.92+117.3));
+          data[i+1]=Math.max(0,Math.min(255,(grey+(green-grey)*.88-127.5)*.95*.92+117.3));
+          data[i+2]=Math.max(0,Math.min(255,(grey+(b-grey)*.88-127.5)*.95*.92+117.3));
+        }
+        g.putImageData(pixels,0,0);gradedHeroAtlas=c;
+      }catch(e){gradedHeroAtlas=null;}
+      return gradedHeroAtlas||heroWalkAtlas;
+    }
+    // Battles run in the existing full RPG (and its existing save slot).
+    // Session-only travel state returns the walker to the same map position.
+    const encounterReturnKey='willowmere-2d-encounter-return';
+    const encounterResultKey='willowmere-2d-encounter-result';
+    const witnessAltarReturnKey='willowmere-altar-wake';
+    const healerVillageReturnKey='willowmere-healer-village-return';
+    const tavernVillageReturnKey='willowmere-tavern-village-return';
+    const shopVillageReturnKey='willowmere-shop-village-return';
+    const libraryVillageReturnKey='willowmere-library-village-return';
+    let encounterResult='';
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
+      encounterResult=sessionStorage.getItem(encounterResultKey)||'';
+      sessionStorage.removeItem(encounterReturnKey);
+      sessionStorage.removeItem(encounterResultKey);
+      if(saved&&Date.now()-saved.at<20*60*1000&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+        hero.x=Math.max(22,Math.min(W-22,saved.x));
+        hero.y=Math.max(22,Math.min(H-22,saved.y));
+        if(['up','down','left','right'].includes(saved.face))hero.face=saved.face;
+        if(encounterResult==='defeat'){hero.x=787;hero.y=544;hero.face='down';}
+      }
+      const fromHealer=JSON.parse(sessionStorage.getItem(healerVillageReturnKey)||'null');
+      sessionStorage.removeItem(healerVillageReturnKey);
+      if(fromHealer&&Date.now()-fromHealer.at<20*60*1000&&Number.isFinite(fromHealer.x)&&Number.isFinite(fromHealer.y)){
+        hero.x=fromHealer.x;hero.y=fromHealer.y;hero.face='down';
+      }
+      const fromTavern=JSON.parse(sessionStorage.getItem(tavernVillageReturnKey)||'null');
+      sessionStorage.removeItem(tavernVillageReturnKey);
+      if(fromTavern&&Date.now()-fromTavern.at<20*60*1000&&Number.isFinite(fromTavern.x)&&Number.isFinite(fromTavern.y)){
+        hero.x=fromTavern.x;hero.y=fromTavern.y;hero.face='down';
+      }
+      const fromShop=JSON.parse(sessionStorage.getItem(shopVillageReturnKey)||'null');
+      sessionStorage.removeItem(shopVillageReturnKey);
+      if(fromShop&&Date.now()-fromShop.at<20*60*1000&&Number.isFinite(fromShop.x)&&Number.isFinite(fromShop.y)){
+        hero.x=fromShop.x;hero.y=fromShop.y;hero.face='down';
+      }
+      const fromLibrary=JSON.parse(sessionStorage.getItem(libraryVillageReturnKey)||'null');
+      sessionStorage.removeItem(libraryVillageReturnKey);
+      if(fromLibrary&&Date.now()-fromLibrary.at<20*60*1000&&Number.isFinite(fromLibrary.x)&&Number.isFinite(fromLibrary.y)){
+        hero.x=fromLibrary.x;hero.y=fromLibrary.y;hero.face='down';
+      }
+      if(sessionStorage.getItem(witnessAltarReturnKey)==='1'){
+        sessionStorage.removeItem(witnessAltarReturnKey);
+        hero.x=260;hero.y=216;hero.face='down';
+        encounterResult='witness-altar';
+      }
+    }catch(e){}
+    const encounter={walked:0,next:280+Math.random()*160,pending:false,count:0};
+    let witnessTransition=false;
+    let zoom=1.12,camera={x:hero.x,y:hero.y},view={w:innerWidth,h:innerHeight,dpr:1},last=0,ready=false;
+    let route=[],destination=null,toastTimer=0,nearby=null;
+    const diagnostics={heroX:hero.x,heroY:hero.y,routePoints:0,bridgeRoute:false,plazaRoute:false};
+    window.willowmereDiagnostics=diagnostics; // Read-only QA snapshot, no game controls.
+    const pressed=new Set(),keyDirs=new Set();let joystick=null;
+    // As in the older games, paved village streets remain safe. The western,
+    // northern, southern and riverside outskirts can have random encounters.
+    // The bridge itself is always clear, so a battle never interrupts crossing.
+    function canEncounterAt(x,y){
+      if(x>1060&&x<1400&&y>610&&y<754)return false;
+      return x<410||x>1165||y<185||y>765;
+    }
+    function encounterFoe(){
+      // Normal arithmetic stays accessible; each creature has a different
+      // question style in the shared battle system. Scary foes unlock later.
+      let foe='slime';
+      try{
+        const save=JSON.parse(localStorage.getItem(window.WillowmereProfiles.saveKey())||'null');
+        const pool=['slime','rat','beetle','crow','crow'];
+        if((Number(save?.level)||1)>=2)pool.push('hound');
+        // Moon Shades remain scripted indoor foes, not random outdoor fights.
+        foe=pool[Math.floor(Math.random()*pool.length)];
+        // Once awakened at the mill, the masked visitor may follow you once
+        // or twice before being driven away. It is never a common grind foe.
+        if(save?.story?.candlegrinSeen&&!save?.story?.candlegrinDefeated&&Math.random()<.07)foe='candlegrin';
+        const jobs=['slime','rat','beetle'];
+        if(save&&Number.isInteger(save.activeJob)&&save.activeJob===save.questStage&&jobs[save.activeJob])
+          foe=jobs[save.activeJob];
+      }catch(e){}
+      return foe;
+    }
+    function launchEncounter(forcedFoe){
+      if(encounter.pending)return;
+      encounter.pending=true;encounter.count++;
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      toast('Something rustles in the dark…');
+      document.body.classList.add('encountering');
+      try{
+        sessionStorage.setItem(encounterReturnKey,JSON.stringify({
+          x:hero.x,y:hero.y,face:hero.face,at:Date.now()
+        }));
+      }catch(e){}
+      const foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
+      // The existing fullscreen battle shares its gold, XP, HP and inventory
+      // save with the RPG; no duplicate combat engine or separate progression.
+      setTimeout(()=>location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)),320);
+    }
+    // A lightweight character sheet reads the *same* save as the classic
+    // battle/level-up engine. No alternate XP pool or parallel character.
+    const saveKey=window.WillowmereProfiles.saveKey();
+    const sheetShade=document.querySelector('#sheet-shade');
+    const sheetContent=document.querySelector('#sheet-content');
+    const heroButton=document.querySelector('#character');
+    const savesButton=document.querySelector('#characters');
+    const sheetClose=document.querySelector('#sheet-close');
+    const profiles=window.WillowmereProfiles;
+    let changingCharacter=false;
+    const skillAbility={Climb:'STR',Swim:'STR',Ride:'DEX','Open Lock':'DEX',Spot:'WIS'};
+    const fighterStats={STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10};
+    const fighterSkills={Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1};
+    function readProgress(){
+      let saved=null;
+      try{saved=JSON.parse(localStorage.getItem(saveKey)||'null');}catch(e){}
+      if(!saved||typeof saved!=='object')saved={};
+      return {...{started:true,className:'Fighter',level:1,xp:0,hp:4,maxHp:4,
+        gold:12,stats:fighterStats,skills:fighterSkills,feats:[],
+        completed:{},answeredSkills:{},story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false},inventory:{lockpickTools:false}},...saved,
+        stats:{...fighterStats,...(saved.stats||{})},
+        skills:{...fighterSkills,...(saved.skills||{})},
+        completed:{...(saved.completed||{})},
+        answeredSkills:{...(saved.answeredSkills||{})},
+        story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,...(saved.story||{})},
+        inventory:{lockpickTools:false,...(saved.inventory||{})}};
+    }
+    function saveProgress(s){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){}}
+    function saveVillagePosition(){
+      if(witnessTransition||changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return;
+      // Reload immediately before merging to avoid losing newly earned XP.
+      const state=readProgress();
+      state.villagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};
+      saveProgress(state);
+    }
+    function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function statNumber(n,fallback=0){return Number.isFinite(Number(n))?Math.floor(Number(n)):fallback;}
+    function skillBonus(s,name){
+      const ability=skillAbility[name];
+      return statNumber(s.skills[name])+Math.floor((statNumber(s.stats[ability],10)-10)/2);
+    }
+    function xpTarget(s){return 70+Math.max(1,statNumber(s.level,1))*30;}
+    function levelReady(s){return !!s.pendingLevel||statNumber(s.xp)>=xpTarget(s);}
+    function keepPlace(){
+      try{sessionStorage.setItem(encounterReturnKey,JSON.stringify({
+        x:hero.x,y:hero.y,face:hero.face,at:Date.now()
+      }));}catch(e){}
+    }
+    let questTypingTimer=0;
+    function openSheet(html){
+      clearInterval(questTypingTimer);
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      sheetShade.dataset.required='';
+      sheetClose.hidden=false;
+      sheetContent.innerHTML=html;sheetShade.hidden=false;
+    }
+    function closeSheet(){
+      clearInterval(questTypingTimer);
+      if(sheetShade.dataset.required==='character')return;
+      sheetShade.hidden=true;sheetContent.innerHTML='';
+    }
+    function openCharacters(){
+      const mustChoose=!profiles.selectedExplicitly();
+      let html='<div class="rune">✦</div><h2>Your characters</h2>'+
+        '<p>Choose a hero to continue, or begin another adventure. Each has separate XP, health, equipment, skills, quests and village position.</p>';
+      for(let slot=1;slot<=3;slot++){
+        const state=profiles.readSlot(slot),isActive=profiles.selectedExplicitly()&&profiles.activeSlot()===slot;
+        html+='<div class="save-card'+(isActive?' active':'')+'"><h3>Slot '+slot+
+          (isActive?' <span>Playing now</span>':'')+'</h3>';
+        if(state){
+          html+='<strong>'+escapeText(profiles.displayName(slot))+'</strong>'+
+            '<p>'+escapeText(state.className||'Fighter')+' · Level '+Math.max(1,Number(state.level)||1)+
+            ' · '+Math.max(0,Number(state.gold)||0)+' gold</p>'+
+            '<div class="slot-row"><button class="primary" data-sheet-action="'+(isActive?'close':'select-character')+
+            '" data-slot="'+slot+'">'+(isActive?'Continue':'Play this character')+'</button></div>'+
+            '<div class="slot-row"><label>Rename character<input maxlength="22" data-rename-slot="'+slot+
+            '" value="'+escapeText(profiles.displayName(slot))+'" aria-label="Rename character in slot '+slot+
+            '"></label><button data-sheet-action="rename-character" data-slot="'+slot+'">Save name</button></div>';
+        }else{
+          html+='<p>Empty · A fresh adventure awaits.</p>'+
+            '<div class="slot-row"><label>Hero name<input data-new-name="'+slot+
+            '" maxlength="22" placeholder="Your hero" aria-label="New character name for slot '+slot+'"></label>'+
+            '<label>Class<select data-new-class="'+slot+'" aria-label="New character class for slot '+slot+'">'+
+            Object.keys(profiles.classes).map(name=>'<option value="'+name+'">'+name+'</option>').join('')+
+            '</select></label></div><div class="slot-row"><button class="primary" data-sheet-action="create-character" data-slot="'+slot+
+            '">Create and play</button></div>';
+        }
+        html+='</div>';
+      }
+      html+='<p><small>Saves stay in this browser on this device. Clearing browser data removes them. Existing progress remains in Slot 1.</small></p>';
+      if(!mustChoose)html+='<div class="skill-actions"><button data-sheet-action="close">Return to the village</button></div>';
+      openSheet(html);
+      if(mustChoose){sheetShade.dataset.required='character';sheetClose.hidden=true;}
+    }
+    function goToLevel(){
+      keepPlace();location.assign('/combat/?villageLevel=1');
+    }
+    function showCharacter(){
+      const s=readProgress(),target=xpTarget(s),xp=statNumber(s.xp);
+      const level=Math.max(1,statNumber(s.level,1));
+      const knownClasses=['Fighter','Rogue','Ranger','Cleric'];
+      const className=knownClasses.includes(s.className)?s.className:'Fighter';
+      const feats=Array.isArray(s.feats)?s.feats:[];
+      let html='<div class="rune">✦</div><h2>'+escapeText(profiles.displayName(profiles.activeSlot()))+
+        '</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
+      html+='<p>HP '+statNumber(s.hp,4)+' / '+statNumber(s.maxHp,4)+
+        ' quarter-heart units · '+statNumber(s.gold,12)+' gold</p>';
+      html+='<div class="progress-track"><i style="width:'+Math.min(100,100*xp/target)+'%"></i></div>';
+      html+='<p>Experience: <b>'+xp+' / '+target+' XP</b></p>';
+      if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
+      else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
+      html+='<h3>Skills · d20 + bonus</h3>';
+      for(const name of Object.keys(skillAbility)){
+        const rank=statNumber(s.skills[name]);
+        const label=name==='Open Lock'?'Open Lock':name;
+        html+='<div class="stat-row"><span>'+label+' · rank '+rank+
+          '</span><b>'+(skillBonus(s,name)>=0?'+':'')+skillBonus(s,name)+'</b></div>';
+      }
+      html+='<h3>Combat feats</h3><p>'+
+        (feats.includes('combo2')?'Improved Combination — three strikes after a correct-answer streak.':
+         feats.includes('combo')?'Combat Combination — two strikes after a correct-answer streak.':
+         'Combat Combination can be chosen from level 3; improved strikes from level 5.')+'</p>';
+      html+='<h3>The healer’s cottage</h3><p>'+(s.testKit?'Test Kit ready: the cottage lock and quest-entry requirements are bypassed for this hero.':
+        s.story.healerRescued?'Alden is free. His home is now a sanctuary where you awaken after defeat.':
+        s.story.healerDoorOpen?'The door is open. Search the furniture for Moon Shades, rescue Moth the cat, and free Alden.':
+        level<2?'Reach level 2 and train a rank of Open Lock to investigate the sealed cottage.':
+        !s.inventory.lockpickTools?'Some wandering creature may be carrying the tools for its lock.':
+        !statNumber(s.skills['Open Lock'])?'You found lockpicks. Train Open Lock on your next level-up.':
+        'You have lockpicks and the training to try the healer’s door.')+'</p>';
+      if(s.inventory.lockpickTools||s.testKit)html+='<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><img src="/healer/lockpicks-discovery-v1.webp" width="82" height="82" alt="A leather roll of lockpicking tools" style="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #ab9368"><p>'+(s.inventory.lockpickTools?'Inventory: leather roll of lockpicks.':'Test Kit: temporary lockpicks (no permanent inventory change).')+'</p></div>';
+      html+='<h3>The Lantern Tavern</h3><p>'+(s.story.tavernQuestComplete?'The Last Candle is saved. Mara points toward a missing page in the House of Books.':
+        s.story.tavernShadeCleared?'The Moon Shade has fled. Return to Mara for your reward.':
+        s.story.tavernClueRead?'A silver trail leads to the candle. Investigate it.':
+        s.story.tavernRatsCleared?'The pantry rats are defeated. Examine the cellar latch.':
+        'Mara Vell needs help with the last candle. The tavern door is open.')+'</p>';
+      html+='<h3>The Worn Shield</h3><p>'+(s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
+        s.story.outfitterQuest?'The Missing Buckles: '+(s.story.outfitterStage?'Count missing chain rings on the right shelf.':'Count the rivets in the sword stand.'):
+        'Torren sells secondhand swords, patched armour, boots, gloves, greaves and helmets in the blue-roofed cottage south of the square. Look for the GEAR sign.')+'</p>';
+      html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?'The Inkbound Librarian is defeated. Your Root Map shows a web converging beneath Garrick’s garden, stained with blue alchemical ink. Ask the alchemist what he knows.':
+        s.story.libraryCabinetOpen?'The locked archive is open. The Inkbound Librarian waits within.':
+        s.story.libraryShadeDefeated?'The whispering bookshelf is quiet. Investigate the archive cabinet.':
+        s.story.libraryPageRead?'The Bellkeeper’s chronicle mentions roots beneath the garden. Investigate the whispering shelf.':
+        'After helping Mara or Alden, enter the House of Books and examine the open chronicle.')+'</p>';
+      const gardenStage=s.story.alchemistErrand||0;
+      html+='<h3>The alchemist and the garden</h3><p>'+(gardenStage===0?'Visit the alchemist on the east road to hear his first request.':
+        gardenStage===1?(s.inventory.gardenPetal?'Return the moonwhite petal to the alchemist.':'Visit Garrick’s riverside garden for a loose moonwhite petal.'):
+        gardenStage===2?'The first specimen is delivered. The alchemist may ask for more after the town becomes safer.':
+        gardenStage===3?(s.inventory.gardenRoot?'Bring the loose root-thread to the alchemist.':'Find a detached black root-thread near Garrick’s garden wall.'):
+        'Both specimens are delivered. The alchemist still guards his notebook.')+'</p>';
+      if(s.story.villagerFlowerAsked||s.story.villagerFlowerDone)html+='<p>West Cottage: '+(s.story.villagerFlowerDone?'Nell received a flower; Garrick may not approve.':s.inventory.villagerFlower?'Return the flower to Nell—or keep it.':'Nell asked you to pick a whole flower from Garrick’s garden.')+'</p>';
+      html+='<h3>The old mill</h3><p>'+(s.story.candlegrinDefeated?'You faced the Candlegrin. Its bells fell silent, but the old mill still hides something beneath the floor.':s.story.candlegrinSeen?'A masked figure stalks the roads from the mill. You can confront it again.':'A faint tinkling sometimes comes from the boarded-up mill. You can investigate the sound.')+'</p>';
+      if(s.story.millBellFound)html+='<p>Inventory clue: a cracked little bell marked by a pattern like tangled roots. Someone at the House of Books may recognize it.</p>';
+      html+='<p>Cinematic scares are '+(s.horrorQuiet?'off':'on')+' for this character. This changes sudden reveals and sound, not enemies or rewards.</p><button data-sheet-action="toggle-horror">'+(s.horrorQuiet?'Turn on cinematic scares':'Turn off cinematic scares')+'</button>';
+      html+='<h3>Testing equipment</h3><p>'+(s.testKit?
+        'Active for this character: temporary lockpicks and quest access, plus a one-hit Tester’s Sword for battles.':'Turn this on to explore quests quickly without earning gear or levels first.')+'</p>'+
+        '<button class="primary" data-sheet-action="toggle-test-kit">'+(s.testKit?'Turn off Test Kit':'Enable Test Kit')+'</button>'+
+        '<p><small>Only save slot '+profiles.activeSlot()+'. Turning it off restores normal rules; quest progress already completed remains saved.</small></p>';
+      html+='<h3>Where to practise</h3><p>Try Swim near the river, Open Lock at the healer’s cottage, Climb near the old northern wall, or Spot on the forest trail. Solve the d20 arithmetic to see whether you succeed.</p>';
+      html+='<div class="skill-actions"><button data-sheet-action="close">Return to Willowmere</button></div>';
+      openSheet(html);
+      heroButton.textContent='✦ Lv '+level;
+    }
+    function startSkillCheck(site){
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      window.WillowmereSkillChallenge.open({title:site.skill+' check',description:site.desc,
+        skillName:site.skill,skillBonus:skillBonus(readProgress(),site.skill),dc:site.dc,
+        onComplete:result=>finishSkillCheck(site,result)});
+    }
+    function finishSkillCheck(site,q){
+      const s=readProgress(),passed=q.success;
+      let earnedXP=0,earnedGold=0;
+      if(!s.answeredSkills[site.id]){s.answeredSkills[site.id]=true;earnedXP++;}
+      if(passed&&!s.completed[site.id]){
+        s.completed[site.id]=true;earnedXP+=site.xp;earnedGold+=site.gold;
+      }
+      if(passed&&site.id==='healerDoor')s.story.healerDoorOpen=true;
+      s.xp=Math.max(0,statNumber(s.xp))+earnedXP;
+      s.gold=Math.max(0,statNumber(s.gold))+earnedGold;
+      s.started=true;saveProgress(s);
+      let html='<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+
+        (passed?'Skill check passed!':'The check failed')+'</h2><p>'+
+        q.roll+' (d20) '+(q.skillBonus<0?'− ':'+ ')+Math.abs(q.skillBonus)+
+        ' (skill) + '+q.mathBonus+' (math) = '+q.total+' against difficulty '+site.dc+'.</p>'+
+        '<p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'.</p>';
+      html+='<p>'+(passed?site.success:site.id==='healerDoor'?'The stubborn pin catches. You can safely try again.':'You may try again later after improving your skill rank.')+'</p>';
+      if(earnedXP||earnedGold)html+='<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>';
+      if(passed&&site.id==='healerDoor')html+='<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>';
+      if(!passed&&site.id==='healerDoor')html+='<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>';
+      if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Level up now</button>';
+      html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
+      openSheet(html);
+    }
+    heroButton.onclick=showCharacter;
+    savesButton.onclick=()=>{saveVillagePosition();openCharacters();};
+    sheetClose.onclick=closeSheet;
+    sheetShade.addEventListener('click',e=>{if(e.target===sheetShade)closeSheet();});
+    sheetContent.addEventListener('click',e=>{
+      const button=e.target.closest('button[data-sheet-action]');if(!button)return;
+      const action=button.dataset.sheetAction;
+      if(action==='close')closeSheet();
+      if(action==='level')goToLevel();
+      if(action==='enter-healer')enterHealer();
+      if(action==='retry-healer')startSkillCheck(healerDoorCheck);
+      if(action==='alchemist-accept-bloom'||action==='alchemist-accept-root'){
+        const s=readProgress();if(action==='alchemist-accept-bloom'&&(s.story.alchemistErrand||0)===0)s.story.alchemistErrand=1;
+        if(action==='alchemist-accept-root'&&s.story.alchemistErrand===2)s.story.alchemistErrand=3;
+        saveProgress(s);inspectAlchemist();
+      }
+      if(action==='alchemist-deliver')deliverAlchemistSample();
+      if(action==='alchemist-evasion')questPanel('The Alchemist · An uneasy silence',
+        'He grips the door. “There are mistakes one cannot mend merely by telling the truth.” He looks toward the old mill. “I will explain when I know how to undo mine. For now—please be careful near the roots.”',
+        '/assets/portrait-alchemist-quest-v1.webp',[{label:'Leave him alone',action:'close'},{label:'Ask about work',action:'alchemist-return'}]);
+      if(action==='alchemist-return')inspectAlchemist();
+      if(action==='mill-listen')startMillCheck();
+      if(action==='mill-encounter')showCandlegrinReveal(true);
+      if(action==='mill-collect-bell'){
+        const s=readProgress();
+        if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
+        s.story.millBellFound=true;s.inventory.crackedMillBell=true;s.xp=(Number(s.xp)||0)+2;saveProgress(s);
+        openSheet('<div class="rune">◇</div><h2>The cracked little bell</h2><p>You lift a cold, tarnished bell from the mill doorstep. A root-shaped fracture crosses its surface. The clapper is missing, yet you hear one faint note as you pocket it.</p><p><b>+2 XP · A clue for the House of Books</b></p><div class="skill-actions"><button data-sheet-action="close">Keep the bell</button></div>');
+      }
+      if(action==='toggle-horror'){
+        const s=readProgress();s.horrorQuiet=!s.horrorQuiet;saveProgress(s);showCharacter();
+      }
+      if(action==='garden-gather-petal'||action==='garden-gather-root'||action==='garden-gather-villager'){
+        const s=readProgress(),stage=s.story.alchemistErrand||0;
+        if(action==='garden-gather-petal'&&stage===1)s.inventory.gardenPetal=true;
+        if(action==='garden-gather-root'&&stage===3)s.inventory.gardenRoot=true;
+        if(action==='garden-gather-villager'&&s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone)s.inventory.villagerFlower=true;
+        saveProgress(s);inspectGarden();
+      }
+      if(action==='garden-warning'){
+        const s=readProgress();s.story.gardenerWarningHeard=true;saveProgress(s);
+        questPanel('The gardener’s warning','“You may take a petal, but never pull a stem with its roots. The ground moves sometimes. I have watched it breathe.” His hands tighten around the basket.',
+          '/assets/portrait-gardener-quest-v1.webp',[{label:'Leave the flowers alone',action:'close'},{label:'Back to the garden',action:'garden-return'}]);
+      }
+      if(action==='garden-return')inspectGarden();
+      if(action==='villager-accept'){
+        const s=readProgress();s.story.villagerFlowerAsked=true;saveProgress(s);inspectFlowerVillager();
+      }
+      if(action==='villager-question')askFlowerVillager();
+      if(action==='villager-deliver')deliverFlowerVillager();
+      if(action==='toggle-test-kit'){
+        const s=readProgress();s.testKit=!s.testKit;saveProgress(s);
+        showCharacter();toast(s.testKit?'Test Kit enabled for this hero.':'Normal quest and combat rules restored.');
+      }
+      if(action==='select-character'){
+        saveVillagePosition();
+        if(profiles.activate(Number(button.dataset.slot))){
+          changingCharacter=true;location.replace('/village-2d/');
+        }
+        else toast('Could not open this saved character.');
+      }
+      if(action==='create-character'){
+        const slot=Number(button.dataset.slot);
+        const name=sheetContent.querySelector('[data-new-name="'+slot+'"]')?.value||'';
+        const className=sheetContent.querySelector('[data-new-class="'+slot+'"]')?.value||'Fighter';
+        if(profiles.create(slot,name,className)){
+          saveVillagePosition();
+          if(profiles.activate(slot)){
+            changingCharacter=true;location.replace('/village-2d/');
+          }
+        }else toast('This slot is occupied or the browser could not save it.');
+      }
+      if(action==='rename-character'){
+        const slot=Number(button.dataset.slot);
+        const name=sheetContent.querySelector('[data-rename-slot="'+slot+'"]')?.value||'';
+        if(profiles.rename(slot,name))openCharacters();
+        else toast('Enter a name to save.');
+      }
+    });
+    const initProgress=readProgress();
+    heroButton.textContent='✦ Lv '+Math.max(1,statNumber(initProgress.level,1));
+
+    const poly=(...p)=>p;
+    // The house silhouettes were traced against the *walls and roof eaves*,
+    // excluding the nearby shrubs, flower boxes, grass and garden paths. One
+    // polygon serves both solid collision and the tightly clipped foreground
+    // house layer, so the hero cannot walk inside masonry or be covered by an
+    // imaginary rectangular cutout of neighbouring vegetation.
+    const buildings=[
+      {id:'tavern',name:'The Lantern Tavern',text:'A candle still burns within. Mara is waiting for help.',entry:[557,308],shape:poly([412,111],[427,55],[472,43],[508,66],[673,67],[690,91],[687,185],[682,264],[650,280],[465,280],[405,272],[353,287],[354,215],[376,184],[407,187])},
+      {id:'library',name:'House of Books',text:'Old maps, curious histories, and a locked cabinet.',entry:[923,296],shape:poly([807,117],[823,93],[865,83],[879,49],[933,39],[971,86],[1039,90],[1054,144],[1058,218],[1037,244],[1014,246],[970,245],[919,246],[829,247],[800,218])},
+      {id:'alchemist',name:'The Alchemist',text:'Strange blue-green light glimmers through the glass.',entry:[1215,354],shape:poly([1140,238],[1191,143],[1208,101],[1219,78],[1280,115],[1318,173],[1368,199],[1395,230],[1395,311],[1362,333],[1323,338],[1240,339],[1195,337],[1150,317])},
+      {id:'flowerVillager',name:'West Cottage',text:'A tidy home among old trees. A woman watches the garden.',entry:[201,429],shape:poly([86,290],[107,263],[197,258],[229,268],[258,327],[266,360],[255,391],[231,405],[206,408],[166,408],[120,401],[85,370],[77,337])},
+      {id:'healer',name:'The Healer’s Cottage',text:'Wildflowers grow around the locked door. Something scratches from inside.',entry:[438,563],shape:poly([371,417],[376,391],[392,388],[406,394],[444,393],[475,408],[504,447],[514,479],[509,522],[493,531],[470,538],[457,540],[410,544],[393,524],[361,494])},
+      {id:'mill',name:'Mill House',text:'A tiny bell rings behind the boarded shutters.',entry:[978,554],shape:poly([910,424],[925,400],[961,391],[988,393],[1022,393],[1045,401],[1054,440],[1077,455],[1079,521],[1061,540],[1007,541],[952,540],[910,527],[901,482])},
+      {id:'gardener',name:'The Gardener’s Cottage',text:'Pale flowers bloom beside the river, even without the sun.',entry:[926,721],shape:poly([905,641],[920,609],[937,590],[950,583],[976,605],[997,641],[1007,669],[998,687],[976,696],[946,697],[914,689],[895,661])},
+      {name:'Southwest Home',text:'Firewood is stacked neatly beside the wall.',entry:[174,795],shape:poly([105,600],[115,573],[223,587],[246,625],[267,678],[268,735],[247,750],[209,749],[156,750],[132,772],[75,760],[49,744],[48,694],[94,669])},
+      {id:'shop',name:'The Worn Shield · Outfitter',text:'Torren Ash patches old armour and sells what worn blades the village can spare.',entry:[602,803],shape:poly([492,628],[519,600],[529,591],[653,609],[681,654],[686,718],[667,744],[642,759],[557,764],[513,755],[476,720],[477,667])},
+      {name:'Forest Cottage',text:'A cottage nestled near the southern pines.',entry:[397,970],shape:poly([310,820],[331,797],[363,780],[446,796],[465,817],[483,863],[482,909],[457,931],[412,934],[358,925],[315,912],[294,874])}
+    ];
+    // Skill checks use the same ranks, ability modifiers, DCs and one-time
+    // rewards as the old RPG, but happen without leaving the painted map.
+    const skillSites=[
+      {id:'river',name:'Riverbank',entry:[1110,660],skill:'Swim',dc:12,
+        desc:'The current is swift beneath the bridge. Can you cross safely?',
+        success:'You read the current and reach the opposite bank.',xp:3,gold:4},
+      {id:'climb',name:'Northern Wall',entry:[238,186],skill:'Climb',dc:13,
+        desc:'The weathered stones have narrow handholds. Can you climb safely?',
+        success:'You find a secure route across the old masonry.',xp:3,gold:6},
+      {id:'spot',name:'Forest Trail',entry:[367,780],skill:'Spot',dc:11,
+        desc:'Something has disturbed the undergrowth. Can you identify its tracks?',
+        success:'You notice a small hidden cache beneath the roots.',xp:3,gold:4}
+    ];
+    const healerDoorCheck={id:'healerDoor',name:'The Healer’s Cottage',entry:[438,563],skill:'Open Lock',dc:10,
+      desc:'The healer’s door has a narrow iron lock. Work the brass picks carefully and lift the tumblers.',
+      success:'The last pin clicks. The door opens into a room full of unnatural silence.',xp:5,gold:0};
+    function enterHealer(){
+      const s=readProgress();if(!s.story.healerDoorOpen&&!s.story.healerRescued&&!s.testKit)return;
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      try{sessionStorage.setItem(healerVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/healer/');
+    }
+    function enterTavern(){
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      saveVillagePosition();
+      try{sessionStorage.setItem(tavernVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/tavern/');
+    }
+    function enterShop(){
+      saveVillagePosition();
+      try{sessionStorage.setItem(shopVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/shop/');
+    }
+    function enterLibrary(){
+      const s=readProgress();
+      if(!s.story.tavernQuestComplete&&!s.story.healerRescued&&!s.testKit){
+        openSheet('<div class="rune">☾</div><h2>House of Books</h2><p>An iron seal holds the front door. Perhaps someone in the Lantern Tavern or the healer’s house can tell you how to open it.</p><div class="skill-actions"><button data-sheet-action="close">Leave the door</button></div>');return;
+      }
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      saveVillagePosition();
+      try{sessionStorage.setItem(libraryVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/house-books/');
+    }
+    const alchemistArt='/assets/portrait-alchemist-quest-v1.webp';
+    const gardenerArt='/assets/portrait-gardener-quest-v1.webp';
+    const villagerArt='/assets/portrait-flower-villager-v1.webp';
+    function questPanel(name,line,art,choices){
+      const controls=(choices||[{label:'Continue exploring',action:'close'}]).map(c=>
+        '<button '+(c.primary?'class="primary" ':'')+'data-sheet-action="'+escapeText(c.action)+'">'+escapeText(c.label)+'</button>').join('');
+      openSheet('<div class="rune">✦</div><h2>'+escapeText(name)+'</h2><img class="quest-art" src="'+art+'" alt="Painted portrait of '+escapeText(name)+'" width="440" height="185">'+
+        '<p class="quest-speech" aria-live="polite"></p><div class="skill-actions">'+controls+'</div>');
+      const p=sheetContent.querySelector('.quest-speech');
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
+      let n=0;questTypingTimer=setInterval(()=>{n=Math.min(n+2,line.length);p.textContent=line.slice(0,n);
+        if(n===line.length)clearInterval(questTypingTimer);},28);
+    }
+    function inspectAlchemist(){
+      const s=readProgress(),stage=s.story.alchemistErrand||0;
+      if(stage===0){questPanel('The Alchemist · A small favour',
+        'An anxious man opens the door a hand’s width. “The gardener by the river grows a pale flower that survives without sunlight. Bring me one unbroken petal. No roots. I will pay fairly.” When you ask why, he looks past you into the darkness.',
+        alchemistArt,[{label:'I’ll bring a petal',action:'alchemist-accept-bloom',primary:true},{label:'Not yet',action:'close'}]);return;}
+      if(stage===1){questPanel('The Alchemist · Moonwhite petal',s.inventory.gardenPetal?
+        '“You found one.” He takes a step forward before catching himself. “May I have it? The glass must be ready before its glow fades.”':
+        '“A single moonwhite petal from the garden beside the riverbank cottage. Please, not the roots.” He closes his notebook before you can see its pages.',
+        alchemistArt,s.inventory.gardenPetal?[{label:'Give him the petal',action:'alchemist-deliver',primary:true},{label:'Keep it for now',action:'close'}]:[{label:'I’ll visit the garden',action:'close'}]);return;}
+      if(stage===2&&(s.story.tavernQuestComplete||s.story.healerRescued)){
+        questPanel('The Alchemist · Another specimen',
+          'The alchemist has not slept. “Something else, if you are willing. Near the gardener’s stone border, a black thread of root sometimes lies loose on the soil. Bring me only what has already detached. I need to understand how far it reaches.” He refuses to explain further.',
+          alchemistArt,[{label:'I’ll look for the root',action:'alchemist-accept-root',primary:true},{label:'What are you hiding?',action:'alchemist-evasion'},{label:'Later',action:'close'}]);return;
+      }
+      if(stage===3){questPanel('The Alchemist · The black thread',s.inventory.gardenRoot?
+        'He stares at the root in your hand. “That should not be warm.” He swiftly covers it with cloth. “Please, give it to me.”':
+        '“A loose black root-thread near the gardener’s stone border. Do not pull anything from the soil. And if the ground moves—leave.”',
+        alchemistArt,s.inventory.gardenRoot?[{label:'Give him the root',action:'alchemist-deliver',primary:true},{label:'Keep it',action:'close'}]:[{label:'Search by the garden wall',action:'close'}]);return;}
+      questPanel('The Alchemist · A sealed notebook',
+        stage>=4?'“I have no more errands for now.” He shuts a thick notebook. For a heartbeat you see a drawing of roots reaching beneath the village, then he hides it. “Please go. I am trying to put something right.”':
+        '“Thank you for the petal. I must test something first.” He glances toward the riverbank. “Come back when the town is a little safer.”',
+        alchemistArt,[{label:'What are you hiding?',action:'alchemist-evasion'},{label:'Step outside',action:'close'}]);
+    }
+    function deliverAlchemistSample(){
+      const s=readProgress(),stage=s.story.alchemistErrand||0;
+      let gainXP=0,gainGold=0,message='';
+      if(stage===1&&s.inventory.gardenPetal){s.inventory.gardenPetal=false;s.story.alchemistErrand=2;gainXP=4;gainGold=6;
+        message='The alchemist places the pale petal inside a glass vessel. The liquid turns dark for an instant. He pays you hurriedly. “This is only botanical research,” he says, too quickly.';}
+      else if(stage===3&&s.inventory.gardenRoot){s.inventory.gardenRoot=false;s.story.alchemistErrand=4;gainXP=5;gainGold=9;
+        message='He drops the black root into a stoppered jar. It taps once against the glass from the inside. The alchemist turns white and pays you without counting the coins.';}
+      else{inspectAlchemist();return;}
+      s.xp=(Number(s.xp)||0)+gainXP;s.gold=(Number(s.gold)||0)+gainGold;saveProgress(s);
+      questPanel('The Alchemist · Reward',message+' You earn '+gainXP+' XP and '+gainGold+' gold.',alchemistArt,[{label:'Leave him to his work',action:'close',primary:true}]);
+    }
+    function inspectGarden(){
+      const s=readProgress(),stage=s.story.alchemistErrand||0,choices=[];
+      if(stage===1&&!s.inventory.gardenPetal)choices.push({label:'Take one loose petal for the alchemist',action:'garden-gather-petal',primary:true});
+      if(stage===3&&!s.inventory.gardenRoot)choices.push({label:'Gather a fallen black root-thread',action:'garden-gather-root',primary:true});
+      if(s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone&&!s.inventory.villagerFlower)
+        choices.push({label:'Pick a flower for the woman',action:'garden-gather-villager'});
+      if(!s.story.gardenerWarningHeard)choices.push({label:'Why are the flowers so strange?',action:'garden-warning'});
+      choices.push({label:'Leave the garden',action:'close'});
+      let line='The gardener stands beside flowers pale as bone. Their petals shine faintly in the night. “They used to close at dusk,” he whispers. “Now there is no dusk to close against.”';
+      if(s.inventory.gardenPetal)line+=' You have a moonwhite petal in your pouch.';
+      if(s.inventory.gardenRoot)line+=' The loose root-thread in your pouch feels strangely warm.';
+      if(s.inventory.villagerFlower)line+=' You carry a whole pale flower for the woman at West Cottage.';
+      if(s.story.gardenerWarningHeard)line+=' He watches your hands whenever you approach the stems.';
+      if(s.story.villagerFlowerDone)line+=' “A trader came looking for more of my flowers,” he says. “Someone has been taking them to market. They are not for sale.”';
+      questPanel('Garrick · The riverbank garden',line,gardenerArt,choices);
+    }
+    function inspectFlowerVillager(){
+      const s=readProgress();
+      if(s.story.villagerFlowerDone){questPanel('Nell · West Cottage',
+        '“The flower has already gone to a trader,” Nell admits. “It fetched a fine price.” She keeps her eyes on the ground whenever you mention the gardener.',villagerArt,[{label:'Leave',action:'close'}]);return;}
+      if(s.story.villagerFlowerAsked&&s.inventory.villagerFlower){questPanel('Nell · A flower for a favour',
+        'Her face lights up as she sees the pale bloom in your hands. “You found it! I promised you four coins. Will you give it to me?”',villagerArt,
+        [{label:'Give her the flower',action:'villager-deliver',primary:true},{label:'Keep the flower',action:'close'}]);return;}
+      if(s.story.villagerFlowerAsked){questPanel('Nell · A flower for a favour',
+        s.story.villagerMotiveKnown?
+        '“You know why I want it, but our bargain still stands. Bring me one whole moonwhite flower from Garrick’s riverside garden, and I will pay four gold coins.”':
+        '“Thank you for helping me,” Nell whispers. “The moonwhite flowers grow beside Garrick’s cottage near the river. Bring one whole bloom back here and I will pay four gold coins.”',villagerArt,
+        [{label:'I’ll visit Garrick’s garden',action:'close',primary:true},
+         ...(!s.story.villagerMotiveKnown?[{label:'Why can’t you pick it?',action:'villager-question'}]:[]),
+         {label:'Maybe later',action:'close'}]);return;}
+      questPanel('Nell · West Cottage',
+        s.story.villagerMotiveKnown?'“Yes, I hoped to sell it,” Nell says. “But four coins are still four coins. I will pay you if you fetch one.”':
+        'A woman leans from the cottage door. “My mother needs a moonwhite flower beside her bed. The gardener will not give me one. Bring me a bloom from his riverbank garden, and I shall pay you four coins.”',villagerArt,
+        [{label:'I’ll find you a flower',action:'villager-accept',primary:true},
+         {label:'Why won’t you pick it yourself?',action:'villager-question'},{label:'I won’t take it',action:'close'}]);
+    }
+    function askFlowerVillager(){
+      const s=readProgress(),bonus=Math.floor(((Number(s.stats?.CHA)||10)-10)/2)+(Number(s.skills?.Diplomacy)||0);
+      window.WillowmereSkillChallenge.openQuick({title:'Charisma · Question Nell',
+        description:'Ask why she wants someone else to take the flower. Solve a quick multiplication question to help her trust you.',
+        skillName:'Diplomacy',skillBonus:bonus,dc:9,
+        onComplete:result=>{
+          if(result.success){const state=readProgress();state.story.villagerMotiveKnown=true;saveProgress(state);
+            questPanel('Nell · The truth','“No, my mother is not ill,” she whispers. “A merchant offered silver for one of those flowers. Garrick forbade me from picking them, so I thought a stranger might do it.” You may still help her—or refuse.',villagerArt,
+              [{label:'Help her anyway',action:'villager-accept'},{label:'Walk away',action:'close'}]);}
+          else questPanel('Nell · A guarded answer','Nell gives a practiced sigh. “Would you help or not?” She keeps the real reason to herself.',villagerArt,
+            [{label:'Ask again',action:'villager-question'},{label:'Leave',action:'close'}]);
+        },onCancel:inspectFlowerVillager});
+    }
+    function deliverFlowerVillager(){
+      const s=readProgress();if(!s.story.villagerFlowerAsked||s.story.villagerFlowerDone||!s.inventory.villagerFlower){inspectFlowerVillager();return;}
+      s.inventory.villagerFlower=false;s.story.villagerFlowerDone=true;s.gold=(Number(s.gold)||0)+4;saveProgress(s);
+      questPanel('Nell · Four gold coins',
+        'She presses four coins into your palm and hides the flower beneath her cloak. “You have helped me more than you know.” Somewhere behind her smile, something feels wrong.',
+        villagerArt,[{label:'Go back into the night',action:'close',primary:true}]);
+    }
+    function inspectMill(){
+      const s=readProgress();
+      if(s.story.candlegrinDefeated){
+        openSheet('<div class="rune">◇</div><h2>The old mill · After the bells</h2><p>'+
+          (s.story.millBellFound?'The little bell rests in your pouch. The mill itself is silent. Perhaps someone at the House of Books recognizes its root-shaped crack.':
+          'The Candlegrin has vanished. The mill is silent except for something scratching deep beneath the boards. One cracked little bell lies on the doorstep.')+
+          '</p><div class="skill-actions">'+(s.story.millBellFound?'':'<button class="primary" data-sheet-action="mill-collect-bell">Examine the fallen bell</button>')+
+          '<button data-sheet-action="close">Leave the mill</button></div>');return;
+      }
+      const line=s.story.candlegrinDefeated?'The old mill is still. A little tarnished bell lies on the doorstep, although you never saw it fall. Something scratches beneath the boards.':
+        s.story.candlegrinSeen?'A solitary bell rings from inside the mill. You recognize the sound. Someone has been following you.':
+        'The mill has stood silent for years. Tonight a little bell rings behind the boarded shutters. You hear a laugh that stops whenever you listen.';
+      openSheet('<div class="rune">☾</div><h2>The old mill</h2><p>'+line+'</p><p>Do you dare listen at the shutters?</p><div class="skill-actions">'+
+        '<button class="primary" data-sheet-action="mill-listen">Listen carefully · Spot check</button>'+
+        (s.story.candlegrinSeen&&!s.story.candlegrinDefeated?'<button data-sheet-action="mill-encounter">Call to the stranger</button>':'')+
+        '<button data-sheet-action="close">Keep walking</button></div>');
+    }
+    const horrorVeil=document.querySelector('#horror-veil');
+    function startMillCheck(){
+      closeSheet();
+      window.WillowmereSkillChallenge.open({title:'The old mill · Listen',
+        description:'Three quick math matches help you distinguish the bells from the footsteps. A fast, accurate answer strengthens your Spot check.',
+        skillName:'Spot',skillBonus:skillBonus(readProgress(),'Spot'),dc:11,
+        onComplete:result=>{
+          const s=readProgress();s.story.candlegrinPrepared=!!result.success;saveProgress(s);
+          showCandlegrinReveal(!!result.success);
+        },onCancel:inspectMill});
+    }
+    function showCandlegrinReveal(prepared){
+      const s=readProgress();s.story.candlegrinSeen=true;saveProgress(s);
+      horrorVeil.classList.toggle('quiet',!!s.horrorQuiet||matchMedia('(prefers-reduced-motion: reduce)').matches);
+      document.querySelector('#horror-line').textContent=prepared?
+        'You heard its footsteps before its laughter. A tall figure turns slowly from the shutters. “You counted my bells,” it whispers. “But have you counted the roots?”':
+        'The bell stops. A wax-white face is suddenly at the shutters, smiling far too widely. “The flowers were never yours,” it whispers. “I remember who took them.”';
+      horrorVeil.hidden=false;
+      document.querySelector('#horror-face').focus();
+    }
+    function dreadBell(){
+      if(readProgress().horrorQuiet)return;
+      try{
+        const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+        const c=new Audio(),now=c.currentTime;
+        [184.99,138.59].forEach((hz,i)=>{
+          const osc=c.createOscillator(),vol=c.createGain();osc.type='sine';osc.frequency.setValueAtTime(hz,now+i*.32);
+          vol.gain.setValueAtTime(.0001,now+i*.32);vol.gain.exponentialRampToValueAtTime(.026,now+i*.32+.04);
+          vol.gain.exponentialRampToValueAtTime(.0001,now+i*.32+.78);osc.connect(vol).connect(c.destination);
+          osc.start(now+i*.32);osc.stop(now+i*.32+.8);
+        });setTimeout(()=>c.close().catch(()=>{}),1500);
+      }catch(e){}
+    }
+    document.querySelector('#horror-leave').addEventListener('click',()=>{
+      horrorVeil.hidden=true;toast('The little bell is still ringing somewhere behind you.');
+    });
+    document.querySelector('#horror-face').addEventListener('click',()=>{
+      dreadBell();horrorVeil.hidden=true;launchEncounter('candlegrin');
+    });
+    function inspectBuilding(b){
+      if(b.id==='tavern'){enterTavern();return;}
+      if(b.id==='shop'){enterShop();return;}
+      if(b.id==='library'){enterLibrary();return;}
+      if(b.id==='mill'){inspectMill();return;}
+      if(b.id==='alchemist'){inspectAlchemist();return;}
+      if(b.id==='gardener'){inspectGarden();return;}
+      if(b.id==='flowerVillager'){inspectFlowerVillager();return;}
+      if(b.id==='healer'&&readProgress().testKit){enterHealer();return;}
+      if(b.id!=='healer'){
+        const s=readProgress();
+        openSheet('<div class="rune">☾</div><h2>'+b.name+'</h2><p>'+
+          (s.story.healerRescued?'The door is barred. The healer believes someone may still be hiding inside. This house will open in a later quest.':
+          'No one answers. The door is bolted against the creatures that roam the endless night.')+
+          '</p><div class="skill-actions"><button data-sheet-action="close">Step away</button></div>');
+        return;
+      }
+      const s=readProgress();
+      if(s.story.healerRescued||s.story.healerDoorOpen){enterHealer();return;}
+      if(statNumber(s.level)<2){
+        openSheet('<div class="rune">☾</div><h2>The Healer’s Cottage</h2><p>A faded healer’s emblem hangs beside the door. Someone or something moves inside, but the iron lock holds fast.</p><p>Reach level 2 and train <b>Open Lock</b> to attempt this door.</p><div class="skill-actions"><button data-sheet-action="close">Return to the road</button></div>');
+      }else if(!s.inventory.lockpickTools){
+        openSheet('<div class="rune">◇</div><h2>A narrow iron lock</h2><p>Someone tried to force this door. You will need proper lockpicks. Perhaps one of the roaming monsters is carrying a set.</p><div class="skill-actions"><button data-sheet-action="close">Search the village</button></div>');
+      }else if(statNumber(s.skills['Open Lock'])<1){
+        openSheet('<div class="rune">◇</div><h2>The lockpicks fit</h2><p>You have the tools, but not the training. Spend a skill rank on <b>Open Lock</b> at your next level-up.</p><div class="skill-actions"><button data-sheet-action="close">Not yet</button></div>');
+      }else startSkillCheck(healerDoorCheck);
+    }
+    // Ground footprints are independent of the full painted foreground silhouettes.
+    const foundations=[
+      [[358,254],[414,237],[676,237],[677,266],[650,280],[465,280],[405,272],[353,287]],
+      [[810,220],[1040,220],[1037,244],[829,247],[800,233]],
+      [[1160,301],[1379,299],[1362,333],[1240,339],[1195,337],[1150,317]],
+      [[91,375],[249,374],[231,405],[166,408],[120,401]],
+      [[374,514],[503,511],[493,531],[457,540],[410,544],[393,524]],
+      [[913,513],[1068,513],[1061,540],[952,540],[910,527]],
+      [[911,672],[995,671],[976,696],[946,697],[914,689]],
+      [[54,724],[253,722],[247,750],[156,750],[132,772],[75,760],[49,744]],
+      [[490,733],[675,731],[642,759],[557,764],[513,755]],
+      [[307,899],[474,899],[457,931],[412,934],[358,925],[315,912]]
+    ];
+    buildings.forEach((b,i)=>b.footprint=foundations[i]);
+    const obstacles=[
+      ...buildings.map(b=>b.footprint),
+      // Old gateway masonry and enclosed vegetable gardens remain solid;
+      // individual wildflower clumps next to cottages do not.
+      // The northern ruined arch occupies the stonework, not the path under
+      // and to the southeast of it.
+      poly([83,22],[210,22],[225,88],[290,68],[327,137],[299,187],[273,190],[242,172],[203,191],[90,174]),
+      
+      
+      poly([650,478],[704,478],[713,498],[693,512],[660,509],[644,495]),
+      // The flowering tree's *trunk*, not its translucent canopy. The
+      // cobblestone footway runs just below the branches.
+      poly([650,360],[672,356],[690,373],[686,390],[660,397],[644,380]),
+      // Blossom-tree canopy is decorative; its trunk and roots are solid.
+      poly([731,682],[754,679],[766,707],[755,729],[731,723]),
+      // The blue-green pine's needles overhang the path. Only its low trunk
+      // and roots collide; the crown is a foreground layer, not a wall.
+      poly([806,825],[817,815],[830,820],[837,846],[811,849]),
+      poly([1106,820],[1127,820],[1132,842],[1101,842]),
+      poly([190,922],[211,922],[217,944],[185,944]),
+      poly([55,924],[105,902],[125,969],[94,1024],[0,1024],[0,969]),
+      poly([1295,901],[1318,901],[1322,924],[1290,924])
+    ];
+    const maskCanvas=document.createElement('canvas');maskCanvas.width=W;maskCanvas.height=H;
+    const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true});
+    const trace=(g,points)=>{g.beginPath();g.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)g.lineTo(points[i][0],points[i][1]);g.closePath();};
+    maskCtx.fillStyle='#fff';maskCtx.fillRect(0,0,W,H);
+    maskCtx.fillStyle='#000';
+    // Deep forest at the image's outermost edges is not walkable.
+    [poly([0,0],[1536,0],[1536,35],[1386,36],[1110,55],[742,28],[387,27],[260,12],[0,75]),
+     poly([0,0],[72,0],[68,512],[20,628],[0,664]),
+     poly([0,977],[260,991],[460,1016],[0,1024]),
+     poly([1536,0],[1536,1024],[1462,1024],[1467,825],[1520,579])].forEach(p=>{trace(maskCtx,p);maskCtx.fill();});
+    // River: curved water corridor, adjusted to the illustration's shoreline.
+    const river=[
+      [1509,-35,135],[1489,130,140],[1460,290,153],[1435,420,160],
+      [1400,555,170],[1372,662,169],[1299,763,175],[1185,840,190],
+      [1040,928,195],[875,1050,196]
+    ];
+    maskCtx.lineCap='round';maskCtx.lineJoin='round';
+    for(let i=0;i<river.length-1;i++){
+      const a=river[i],b=river[i+1];maskCtx.strokeStyle='#000';
+      const mid=(a[2]+b[2])/2;maskCtx.lineWidth=mid;
+      maskCtx.beginPath();maskCtx.moveTo(a[0],a[1]);maskCtx.lineTo(b[0],b[1]);maskCtx.stroke();
+    }
+    // The illustrated bank has a skinny, dry dirt strip just west of the
+    // actual waterline. Restore only this surveyed ribbon; the coarse river
+    // exclusion above otherwise swallowed most of it.
+    maskCtx.strokeStyle='#fff';maskCtx.lineWidth=31;maskCtx.beginPath();
+    maskCtx.moveTo(1320,480);maskCtx.lineTo(1324,514);
+    maskCtx.lineTo(1312,548);maskCtx.lineTo(1317,565);maskCtx.lineTo(1301,574);
+    maskCtx.lineTo(1282,595);maskCtx.lineTo(1260,611);maskCtx.stroke();
+    // Brown footpath behind the bridge's north parapet. It joins the lower
+    // village to the riverside garden lane without traversing parapet stone.
+    maskCtx.strokeStyle='#fff';maskCtx.lineWidth=34;maskCtx.beginPath();
+    maskCtx.moveTo(1102,656);maskCtx.lineTo(1104,635);maskCtx.lineTo(1127,612);
+    maskCtx.lineTo(1158,595);maskCtx.lineTo(1186,593);maskCtx.lineTo(1215,595);
+    maskCtx.lineTo(1241,603);maskCtx.lineTo(1260,611);maskCtx.stroke();
+    for(const p of obstacles){trace(maskCtx,p);maskCtx.fill();}
+    // The bridge deck follows the illustration's shallow arch. Its parapets
+    // and corner towers stay solid; the walkable surface is between them.
+    const bridge=poly([1104,662],[1144,642],[1190,631],[1237,627],[1281,630],[1322,637],[1360,648],[1406,657],[1417,684],[1380,701],[1349,708],[1312,697],[1277,686],[1238,685],[1197,695],[1158,706],[1120,713],[1103,696]);
+    maskCtx.fillStyle='#fff';trace(maskCtx,bridge);maskCtx.fill();
+    // Restore the approaches, so both D-pad and pathfinding can traverse the crossing.
+    maskCtx.strokeStyle='#fff';maskCtx.lineCap='round';maskCtx.lineWidth=43;maskCtx.beginPath();maskCtx.moveTo(1083,634);maskCtx.lineTo(1106,660);maskCtx.lineTo(1130,681);maskCtx.stroke();
+    // A narrow dirt lane leaves the *east* bridge landing and continues to
+    // the right map edge. Restore that strip through the over-broad river
+    // exclusion without opening the surrounding shrubs or riverbank.
+    maskCtx.lineWidth=41;maskCtx.beginPath();maskCtx.moveTo(1370,682);
+    maskCtx.lineTo(1398,681);maskCtx.lineTo(1425,675);
+    maskCtx.lineTo(1457,668);maskCtx.lineTo(1492,659);maskCtx.lineTo(1521,650);maskCtx.stroke();
+    // Avoid opening a shortcut through the cottage at the bridge approach.
+    for(const p of [buildings[5].footprint,buildings[6].footprint]){maskCtx.fillStyle='#000';trace(maskCtx,p);maskCtx.fill();}
+    // These are painted into the map but physically solid: a sprite should
+    // never stroll through the base of a lantern, well curb or market table.
+    // The masks are intentionally tighter than their tall decorative silhouettes.
+    // Coordinates are the posts' FOOTPRINTS, not the elevated lamp flames.
+    // These were re-surveyed after moving the central posts toward borders.
+    const lampPosts=[
+      [237,193],[365,333],[528,426],[735,382],[782,230],[895,277],
+      [968,280],[1082,354],[875,523],[1260,449],[1061,694],
+      [1146,640],[1135,716],[1346,642],[1345,714],
+      [449,797],[503,631]
+    ];
+    const solidProps=[
+      ...lampPosts.map(([x,y])=>({x,y,rx:4,ry:4,kind:'lamp'})),
+      {x:452,y:331,rx:37,ry:18,kind:'table'},
+      {x:523,y:344,rx:34,ry:18,kind:'table'},
+      {x:832,y:340,rx:30,ry:12,kind:'bench'},
+      {x:680,y:494,rx:32,ry:15,kind:'well'},
+      {x:707,y:245,rx:27,ry:17,kind:'barrels'},
+      {x:871,y:472,rx:22,ry:20,kind:'barrels'},
+      {x:667,y:752,rx:14,ry:16,kind:'barrels'},
+      {x:286,y:747,rx:16,ry:12,kind:'barrels'}
+    ];
+    maskCtx.fillStyle='#000';
+    for(const p of solidProps){maskCtx.beginPath();maskCtx.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2);maskCtx.fill();}
+    // Apply barriers LAST: bridge deck/approach fills must never erase walls.
+    const bridgeWalls=[
+      [[1144,647],[1174,637],[1208,628],[1245,625],[1281,631],[1318,641],[1340,650]],
+      [[1146,704],[1177,694],[1210,684],[1245,681],[1280,686],[1316,697],[1340,706]]
+    ];
+    const fenceLines=[
+      [[205,477],[218,449],[325,450],[344,482],[348,537]],
+      [[205,478],[202,542],[252,555],[299,553]],
+      [[318,551],[347,546]],
+      [[1119,464],[1125,442],[1266,458],[1275,489],[1274,549],[1245,574],[1135,574],[1118,566],[1118,539]],
+      [[1118,518],[1118,491]],
+      [[53,758],[66,790],[110,808],[145,803]],
+      [[96,848],[146,863],[199,857]],
+      [[284,911],[286,939],[333,962],[371,964]],
+      [[431,962],[471,951]],
+      [[681,751],[681,788],[656,799]],
+      [[856,675],[855,696],[886,708],[922,705]],
+      [[1003,632],[1045,644],[1042,674]]
+    ];
+    maskCtx.strokeStyle='#000';maskCtx.lineCap='round';maskCtx.lineJoin='round';
+    for(const line of [...bridgeWalls,...fenceLines]){maskCtx.lineWidth=bridgeWalls.includes(line)?9:5;maskCtx.beginPath();maskCtx.moveTo(...line[0]);for(const p of line.slice(1))maskCtx.lineTo(...p);maskCtx.stroke();}
+    const pixels=maskCtx.getImageData(0,0,W,H).data;
+    let surfacePixels=null;
+    const inPaintedGround=(x,y)=>{
+      if(!surfacePixels)return true;
+      x=Math.round(x);y=Math.round(y);
+      return x>=0&&y>=0&&x<W&&y<H&&surfacePixels[(y*W+x)*4]>180;
+    };
+    const rawFree=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=5&&y>=5&&x<W-5&&y<H-5&&pixels[(y*W+x)*4]>180;};
+    const free=(x,y)=>rawFree(x,y)&&rawFree(x+4,y)&&rawFree(x-4,y)&&rawFree(x,y+3)&&rawFree(x,y-3);
+    const lineFree=(a,b)=>{const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/5));for(let i=0;i<=n;i++){const t=i/n;if(!free(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;}return true;};
+
+    const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const nearest=(p,radius=80)=>{
+      if(free(p.x,p.y))return p;
+      for(let radiusStep=5;radiusStep<=radius;radiusStep+=5){
+        for(let angle=0;angle<Math.PI*2;angle+=Math.PI/12){
+          const q={x:p.x+Math.cos(angle)*radiusStep,y:p.y+Math.sin(angle)*radiusStep};
+          if(free(q.x,q.y))return q;
+        }
+      }
+      return null;
+    };
+    // Exact centreline network. Automatic travel is constrained to these
+    // authored points and edges; the D-pad is the deliberate free-walk mode.
+    // Surveyed on the painting itself, following the middle of the *deck*
+    // instead of the nearer parapet. Both approaches curve into the crossing.
+    const bridgeCentre=[[1128,682],[1154,681],[1184,673],[1214,665],[1249,661],[1282,665],[1315,673],[1345,682],[1374,683],[1398,681],[1425,675],[1457,668],[1492,659],[1521,650]];
+    const authoredRoadLines=[
+      // Northwest lane down the *visible dirt and stone* passage.
+      [[251,217],[286,232],[315,265],[329,300],[335,345],[364,362],[412,361],[468,372],[518,386],[557,398]],
+      [[335,345],[315,374],[288,401],[274,429],[231,436],[203,431]],
+      [[557,398],[562,361],[570,326],[572,309]], // tavern steps
+      // The southern side of the well is the only verified through passage;
+      // a shortcut across its roof or the flowering-tree trunk is forbidden.
+      [[557,398],[560,444],[561,484],[573,521],[604,547],[650,564],[707,565],[757,558]],
+      // The broad eastern half of the cobbled square curves around the well;
+      // the old vertical stroke grazed the planted edge of the paving.
+      [[753,401],[773,438],[787,478],[789,512],[778,540],[757,558]],
+      // Library steps and the cobbled road to the alchemist.
+      [[753,401],[786,394],[827,380],[867,359],[900,346],[929,335],[929,303]],
+      // The obvious northbound dirt passage between the tavern and the
+      // House of Books was omitted from the early trace. It climbs behind
+      // their gardens, threading *between* the barrels and roadside lamps.
+      [[753,401],[756,371],[742,338],[743,307],[750,274],[749,243],[735,204],[725,170],[724,132]],
+      // Keep to the centre of the light-brown ribbon, north of the flower
+      // beds, rather than clipping the south edge of the alchemist lane.
+      [[929,335],[928,359],[944,365],[966,369],[990,365],[1015,366],[1050,373],[1085,383],[1125,398],[1165,409],[1200,408],[1224,394],[1219,354]],
+      // Cottage lane winds OUTSIDE the western fenced vegetable garden.
+      [[231,436],[181,442],[149,466],[138,507],[145,549],[187,572],[244,574],[303,578],[356,593],[422,582],[489,572],[554,557],[604,547]],
+      [[422,582],[438,582]], // briar cottage steps
+      // Main southeast approach. It does not cut across the mill's roof.
+      [[757,558],[787,544],[812,526],[824,545],[846,561],[875,571],[916,565],[962,565],[1003,570],[1047,594],[1073,624],[1102,656],[1128,682]],
+      [...bridgeCentre],
+      // Hand-surveyed on the *brown dirt strip*, rather than the grass on its
+      // river side. The lane curves below the riverside cottage, then threads
+      // between the blue-roof house and the pines without clipping shrubs.
+      [[1102,656],[1101,680],[1084,703],[1058,714],[1030,717],[1002,719],[976,722],[948,723],[921,723],[893,725],[866,733],[840,744],[811,754],[785,776],[756,794],[728,808],[699,817],[671,825],[638,822],[611,815],[580,806],[548,794],[538,795]],
+      // Western lane runs down the *right side* of the southwest house.
+      [[303,578],[328,600],[346,634],[359,674],[356,700],[344,728],[307,773],[275,782],[223,799],[174,795]],
+      // The dirt spur *behind* the blue-roof house joins the western lane to
+      // the southern riverside route. The detour through the square is no
+      // longer the only way between these two visibly adjacent streets.
+      [[344,728],[364,744],[389,759],[415,774],[444,777],[470,780],[501,789],[538,795]],
+      // Southern cottage: approach along its east side, never across the roof.
+      [[538,795],[546,822],[552,853],[547,881],[531,906],[514,928],[491,950],[462,963],[429,970],[397,970]],
+      // Narrow bank-side walk behind the alchemist's fenced vegetable garden.
+      [[1200,408],[1230,414],[1265,418],[1293,426],[1312,449],[1320,480],[1324,514],[1312,548],[1317,565],[1301,574],[1282,595],[1260,611]],
+      // Direct brown pass *behind* the bridge's north parapet. This connection
+      // was visibly missing. It threads between the tower and bank-side rocks;
+      // it does not cross either bridge wall or the river.
+      [[1102,656],[1104,635],[1127,612],[1158,595],[1186,593],[1215,595],[1241,603],[1260,611]],
+    ];
+    // Independently measured cross-sections of the painting, sampled on the
+    // actual cobble/dirt pixels. The authored lines remain as a fallback.
+    const roadLines=Array.isArray(window.preciseRoadLines)&&
+      window.preciseRoadLines.length===authoredRoadLines.length
+      ?window.preciseRoadLines:authoredRoadLines;
+    const roadSegments=[];
+    for(const line of roadLines)for(let i=1;i<line.length;i++){
+      const [x1,y1]=line[i-1],[x2,y2]=line[i],vx=x2-x1,vy=y2-y1,len2=vx*vx+vy*vy;
+      if(len2>0)roadSegments.push({x1,y1,vx,vy,len2,len:Math.sqrt(len2)});
+    }
+    // Walkability is a *positive* survey of actual paths and paving. Previously
+    // every unoccupied green pixel was considered traversable, including dense
+    // pine forest, garden beds and the grass beyond the eastern bridge.
+    const surface=document.createElement('canvas');surface.width=W;surface.height=H;
+    const sg=surface.getContext('2d',{willReadFrequently:true});
+    sg.fillStyle='#000';sg.fillRect(0,0,W,H);sg.fillStyle='#fff';
+    // Hand-scoped plazas still permit the D-pad to explore off the centreline.
+    const paved=[
+      poly([526,405],[583,390],[621,406],[743,404],[793,429],[796,526],[763,574],[608,580],[556,536]),
+      poly([334,285],[382,278],[570,294],[592,346],[550,383],[376,370],[334,332]),
+      poly([754,330],[864,326],[940,314],[1018,349],[1037,386],[901,407],[780,408]),
+      poly([782,511],[872,523],[1048,548],[1074,599],[1017,606],[848,593],[760,576])
+    ];
+    for(const p of paved){trace(sg,p);sg.fill();}
+    // Each road owns a modest-width navigable strip. Widths are the surface
+    // widths, not the route corridor: automatic movement stays on the line.
+    const widths=[53,45,47,87,79,64,37,60,52,40,61,40,37,38,43,43,33];
+    sg.lineCap='round';sg.lineJoin='round';sg.strokeStyle='#fff';
+    authoredRoadLines.forEach((line,i)=>{
+      sg.lineWidth=widths[i]||48;sg.beginPath();sg.moveTo(...line[0]);
+      for(let j=1;j<line.length;j++)sg.lineTo(...line[j]);sg.stroke();
+    });
+    // Keep all surveyed corrections walkable while preserving the prior roads
+    // for D-pad use, then intersect with the real obstacle and shoreline mask.
+    roadLines.forEach((line,i)=>{
+      sg.lineWidth=Math.max(29,Math.min(46,(widths[i]||48)*.70));
+      sg.beginPath();sg.moveTo(...line[0]);
+      for(let j=1;j<line.length;j++)sg.lineTo(...line[j]);sg.stroke();
+    });
+    // Passable loose bushes and flower beds right beside the house walls.
+    // These are surveyed, small clearings in the *positive* ground mask:
+    // without them, even a perfectly tight house collider leaves a green
+    // invisible wall. They do not override the house, river, fence, well or
+    // lamp colliders, which are intersected separately in rawFree().
+    const shrubClearings=[
+      [385,291,29,22],[694,304,32,25],                 // tavern borders
+      [807,283,27,20],[1058,283,34,22],               // library flower beds
+      [1112,327,35,27],[1375,347,24,20],             // alchemist lavender
+      [114,423,25,19],[276,393,34,26],               // west cottage flowers
+      [372,550,26,22],[520,547,29,23],               // healer's briars
+      [892,542,24,20],[1080,544,24,24],              // mill wall greenery
+      [1019,695,25,19],                                // riverside cottage
+      [274,746,27,24],[299,716,24,20],               // southwest wildflowers
+      [473,757,26,24],[692,770,29,23],               // blue-roof flowers
+      [310,921,22,15],[485,939,27,21]                // southern cottage
+    ];
+    sg.fillStyle='#fff';
+    for(const [x,y,rx,ry] of shrubClearings){
+      sg.beginPath();sg.ellipse(x,y,rx,ry,0,0,Math.PI*2);sg.fill();
+    }
+    surfacePixels=sg.getImageData(0,0,W,H).data;
+    function projectRoad(p){
+      let best=null,bestD=Infinity;
+      for(const s of roadSegments){
+        const t=Math.max(0,Math.min(1,((p.x-s.x1)*s.vx+(p.y-s.y1)*s.vy)/s.len2));
+        const x=s.x1+s.vx*t,y=s.y1+s.vy*t,d=Math.hypot(p.x-x,p.y-y);
+        if(d<bestD){bestD=d;best={x,y,d,t,ux:s.vx/s.len,uy:s.vy/s.len};}
+      }
+      return best;
+    }
+    diagnostics.geometryMs=Math.round(performance.now()-bootAt);
+    class Heap {
+      constructor(){this.a=[];}
+      push(id,score){let a=this.a,i=a.length;a.push([id,score]);while(i){const p=(i-1)>>1;if(a[p][1]<=score)break;a[i]=a[p];i=p;}a[i]=[id,score];}
+      pop(){const a=this.a,result=a[0],last=a.pop();if(a.length){let i=0;while(true){let c=i*2+1;if(c>=a.length)break;if(c+1<a.length&&a[c+1][1]<a[c][1])c++;if(a[c][1]>=last[1])break;a[i]=a[c];i=c;}a[i]=last;}return result[0];}
+      get length(){return this.a.length;}
+    }
+    const roadNodes=[],roadAdj=[],roadNodeIds=new Map(),validRoadSegments=[],invalidRoadSegments=[];
+    function roadNode(x,y){
+      const key=`${x},${y}`;
+      if(roadNodeIds.has(key))return roadNodeIds.get(key);
+      const id=roadNodes.length;roadNodeIds.set(key,id);roadNodes.push({x,y});roadAdj.push([]);return id;
+    }
+    for(const s of roadSegments){
+      const a={x:s.x1,y:s.y1},b={x:s.x1+s.vx,y:s.y1+s.vy};
+      if(!lineFree(a,b)){invalidRoadSegments.push(s);continue;}
+      s.a=roadNode(a.x,a.y);s.b=roadNode(b.x,b.y);
+      roadAdj[s.a].push({to:s.b,cost:s.len});roadAdj[s.b].push({to:s.a,cost:s.len});
+      validRoadSegments.push(s);
+    }
+    // Project a tap to the precise geometric line instead of a nearby A* grid cell.
+    function anchorCandidates(p,maxDistance,needsApproach){
+      const result=[];
+      for(const segment of validRoadSegments){
+        const t=Math.max(0,Math.min(1,((p.x-segment.x1)*segment.vx+(p.y-segment.y1)*segment.vy)/segment.len2));
+        const x=segment.x1+segment.vx*t,y=segment.y1+segment.vy*t,d=Math.hypot(p.x-x,p.y-y);
+        if(d>maxDistance||!free(x,y))continue;
+        if(needsApproach&&!lineFree(p,{x,y}))continue;
+        result.push({segment,t,x,y,d});
+      }
+      result.sort((a,b)=>a.d-b.d);
+      return result.slice(0,5);
+    }
+    function exactRoadRoute(start,tap){
+      // Tap-to-walk must never invent an approach across a field or garden.
+      // If the D-pad left the road far behind, the player must walk back.
+      const startOptions=anchorCandidates(start,48,true),endOptions=anchorCandidates(tap,115,false);
+      if(!startOptions.length||!endOptions.length)return null;
+      // A distant shortcut must never win merely because its graph path is shorter.
+      // The destination stays on the closest physical road centreline to the tap.
+      const starts=startOptions.filter(a=>a.d<=startOptions[0].d+18);
+      const ends=endOptions.filter(b=>b.d<=endOptions[0].d+10);
+      if(!starts.length||!ends.length)return null;
+      const n=roadNodes.length,S=n,E=n+1;
+      let best=null;
+      for(const a of starts)for(const b of ends){
+        const costs=new Float64Array(n+2).fill(Infinity),prev=new Int32Array(n+2).fill(-1),closed=new Uint8Array(n+2),heap=new Heap();
+        costs[S]=0;heap.push(S,0);
+        while(heap.length){
+          const id=heap.pop();if(closed[id])continue;closed[id]=1;if(id===E)break;
+          let next=[];
+          if(id===S){
+            next=[{to:a.segment.a,cost:a.t*a.segment.len},{to:a.segment.b,cost:(1-a.t)*a.segment.len}];
+            if(a.segment===b.segment)next.push({to:E,cost:Math.abs(a.t-b.t)*a.segment.len});
+          }else if(id<n){
+            next=roadAdj[id].slice();
+            if(id===b.segment.a)next.push({to:E,cost:b.t*b.segment.len});
+            if(id===b.segment.b)next.push({to:E,cost:(1-b.t)*b.segment.len});
+          }
+          for(const edge of next){
+            const cost=costs[id]+edge.cost;
+            if(cost<costs[edge.to]){costs[edge.to]=cost;prev[edge.to]=id;heap.push(edge.to,cost);}
+          }
+        }
+        if(!Number.isFinite(costs[E]))continue;
+        const chain=[];let id=E;
+        while(id!==S){chain.push(id);id=prev[id];if(id<0)break;}
+        if(id!==S)continue;
+        chain.reverse();
+        const pts=[{x:a.x,y:a.y},...chain.filter(k=>k<n).map(k=>roadNodes[k]),{x:b.x,y:b.y}];
+        const compact=[];
+        for(const p of pts)if(!compact.length||dist(p,compact[compact.length-1])>1)compact.push(p);
+        let at=start,valid=true;
+        for(const p of compact){if(!lineFree(at,p)){valid=false;break;}at=p;}
+        if(!valid)continue;
+        const score=costs[E]+a.d*1.1+b.d*.85;
+        if(!best||score<best.score)best={points:compact,end:compact[compact.length-1],score};
+      }
+      return best;
+    }
+    function toast(text){note.textContent=text;note.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>note.classList.remove('show'),2600);}
+    function walkTo(point){
+      let building=buildings.find(b=>within(point,b.footprint));
+      if(building)point={x:building.entry[0],y:building.entry[1]};
+      if(!building&&free(point.x,point.y)&&lineFree(hero,point)){route=[point];destination=point;message.textContent='Walking across open ground';return;}
+      const exact=exactRoadRoute(hero,point);
+      if(!exact){toast('No connected road nearby. Use the thumbstick to reach the painted path.');return;}
+      route=exact.points;destination=exact.end;
+      message.textContent=building?`Following the road to ${building.name}…`:'Following exact road centre · thumbstick for free movement';
+    }
+    function within(p,polygon){let c=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if(((a[1]>p.y)!==(b[1]>p.y))&&p.x<(b[0]-a[0])*(p.y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+
+    const roofOverlays=buildings.map(b=>b.shape);
+    // The illustrations have no separate prop layers. Identify petal pixels
+    // inside surveyed tree crowns, so branches can cover the adventurer while
+    // the path stays in place. Do not copy the grass or roadside flowers that
+    // happen to be inside a crown's bounding ellipse.
+    const blossomCrowns=[
+      {x:660,y:302,rx:65,ry:53,front:402},
+      {x:753,y:651,rx:105,ry:83,front:764},
+      {x:435,y:699,rx:49,ry:38,front:768}
+    ];
+    const pineCrowns=[
+      {x:815,y:790,rx:62,ry:85,front:852},
+      {x:946,y:789,rx:66,ry:84,front:863}
+    ];
+    // Thin foliage cutouts are visual only; they never alter collision.
+    const shrubCrowns=shrubClearings.map(([x,y,rx,ry])=>({x,y:y-5,rx,ry:ry+6,front:y+ry}));
+    const treeLayer=document.createElement('canvas');treeLayer.width=W;treeLayer.height=H;
+    let treePixelsReady=false;
+    // Deliberately artistic lighting: deep indigo dusk, warm lantern islands,
+    // one eerie alchemist glow and a soft painted vignette.
+    const lightSources=[
+      {x:236,y:184,r:139},{x:356,y:328,r:125},{x:532,y:204,r:152},
+      {x:519,y:391,r:118},{x:744,y:340,r:118},{x:786,y:183,r:137},
+      {x:899,y:315,r:136},{x:1144,y:427,r:149},{x:1136,y:632,r:143},
+      {x:1344,y:653,r:142},{x:449,y:742,r:125},{x:735,y:517,r:126},
+      // Repositioned roadside lamps: no phantom glow in the old road centres.
+      {x:875,y:483,r:121},{x:1082,y:318,r:126},{x:1061,y:654,r:126},
+      {x:536,y:214,r:168},{x:918,y:208,r:158},{x:184,y:353,r:134},
+      {x:438,y:500,r:114},{x:972,y:484,r:126},{x:576,y:715,r:140},
+      {x:166,y:683,r:128},{x:392,y:877,r:132}
+    ];
+    const litCanvas=document.createElement('canvas');litCanvas.width=W;litCanvas.height=H;
+    function prepareTreeForeground(){
+      // Work on the five crown rectangles only. A full-world readback and two
+      // 6 MB ImageData buffers used to block every village/battle return.
+      const source=document.createElement('canvas');
+      const colour=document.createElement('canvas');
+      const sc=source.getContext('2d',{willReadFrequently:true});
+      const lc=colour.getContext('2d',{willReadFrequently:true});
+      const tc=treeLayer.getContext('2d');
+      tc.clearRect(0,0,W,H);
+      // A chromatic test picks individual pink-purple leaves, including shaded
+      // petals. White flowers, brown paths and neutral stone fail the test.
+      function selectCrown(t,kind){
+        const left=Math.max(0,Math.floor(t.x-t.rx)),right=Math.min(W,Math.ceil(t.x+t.rx));
+        const top=Math.max(0,Math.floor(t.y-t.ry)),bottom=Math.min(H,Math.ceil(t.y+t.ry));
+        const width=right-left,height=bottom-top;
+        source.width=colour.width=width;
+        source.height=colour.height=height;
+        sc.drawImage(img,left,top,width,height,0,0,width,height);
+        lc.drawImage(litCanvas,left,top,width,height,0,0,width,height);
+        const raw=sc.getImageData(0,0,width,height).data;
+        const layered=lc.getImageData(0,0,width,height),out=layered.data;
+        for(let i=3;i<out.length;i+=4)out[i]=0;
+        for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+          const dx=(x-t.x)/t.rx,dy=(y-t.y)/t.ry;
+          if(dx*dx+dy*dy>=1)continue;
+          const i=((y-top)*width+(x-left))*4,r=raw[i],g=raw[i+1],b=raw[i+2];
+          const petals=r>68&&r-g>17&&b-g>11&&b>r*.68;
+          // Cool blue-green needles, not the dirt or nearby purple flowers.
+          const needles=g>27&&g>r+12&&b>r+19&&b>g*.78;
+          // Select greenery or flower colours, not the rectangular patch of
+          // soil, paving or house wall that surrounds an individual bush.
+          const leaves=g>40&&g>r*1.14&&g>b*.72&&g-r>7;
+          const golden=r>90&&g>65&&r>b*1.25&&g>b*1.20;
+          if((kind==='pink'&&petals)||(kind==='pine'&&needles)||
+             (kind==='shrub'&&(petals||leaves||golden)))out[i+3]=255;
+        }
+        // Composite each masked patch. putImageData directly on the shared
+        // layer erases previously cut petals wherever shrub rectangles and
+        // tree crowns overlap, producing conspicuous rectangular holes.
+        lc.putImageData(layered,0,0);
+        tc.drawImage(colour,left,top);
+      }
+      for(const t of blossomCrowns)selectCrown(t,'pink');
+      for(const t of pineCrowns)selectCrown(t,'pine');
+      for(const t of shrubCrowns)selectCrown(t,'shrub');
+      treePixelsReady=true;
+    }
+    function prepareLitMap(){
+      const g=litCanvas.getContext('2d');g.drawImage(img,0,0,W,H);
+      const shade=document.createElement('canvas');shade.width=W;shade.height=H;
+      // A deep blue night layer leaves the windows and roadside lanterns as
+      // fixed sources of safety. The carried torch illuminates nearby ground
+      // dynamically when the walker moves between them.
+      const s=shade.getContext('2d');s.fillStyle='rgba(3,9,27,.82)';s.fillRect(0,0,W,H);
+      s.globalCompositeOperation='destination-out';
+      for(const light of lightSources){
+        // Shorter, more focused pools leave meaningful darkness between the
+        // illuminated houses while preserving painted lamp and window detail.
+        const {x,y}=light,r=light.r*.81,grad=s.createRadialGradient(x,y,3,x,y,r);
+        grad.addColorStop(0,'rgba(0,0,0,.96)');
+        grad.addColorStop(.3,'rgba(0,0,0,.78)');
+        grad.addColorStop(1,'rgba(0,0,0,0)');
+        s.fillStyle=grad;s.fillRect(x-r,y-r,r*2,r*2);
+      }
+      const arcane=s.createRadialGradient(1241,274,6,1241,274,214);
+      arcane.addColorStop(0,'rgba(0,0,0,.93)');arcane.addColorStop(.35,'rgba(0,0,0,.46)');arcane.addColorStop(1,'rgba(0,0,0,0)');
+      s.fillStyle=arcane;s.fillRect(1027,60,428,428);
+      g.drawImage(shade,0,0);
+      // A restrained coloured spill lets the blue alchemist window feel uncanny.
+      const blue=g.createRadialGradient(1241,282,8,1241,282,169);
+      blue.addColorStop(0,'rgba(27,147,154,.13)');blue.addColorStop(.5,'rgba(19,102,122,.065)');blue.addColorStop(1,'rgba(10,66,98,0)');
+      g.fillStyle=blue;g.fillRect(1070,110,342,342);
+      const vignette=g.createRadialGradient(770,490,185,770,490,1040);
+      vignette.addColorStop(0,'rgba(3,8,19,0)');vignette.addColorStop(.7,'rgba(3,9,21,.08)');
+      vignette.addColorStop(1,'rgba(1,6,16,.48)');
+      g.fillStyle=vignette;g.fillRect(0,0,W,H);
+    }
+    // Thin, broken river mist rather than a uniform grey overlay. The texture
+    // is generated once; only a handful of translucent stamps move per frame.
+    // Three noise scales feather the banks into irregular, painterly wisps.
+    const fogStamp=document.createElement('canvas');
+    fogStamp.width=256;fogStamp.height=100;
+    function fogHash(x,y){
+      let h=Math.imul(x,374761393)^Math.imul(y,668265263);
+      h=Math.imul(h^(h>>>13),1274126177);
+      return ((h^(h>>>16))>>>0)/4294967295;
+    }
+    function fogNoise(x,y){
+      const ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy;
+      const sx=u*u*(3-2*u),sy=v*v*(3-2*v);
+      const top=fogHash(ix,iy)*(1-sx)+fogHash(ix+1,iy)*sx;
+      const bottom=fogHash(ix,iy+1)*(1-sx)+fogHash(ix+1,iy+1)*sx;
+      return top*(1-sy)+bottom*sy;
+    }
+    function prepareFog(){
+      const f=fogStamp.getContext('2d'),w=fogStamp.width,h=fogStamp.height;
+      const pixels=f.createImageData(w,h);
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const n=.52*fogNoise(x/56,y/31)+
+                .32*fogNoise(x/23+7,y/18+11)+
+                .16*fogNoise(x/9+19,y/8+3);
+        const centre=h*.48+10*Math.sin(x*.025+1.1);
+        const fadeX=Math.pow(Math.sin(Math.PI*x/(w-1)),.8);
+        const fadeY=Math.exp(-Math.pow((y-centre)/(h*.30),2));
+        const strands=.76+.24*Math.sin(x*.055+y*.09+3*n);
+        const alpha=Math.min(95,Math.max(0,(n-.27)*355)*fadeX*fadeY*strands);
+        const i=(y*w+x)*4;
+        pixels.data[i]=172;pixels.data[i+1]=192;pixels.data[i+2]=208;
+        pixels.data[i+3]=Math.round(alpha);
+      }
+      f.putImageData(pixels,0,0);
+    }
+    prepareFog();
+    // The same softly broken silhouette can also cast moonless moving
+    // darkness. It is a separate, translucent texture, never a rectangular
+    // screen tint or a change to the underlying painted master.
+    const darkStamp=document.createElement('canvas');
+    darkStamp.width=fogStamp.width;darkStamp.height=fogStamp.height;
+    const darkStampCtx=darkStamp.getContext('2d');
+    darkStampCtx.drawImage(fogStamp,0,0);
+    darkStampCtx.globalCompositeOperation='source-in';
+    darkStampCtx.fillStyle='#030a19';
+    darkStampCtx.fillRect(0,0,darkStamp.width,darkStamp.height);
+    const darkBanks=[
+      {x:685,y:410,w:500,h:245,opacity:.82,phase:.7},
+      {x:367,y:721,w:480,h:225,opacity:.85,phase:2.9},
+      {x:1284,y:314,w:465,h:220,opacity:.72,phase:4.8},
+      {x:912,y:840,w:550,h:260,opacity:.91,phase:6.2},
+      {x:198,y:216,w:405,h:185,opacity:.65,phase:1.8}
+    ];
+    const fogBanks=[
+      // More substantial low mist at the river and the stone bridge.
+      {x:1270,y:782,w:510,h:168,opacity:.90,phase:.4},
+      {x:1312,y:543,w:375,h:133,opacity:.77,phase:2.1},
+      {x:890,y:621,w:320,h:118,opacity:.47,phase:4.2},
+      {x:344,y:563,w:375,h:135,opacity:.63,phase:1.5},
+      {x:132,y:350,w:350,h:125,opacity:.52,phase:5.7},
+      {x:695,y:244,w:300,h:110,opacity:.44,phase:3.4},
+      // Occasional foreground mist can veil the adventurer briefly. It is
+      // still transparent, with sparse gaps rather than a solid grey sheet.
+      {x:1133,y:645,w:450,h:155,opacity:.83,phase:1.8,front:true},
+      {x:672,y:571,w:344,h:135,opacity:.77,phase:4.9,front:true},
+      {x:405,y:506,w:325,h:127,opacity:.68,phase:2.8,front:true},
+      {x:1292,y:425,w:395,h:143,opacity:.64,phase:6.1,front:true}
+    ];
+    const reduceFogMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function effectVisible(x,y,w,h){
+      // The phone camera sees only a small fraction of the village. Avoid
+      // blending offscreen transparent stamps into the full map every frame.
+      const halfW=view.w/(2*zoom)+95,halfH=view.h/(2*zoom)+95;
+      return x+w/2>camera.x-halfW&&x-w/2<camera.x+halfW&&
+        y+h/2>camera.y-halfH&&y-h/2<camera.y+halfH;
+    }
+    function drawFog(g,now,foreground=false){
+      const time=reduceFogMotion?0:now;
+      g.save();g.imageSmoothingEnabled=true;
+      for(let bankIndex=0;bankIndex<fogBanks.length;bankIndex++){
+        const bank=fogBanks[bankIndex];
+        if(!!bank.front!==foreground)continue;
+        if(!effectVisible(bank.x,bank.y,bank.w+100,bank.h+45))continue;
+        const dx=34*Math.sin(time*.000105+bank.phase)+
+                 12*Math.sin(time*.000036+bank.phase*1.9);
+        const dy=7*Math.sin(time*.00007+bank.phase*1.7);
+        g.globalAlpha=bank.opacity*(.83+.17*Math.sin(time*.00019+bank.phase));
+        g.drawImage(fogStamp,bank.x-bank.w/2+dx,bank.y-bank.h/2+dy,bank.w,bank.h);
+        // Each bank still moves. On phones, render fewer secondary wisps to
+        // avoid stacking many full-alpha transparent draws per frame.
+        if(mobileLightweight&&bankIndex%3!==0)continue;
+        g.globalAlpha=bank.opacity*.24;
+        const innerX=-23*Math.sin(time*.00016+bank.phase*2.3);
+        const innerY=8*Math.cos(time*.00012+bank.phase);
+        g.drawImage(fogStamp,bank.x-bank.w*.39+innerX,bank.y-bank.h*.36+innerY,
+          bank.w*.79,bank.h*.72);
+      }
+      g.restore();
+    }
+    function drawMovingDarkness(g,now){
+      const time=reduceFogMotion?0:now;
+      g.save();g.imageSmoothingEnabled=true;
+      for(const bank of darkBanks){
+        const swell=1+.22*Math.sin(time*.00013+bank.phase);
+        const w=bank.w*swell,h=bank.h*(.95+.12*Math.sin(time*.00011+bank.phase*1.4));
+        if(!effectVisible(bank.x,bank.y,w+100,h+45))continue;
+        const dx=38*Math.sin(time*.000064+bank.phase);
+        const dy=12*Math.cos(time*.000042+bank.phase*1.6);
+        g.globalAlpha=bank.opacity*(.68+.22*Math.sin(time*.00012+bank.phase*2));
+        g.drawImage(darkStamp,bank.x-w/2+dx,bank.y-h/2+dy,w,h);
+      }
+      g.restore();
+    }
+    function torchGust(now){
+      // A deterministic, irregular-looking gust roughly every 10-20 seconds:
+      // a brief dimming followed by a smaller rebound, without random jumps.
+      const cycle=Math.floor(now/11000);
+      const seed=Math.sin((cycle+1)*77.31)*43758.5453;
+      const chance=seed-Math.floor(seed);
+      if(chance<.29)return {dip:0,rebound:0};
+      const phase=now%11000,centre=2350+4500*chance;
+      const dip=Math.exp(-Math.pow((phase-centre)/155,2));
+      const rebound=Math.exp(-Math.pow((phase-centre-360)/225,2));
+      return {dip,rebound};
+    }
+    // The torch glow is drawn onto the painted ground, not as a hard spotlight
+    // or opaque circle. A smooth screen blend retains cobblestone and dirt
+    // texture; two slow, unsynchronised oscillations give it candle-like life.
+    function drawTorchLight(g,now){
+      const flicker=Math.sin(now*.0063)*.047+Math.sin(now*.0137+1.4)*.025;
+      const gust=torchGust(now);
+      const radius=101+7*Math.sin(now*.0034)+3*Math.sin(now*.012)-15*gust.dip+5*gust.rebound;
+      // The painted sprite holds the torch on the viewer's left when facing
+      // forward and on the right when seen from behind or in right profile.
+      // Keep the glow attached to the hand as the illustrated walker scales.
+      const torchX=hero.face==='down'?-9.6:hero.face==='up'?9.6:hero.face==='left'?-12.8:12.8;
+      const x=hero.x+torchX,y=hero.y-44;
+      const light=g.createRadialGradient(x,y,3,x,y,radius);
+      light.addColorStop(0,`rgba(255,179,88,${.5+flicker-.28*gust.dip+.065*gust.rebound})`);
+      light.addColorStop(.18,`rgba(252,144,61,${.38+flicker*.7-.19*gust.dip+.05*gust.rebound})`);
+      light.addColorStop(.5,`rgba(220,111,48,${.17+flicker*.35-.08*gust.dip+.025*gust.rebound})`);
+      light.addColorStop(1,'rgba(169,68,27,0)');
+      g.save();g.globalCompositeOperation='screen';g.fillStyle=light;
+      g.fillRect(x-radius,y-radius,radius*2,radius*2);g.restore();
+    }
+    // Every lamp owns a continuously fading shadow; changing nearest lamps
+    // never switches a single shadow direction abruptly.
+    const shadowWeights=new Float32Array(lightSources.length);
+    const shadowDirs=lightSources.map(()=>({x:.72,y:.69}));
+    const shadowStamp=document.createElement('canvas');
+    shadowStamp.width=64;shadowStamp.height=116;
+    const ss=shadowStamp.getContext('2d');
+    // Blur the silhouette only once. Applying two canvas filters to each
+    // lamp-shadow on every animation frame was especially expensive on phones.
+    ss.filter='blur(6px)';ss.fillStyle='rgba(1,5,19,.92)';
+    ss.beginPath();ss.moveTo(26,11);
+    ss.bezierCurveTo(23,35,20,64,30,106);
+    ss.quadraticCurveTo(32,111,34,106);
+    ss.bezierCurveTo(44,64,41,35,38,11);ss.closePath();ss.fill();
+    ss.filter='blur(2px)';ss.fillStyle='rgba(3,9,24,.37)';
+    ss.beginPath();ss.moveTo(28,11);ss.lineTo(30,102);
+    ss.quadraticCurveTo(32,106,34,102);ss.lineTo(36,11);ss.closePath();ss.fill();
+    ss.filter='none';
+    function paintShadow(g,vx,vy,length,alpha){
+      if(alpha<.012)return;
+      g.save();g.translate(hero.x,hero.y-3);
+      g.rotate(Math.atan2(vy,vx)-Math.PI/2);
+      g.globalAlpha=alpha;
+      g.drawImage(shadowStamp,-32,-15,64,length+30);
+      g.restore();
+    }
+    function drawWalkerShadows(g,now,dt){
+      // Persistent moonlit shadow provides visual continuity between lanterns.
+      paintShadow(g,.75,.661,52,.25);
+      for(let i=0;i<lightSources.length;i++){
+        const light=lightSources[i],sx=hero.x-light.x,sy=hero.y-light.y,d=Math.hypot(sx,sy);
+        const influence=Math.max(0,1-d/232),target=influence*influence*.58;
+        const easing=1-Math.exp(-dt*3.1);
+        shadowWeights[i]+=(target-shadowWeights[i])*easing;
+        if(d>16){
+          const direction=shadowDirs[i],blend=1-Math.exp(-dt*4.6);
+          direction.x+=(sx/d-direction.x)*blend;direction.y+=(sy/d-direction.y)*blend;
+          const magnitude=Math.hypot(direction.x,direction.y)||1;direction.x/=magnitude;direction.y/=magnitude;
+        }
+        const weight=shadowWeights[i];if(weight<.014)continue;
+        // Slow, independent flame flicker changes opacity, never direction.
+        const flicker=.92+.055*Math.sin(now*.0035+i*2.13)+.028*Math.sin(now*.0091+i*4.7);
+        const length=25+Math.min(41,d*.2);
+        paintShadow(g,shadowDirs[i].x,shadowDirs[i].y,length,weight*flicker);
+      }
+      // A longer, soft-edged silhouette stretches away from the torch held
+      // beside the adventurer, rather than using a jumping circular shadow.
+      const torchSide=hero.face==='left'?1:-1;
+      const gust=torchGust(now);
+      const torchFlutter=(.92+.07*Math.sin(now*.0063)+.035*Math.sin(now*.0137+1.4))*
+        (1-.3*gust.dip+.09*gust.rebound);
+      paintShadow(g,torchSide*.56,.83,61,.29*torchFlutter);
+    }
+    function drawLegacyHero(g,now){
+      const moving=route.length>0||joystick?.magnitude>.1||pressed.size>0||keyDirs.size>0;
+      const stride=moving?Math.sin(now/112):0;
+      const step=Math.round(stride*3),arm=Math.round(stride*2);
+      const bob=moving?Math.round(Math.abs(stride)):0;
+      const capeSway=moving?Math.round(Math.sin(now/175)*2):Math.round(Math.sin(now/1100));
+      const blink=now%4700>4630,back=hero.face==='up',side=hero.face==='right'||hero.face==='left';
+      g.save();g.translate(Math.round(hero.x),Math.round(hero.y));
+      // Shrink around the feet, not the centre: the walk and occlusion anchors
+      // must still coincide with the same cobblestones and bridge surface.
+      g.scale(.9,.9);g.imageSmoothingEnabled=false;
+      // Willowmere's overhead adventurer is the same grown swordsman as the
+      // battle portrait: weathered plate, overlapping leather, long dark hair,
+      // battered round shield, burgundy scarf and a ragged wine-red cloak.
+      // His boots remain anchored at hero.y for accurate road/prop depth.
+      if(hero.face==='left')g.scale(-1,1);
+      const px=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
+      const poly=(c,p)=>{g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);
+        for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill();};
+      const ink='#191b20',steel='#76818a',metalHi='#aeb5ae',metalDark='#343c43';
+      const red='#692a37',redLight='#985363',redDark='#381b29';
+      const hide='#513a30',hideHi='#87674a',gold='#c09a67';
+      const hair='#342625',hairLight='#5e4133',skin='#cb9774',skinHi='#e2b38f';
+      // Torn cloak: dark underside, overlapping red folds, stepped hem.
+      poly(redDark,[-13,-45,13,-44,20,-13,9,-8,3,-14,-7,-6,-23,-10,-19,-33]);
+      poly(red,[-13,-44,-19,-35,-21,-16,-16,-12,-15,-8,-10,-11,-7,-26,-1,-39]);
+      poly(redLight,[-14,-39,-18,-25,-18,-18,-16,-17,-11,-27,-8,-38]);
+      poly(red,[11,-40,18,-30,21,-15,14,-10,9,-17,8,-32]);
+      px(redLight,16,-30,3,13);px('#3b1825',17,-15,4,5);
+      px('#b27672',-17+capeSway,-14,3,4);px(redDark,-13+capeSway,-9,4,4);
+      // Threadbare hems and seam stitches catch only a hint of the firelight.
+      px('#b36a70',-18,-28,1,4);px('#8f4651',-19,-21,2,3);
+      px('#be7770',17,-25,1,3);px('#a45b5b',16,-18,1,2);
+      // Two separately stepping boots, wrapped greaves and dark trousers.
+      px(ink,-12,-19+step,10,18);px(ink,3,-19-step,10,18);
+      px('#28292b',-11,-19+step,8,16);px('#28292b',4,-19-step,8,16);
+      px('#624536',-12,-16+step,9,10);px('#624536',3,-16-step,9,10);
+      px('#94775a',-10,-13+step,5,2);px('#94775a',5,-13-step,5,2);
+      px(metalDark,-12,-7+step,9,3);px(metalDark,3,-7-step,9,3);
+      px('#352723',-13,-4+step,12,4);px('#352723',2,-4-step,12,4);
+      px('#8a6547',-11,-3+step,8,1);px('#8a6547',4,-3-step,8,1);
+      px('#b39777',-10,-10+step,2,1);px('#b39777',5,-10-step,2,1);
+      px('#3d3431',-6,-15+step,1,3);px('#3d3431',8,-15-step,1,3);
+      // Dark chainmail and segmented leather skirt.
+      px(ink,-13,-42,27,29);px('#353638',-12,-40,25,26);
+      px('#5c5146',-11,-24,23,10);
+      for(let x=-10;x<=8;x+=5){px('#302c2e',x,-23,4,11);px('#7f6250',x+1,-22,2,8);}
+      for(let x=-9;x<=9;x+=3){px('#93857b',x,-17+(x%2),1,1);}
+      if(back){
+        // On the rear view the frayed crimson cloak hides most of the cuirass.
+        poly(redDark,[-16,-44,14,-43,20,-17,13,-8,6,-13,-1,-9,-8,-14,-20,-10]);
+        poly(red,[-15,-43,10,-43,13,-18,7,-15,2,-18,-4,-12,-16,-15]);
+        px(redLight,-12,-39,4,21);px('#ac6467',-10,-34,2,14);
+        px('#9a5154',5,-36,4,13);px(redDark,11,-32,4,19);
+        px('#c18379',-11,-25,1,4);px('#6b2937',2,-24,2,9);
+        px('#3a2a2a',-11,-61+bob,22,17);
+        px(hair,-11,-61+bob,21,18);px(hairLight,-6,-58+bob,14,4);
+        px('#251d20',-9,-46+bob,5,4);px('#251d20',4,-46+bob,5,5);
+        px('#825146',-3,-46+bob,7,2);
+        px(gold,-3,-35,6,3);
+      }else{
+        // Crossed leather straps and tarnished steel plates, never a flat tunic.
+        px('#252a2d',-11,-42,23,19);
+        px('#5d6566',-10,-40,21,15);px('#414649',-8,-38,17,12);
+        px('#89918c',-9,-40,7,3);px(metalHi,3,-39,6,2);
+        px('#6d7270',-9,-33,17,2);px('#a6a79c',-6,-31,11,2);
+        for(let i=0;i<4;i++){px('#98734e',-8+i*4,-40+i*4,4,3);px('#4c382e',-7+i*4,-39+i*4,2,2);}
+        px('#c6bdb0',-7,-38,2,1);px('#c6bdb0',1,-35,2,1);
+        px('#2b3034',6,-30,1,4);px('#9ca5a1',-5,-28,5,1);
+        px('#393634',-9,-36,2,2);px('#a79883',8,-36,1,3);
+        px(hide,-13,-25,28,6);px(hideHi,-11,-24,24,2);
+        px(gold,-3,-25,6,5);px('#433326',-1,-24,2,3);
+        px('#e0bb7d',-2,-25,3,1);px('#b09b7f',8,-22,1,2);
+        // Steel pauldrons have a silhouette and small engraved rivets.
+        px(ink,-19,-43,11,13);px(metalDark,-18,-42,11,10);
+        px(steel,-18,-43,9,5);px(metalHi,-16,-42,5,2);
+        px(gold,-16,-36,2,2);px('#283039',-17,-34,8,3);
+        px('#c0bbb1',-17,-40,1,3);px('#444d52',-12,-39,3,1);
+        px(ink,10,-43,10,12);px(metalDark,11,-42,9,10);
+        px(steel,12,-42,7,5);px(metalHi,13,-42,4,2);
+        px(gold,16,-36,2,2);px('#283039',12,-34,7,3);
+        px('#b7af9e',17,-40,1,2);px('#444d52',14,-38,2,1);
+        // Sleeves, reinforced iron bracers and gloved hands.
+        px('#383a3b',-19,-31-arm,7,15);px(steel,-18,-27-arm,5,8);
+        px('#b6a99b',-18,-26-arm,2,3);px(hide,-18,-17-arm,6,5);
+        px('#383a3b',13,-31+arm,7,15);px(steel,14,-27+arm,5,8);
+        px(hide,14,-17+arm,6,5);
+        // Shoulder-length, messy brown hair; narrower adult face and stubble.
+        px(ink,-11,-62+bob,22,20);px(hair,-10,-61+bob,20,18);
+        px(hairLight,-8,-60+bob,13,3);px('#2a2020',-11,-52+bob,4,11);
+        px('#856147',-7,-60+bob,3,1);px('#241b1e',-11,-48+bob,2,3);
+        if(side){
+          px(skin,-4,-55+bob,13,12);px(skinHi,4,-53+bob,8,6);
+          px(skinHi,10,-51+bob,4,3); // profile nose
+          px(hair,-8,-60+bob,14,7);px(hairLight,-6,-57+bob,10,2);
+          px('#352b28',-2,-47+bob,12,6);px('#644638',3,-45+bob,6,2);
+          px(ink,8,-51+bob,2,2);px('#b07664',11,-47+bob,2,1);
+          px('#845b48',3,-43+bob,6,2);
+          px('#ae8167',10,-48+bob,2,1);px('#2c2626',5,-45+bob,2,1);
+        }else{
+          px(skin,-8,-54+bob,16,12);px(skinHi,-6,-53+bob,12,5);
+          px(hair,-10,-62+bob,20,8);px(hairLight,-6,-60+bob,11,2);
+          px(hair,-10,-55+bob,4,10);px(hair,7,-55+bob,4,9);
+          px('#51352f',-7,-46+bob,14,5);px('#8f6150',-5,-45+bob,10,3);
+          if(blink){px('#382b2a',-5,-50+bob,4,1);px('#382b2a',3,-50+bob,4,1);}
+          else{px(ink,-5,-51+bob,2,2);px(ink,4,-51+bob,2,2);}
+          px('#9e6a53',0,-49+bob,2,3);px('#44302b',-2,-44+bob,5,1);
+          px('#ecd0a7',-4,-53+bob,2,1);px('#382723',-6,-45+bob,2,1);
+        }
+        // Thick wine-red scarf around the neck, lighter on the torch side.
+        px(redDark,-10,-44+bob,21,5);px(red,-8,-44+bob,19,4);
+        px(redLight,4,-43+bob,6,2);px('#9a5152',-10,-40+bob,6,5);
+        // A compact sword and worn scabbard, matching the battle fighter.
+        poly('#211e21',[-16,-25,-12,-26,-17,-2,-21,1,-22,-3]);
+        poly('#53545a',[-17,-24,-14,-24,-19,-2,-21,-1]);
+        px(gold,-14,-30,3,7);px('#4d3027',-13,-34,2,6);
+        px(gold,-19,-27,12,2);px('#d9b881',-14,-28,4,2);
+      }
+      // Iron-banded round shield held in the free arm. It has a real rim,
+      // hammered boss and edge highlights, not an abstract flat badge.
+      if(!back){
+        const sy=-27-arm;
+        px('#241d1b',-22,sy-12,8,24);px('#241d1b',-25,sy-8,14,16);
+        px('#9d805d',-22,sy-11,8,22);px('#9d805d',-24,sy-8,12,16);
+        px('#303337',-21,sy-9,7,19);px('#303337',-23,sy-7,11,14);
+        px('#60666a',-23,sy-6,3,12);px('#a99473',-21,sy-10,7,2);
+        px('#9e825c',-21,sy+8,7,2);px(gold,-20,sy-3,5,5);
+        px(metalHi,-19,sy-2,2,2);px('#54483c',-24,sy-3,2,4);
+        px('#d1b78a',-22,sy-7,1,1);px('#b49b70',-14,sy-5,1,1);
+        px('#7c8b91',-21,sy+4,1,2);px('#a68a66',-19,sy+8,2,1);
+      }
+      // The torch shares the same small-pixel vocabulary. Its warm reflected
+      // light accents cheek, right pauldron and burgundy fabric.
+      const sway=moving?Math.round(Math.sin(now/135)):0;
+      const flick=Math.round(Math.sin(now*.017)*2+Math.sin(now*.039));
+      const tx=25+sway;
+      px('#211b1a',tx-3,-47,8,26);px('#765032',tx-2,-45,5,23);
+      px('#c19258',tx,-44,1,19);px('#39231d',tx-5,-49,12,4);
+      px('#b47540',tx-4,-50,10,2);px('#a03a20',tx-4,-60+flick,10,12);
+      px('#df7126',tx-3,-59+flick,8,10);px('#ffbc54',tx-2,-57+flick,6,9);
+      px('#ffe8a0',tx,-55+flick,3,6);px('#f49a37',tx+2,-64+flick,2,4);
+      if(Math.sin(now*.012)>.43)px('#db6a34',tx-5,-68+flick,2,3);
+      if(!back){px('#e0aa76',10,-53+bob,2,3);px('#bc8753',15,-41,2,4);}
+      g.restore();
+    }
+    function drawHero(g,now){
+      const moving=route.length>0||joystick?.magnitude>.1||pressed.size>0||keyDirs.size>0;
+      const row=hero.face==='up'?2:hero.face==='down'?0:1;
+      const frame=moving?[1,0,1,2][Math.floor(now/145)%4]:1;
+      // Restore the original village scale; indoor characters remain larger.
+      // Equipment variants still draw through the shared painted atlas system.
+      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,fallback:preparedHeroAtlas()}))return;
+      // If the atlas genuinely fails, the existing drawn adventurer keeps
+      // traversal playable. Never flash the old flat sprite during loading.
+      if(heroWalkAtlas.complete)drawLegacyHero(g,now);
+    }
+    // Every lamp is slightly different in the painted master map. The third
+    // coordinate is the measured *glass centre Y*, not a guessed fixed height
+    // above its collision footprint. A wrong height re-copies bushes and road
+    // pixels over the walker's face and chest.
+    const lampGlassY=new Map([
+      ['237,193',159],['365,333',300],['528,426',400],
+      ['735,382',346],['782,230',193],['895,277',249],
+      ['968,280',249],['1082,354',319],['875,523',486],
+      ['1260,449',419],['1061,694',655],['1146,640',620],
+      ['1135,716',679],['1346,642',628],['1345,714',691],
+      ['449,797',755],['503,631',584]
+    ]);
+    // Foreground lanterns use close prop-shaped cutouts. Glass, metal and
+    // narrow posts occlude; adjacent ground flowers never become part of the
+    // foreground asset.
+    const bridgeLamps=new Set(['1146,640','1135,716','1346,642','1345,714']);
+    function drawLampOcclusion(){
+      for(const [x,y] of lampPosts){
+        if(Math.abs(hero.x-x)>29||hero.y>=y-3||hero.y<y-64)continue;
+        const onBridge=bridgeLamps.has(`${x},${y}`);
+        const headY=lampGlassY.get(`${x},${y}`);
+        if(headY===undefined)continue;
+        ctx.save();ctx.beginPath();
+        // Pointed cap, chamfered glass body, thin post and base are separate
+        // polygons; the source painting supplies all their actual detail.
+        ctx.moveTo(x-2,headY-19);ctx.lineTo(x+2,headY-19);
+        ctx.lineTo(x+4,headY-11);ctx.lineTo(x+9,headY-8);
+        ctx.lineTo(x+9,headY-5);ctx.lineTo(x+7,headY-4);
+        ctx.lineTo(x+7,headY+10);ctx.lineTo(x+4,headY+16);
+        ctx.lineTo(x-4,headY+16);ctx.lineTo(x-7,headY+10);
+        ctx.lineTo(x-7,headY-4);ctx.lineTo(x-9,headY-5);
+        ctx.lineTo(x-9,headY-8);ctx.lineTo(x-4,headY-11);ctx.closePath();
+        if(!onBridge){
+          // The real iron post is only a few pixels wide; sampling more than
+          // this would inadvertently include nearby grass and flower stems.
+          ctx.rect(x-2,headY+15,4,Math.max(1,y-headY-20));
+          ctx.moveTo(x-4,y-7);ctx.lineTo(x+4,y-7);
+          ctx.lineTo(x+4,y-2);ctx.lineTo(x-4,y-2);ctx.closePath();
+        }
+        ctx.clip();
+        ctx.drawImage(litCanvas,x-11,headY-20,22,y-headY+22,x-11,headY-20,22,y-headY+22);
+        ctx.restore();
+      }
+    }
+    function drawTreeOcclusion(){
+      if(!treePixelsReady)return;
+      // Depth is determined by the *feet*, not by the sprite's head. Walking
+      // beneath a crown can hide the hair and shoulders but not the boots.
+      for(const t of [...blossomCrowns,...pineCrowns]){
+        if(Math.abs(hero.x-t.x)>t.rx+22||hero.y<t.y-t.ry||hero.y>t.front)continue;
+        const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
+        const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
+        ctx.save();ctx.globalAlpha=.89;
+        ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
+        ctx.restore();
+      }
+    }
+    function drawShrubOcclusion(){
+      if(!treePixelsReady)return;
+      for(const t of shrubCrowns){
+        if(Math.abs(hero.x-t.x)>t.rx+12||hero.y<t.y-t.ry||hero.y>t.front)continue;
+        const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
+        const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
+        ctx.save();ctx.globalAlpha=.86;
+        ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
+        ctx.restore();
+      }
+    }
+    // When the character walks along the narrow bank lane *behind* the bridge,
+    // its north parapet remains foreground masonry, not a walkable shortcut.
+    function drawBarrierForeground(line,height,width){
+      for(let i=1;i<line.length;i++){
+        const a=line[i-1],b=line[i],minx=Math.min(a[0],b[0]),maxx=Math.max(a[0],b[0]);
+        if(hero.x<minx-24||hero.x>maxx+24)continue;
+        const t=Math.max(0,Math.min(1,(hero.x-a[0])/(b[0]-a[0]||1))),base=a[1]+(b[1]-a[1])*t;
+        if(hero.y>base||hero.y<base-height-60)continue;
+        ctx.save();trace(ctx,[[a[0]-width,a[1]],[b[0]+width,b[1]],[b[0]+width,b[1]-height],[a[0]-width,a[1]-height]]);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
+      }
+    }
+    function drawBridgeParapetOcclusion(){
+      for(const line of bridgeWalls)drawBarrierForeground(line,20,3);
+      // Fence rails and posts are clipped separately to avoid copying ground
+      // through the gaps between rails over the player.
+      for(const line of fenceLines)for(let i=1;i<line.length;i++){
+        const a=line[i-1],b=line[i];if(hero.y>Math.max(a[1],b[1]))continue;
+        if(hero.x<Math.min(a[0],b[0])-24||hero.x>Math.max(a[0],b[0])+24)continue;
+        ctx.save();ctx.beginPath();
+        for(const offset of [8,20]){ctx.moveTo(a[0],a[1]-offset);ctx.lineTo(b[0],b[1]-offset);ctx.lineTo(b[0],b[1]-offset+4);ctx.lineTo(a[0],a[1]-offset+4);ctx.closePath();}
+        for(const p of [a,b])ctx.rect(p[0]-3,p[1]-30,6,30);
+        ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
+      }
+    }
+    const raisedProps=[
+      {base:510,shape:poly([642,435],[648,413],[654,400],[705,400],[720,434],[708,438],[707,473],[716,482],[713,501],[694,512],[661,510],[645,495],[645,480],[650,473],[650,438])},
+      {base:331,shape:poly([426,305],[472,305],[472,323],[464,323],[464,333],[459,333],[459,323],[437,323],[437,333],[431,333],[431,322],[426,322])},
+      {base:344,shape:poly([495,310],[550,310],[550,334],[542,334],[542,345],[537,345],[537,334],[507,334],[507,345],[502,345],[502,334],[495,334])},
+      {base:347,shape:poly([813,326],[851,326],[851,339],[846,339],[846,348],[841,348],[841,340],[822,340],[822,348],[817,348],[817,339],[813,339])}
+    ];
+    function drawRaisedProps(){for(const p of raisedProps){if(hero.y>=p.base)continue;ctx.save();trace(ctx,p.shape);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();}}
+    function drawShopSign(){
+      // A small, physical wooden hanging sign marks the actual south smithy.
+      // It is part of the world canvas, not a floating HUD label.
+      ctx.save();ctx.translate(602,769);
+      ctx.fillStyle='#1d1713';ctx.fillRect(-35,-24,3,9);ctx.fillRect(31,-24,3,9);
+      ctx.shadowColor='#000b';ctx.shadowBlur=7;ctx.shadowOffsetY=4;
+      const wood=ctx.createLinearGradient(0,-17,0,11);wood.addColorStop(0,'#655038');wood.addColorStop(.43,'#3e2b20');wood.addColorStop(1,'#241a16');
+      ctx.fillStyle=wood;ctx.strokeStyle='#ab8456';ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(-46,-17,92,30,4);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
+      ctx.fillStyle='#d8b980';ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚔ GEAR',0,-1);
+      ctx.fillStyle='#e0c28c';ctx.fillRect(-40,-11,2,2);ctx.fillRect(37,-11,2,2);
+      ctx.restore();
+    }
+    function drawRoofOcclusion(){
+      const box={minx:hero.x-22,maxx:hero.x+22,miny:hero.y-55,maxy:hero.y+2};
+      ctx.save();
+      for(const roof of roofOverlays){
+        const xs=roof.map(p=>p[0]),ys=roof.map(p=>p[1]),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+        if(box.maxx<minx||box.minx>maxx||box.maxy<miny||box.miny>maxy)continue;
+        if(hero.y>maxy-7)continue;
+        ctx.save();trace(ctx,roof);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
+      }
+      ctx.restore();
+    }
+    function updateNearby(){
+      let candidate=null,best=63;
+      for(const b of buildings){const d=Math.hypot(hero.x-b.entry[0],hero.y-b.entry[1]);if(d<best){candidate=b;best=d;}}
+      for(const s of skillSites){
+        const d=Math.hypot(hero.x-s.entry[0],hero.y-s.entry[1]);
+        if(d<72&&d<=best+12){candidate=s;best=d;}
+      }
+      nearby=candidate;interact.hidden=!candidate;
+      if(candidate)interact.textContent=candidate.skill?'Try '+candidate.skill:
+        candidate.id==='shop'?'Enter shop':candidate.id==='healer'&&(readProgress().story.healerDoorOpen||readProgress().story.healerRescued)?'Enter':'Inspect';
+    }
+    interact.onclick=()=>{
+      if(!nearby)return;
+      if(nearby.skill)startSkillCheck(nearby);
+      else inspectBuilding(nearby);
+    };
+    document.querySelector('#zoomin').onclick=()=>zoom=Math.min(2.6,zoom*1.18);
+    document.querySelector('#zoomout').onclick=()=>zoom=Math.max(.42,zoom/1.18);
+    joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y){route=[];destination=null;}});
+    const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
+    addEventListener('keydown',e=>{
+      if(e.key==='Escape'&&!sheetShade.hidden){e.preventDefault();closeSheet();return;}
+      if(!horrorVeil.hidden&&keyMap[e.key]){e.preventDefault();return;}
+      if(keyMap[e.key]&&!sheetShade.hidden){e.preventDefault();return;}
+      if(keyMap[e.key]){e.preventDefault();keyDirs.add(keyMap[e.key]);route=[];destination=null;}
+    });
+    addEventListener('keyup',e=>{if(keyMap[e.key]){e.preventDefault();keyDirs.delete(keyMap[e.key]);}});
+    addEventListener('blur',()=>{joystick.reset();pressed.clear();keyDirs.clear();});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){
+        joystick.reset();pressed.clear();keyDirs.clear();
+      }
+      last=performance.now();
+    });
+    let gesture=[];
+    function worldPoint(clientX,clientY){const rect=canvas.getBoundingClientRect();return{x:(clientX-rect.left-view.w/2)/zoom+camera.x,y:(clientY-rect.top-view.h/2)/zoom+camera.y};}
+    canvas.addEventListener('pointerdown',e=>{if(!ready)return;gesture.push({id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener('pointermove',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;if(gesture.length===2){const other=gesture.find(x=>x.id!==e.pointerId);if(other){const old=Math.hypot(g.x-other.x,g.y-other.y),next=Math.hypot(e.clientX-other.x,e.clientY-other.y);if(old>15)zoom=Math.max(.42,Math.min(2.6,zoom*next/old));}}g.x=e.clientX;g.y=e.clientY;});
+    canvas.addEventListener('pointerup',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;const wasSingle=gesture.length===1;gesture=gesture.filter(x=>x.id!==e.pointerId);if(wasSingle&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<13)walkTo(worldPoint(e.clientX,e.clientY));});
+    canvas.addEventListener('pointercancel',e=>{gesture=gesture.filter(x=>x.id!==e.pointerId);});
+    canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.42,Math.min(2.6,zoom*(e.deltaY<0?1.09:.92)));},{passive:false});
+    function move(dx,dy){
+      const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));
+      for(let i=0;i<n;i++){
+        const sx=dx/n,sy=dy/n;
+        if(free(hero.x+sx,hero.y+sy)){hero.x+=sx;hero.y+=sy;}
+        else if(free(hero.x+sx,hero.y))hero.x+=sx;
+        else if(free(hero.x,hero.y+sy))hero.y+=sy;
+        else return false;
+      }
+      return true;
+    }
+    let lastRendered=0,lastNearbyUpdate=0,lastDiagnosticsUpdate=0,lastPositionSave=0,millWhispered=false;
+    let lastSavedX=hero.x,lastSavedY=hero.y;
+    const witnessVeil=document.querySelector('#witness-veil');
+    const witnessWake=document.querySelector('#witness-wake');
+    const witnessFight=document.querySelector('#witness-fight');
+    const witnessYield=document.querySelector('#witness-yield');
+    // A stalker capture is not an ordinary encounter. Only an iron sword or
+    // better can confront it; otherwise the hero blacks out and wakes safely.
+    function witnessBlackout(){
+      if(!witnessVeil.hidden&&witnessVeil.classList.contains('is-blackout'))return;
+      witnessTransition=true;encounter.pending=true;
+      const state=readProgress();
+      const xpBefore=Math.max(0,Math.floor(Number(state.xp)||0));
+      const drained=Math.min(2,xpBefore);
+      state.xp=xpBefore-drained;
+      const healerSafe=!!state.story.healerRescued;
+      state.hp=healerSafe?Math.max(1,Number(state.maxHp)||4):Math.max(1,Math.ceil((Number(state.maxHp)||4)*.65));
+      state.villagePosition=healerSafe?{x:438,y:563,face:'down'}:{x:260,y:216,face:'down'};
+      saveProgress(state);
+      witnessWake.innerHTML='<strong>Everything goes dark.</strong><span>The night steals '+drained+' XP.</span><span>'+(healerSafe?'A familiar voice calls you back…':'Cold altar stones press against your hands…')+'</span>';
+      witnessVeil.hidden=false;
+      witnessVeil.classList.add('is-blackout');
+      setTimeout(()=>{
+        if(healerSafe){
+          try{sessionStorage.setItem('willowmere-healer-wake','1');}catch(e){}
+          location.replace('/healer/');
+        }else{
+          hero.x=260;hero.y=216;hero.face='down';camera.x=hero.x;camera.y=hero.y;
+          encounter.walked=0;encounter.next=280+Math.random()*160;
+          lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();
+          witnessVeil.classList.remove('is-blackout');witnessVeil.hidden=true;
+          encounter.pending=false;witnessTransition=false;
+          saveVillagePosition();toast('You wake beneath the old altar. The shadow has vanished.');
+        }
+      },2300);
+    }
+    function witnessCaptured(){
+      if(encounter.pending)return;
+      encounter.pending=true;encounter.walked=0;route=[];destination=null;
+      joystick?.reset();pressed.clear();keyDirs.clear();
+      const state=readProgress();
+      if(Number(state.weapon)<2||!Number.isFinite(Number(state.weapon))){
+        witnessBlackout();return;
+      }
+      witnessVeil.classList.remove('is-blackout');witnessVeil.hidden=false;
+    }
+    witnessFight.addEventListener('click',()=>{
+      witnessVeil.hidden=true;encounter.pending=false;
+      launchEncounter('night-witness');
+    });
+    witnessYield.addEventListener('click',witnessBlackout);
+    const roadFollower=window.WillowmereRoadFollower.create({hero,buildings,hideBonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},bushes:shrubCrowns,coverBush:(g,t)=>{if(!treePixelsReady)return;const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry)),w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));g.drawImage(treeLayer,x,y,w,h,x,y,w,h);},clear:(x,y)=>lineFree({x:hero.x,y:hero.y},{x,y}),quiet:()=>!!readProgress().horrorQuiet,notify:toast,attack:witnessCaptured});
+    function frame(now){
+      if(document.hidden){last=now;requestAnimationFrame(frame);return;}
+      // Thirty smooth updates per second cost substantially less GPU work
+      // than sixty filtered full-screen redraws on Android. Movement still
+      // uses real elapsed time so the walker does not lose speed.
+      if(mobileLightweight&&now-lastRendered<30){
+        requestAnimationFrame(frame);return;
+      }
+      lastRendered=now;
+      const dt=Math.min(.07,(now-last)/1000||0);last=now;
+      const priorX=hero.x,priorY=hero.y;
+      let dx=joystick.x,dy=joystick.y;
+      const dirs=new Set([...pressed,...keyDirs]);
+      if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
+      if(!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+        const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
+      }
+      else if(!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+        const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
+        const step=Math.min(d,150*dt);
+        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
+        else {
+          const target={x:hero.x+vx/d*step,y:hero.y+vy/d*step};
+          if(lineFree(hero,target)){hero.x=target.x;hero.y=target.y;}
+          else {route=[];destination=null;toast('Road blocked. Use the thumbstick here.');}
+        }
+        dx=vx;dy=vy;
+      }
+      if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
+      const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
+      if(!millWhispered&&moved>.01&&Math.hypot(hero.x-978,hero.y-554)<172){
+        millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
+      }
+      if(!encounter.pending&&!roadFollower.isActive()&&moved>.01){
+        if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved;
+        else encounter.walked=Math.max(0,encounter.walked-moved*2);
+        if(encounter.walked>=encounter.next)launchEncounter();
+      }
+      if(roadFollower.isActive())encounter.walked=0;
+      roadFollower.tick(dt,moved,encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      // Persist a meaningful change in position at most once every 5s.
+      if(now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
+        saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
+      }
+      if(now-lastNearbyUpdate>180){updateNearby();lastNearbyUpdate=now;}
+      // Diagnostics are for QA, not physics or animation. Avoid hundreds of
+      // unnecessary DOM writes and nearest-road searches every second.
+      if(now-lastDiagnosticsUpdate>240){
+        diagnostics.heroX=Math.round(hero.x);diagnostics.heroY=Math.round(hero.y);
+        diagnostics.routePoints=route.length;
+        canvas.dataset.hero=`${diagnostics.heroX},${diagnostics.heroY}`;
+        canvas.dataset.route=String(route.length);
+        canvas.dataset.routeMode=route.length?'exact-centreline':'free';
+        canvas.dataset.roadOffset=projectRoad(hero).d.toFixed(1);
+        canvas.dataset.encounterZone=String(canEncounterAt(hero.x,hero.y));
+        canvas.dataset.encounterDistance=Math.round(encounter.walked);
+        lastDiagnosticsUpdate=now;
+      }
+      const dpr=Math.min(devicePixelRatio||1,mobileLightweight?1.4:2);
+      const w=innerWidth,h=innerHeight;
+      if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+      view={w,h,dpr};
+      const halfX=w/(2*zoom),halfY=h/(2*zoom);
+      const targetX=W<2*halfX?W/2:Math.max(halfX,Math.min(W-halfX,hero.x));
+      const targetY=H<2*halfY?H/2:Math.max(halfY,Math.min(H-halfY,hero.y));
+      camera.x+=(targetX-camera.x)*Math.min(1,dt*8);camera.y+=(targetY-camera.y)*Math.min(1,dt*8);
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#081319';ctx.fillRect(0,0,w,h);
+      ctx.translate(w/2-camera.x*zoom,h/2-camera.y*zoom);ctx.scale(zoom,zoom);
+      ctx.imageSmoothingEnabled=true;
+      // Clip the 1536x1024 painted master to the camera's visible rectangle.
+      // On portrait phones this avoids asking Canvas to transform a mostly
+      // invisible full-world image on every update.
+      const cropX=Math.max(0,Math.floor(camera.x-halfX-4));
+      const cropY=Math.max(0,Math.floor(camera.y-halfY-4));
+      const cropRight=Math.min(W,Math.ceil(camera.x+halfX+4));
+      const cropBottom=Math.min(H,Math.ceil(camera.y+halfY+4));
+      if(cropRight>cropX&&cropBottom>cropY){
+        ctx.drawImage(litCanvas,cropX,cropY,cropRight-cropX,cropBottom-cropY,
+          cropX,cropY,cropRight-cropX,cropBottom-cropY);
+      }
+      drawMovingDarkness(ctx,now);
+      drawFog(ctx,now);
+      drawTorchLight(ctx,now);
+      // Tap-to-walk still follows the exact road centre, but the route and
+      // destination marker remain invisible for an immersive world view.
+      drawWalkerShadows(ctx,now,dt);drawHero(ctx,now);roadFollower.draw(ctx,now,litCanvas);
+      // A second, travelling mist layer passes in front of the walker. Props
+      // are drawn last, so lamps, roofs and trees retain correct occlusion.
+      drawFog(ctx,now,true);
+      drawRoofOcclusion();drawRaisedProps();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion();drawLampOcclusion();
+      drawShopSign();
+      requestAnimationFrame(frame);
+    }
+    img.onload=()=>{
+      const imagePrepAt=performance.now();
+      prepareLitMap();prepareTreeForeground();ready=true;
+      diagnostics.imagePrepMs=Math.round(performance.now()-imagePrepAt);
+      diagnostics.readyMs=Math.round(performance.now()-bootAt);
+      canvas.dataset.imagePrepMs=String(diagnostics.imagePrepMs);
+      canvas.dataset.geometryMs=String(diagnostics.geometryMs);
+      canvas.dataset.readyMs=String(diagnostics.readyMs);
+      if(!free(hero.x,hero.y)){const p=nearest(hero,150);if(p){hero.x=p.x;hero.y=p.y;camera={...hero};}}
+      // The extensive route regression suite is useful for development but
+      // used to run 25+ synchronous A* searches on EVERY visit and battle
+      // return, freezing the browser before its first rendered frame. Run it
+      // only when explicitly opening /village-2d/?qa=1.
+      if(new URLSearchParams(location.search).get('qa')==='1'){
+      const origins={x:787,y:544};
+      const qaTargets={bridge:[1374,683],tavern:[572,309],west:[203,431],
+        books:[929,303],alchemist:[1219,354],south:[397,970],
+        westGarden:[154,462],mill:[962,565],blueRoof:[599,808],
+        bridgeWest:[1128,682],bridgeEast:[1397,676],northPass:[724,132],
+        riverbankView:[1260,611],westShortcut:[415,774]};
+      diagnostics.routes={};
+      for(const [name,to] of Object.entries(qaTargets))diagnostics.routes[name]=!!exactRoadRoute(origins,{x:to[0],y:to[1]});
+      // Confirm the graph also works in reverse and between remote branches.
+      const pairs=[['bridgeEast','tavern'],['west','bridgeEast'],
+        ['alchemist','south'],['south','books'],['bridgeWest','bridgeEast'],
+        ['northPass','south'],['westShortcut','bridgeWest'],
+        ['riverbankView','books'],['bridgeWest','riverbankView']];
+      diagnostics.pairRoutes={};
+      for(const [a,b] of pairs)diagnostics.pairRoutes[`${a}→${b}`]=
+        !!exactRoadRoute({x:qaTargets[a][0],y:qaTargets[a][1]},
+          {x:qaTargets[b][0],y:qaTargets[b][1]});
+      const bankLink=exactRoadRoute({x:1102,y:656},{x:1260,y:611});
+      diagnostics.directBankPass=!!bankLink&&bankLink.score<255;
+      diagnostics.directBankPassLength=bankLink?Math.round(bankLink.score):-1;
+      diagnostics.bridgeRoute=diagnostics.routes.bridge;
+      diagnostics.plazaRoute=diagnostics.routes.tavern;
+      canvas.dataset.bridgeRoute=String(diagnostics.bridgeRoute);
+      canvas.dataset.plazaRoute=String(diagnostics.plazaRoute);
+      canvas.dataset.qaRoutes=JSON.stringify(diagnostics.routes);
+      canvas.dataset.pairRoutes=JSON.stringify(diagnostics.pairRoutes);
+      canvas.dataset.directBankPass=String(diagnostics.directBankPass);
+      canvas.dataset.directBankPassLength=String(diagnostics.directBankPassLength);
+      canvas.dataset.blockedProps=String(solidProps.filter(p=>!free(p.x,p.y)).length);
+      canvas.dataset.totalProps=String(solidProps.length);
+      canvas.dataset.validRoadSegments=String(validRoadSegments.length);
+      canvas.dataset.invalidRoadSegments=String(invalidRoadSegments.length);
+      canvas.dataset.invalidRoads=invalidRoadSegments.map(s=>`${s.x1},${s.y1}-${s.x1+s.vx},${s.y1+s.vy}`).join(';');
+      }
+      message.textContent='Tap for an exact road path · drag the thumbstick to walk freely';
+      toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
+        encounterResult==='victory'?'The creature retreats. Your journey continues.':
+        encounterResult==='defeat'?'You escape safely to the village square.':
+        'Welcome to Willowmere!');
+      requestAnimationFrame(frame);
+    };
+    img.onerror=()=>message.textContent='Map illustration failed to load. Try refreshing.';
+    window.addEventListener('pagehide',saveVillagePosition);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
+    if(!profiles.selectedExplicitly()||new URLSearchParams(location.search).get('characters')==='1')
+      openCharacters();
+  })();
+  </script>
+</body>
+</html>

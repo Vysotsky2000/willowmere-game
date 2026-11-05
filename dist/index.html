@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#081319">
+  <title>Math Quest — The Village of Willowmere</title>
+  <script>
+    // The painted 2D village is the only public game entry point. Keep old
+    // encounter/level URLs working so saved browser sessions can return.
+    const params=new URLSearchParams(location.search);
+    const isEncounter=['slime','rat','beetle'].includes(params.get('villageEncounter'));
+    const isLevel=params.get('villageLevel')==='1';
+    location.replace(isEncounter||isLevel?'/combat/'+location.search:'/village-2d/');
+  </script>
+</head>
+<body style="background:#081319;color:#ead9b9;font:18px Georgia,serif;padding:3rem;text-align:center">
+  <p>Entering Willowmere…</p>
+  <a href="/village-2d/" style="color:#f0d294">Enter the village</a>
+</body>
+</html>

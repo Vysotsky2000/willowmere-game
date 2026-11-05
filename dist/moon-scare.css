@@ -1,0 +1,18 @@
+.wm-scare[hidden]{display:none}
+.wm-scare{position:fixed;inset:0;z-index:90;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#15212b 0%,#05080c 63%,#010102 100%);color:#d9e9ee;isolation:isolate;touch-action:none}
+.wm-scare::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,transparent 3%,#010305d9 88%);opacity:.42;pointer-events:none}
+.wm-scare-omen{position:absolute;top:30%;left:7%;right:7%;text-align:center;letter-spacing:.24em;font:600 clamp(13px,3vw,18px)/1.7 Georgia,serif;text-transform:uppercase;color:#c7d5d9;text-shadow:0 2px 16px #000;opacity:.75;transition:opacity .12s linear}
+.wm-scare-portrait{position:absolute;left:50%;top:49%;height:min(96dvh,920px);width:min(125vw,750px);object-fit:contain;transform:translate(-50%,-50%) scale(.74);opacity:0;filter:drop-shadow(0 0 20px #8da8d23f) contrast(1.12);pointer-events:none}
+.wm-scare-glare{position:absolute;inset:0;background:radial-gradient(circle at 50% 44%,#c9e4fb63,transparent 58%);opacity:0;pointer-events:none}
+.wm-scare.is-strike .wm-scare-omen{opacity:0}
+.wm-scare.is-strike .wm-scare-portrait{opacity:1;animation:wm-scare-lunge .76s cubic-bezier(.08,.8,.2,1) both}
+.wm-scare.is-strike .wm-scare-glare{animation:wm-scare-flare .45s ease-out both}
+.wm-scare.is-ending{opacity:0;transition:opacity .26s ease-out}
+.wm-scare-skip{position:absolute;z-index:2;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));min-height:40px;padding:7px 13px;color:#c8d2d9;background:#101b25b0;border:1px solid #7f929a;border-radius:10px;font:12px system-ui,sans-serif;cursor:pointer}
+.wm-scare-skip:focus-visible{outline:2px solid #e3c891;outline-offset:3px}
+.wm-scare-gentle .wm-scare-portrait{transition:opacity .3s ease-in,transform .4s ease-out}
+.wm-scare-gentle.is-strike .wm-scare-portrait{animation:none;transform:translate(-50%,-50%) scale(1);opacity:.94}
+.wm-scare-gentle.is-strike .wm-scare-glare{animation:none}
+@keyframes wm-scare-lunge{0%{transform:translate(-50%,-50%) scale(.62) rotate(-1.5deg);filter:blur(6px)}13%{transform:translate(calc(-50% + 9px),calc(-50% - 8px)) scale(1.26) rotate(2deg);filter:blur(0)}26%{transform:translate(calc(-50% - 8px),calc(-50% + 7px)) scale(1.17) rotate(-1deg)}50%{transform:translate(calc(-50% + 4px),calc(-50% - 2px)) scale(1.13) rotate(.3deg)}100%{transform:translate(-50%,-50%) scale(1.08) rotate(0)}}
+@keyframes wm-scare-flare{0%{opacity:.85}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.wm-scare .wm-scare-portrait,.wm-scare.is-strike .wm-scare-portrait{animation:none!important;transition:opacity .2s ease-in!important;transform:translate(-50%,-50%) scale(1)!important}.wm-scare.is-strike .wm-scare-glare{animation:none!important;opacity:0}}

@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>Willowmere · The Healer's Cottage</title>
+<link rel="preload" href="./healer-house-v1.webp" as="image">
+<link rel="preload" href="/assets/hero-walk-painterly-v1.webp" as="image">
+<link rel="preload" href="/assets/moon-shade-hollow-choir-v1.webp" as="image">
+<link rel="stylesheet" href="/moon-scare.css">
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071018;color:#ead6aa;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
+button{color:#f7e4be;background:linear-gradient(150deg,#28404cdd,#0b1a27e8);border:1px solid #b89b70;border-radius:12px;min-height:45px;padding:9px 14px;font:650 13px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
+button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;outline-offset:2px}
+#scene{display:block;width:100vw;height:100dvh;touch-action:none;cursor:crosshair}
+.heading{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:space-between;gap:7px;pointer-events:none}
+.nameplate{background:#06151eea;border:1px solid #947954aa;border-radius:12px;box-shadow:0 6px 22px #0009;backdrop-filter:blur(6px);padding:9px 12px;max-width:min(390px,72vw)}
+.nameplate strong{font-size:12px;letter-spacing:.17em;text-transform:uppercase}.nameplate small{display:block;font:12px/1.5 system-ui,sans-serif;color:#cec0a8;margin-top:3px}
+.heading button{pointer-events:auto;white-space:nowrap}
+.bottom{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:7px;padding:0 11px;pointer-events:none}
+.actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}.actions button{min-width:67px}
+#interact[hidden],#dialog-shade[hidden]{display:none}
+#interact{border-color:#e1c58f;background:linear-gradient(145deg,#725a36,#2e2b28);box-shadow:0 0 20px #e4b85e4a}
+.note{position:fixed;top:84px;left:50%;transform:translateX(-50%);max-width:85%;min-width:170px;text-align:center;background:#081923eb;border:1px solid #b49a6d;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}
+.note.show{opacity:1}
+#dialog-shade{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;background:#030911cb;backdrop-filter:blur(4px)}
+.dialog{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(155deg,#1b303b,#0d1b28);color:#f1dbb5;border:1px solid #b79a6c;outline:2px solid #10151c;border-radius:15px;padding:16px;box-shadow:0 26px 65px #000d}
+.dialog-top{display:flex;gap:13px;align-items:flex-start}.portrait{width:103px;height:116px;object-fit:cover;object-position:50% 32%;border:1px solid #967856;border-radius:9px;flex:none;box-shadow:0 4px 15px #0009}.portrait[hidden]{display:none}
+.dialog h2{font-size:20px;margin:3px 0 9px;color:#f3deb4}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e0ddcd;margin:0;min-height:82px;white-space:pre-line}.dialog-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:17px}.dialog-actions button{flex:1;min-width:110px}
+.dialog-actions.many-choices{display:grid;grid-template-columns:1fr;gap:8px}.dialog-actions.many-choices button{width:100%;min-height:44px;text-align:left}
+.portrait{background:#101923;image-rendering:auto}.portrait[src*="moon-shade"]{object-fit:contain;background:radial-gradient(ellipse at center,#273344,#080e1b)}.portrait[src*="lockpicks"]{object-position:center}.portrait[src*="healer-house"]{object-position:44% 20%}
+.gold{color:#f3d090}.dialog .choice{background:linear-gradient(140deg,#685330,#2d3538)}
+@media(max-width:420px){.dialog{padding:14px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Overhead exploration of the healer's cottage. Move with the circular joystick, arrow keys, or tap a floor position."></canvas>
+<div class="heading"><div class="nameplate"><strong>The Healer's Cottage</strong><small id="hint">Loading the darkened house…</small></div><button id="leave">↶ Village</button></div>
+<div class="note" id="note" role="status"></div>
+<div class="bottom">
+  <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
+  <div class="actions"><button id="interact" aria-label="Interact with nearby object" hidden>Investigate</button><button id="character">✦ Hero</button></div>
+</div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<script src="/profile-saves.js"></script>
+<script src="/assets/hero-appearance-v2.js"></script>
+<script src="/skill-challenge.js"></script>
+<script src="/indoor-joystick.js"></script>
+<script src="/indoor-atmosphere.js"></script>
+<script src="/indoor-geometry.js"></script>
+<script src="/indoor-layouts.js"></script>
+<script src="/moon-scare.js"></script>
+<script>
+(()=>{'use strict';
+ const W=1122,H=1402;
+ const key=window.WillowmereProfiles.saveKey();
+ let cachedProgress=null;
+ const read=()=>{if(cachedProgress)return cachedProgress;let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
+   s.story={healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,healerDoorOpen:false,...(s.story||{})};
+   s.inventory={lockpickTools:false,...(s.inventory||{})};cachedProgress=s;return s;};
+ const save=s=>{cachedProgress=s;try{localStorage.setItem(key,JSON.stringify(s));}catch(e){}};
+ const current=read();
+ if(!current.story.healerDoorOpen&&!current.story.healerRescued&&!current.testKit){location.replace('/village-2d/');return;}
+ const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false});
+ const hint=document.querySelector('#hint'),interact=document.querySelector('#interact');
+ const note=document.querySelector('#note'),dialogShade=document.querySelector('#dialog-shade');
+ const portrait=document.querySelector('#portrait'),dialogTitle=document.querySelector('#dialog-title');
+ const dialogText=document.querySelector('#dialog-text'),dialogActions=document.querySelector('#dialog-actions');
+ const map=new Image();map.src='./healer-house-v1.webp';
+ const wallBoards=new Image();wallBoards.src='./healer-wall-boards-v1.webp';
+ const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
+ const moonShadeArt=new Image();moonShadeArt.src='./moon-shade-v1.webp';
+ const catArt=new Image();catArt.src='./shadecat-v1.webp';
+ const freedCatArt=new Image();freedCatArt.src='./moth-freed-sprite-v1.webp';
+ const healerSprite=new Image();healerSprite.src='./healer-npc-v1.webp';
+ const wake=(()=>{try{const v=sessionStorage.getItem('willowmere-healer-wake')==='1';sessionStorage.removeItem('willowmere-healer-wake');return v;}catch(e){return false;}})();
+ let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-healer-return')||'null');sessionStorage.removeItem('willowmere-healer-return');}catch(e){}
+ const hero={x:wake?330:returned?.x||560,y:wake?415:returned?.y||1160,face:'up'};
+ const shades=[{id:'shade-bed',bit:1,x:343,y:418,name:'the sickbed',foe:'moonshade',hint:'The blanket bulges as if someone is breathing beneath it.'},
+   {id:'shade-table',bit:2,x:685,y:740,name:'the treatment table',foe:'moonshade',hint:'The shadows below the table seem deeper than the room allows.'},
+   {id:'shade-corner',bit:4,x:918,y:848,name:'the dark corner',foe:'moonshade',hint:'Two pale points blink in a corner where no lamp reaches.'}];
+ const healer={id:'healer',x:786,y:319,name:'The barred treatment room'};
+ const cat={id:'cat',x:553,y:894,name:'Alden’s cat'};
+ const journal={id:'journal',x:542,y:307,name:'The healer’s journal'};
+ const cot={id:'cot',x:340,y:418,name:'Sickbed'};
+ const exit={id:'exit',x:563,y:1325,name:'Front door'};
+ // The painted partitions are deliberately NOT colliders. Each solid is a
+ // hand-traced furniture footprint; the separate foreground clips make the
+ // fully opaque wall/lamps appear in front when the hero walks behind them.
+ const indoorLayout=window.WillowmereIndoorLayouts.healer;
+ const geometry=window.WillowmereIndoorGeometry.create(indoorLayout);
+ const walkable=geometry.walkable;
+ // A hero returning from combat or an older save can be positioned inside a
+ // newly blocked furnishing. Move only that invalid spawn to the closest floor.
+ if(!walkable(hero.x,hero.y)){
+   const origin={x:hero.x,y:hero.y};let found=false;
+   for(let radius=18;radius<=240&&!found;radius+=18){
+     for(let angle=0;angle<Math.PI*2;angle+=Math.PI/12){
+       const x=origin.x+Math.cos(angle)*radius,y=origin.y+Math.sin(angle)*radius;
+       if(walkable(x,y)){hero.x=x;hero.y=y;found=true;break;}
+     }
+   }
+   if(!found){hero.x=560;hero.y=1160;}
+ }
+ const keys=new Set();let joystick=null;
+ let route=[],last=performance.now(),lastPaint=0,near=null,cam={x:hero.x,y:hero.y},zoom=innerWidth<620?.94:Math.min(1.2,Math.max(.66,innerHeight/1450));
+ const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.61,
+   lights:[{x:240,y:211,r:222,strength:.86},{x:174,y:705,r:258,strength:.96},{x:706,y:165,r:188,strength:.72},
+     {x:810,y:466,r:240,strength:.91},{x:939,y:620,r:195,strength:.80},{x:555,y:1260,r:155,strength:.46}],
+   fog:[{x:510,y:930,rx:340,ry:113,alpha:.11,drift:82},{x:790,y:600,rx:260,ry:86,alpha:.07,drift:65},{x:340,y:1040,rx:270,ry:115,alpha:.09,drift:74}]});
+ function paintWoodFace(g){
+   if(!wallBoards.complete||!wallBoards.naturalWidth)return;
+   g.drawImage(wallBoards,740,417,177,212); // solid timber, never semi-transparent
+ }
+ function paintWoodAndFixtures(g){
+   paintWoodFace(g);
+   for(const id of indoorLayout.staticRedraw){
+     const piece=geometry.cutouts.find(c=>c.id===id);
+     window.WillowmereIndoorGeometry.cutImage(g,map,piece.points);
+   }
+ }
+ function paintForeground(g){
+   geometry.foreground(g,map,hero,322,285,{boards:wallBoards});
+ }
+ let alertTimer=0,dialogTimer=0,typing=false,completeText='',advance=null;
+ function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(alertTimer);alertTimer=setTimeout(()=>note.classList.remove('show'),2800);}
+ function openDialog(title,text,choices,portraitSource=null){
+   route=[];joystick?.reset();keys.clear();dialogShade.hidden=false;
+   const source=portraitSource===true?'./healer-portrait-v1.webp':portraitSource;
+   portrait.hidden=!source;
+   if(source){portrait.src=source;portrait.alt=title+' · illustrated portrait';}
+   dialogTitle.textContent=title;dialogText.textContent='';dialogActions.innerHTML='';
+   dialogActions.classList.toggle('many-choices',choices.length>=4);
+   clearInterval(dialogTimer);typing=true;completeText=text;let i=0;
+   // One character per beat makes the words feel spoken. A choice tap while
+   // typing reveals the complete line first, so no player gets trapped waiting.
+   const instant=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   if(instant){dialogText.textContent=text;typing=false;}
+   else dialogTimer=setInterval(()=>{i=Math.min(text.length,i+1);dialogText.textContent=text.slice(0,i);if(i===text.length){clearInterval(dialogTimer);typing=false;}},26);
+   for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.className=c.primary?'choice':'';
+      b.addEventListener('click',()=>{if(typing){clearInterval(dialogTimer);typing=false;dialogText.textContent=completeText;return;}
+        closeDialog();if((c.ask||c.label.trim().endsWith('?'))&&c.act!==askAldenToTrust)askAldenQuestion(c);else c.act?.();});dialogActions.append(b);}
+ }
+ function closeDialog(){clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';}
+ function askAldenQuestion(choice){
+   const s=read(),charisma=Math.floor(((Number(s.stats?.CHA)||10)-10)/2),diplomacy=Number(s.skills?.Diplomacy)||0;
+   window.WillowmereSkillChallenge.openQuick({title:'Charisma · Ask Alden',description:'“'+choice.label+'” Answer one math question to help him feel comfortable replying.',
+     skillName:'Diplomacy',skillBonus:charisma+diplomacy,dc:9,
+     onComplete:result=>{
+       if(result.success){choice.act?.();return;}
+       openDialog('Alden hesitates','He is still shaken. “I am sorry. Would you ask that a little more gently?”',
+         [{label:'Try asking again',primary:true,act:()=>askAldenQuestion(choice)},
+          {label:'Ask a different question',act:()=>healerStory(0)}],true);
+     },onCancel:()=>healerStory(0)});
+ }
+ function leave(){
+   route=[];joystick?.reset();keys.clear();location.assign('/village-2d/');
+ }
+ document.querySelector('#leave').onclick=leave;
+ function examineShade(shade){
+   const reveal=()=>openDialog('Something beneath '+shade.name,shade.hint+' As you lean closer, a towering Moon Shade unfolds from the darkness. It is coming for you.',
+     [{label:'Stand and fight',primary:true,act:()=>encounter(shade)},{label:'Back away',act:()=>{}}],window.WillowmereMoonScare.image);
+   const s=read();if(!s.story.healerScareSeen){s.story.healerScareSeen=true;save(s);route=[];joystick?.reset();keys.clear();window.WillowmereMoonScare.play({omen:'Something is breathing underneath.'}).then(reveal);}
+   else reveal();
+ }
+ function readJournal(){
+   const s=read();if(!s.story.healerJournalRead){s.story.healerJournalRead=true;s.xp=(Number(s.xp)||0)+2;save(s);}
+   openDialog('Alden’s journal · The last evening',
+     '“Day seven without dawn. It is not a storm. The dark things come through cracks and corners. My cat, Moth, watches doors and speaks words no animal should know.”',
+     [{label:'Turn the page',primary:true,act:()=>openDialog('Alden’s journal · Loose page',
+       '“I barred the treatment room with timber, then locked it from within. The shadows are under the sickbed and medicine table now. If Moth is still alive, remember: the creature wearing him is not the cat.”',
+       [{label:'Close the journal',act:()=>{}}],'./healer-house-v1.webp')}],'./healer-house-v1.webp');
+ }
+ function speakCat(){
+   const s=read();if(s.story.healerCatFreed){
+     openDialog('Moth, the rescued cat','“Mrrp.” The cat rubs his head against your boot, decidedly ordinary again. The silver glimmer has left his eyes.',[{label:'Stroke his head',act:()=>toast('Moth purrs.') }],'./moth-freed-portrait-v1.webp');return;
+   }
+   if((s.story.healerShades&7)!==7){
+     openDialog('Moth speaks in a stranger’s voice','“My master hides beyond the boarded treatment-room door. Yes, I know how to speak. The shadows whisper into me. Search beneath the bed, beneath the table, and in the dark corner. Then come back, little hero.”',
+       [{label:'I’ll find him',act:()=>{}}],'./moth-possessed-portrait-v1.webp');return;
+   }
+   openDialog('Moth · The last shadow','“You have taken my sisters. Now I alone remain in this soft, living body. Do you dare to drive me out?” The cat bares his teeth, but something in his eyes begs for help.',
+     [{label:'Fight the possessing shade',primary:true,act:()=>encounter({id:'shadecat',foe:'shadecat'})},{label:'Not yet',act:()=>{}}],'./moth-possessed-portrait-v1.webp');
+ }
+ function skillCheck(which){
+   const s=read(),isStrength=which==='strength',label=isStrength?'Strength':'Open Lock';
+   if(s.testKit){
+     if(isStrength){s.story.healerBarricadeRemoved=true;save(s);openDialog('Testing tools · Strength','Your temporary quest kit lifts the barricade safely. The iron latch is now exposed.',[{label:'Open the iron latch',primary:true,act:()=>skillCheck('lock')}],'./healer-house-v1.webp');}
+     else{s.story.healerInnerLockOpened=true;save(s);openDialog('Testing tools · Open Lock','The temporary master picks open the latch immediately. You can continue Alden’s rescue without grinding skill checks.',[{label:'Open the treatment-room door',primary:true,act:talkHealer}],'./lockpicks-discovery-v1.webp');}
+     return;
+   }
+   const base=isStrength?Math.floor(((s.stats?.STR||10)-10)/2):Math.floor(((s.stats?.DEX||10)-10)/2)+(Number(s.skills?.['Open Lock'])||0);
+   window.WillowmereSkillChallenge.open({title:label+' check',
+     description:isStrength?'Pull the timber away from the barricade.':'Turn the lock with your picks. The mechanism resists.',
+     skillName:label,skillBonus:base,dc:isStrength?10:11,onComplete:result=>{
+       if(!result.success){openDialog('Almost…','Your d20 and math bonus gave '+result.total+', but the '+label+' check needs '+(isStrength?10:11)+'. You can try again.',
+         [{label:'Try again',primary:true,act:()=>skillCheck(which)},{label:'Explore first',act:()=>{}}]);return;}
+       const updated=read();
+       if(isStrength){updated.story.healerBarricadeRemoved=true;save(updated);
+         openDialog('The barricade gives way','With a splintering crack, you tear the wooden beams loose. Behind them sits a locked iron latch.',[{label:'Try the lock',primary:true,act:()=>skillCheck('lock')}]);
+       }else{updated.story.healerInnerLockOpened=true;save(updated);
+         openDialog('The final lock opens','The last tumblers fall into place. A weak voice calls your name from inside the treatment room.',[{label:'Open the door',primary:true,act:talkHealer}]);}
+     }});
+ }
+ function talkHealer(){
+   const s=read();if(!s.story.healerRescued){
+     if((s.story.healerShades&7)!==7){
+       openDialog('A voice behind the boards','“Is someone there? I can hear the creatures creeping. Be careful of the places where the moonlight cannot reach.”',[{label:'I will search the rooms',act:()=>{}}],true);return;
+     }
+     if(!s.story.healerCatFreed){
+       openDialog('A voice behind the boards','“My cat Moth… I can hear him speak, but the words are not his. Please help him before you open my door!”',[{label:'I will save Moth',act:()=>{}}],true);return;
+     }
+     if(!s.story.healerBarricadeRemoved){
+       openDialog('A heavy barricade','Thick wooden planks block the door. The Moon Shades are gone, but your hands must finish the job.',[{label:'Remove planks · Strength',primary:true,act:()=>skillCheck('strength')},{label:'Not yet',act:()=>{}}],'./healer-house-v1.webp');return;
+     }
+     if(!s.story.healerInnerLockOpened){
+       openDialog('An iron lock','The timber lies broken at your feet. Beneath it is an old iron lock.',[{label:'Pick the lock · Open Lock',primary:true,act:()=>skillCheck('lock')},{label:'Not yet',act:()=>{}}],'./lockpicks-discovery-v1.webp');return;
+     }
+     s.story.healerRescued=true;s.story.nextHouse='tavern';s.story.healerDoorOpen=true;
+     s.xp=(Number(s.xp)||0)+12;save(s);
+     openDialog('The healer, Alden','You came back for me… I thought the monsters would find me before anyone else did. My name is Alden.',
+       [{label:'What happened here?',primary:true,act:()=>healerStory(0)}],true);
+   }else openDialog('Alden the healer','You are welcome in my house whenever the darkness grows too heavy. Rest here, and I will tend your wounds.',
+      [{label:'Let me rest',primary:true,act:heal},{label:'Talk about the village',act:()=>healerStory(0)},
+       {label:read().story.aldenTrusted?'Ask about the mark on the door':'Is there anything you haven’t told me?',act:askAldenToTrust},
+       {label:'Thank you',act:()=>{}}],true);
+ }
+ function healerStory(part){
+   if(part===0)openDialog('Alden the healer',
+     'There has been no sunrise for many days. At first we told ourselves it was a storm. Then the creatures arrived, and the night simply would not end. Alden glances at the boarded window, as though deciding what to say next.',
+     [{label:'Why are all the doors locked?',act:()=>healerStory(1)},
+      {label:'Who else might need help?',act:()=>healerStory(3)},
+      {label:'What did you see on the last evening?',act:()=>healerStory(4)},
+      {label:'You seem afraid. Can you trust me?',primary:true,act:askAldenToTrust},
+      {label:'What should I do next?',act:()=>healerStory(2)}],true);
+   else if(part===1)openDialog('Alden · The barred doors',
+     'We barred every door. Some neighbours are still hiding; others fled. We thought stone and iron could keep the Moon Shades out—but they slipped in beneath beds and through the cracks. I locked the treatment room from within because I was frightened.',
+     [{label:'What frightened you most?',act:askAldenToTrust},
+      {label:'Who is still outside?',act:()=>healerStory(3)},
+      {label:'Tell me about the last evening',ask:true,act:()=>healerStory(4)},
+      {label:'Ask something else',act:()=>healerStory(0)}],true);
+   else if(part===3)openDialog('Alden · The neighbours',
+     'Mara Vell keeps the Lantern Tavern near the village square. I have seen a light in her window, even after the others failed. The House of Books is shut, and I fear for whoever is still inside. Start with Mara; she has never turned away someone in need.',
+     [{label:'I will visit Mara',primary:true,act:()=>healerStory(2)},
+      {label:'What about the House of Books?',act:()=>healerStory(4)},
+      {label:'Ask something else',act:()=>healerStory(0)}],true);
+   else if(part===4)openDialog('Alden · The last evening',
+     'I remember the old bell sounding after sunset. No one could find who had rung it. Then the horizon darkened, and the light did not come back. There is something else… but I am not yet ready to speak of it.',
+     [{label:'I won’t judge you. Please tell me.',primary:true,act:askAldenToTrust},
+      {label:'Where should I search?',act:()=>healerStory(2)},
+      {label:'Ask something else',act:()=>healerStory(0)}],true);
+   else openDialog('Alden · A promise of shelter',
+     'You have already done more than you know. The Lantern Tavern may hold the next answer. And if you fall to the monsters, you will not be abandoned. I will bring you here, treat your wounds, and keep a bed ready.',
+     [{label:'I will help the others',primary:true,act:()=>{toast('Sanctuary unlocked · The Lantern Tavern is your next lead.');}},
+      {label:'Ask another question',act:()=>healerStory(0)}],true);
+ }
+ function aldenConfession(){
+   openDialog('Alden · A frightened confession',
+     '“You are right. I did see something.” Alden lowers his voice. “The night the bell rang, someone pressed a black wax seal onto the House of Books door. It bore the shape of a closed eye. I watched from the lane, then ran home and shut myself in. I was ashamed to admit I had left them there.”',
+     [{label:'Who placed the seal?',act:()=>openDialog('Alden · The hidden figure',
+       '“A cloaked figure. I could not see a face, but I heard the rustle of paper. If you visit the House of Books, look for that closed-eye mark. And please, be careful.”',
+       [{label:'I will remember',primary:true,act:()=>healerStory(2)},{label:'Ask something else',act:()=>healerStory(0)}],true)},
+      {label:'You were frightened. I understand.',primary:true,act:()=>healerStory(2)},
+      {label:'Ask something else',act:()=>healerStory(0)}],true);
+ }
+ function askAldenToTrust(){
+   const s=read(),level=Math.max(1,Number(s.level)||1);
+   if(s.story.aldenTrusted){aldenConfession();return;}
+   if((Number(s.story.aldenTrustAttemptLevel)||0)>=level){
+     openDialog('Alden · A moment of silence','“Forgive me. I am not ready to say more yet.” Perhaps after you have grown in experience, he will find the courage to speak.',
+       [{label:'Ask about something else',primary:true,act:()=>healerStory(0)},{label:'Give him time',act:()=>{}}],true);return;
+   }
+   const charisma=Math.floor(((Number(s.stats?.CHA)||10)-10)/2),diplomacy=Number(s.skills?.Diplomacy)||0;
+   window.WillowmereSkillChallenge.open({title:'Charisma · Diplomacy check',
+     description:'Alden is clearly frightened. Speak gently and persuade him that you can be trusted with what he saw.',
+     skillName:'Diplomacy',skillBonus:charisma+diplomacy,dc:12,onComplete:result=>{
+       const updated=read();updated.story.aldenTrustAttemptLevel=Math.max(1,Number(updated.level)||1);
+       if(result.success){updated.story.aldenTrusted=true;updated.xp=(Number(updated.xp)||0)+3;save(updated);aldenConfession();}
+       else{save(updated);openDialog('Alden · Not yet ready',
+         'Alden’s fingers tighten around his cup. “I believe you mean well. But some memories still frighten me.” You may ask him other questions now, and try to earn his confidence again after gaining a level.',
+         [{label:'Ask about something else',primary:true,act:()=>healerStory(0)},{label:'Give him space',act:()=>{}}],true);}
+     }});
+ }
+ function heal(){const s=read();s.hp=s.maxHp;save(s);toast('Alden tends your wounds. Your health is fully restored.');}
+ let fighting=false;
+ function encounter(m){
+   if(fighting)return;fighting=true;route=[];joystick?.reset();keys.clear();
+   try{
+     sessionStorage.setItem('willowmere-healer-combat','1');
+     sessionStorage.setItem('willowmere-healer-monster',m.id);
+     sessionStorage.setItem('willowmere-healer-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));
+   }catch(e){}
+   document.body.style.transition='filter .3s';document.body.style.filter='brightness(.28)';
+   setTimeout(()=>location.assign('/combat/?villageEncounter='+encodeURIComponent(m.foe)),290);
+ }
+ function nearestThing(){
+   const s=read(),cleared=Number(s.story.healerShades)||0;
+   const candidates=[...shades.filter(m=>!(cleared&m.bit)),journal,cat,healer,exit];
+   if(read().story.healerRescued)candidates.push(cot);
+   let best=null,d=92;
+   for(const c of candidates){const q=Math.hypot(c.x-hero.x,c.y-hero.y);if(q<d){d=q;best=c;}}
+   return best;
+ }
+ function interactHere(){
+   if(!near)return;
+   if(near.id==='exit'){leave();return;}
+   if(near.id==='cot'){heal();return;}
+   if(near.id==='healer'){talkHealer();return;}
+   if(near.id==='journal'){readJournal();return;}
+   if(near.id==='cat'){speakCat();return;}
+   examineShade(near);
+ }
+ interact.onclick=interactHere;
+ function scareSettings(){const scare=window.WillowmereMoonScare;
+   openDialog('Moon Shade scare settings','Current intensity: '+scare.getMode().toUpperCase()+'.\nFull: sudden creature, screen jolt, and low horror sound. Gentle: quiet appearance without a jolt. Off: keep the battles and story, without sudden scares.',[
+     {label:'Full terror',act:()=>{scare.setMode('full');toast('Moon Shade scares: FULL.');}},
+     {label:'Gentle',act:()=>{scare.setMode('soft');toast('Moon Shade scares: GENTLE.');}},
+     {label:'Off',act:()=>{scare.setMode('off');toast('Sudden scares disabled.');}},
+     {label:'Preview',act:()=>scare.play({omen:'The shadows are waking.'})}],window.WillowmereMoonScare.image);
+ }
+ document.querySelector('#character').onclick=()=>{const s=read();
+   openDialog('Adventurer · Level '+(s.level||1),'Health: '+(s.hp||1)+' / '+(s.maxHp||4)+' HP units. Gold: '+(s.gold||0)+'.\n'+
+      'Moon Shades driven away: '+[1,2,4].filter(bit=>s.story.healerShades&bit).length+' / 3. Cat freed: '+(s.story.healerCatFreed?'yes':'no')+'.\nHealer: '+(s.story.healerRescued?'rescued':'still captive')+'.'+
+      '\nOpen Lock: rank '+(s.skills?.['Open Lock']||0)+'.'+(s.testKit?'\nTest Kit: temporary tools and one-hit sword ACTIVE.':''),
+      [{label:'Continue exploring',primary:true,act:()=>{}},
+       {label:'Scare settings',act:scareSettings},
+       {label:s.testKit?'Turn off Test Kit':'Enable Test Kit',act:()=>{s.testKit=!s.testKit;save(s);toast(s.testKit?'Test Kit enabled for this character.':'Normal equipment restored.');}}]);};
+ let walkedSinceRat=0;
+ function hit(x,y){const n=Math.max(1,Math.ceil(Math.hypot(x,y)/7));let moved=false,startX=hero.x,startY=hero.y;
+   for(let i=0;i<n;i++){const dx=x/n,dy=y/n;
+     if(walkable(hero.x+dx,hero.y+dy)){hero.x+=dx;hero.y+=dy;moved=true;}
+     else if(walkable(hero.x+dx,hero.y)){hero.x+=dx;moved=true;}
+     else if(walkable(hero.x,hero.y+dy)){hero.y+=dy;moved=true;}
+   }
+   if(moved&&!read().story.healerRescued&&!fighting){
+     walkedSinceRat+=Math.hypot(hero.x-startX,hero.y-startY);
+     if(walkedSinceRat>570){walkedSinceRat=0;
+       if(Math.random()<.48&&dialogShade.hidden){toast('Scratching claws sound from beneath the floorboards…');encounter({id:'rat-wander',foe:'rat'});}
+     }
+   }
+   return moved;}
+ // A* on the small interior's walkable grid. Compute only when a floor tile is tapped.
+ const step=28;
+ const gridX=x=>Math.max(0,Math.min(39,Math.round(x/step)));
+ const gridY=y=>Math.max(0,Math.min(49,Math.round(y/step)));
+ const id=(x,y)=>x+40*y;
+ function nearestCell(p){let best=null,dist=Infinity;
+   const gx=gridX(p.x),gy=gridY(p.y);
+   for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+     const x=gx+dx,y=gy+dy;if(x<0||x>=40||y<0||y>=50||!walkable(x*step,y*step))continue;
+     const d=Math.hypot(p.x-x*step,p.y-y*step);
+     if(d<dist){dist=d;best={x,y};}
+   }return best;
+ }
+ function walkTo(p){
+   if(!ready||!dialogShade.hidden)return;
+   const from=nearestCell(hero),to=nearestCell(p);if(!from||!to)return;
+   const q=[{x:from.x,y:from.y,g:0,f:Math.hypot(from.x-to.x,from.y-to.y)}],seen=new Map([[id(from.x,from.y),{g:0,prev:null}]]),closed=new Set();
+   let end=null,n=0;
+   while(q.length&&n++<2400){q.sort((a,b)=>a.f-b.f);const c=q.shift(),k=id(c.x,c.y);if(closed.has(k))continue;closed.add(k);
+     if(c.x===to.x&&c.y===to.y){end=k;break;}
+     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=c.x+dx,y=c.y+dy,ck=id(x,y);if(x<0||x>=40||y<0||y>=50||!walkable(x*step,y*step)||closed.has(ck))continue;
+       const g2=c.g+1;if(g2<(seen.get(ck)?.g??Infinity)){seen.set(ck,{g:g2,prev:k});q.push({x,y,g:g2,f:g2+Math.hypot(x-to.x,y-to.y)});}}
+   }
+   if(end===null){toast('Furniture blocks that route. Try another floor tile.');return;}
+   const found=[];for(let k=end;k!==null;k=seen.get(k).prev)found.push({x:(k%40)*step,y:Math.floor(k/40)*step});
+   found.reverse();route=found.slice(1);if(walkable(p.x,p.y))route.push(p);
+ }
+ joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
+ const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
+ addEventListener('keydown',e=>{if(!dialogShade.hidden)return;
+   const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}
+   if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}
+   if(e.key==='Escape')leave();});
+ addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
+ function release(){joystick.reset();keys.clear();}
+ addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();last=performance.now();});
+ let firstTouch=null,ready=false;
+ function worldPoint(x,y){return{x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y};}
+ canvas.addEventListener('pointerdown',e=>{if(!ready||!dialogShade.hidden)return;firstTouch={x:e.clientX,y:e.clientY,id:e.pointerId};});
+ canvas.addEventListener('pointerup',e=>{if(!firstTouch||firstTouch.id!==e.pointerId)return;
+   const d=Math.hypot(e.clientX-firstTouch.x,e.clientY-firstTouch.y);firstTouch=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});
+ canvas.addEventListener('pointercancel',()=>firstTouch=null);
+ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)return;
+   if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
+   const dt=Math.min(.06,(now-last)/1000||0);last=now;
+   if(dialogShade.hidden){
+     let dx=joystick.x,dy=joystick.y;const dirs=keys;
+     if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
+     if(dx||dy){const len=Math.hypot(dx,dy),speed=Math.min(1,len);hit(dx/len*170*dt*speed,dy/len*170*dt*speed);hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
+     else if(route.length){const t=route[0],dx=t.x-hero.x,dy=t.y-hero.y,d=Math.hypot(dx,dy);
+       if(d<4){route.shift();}else{const v=Math.min(150*dt,d);if(!hit(dx/d*v,dy/d*v))route=[];
+         hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}}
+   }
+   const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);
+   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+   cam.x+=(hero.x-cam.x)*Math.min(1,dt*8);cam.y+=(hero.y-cam.y)*Math.min(1,dt*8);
+   const halfX=innerWidth/(2*zoom),halfY=innerHeight/(2*zoom);
+   cam.x=Math.max(Math.min(W/2,halfX),Math.min(W-Math.min(W/2,halfX),cam.x));
+   cam.y=Math.max(Math.min(H/2,halfY),Math.min(H-Math.min(H/2,halfY),cam.y));
+   g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#08131a';g.fillRect(0,0,innerWidth,innerHeight);
+   g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);
+   g.drawImage(map,0,0,W,H);
+   paintWoodAndFixtures(g);
+   const progress=read().story,cleared=Number(progress.healerShades)||0;
+   // The threats remain concealed until furniture is searched. Their small,
+   // restless patches of darkness are clues, not visible enemy figures.
+   for(const sh of shades){if(cleared&sh.bit)continue;
+     const drift=18*Math.sin(now*.0006+sh.bit),x=sh.x+drift,y=sh.y+10*Math.cos(now*.00043+sh.bit);
+     const gloom=g.createRadialGradient(x,y,4,x,y,74+12*Math.sin(now*.0009+sh.bit));
+     gloom.addColorStop(0,'rgba(4,6,17,.36)');gloom.addColorStop(1,'rgba(5,8,19,0)');
+     g.fillStyle=gloom;g.fillRect(x-100,y-100,200,200);
+   }
+   const possessed=!progress.healerCatFreed,catSprite=possessed?catArt:freedCatArt;
+   if(catSprite.complete&&catSprite.naturalWidth){
+     const nudge=possessed?3*Math.sin(now*.0031):1.2*Math.sin(now*.0018);
+     const cw=possessed?111:95,ch=cw*catSprite.naturalHeight/catSprite.naturalWidth;
+     g.save();
+     if(possessed){
+       const halo=g.createRadialGradient(cat.x,cat.y-42,10,cat.x,cat.y-42,104);
+       halo.addColorStop(0,'rgba(12,20,43,.72)');halo.addColorStop(.56,'rgba(9,16,31,.32)');halo.addColorStop(1,'rgba(8,13,25,0)');
+       g.fillStyle=halo;g.fillRect(cat.x-107,cat.y-150,214,190);
+       if(moonShadeArt.naturalWidth){g.globalAlpha=.22+.07*Math.sin(now*.002);g.drawImage(moonShadeArt,cat.x-63,cat.y-171+nudge,126,158);g.globalAlpha=1;}
+     }
+     g.fillStyle='#05071099';g.beginPath();g.ellipse(cat.x,cat.y,possessed?29:25,7,0,0,6.284);g.fill();
+     g.drawImage(catSprite,cat.x-cw/2,cat.y-ch+nudge,cw,ch);g.restore();
+   }
+   if(read().story.healerRescued&&healerSprite.complete&&healerSprite.naturalWidth){
+     g.save();g.fillStyle='#0008';g.beginPath();g.ellipse(healer.x,healer.y+1,18,7,0,0,6.284);g.fill();
+     g.drawImage(healerSprite,healer.x-94,healer.y-245,188,246);g.restore();
+   }
+   // Feathered floor-contact shadow: no opaque oval/black line when the
+   // player walks beneath the front stonework or behind furniture.
+   g.save();const contact=g.createRadialGradient(hero.x,hero.y-2,1,hero.x,hero.y-2,36);
+   contact.addColorStop(0,'rgba(0,0,0,.36)');contact.addColorStop(.5,'rgba(0,0,0,.16)');contact.addColorStop(1,'rgba(0,0,0,0)');
+   g.fillStyle=contact;g.fillRect(hero.x-38,hero.y-38,76,76);
+   {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length;
+     const phase=moving?[1,0,1,2][Math.floor(now/150)%4]:1;
+     window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:phase,height:322,fallback:heroAtlas});
+   }g.restore();
+   paintForeground(g);
+   // Flickering candle pools and a tiny slow drift of indoor smoke. No heavy image filters.
+   const pulse=.07*Math.sin(now*.004)+.04*Math.sin(now*.011+2);
+   for(const [x,y,r] of [[702,165,130],[799,455,150],[167,702,132]]){
+     const light=g.createRadialGradient(x,y,5,x,y,r+12*Math.sin(now*.003));
+     light.addColorStop(0,'rgba(240,155,67,'+(.09+pulse/2)+')');light.addColorStop(1,'rgba(240,155,67,0)');
+     g.fillStyle=light;g.beginPath();g.arc(x,y,r+20,0,6.284);g.fill();
+   }
+   const fogX=530+95*Math.sin(now*.0001),fogY=930+70*Math.cos(now*.000085);
+   const fog=g.createRadialGradient(fogX,fogY,30,fogX,fogY,360);
+   fog.addColorStop(0,'rgba(104,132,156,.07)');fog.addColorStop(1,'rgba(39,49,66,0)');
+   g.fillStyle=fog;g.fillRect(0,0,W,H);
+   atmosphere(g,now);
+   near=nearestThing();interact.hidden=!near;
+   if(near){interact.textContent=near.id==='exit'?'Leave':near.id==='cot'?'Rest':near.id==='healer'?(progress.healerRescued?'Talk to Alden':'Inspect door'):near.id==='cat'?'Speak to Moth':near.id==='journal'?'Read journal':`Search ${near.name}`;}
+   hint.textContent=read().story.healerRescued?'Sanctuary · Your wounds can be treated here':
+     (cleared===7?'The Moon Shades are gone · Find Moth and free Alden':'Investigate beds, tables and dark corners · thumbstick or tap');
+   canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.cleared=String(cleared);canvas.dataset.catFreed=String(!!progress.healerCatFreed);
+ }
+ map.onload=()=>{ready=true;hint.textContent='Enter quietly. Something is moving inside…';last=performance.now();requestAnimationFrame(render);
+   if(wake){talkHealer();toast('You wake fully healed in Alden’s cottage.');}
+   else if(read().story.healerShades===0)toast('The floorboards creak. Something hides beneath the furniture.');
+ };
+ map.onerror=()=>hint.textContent='The house illustration failed to load. Refresh to try again.';
+})();
+</script>
+</body>
+</html>
