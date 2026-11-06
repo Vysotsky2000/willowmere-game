@@ -14,10 +14,11 @@ test('Pilgrim preview uses a clear fixed location and higher visibility without 
     free:()=>true,lineFree:()=>true,routeTo:()=>[],anchors:[{x:500,y:500}]});
   const preview={...state(),preview:true};
   assert.equal(pilgrim.start(preview,()=>0),true);
-  assert.equal(pilgrim.status().x,926);
-  assert.equal(pilgrim.status().y,721);
+  assert.equal(pilgrim.status().x,787);
+  assert.equal(pilgrim.status().y,544);
   pilgrim.tick(2,preview);
   assert.ok(pilgrim.status().alpha>.9);
+  assert.ok(pilgrim.status().age<12,'preview remains visible despite the demonstration hero being close');
   pilgrim.cancel();
   assert.equal(pilgrim.start(state(),()=>0),true);
   assert.equal(pilgrim.status().x,500);
@@ -96,7 +97,7 @@ test('the preview controls share the existing village frame and preserve saves',
   assert.match(html,/watchingWindows\.windows\.find\(w=>w\.id===sight\.id\)/);
   assert.match(html,/zoom=horrorPreview\.originalZoom/);
   assert.match(html,/horror\/horror-director\.js\?v=visibility2/);
-  assert.match(html,/horror\/hollow-pilgrim\.js\?v=visibility3/);
+  assert.match(html,/horror\/hollow-pilgrim\.js\?v=visibility4/);
   const entry=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(entry,/params\.set\('fresh',String\(Math\.floor\(Date\.now\(\)\/60000\)\)\)/);
   assert.doesNotMatch(html,/localStorage\.clear\(/);
