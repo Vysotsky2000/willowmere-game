@@ -70,6 +70,7 @@
       .bridge-blackout{position:fixed;inset:0;background:#010309;opacity:0;pointer-events:none;z-index:19}.bridge-blackout[hidden]{display:none}
     .pilgrim-hide{position:fixed;bottom:154px;right:14px;z-index:14;min-height:48px;padding:12px 15px;border:1px solid #b6a383;border-radius:9px;background:#152126ed;color:#e8dbc4;font:16px Georgia}.pilgrim-hide[hidden]{display:none}
     #ambient-toggle{position:fixed;right:12px;top:85px;z-index:8;min-height:38px;background:#122025da;color:#cfbea2;border:1px solid #75654c;border-radius:7px;font:12px Georgia;padding:6px 10px}
+    #hauntings{position:fixed;right:12px;top:130px;z-index:8;min-height:40px;background:#243036ec;color:#f2d4a5;border:1px solid #b39a69;border-radius:8px;font:650 12px Georgia;padding:8px 12px;box-shadow:0 3px 14px #0008}
     #horror-preview-stop{position:fixed;left:50%;bottom:143px;transform:translateX(-50%);z-index:35;min-height:46px;padding:10px 17px;border:1px solid #c9aa79;border-radius:10px;background:#192429f2;color:#f5dfb8;font:650 14px Georgia;box-shadow:0 8px 26px #0009}
     #horror-preview-stop[hidden]{display:none}
   </style>
@@ -80,7 +81,7 @@
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -96,7 +97,9 @@
   <script src="/skill-challenge.js"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
+  <script src="./river-swim.js?v=river1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
+  <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
   <script src="/horror/horror-director.js?v=visibility2"></script>
   <script src="/horror/watching-windows.js?v=visibility2"></script>
@@ -286,7 +289,7 @@
     }
     function saveProgress(s){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){}}
     function saveVillagePosition(){
-      if(horrorPreview||witnessTransition||changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return;
+      if(horrorPreview||riverSwim.isActive()||witnessTransition||changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return;
       // Reload immediately before merging to avoid losing newly earned XP.
       const state=readProgress();
       state.villagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};
@@ -430,6 +433,27 @@
         skillName:site.skill,skillBonus:skillBonus(readProgress(),site.skill),dc:site.dc,
         onComplete:result=>finishSkillCheck(site,result)});
     }
+    function startRiverSwim(){
+      const place=riverSwim.entryAt(hero);
+      if(!place){toast('Reach the edge of the stream to swim.');return;}
+      if(encounter.pending||roadFollower.isActive()||pilgrimHide.checking()||bridgeHorror.locked()||riverSwim.isActive()){
+        toast('Finish or escape the current encounter before swimming.');return;
+      }
+      route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();
+      window.WillowmereSkillChallenge.open({title:'Swim downstream',
+        description:'The river has trapped you beside the village. Match the multiplication problems, then roll your d20 Swim check (DC 12) to catch the current safely.',
+        skillName:'Swim',skillBonus:skillBonus(readProgress(),'Swim'),dc:12,
+        onComplete:q=>{
+          const s=readProgress();let xp=0,gold=0;
+          if(!s.answeredSkills.river){s.answeredSkills.river=true;xp++;}
+          if(q.success&&!s.completed.river){s.completed.river=true;xp+=3;gold+=4;}
+          if(xp||gold){s.xp+=xp;s.gold+=gold;saveProgress(s);}
+          if(q.success){
+            horrorDirector.cancel();
+            if(!riverSwim.begin(place.index))toast('The current is too dangerous here.');
+          }else toast('The water pushes you back to the bank. You can try again.',3800);
+        }});
+    }
     function finishSkillCheck(site,q){
       const s=readProgress(),passed=q.success;
       let earnedXP=0,earnedGold=0;
@@ -545,7 +569,7 @@
     // imaginary rectangular cutout of neighbouring vegetation.
     const buildings=[
       {id:'tavern',name:'The Lantern Tavern',text:'A candle still burns within. Mara is waiting for help.',entry:[557,308],shape:poly([412,111],[427,55],[472,43],[508,66],[673,67],[690,91],[687,185],[682,264],[650,280],[465,280],[405,272],[353,287],[354,215],[376,184],[407,187])},
-      {id:'library',name:'House of Books',text:'Old maps, curious histories, and a locked cabinet.',entry:[923,296],shape:poly([807,117],[823,93],[865,83],[879,49],[933,39],[971,86],[1039,90],[1054,144],[1058,218],[1037,244],[1014,246],[970,245],[919,246],[829,247],[800,218])},
+      {id:'library',name:'House of Books',text:'Old maps, curious histories, and a locked cabinet.',entry:[923,296],shape:poly([788,151],[794,127],[807,112],[823,93],[865,83],[879,49],[933,39],[971,86],[1039,90],[1054,144],[1058,218],[1037,244],[1014,246],[970,245],[919,246],[829,247],[800,218],[790,192])},
       {id:'alchemist',name:'The Alchemist',text:'Strange blue-green light glimmers through the glass.',entry:[1215,354],shape:poly([1140,238],[1191,143],[1208,101],[1219,78],[1280,115],[1318,173],[1368,199],[1395,230],[1395,311],[1362,333],[1323,338],[1240,339],[1195,337],[1150,317])},
       {id:'flowerVillager',name:'West Cottage',text:'A tidy home among old trees. A woman watches the garden.',entry:[201,429],shape:poly([86,290],[107,263],[197,258],[229,268],[258,327],[266,360],[255,391],[231,405],[206,408],[166,408],[120,401],[85,370],[77,337])},
       {id:'healer',name:'The Healer’s Cottage',text:'Wildflowers grow around the locked door. Something scratches from inside.',entry:[438,563],shape:poly([371,417],[376,391],[392,388],[406,394],[444,393],[475,408],[504,447],[514,479],[509,522],[493,531],[470,538],[457,540],[410,544],[393,524],[361,494])},
@@ -784,7 +808,8 @@
         openSheet('<div class="rune">◇</div><h2>The lockpicks fit</h2><p>You have the tools, but not the training. Spend a skill rank on <b>Open Lock</b> at your next level-up.</p><div class="skill-actions"><button data-sheet-action="close">Not yet</button></div>');
       }else startSkillCheck(healerDoorCheck);
     }
-    // Ground footprints are independent of the full painted foreground silhouettes.
+    // Only the narrow stone foundations are physical obstacles. The player
+    // may move BEHIND the houses; their painted roofs mask the upper body.
     const foundations=[
       [[358,254],[414,237],[676,237],[677,266],[650,280],[465,280],[405,272],[353,287]],
       [[810,220],[1040,220],[1037,244],[829,247],[800,233]],
@@ -1139,6 +1164,8 @@
       return best;
     }
     function toast(text,duration=2600){note.textContent=text;note.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>note.classList.remove('show'),duration);}
+    const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
+      onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     function walkTo(point){
       let building=buildings.find(b=>within(point,b.footprint));
       if(building)point={x:building.entry[0],y:building.entry[1]};
@@ -1736,7 +1763,19 @@
       }
       ctx.restore();
     }
+    function entirelyBehindHouse(actor){
+      // The footprint is deliberately thin so the lane behind a cottage is
+      // walkable. When the actor's FEET enter the painted house silhouette,
+      // conceal the whole figure (including its torch). Re-copying only the
+      // roof polygon used to leave a floating head or torch above the eaves.
+      return buildings.some(b=>actor.y<b.footprint.reduce((bottom,p)=>Math.max(bottom,p[1]),0)-5&&
+        within(actor,b.shape));
+    }
     function updateNearby(){
+      const swimming=riverSwim.isActive();
+      const swimNear=!swimming&&riverSwim.entryAt(hero);
+      swimButton.hidden=!swimNear;
+      if(swimming){nearby=null;interact.hidden=true;return;}
       let candidate=null,best=63;
       for(const b of buildings){const d=Math.hypot(hero.x-b.entry[0],hero.y-b.entry[1]);if(d<best){candidate=b;best=d;}}
       for(const s of skillSites){
@@ -1747,9 +1786,12 @@
       if(candidate)interact.textContent=candidate.skill?'Try '+candidate.skill:
         candidate.id==='shop'?'Enter shop':candidate.id==='healer'&&(readProgress().story.healerDoorOpen||readProgress().story.healerRescued)?'Enter':'Inspect';
     }
+    const swimButton=document.querySelector('#swim-button');
+    swimButton.onclick=()=>startRiverSwim();
     interact.onclick=()=>{
       if(!nearby)return;
-      if(nearby.skill)startSkillCheck(nearby);
+      if(nearby.skill==='Swim')startRiverSwim();
+      else if(nearby.skill)startSkillCheck(nearby);
       else inspectBuilding(nearby);
     };
     document.querySelector('#zoomin').onclick=()=>zoom=Math.min(2.6,zoom*1.18);
@@ -1875,6 +1917,13 @@
     let horrorQuiet=false,nextHorrorPreferenceRead=0;
     const horrorFrameState={hero,moved:0,view:{x:0,y:0,halfX:0,halfY:0},blocked:true};
     const horrorPreviewStop=document.querySelector('#horror-preview-stop');
+    document.querySelector('#hauntings').onclick=()=>{
+      openSheet('<div class="rune">☾</div><h2>Hauntings of Willowmere</h2><p>Try the new encounters right now. These are safe previews; your hero, quest progress and saves remain unchanged. Finish the Night Witness numbers first if it is hunting you.</p><div class="skill-actions">'+
+        '<button data-sheet-action="preview-horror-windows">Watching windows</button>'+
+        '<button data-sheet-action="preview-horror-pilgrim">Hollow Pilgrim</button>'+
+        '<button data-sheet-action="preview-horror-ambient">Moving shadow</button>'+
+        '<button data-sheet-action="preview-horror-bridge">Bridge apparition</button></div>');
+    };
     const horrorPreviewLocations={windows:{x:978,y:554,face:'up'},pilgrim:{x:787,y:544,face:'down'},
       ambient:{x:787,y:544,face:'down'},bridge:{x:1248,y:662,face:'down'}};
     function stopHorrorPreview(announce=true){
@@ -1885,7 +1934,7 @@
     }
     function startHorrorPreview(id){
       const location=horrorPreviewLocations[id];if(!location)return;
-      if(!ready||encounter.pending||witnessTransition||roadFollower.isActive()||pilgrimHide.checking()){
+      if(!ready||encounter.pending||witnessTransition||roadFollower.isActive()||pilgrimHide.checking()||riverSwim.isActive()){
         toast('Finish the current encounter before previewing.');return;
       }
       stopHorrorPreview(false);closeSheet();route=[];destination=null;
@@ -1912,7 +1961,7 @@
       const bounds=horrorFrameState.view;bounds.x=camera.x;bounds.y=camera.y;bounds.halfX=view.w/(2*zoom);bounds.halfY=view.h/(2*zoom);
       horrorFrameState.blocked=document.hidden||!ready||encounter.pending||witnessTransition||
         !horrorVeil.hidden||!witnessVeil.hidden||!sheetShade.hidden||changingCharacter||
-        roadFollower.isActive()||roadFollower.isChecking()||(horrorQuiet&&!horrorPreview)||
+        roadFollower.isActive()||roadFollower.isChecking()||riverSwim.isActive()||(horrorQuiet&&!horrorPreview)||
         !!document.querySelector('.wm-scare')||(!pilgrimHide.checking()&&!!document.querySelector('.wm-check-overlay'));
       horrorFrameState.suspended=pilgrimHide.checking();
       horrorFrameState.recentEscape=performance.now()-lastPilgrimEscape<120000;
@@ -1952,10 +2001,10 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      if(!horrorPreview&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+      if(!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
       }
-      else if(!horrorPreview&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+      else if(!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
@@ -1966,18 +2015,19 @@
         }
         dx=vx;dy=vy;
       }
+      if(riverSwim.isActive()){dx=0;dy=1;riverSwim.tick(dt);}
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
       if(!millWhispered&&moved>.01&&Math.hypot(hero.x-978,hero.y-554)<172){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
-      if(!horrorPreview&&!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
+      if(!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
         if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved;
         else encounter.walked=Math.max(0,encounter.walked-moved*2);
         if(encounter.walked>=encounter.next)launchEncounter();
       }
       if(roadFollower.isActive())encounter.walked=0;
-      roadFollower.tick(dt,moved,!!horrorPreview||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       const horrorFrame=horrorState(moved);
       horrorDirector.tick(dt,horrorFrame);
@@ -1990,7 +2040,7 @@
       window.WillowmereMusic?.horrorDuck(bridgeHorror.silence()*.6);
       window.WillowmereMusic?.tick(dt);
       // Persist a meaningful change in position at most once every 5s.
-      if(!horrorPreview&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
+      if(!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
         saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
       }
       if(now-lastNearbyUpdate>180){updateNearby();lastNearbyUpdate=now;}
@@ -2042,12 +2092,17 @@
       ambientHorror.draw(ctx,cameraHero);
       drawMovingDarkness(ctx,now);
       drawFog(ctx,now);
-      drawTorchLight(ctx,now);
+      const heroBehindHouse=!riverSwim.isActive()&&entirelyBehindHouse(hero);
+      if(!heroBehindHouse)drawTorchLight(ctx,now);
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
-      drawWalkerShadows(ctx,now,dt);
+      if(!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
       if(pilgrim.actor()?.y<hero.y)drawPilgrim();
-      drawHero(ctx,now);roadFollower.draw(ctx,now,litCanvas);
+      if(riverSwim.isActive()){
+        ctx.save();ctx.beginPath();ctx.rect(hero.x-45,hero.y-71,90,59);ctx.clip();drawHero(ctx,now);ctx.restore();
+        riverSwim.draw(ctx,now);
+      }else if(!heroBehindHouse)drawHero(ctx,now);
+      roadFollower.draw(ctx,now,litCanvas);
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);
