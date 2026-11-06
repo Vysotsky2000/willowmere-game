@@ -7,6 +7,23 @@ const directorScope={window:{}};
 vm.runInNewContext(readFileSync(new URL('../horror/horror-director.js',import.meta.url),'utf8'),directorScope);
 const state=()=>({hero:{x:787,y:544,face:'up'},moved:.6,blocked:false});
 
+test('Pilgrim preview uses a clear fixed location and higher visibility without changing normal spawns',()=>{
+  const scope={window:{}};
+  vm.runInNewContext(readFileSync(new URL('../horror/hollow-pilgrim.js',import.meta.url),'utf8'),scope);
+  const pilgrim=scope.window.WillowmereHollowPilgrim.create({sprite:{complete:true,naturalWidth:100},
+    free:()=>true,lineFree:()=>true,routeTo:()=>[],anchors:[{x:500,y:500}]});
+  const preview={...state(),preview:true};
+  assert.equal(pilgrim.start(preview,()=>0),true);
+  assert.equal(pilgrim.status().x,926);
+  assert.equal(pilgrim.status().y,721);
+  pilgrim.tick(2,preview);
+  assert.ok(pilgrim.status().alpha>.9);
+  pilgrim.cancel();
+  assert.equal(pilgrim.start(state(),()=>0),true);
+  assert.equal(pilgrim.status().x,500);
+  pilgrim.cancel();
+});
+
 test('a visible Pilgrim omen arrives after 30 active seconds',()=>{
   const started=[],notices=[];
   const event=id=>({id,eligible:()=>true,start(s){started.push({id,intro:s.intro});return true;},tick:()=>true,cancel(){}});
@@ -79,6 +96,7 @@ test('the preview controls share the existing village frame and preserve saves',
   assert.match(html,/watchingWindows\.windows\.find\(w=>w\.id===sight\.id\)/);
   assert.match(html,/zoom=horrorPreview\.originalZoom/);
   assert.match(html,/horror\/horror-director\.js\?v=visibility2/);
+  assert.match(html,/horror\/hollow-pilgrim\.js\?v=visibility3/);
   const entry=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(entry,/params\.set\('fresh',String\(Math\.floor\(Date\.now\(\)\/60000\)\)\)/);
   assert.doesNotMatch(html,/localStorage\.clear\(/);
