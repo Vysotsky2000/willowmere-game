@@ -24,6 +24,42 @@
       "role": "scene",
       "usage": "outfitter door inspection panel, never overworld foreground occlusion",
       "reason": "This close-up deliberately shows shut doors and stone arch, not a transparent sprite or surrounding terrain."
+    },
+    {
+      "path": "assets/forest-battle-clearing-v1.svg",
+      "role": "scene",
+      "usage": "complete moonlit forest battle backdrop behind separate animated hero and creatures",
+      "reason": "This is deliberately a whole environmental scene with ground and trees, not an occluding foreground asset."
+    },
+    {
+      "path": "assets/forest-listening-stones-v1.svg",
+      "role": "scene",
+      "usage": "full close-up painting in the forest discovery dialogue, not overworld occlusion",
+      "reason": "The stone circle and its surrounding forest floor belong together in this narrative illustration."
+    },
+    {
+      "path": "assets/forest-briar-revenant-v1.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "isolated painterly forest battle creature sprite over the forest scene",
+      "reason": "Only the creature's bark, roots, thorns and hanging moss are visible against true alpha; no ground or tree backdrop was retained.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected the complete bark silhouette at full and battle scale against transparency: no grass, floor, soil, rectangular patch, extra scenery or terrain was included."
+      }
+    },
+    {
+      "path": "assets/forest-veilmoth-v1.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "isolated hovering moth battle sprite over the painted forest scene",
+      "reason": "Only wings, body, antennae and legs retain visible pixels, with true transparency around the complete silhouette.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected the entire veilmoth and antennae against transparency at full and battle scale; the softly tinted wing fringes are part of the creature, not a backdrop or floor."
+      }
     }
   ]
 }
