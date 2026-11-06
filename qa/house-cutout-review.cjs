@@ -12,6 +12,7 @@ vm.runInNewContext(`const poly=(...p)=>p;${html.slice(start,end)}${founding};glo
 const {buildings,foundations}=scope.review;
 (async()=>{
  const img=await loadImage('village-2d/willowmere-overworld-lamps-v2.png');
+ const cutout=process.env.HOUSE_CUTOUT==='1';
  const detail=Number(process.env.HOUSE_DETAIL);
  if(Number.isInteger(detail)&&detail>=1&&detail<=buildings.length){
   const b=buildings[detail-1],poly=b.shape;
@@ -41,15 +42,20 @@ const {buildings,foundations}=scope.review;
   const w=670,h=315,scale=Math.min(w/(maxX-minX),h/(maxY-minY));
   const x=cardX+(w-(maxX-minX)*scale)/2,y=cardY+30+(h-30-(maxY-minY)*scale)/2;
   g.save();g.translate(x,y);g.scale(scale,scale);g.translate(-minX,-minY);
+  if(cutout){
+   g.fillStyle='#383447';g.fillRect(minX,minY,maxX-minX,maxY-minY);
+   g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.clip();
+  }
   g.drawImage(img,minX,minY,maxX-minX,maxY-minY,minX,minY,maxX-minX,maxY-minY);
   g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();
-  g.fillStyle='rgba(255,44,37,.27)';g.fill();g.lineWidth=2.8/scale;g.strokeStyle='#ffec67';g.stroke();
+  if(!cutout){g.fillStyle='rgba(255,44,37,.27)';g.fill();}
+  g.lineWidth=2.8/scale;g.strokeStyle='#ffec67';g.stroke();
   g.beginPath();foundations[n].forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();
-  g.strokeStyle='#64ff9d';g.lineWidth=2.8/scale;g.stroke();
+  if(!cutout){g.strokeStyle='#64ff9d';g.lineWidth=2.8/scale;g.stroke();}
   g.restore();
   g.font='bold 21px Georgia';g.fillStyle='#efe9ca';g.fillText(`${n+1}. ${b.name}`,cardX+10,cardY+20);
  }
- const output='/tmp/willowmere-qa/house-cutout-overlays.png';fs.mkdirSync('/tmp/willowmere-qa',{recursive:true});
+ const output=cutout?'/tmp/willowmere-qa/house-extracted-silhouettes.png':'/tmp/willowmere-qa/house-cutout-overlays.png';fs.mkdirSync('/tmp/willowmere-qa',{recursive:true});
  fs.writeFileSync(output,out.toBuffer('image/png'));
  console.log(`Rendered ${buildings.length} overlays: ${output}`);
 })();
