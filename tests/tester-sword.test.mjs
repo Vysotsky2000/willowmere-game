@@ -49,10 +49,11 @@ test('one-hit sword is discoverable on the regular Bag screen, even without the 
 test('all live interiors and overworld request the new inventory assets instead of cached copies',()=>{
  for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat']){
    const html=file(page+'/index.html');
-   for(const name of ['willowmere-inventory.js','willowmere-inventory-ui.js','willowmere-inventory.css'])
+   assert.ok(html.includes('/assets/willowmere-inventory.js?v=28'),page+' updated inventory model');
+   for(const name of ['willowmere-inventory-ui.js','willowmere-inventory.css'])
      assert.ok(html.includes('/assets/'+name+'?v=21'),page+' '+name);
  }
- assert.match(file('village-2d/index.html'),/road-follower\.js\?v=21/);
+ assert.match(file('village-2d/index.html'),/road-follower\.js\?v=25/);
 });
 
 test('shadow-haunt story lines remain in-world while its mathematical challenge survives',()=>{

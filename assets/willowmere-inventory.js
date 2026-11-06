@@ -14,13 +14,13 @@
     {id:'old-padded',slot:'torso',name:'Old padded coat',cost:28,rank:0,detail:'Stained and repaired, mostly warmth.'},
     {id:'cracked-leather',slot:'torso',name:'Cracked leather armour',cost:70,rank:1,detail:'A few sound straps remain.'},
     {id:'rusted-mail',slot:'torso',name:'Rusted chain shirt',cost:170,rank:2,detail:'Heavy and noisy, with a few missing rings.',quest:true},
-    {id:'patched-boots',slot:'boots',name:'Patched boots',cost:24,detail:'Resoled twice; still walkable.'},
-    {id:'hobnail-boots',slot:'boots',name:'Hobnailed boots',cost:48,detail:'Better grip on mud and stone.'},
-    {id:'cloth-wraps',slot:'gauntlets',name:'Cloth hand wraps',cost:18,detail:'Keep splinters from your hands.'},
+    {id:'patched-boots',slot:'boots',name:'Patched boots',cost:24,detail:'Resoled twice. +3% chance to dodge after a correct answer.'},
+    {id:'hobnail-boots',slot:'boots',name:'Hobnailed boots',cost:48,detail:'Better grip on mud and stone. +6% chance to dodge after a correct answer.'},
+    {id:'cloth-wraps',slot:'gauntlets',name:'Cloth hand wraps',cost:18,detail:'Protect your hands. +2% chance to guard after a correct answer.'},
     {id:'worn-gauntlets',slot:'gauntlets',name:'Worn iron gauntlets',cost:58,detail:'Dented fingers, little solid metal left.'},
-    {id:'leather-greaves',slot:'greaves',name:'Leather greaves',cost:41,detail:'Strapped patches over the shins.'},
+    {id:'leather-greaves',slot:'greaves',name:'Leather greaves',cost:41,detail:'Strapped patches over the shins. +2% chance to dodge after a correct answer.'},
     {id:'rusty-greaves',slot:'greaves',name:'Rusted iron greaves',cost:78,detail:'One quarter-heart of protection for your legs.'},
-    {id:'leather-cap',slot:'helm',name:'Stiff leather cap',cost:32,detail:'Worn, but takes some sting from a blow.'},
+    {id:'leather-cap',slot:'helm',name:'Stiff leather cap',cost:32,detail:'Worn but sturdy. +3% chance to guard after a correct answer.'},
     {id:'dented-helm',slot:'helm',name:'Dented iron helm',cost:85,detail:'One quarter-heart of protection for your head.'}
   ];
   // Finds belong to the same save-backed equipment catalogue, but are never
@@ -138,5 +138,16 @@
     return true;
   }
   function skillBonus(s,skill){return skill==='Spot'&&wornId(s,'ring')==='whisper-ring'?1:0;}
-  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,equip,unequip,weaponMax,armourMax,skillBonus};
+  // Low-tier finds have a small purpose before the player can afford iron.
+  // This bonus affects the post-answer guard/dodge roll, never math difficulty
+  // or damage, and is bounded so quick thinking remains the strongest defence.
+  function evasionBonus(s){
+    const boots=wornId(s,'boots');
+    const bonus=(boots==='hobnail-boots'?.06:boots==='patched-boots'?.03:0)+
+      (wornId(s,'gauntlets')==='cloth-wraps'?.02:0)+
+      (wornId(s,'greaves')==='leather-greaves'?.02:0)+
+      (wornId(s,'helm')==='leather-cap'?.03:0);
+    return Math.min(.14,bonus);
+  }
+  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });
