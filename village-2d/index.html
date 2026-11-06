@@ -130,6 +130,7 @@
     const interact=document.querySelector('#interact');
     // Versioned raster keeps the original reference available for rollback.
     const img=new Image();img.src='./willowmere-overworld-lamps-v2.png';
+    const boardingArt=new Image();boardingArt.src='/assets/boarded-door-planks-v1.svg';
     const hero={x:787,y:544,face:'down',pace:0};
     // Character positions are independent too. A recent battle/healer return
     // overrides this snapshot later in the boot sequence.
@@ -2045,7 +2046,20 @@
     const watchingWindows=window.WillowmereWatchingWindows.create({buildings,sprite:pilgrimArt,face:windowFace});
     const villageLife=window.WillowmereVillageLife.create({windows:watchingWindows.windows,
       sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
-    let livedStory=readProgress().story,readLivedStoryAt=0,firstNightWalk=0;
+    let livedState=readProgress(),livedStory=livedState.story,readLivedStoryAt=0,firstNightWalk=0;
+    function drawBoardedDoors(){
+      if(!boardingArt.complete||!boardingArt.naturalWidth)return;
+      const state={...livedState,story:livedStory};
+      const doors=[
+        {id:'tavern',x:573,y:230,w:51,h:47},
+        {id:'shop',x:613,y:723,w:46,h:42}
+      ];
+      ctx.save();ctx.shadowColor='rgba(2,4,8,.65)';ctx.shadowBlur=1.5;
+      ctx.filter='brightness(.68) contrast(1.07) saturate(.84)';
+      for(const door of doors)if(!doorIsOpen(state,door.id))
+        ctx.drawImage(boardingArt,door.x-door.w/2,door.y-door.h/2,door.w,door.h);
+      ctx.restore();
+    }
     const pilgrim=window.WillowmereHollowPilgrim.create({sprite:pilgrimArt,free,lineFree,audio:horrorAudio,onEnd:()=>pilgrimHide.cancel(),onEscape:()=>{lastPilgrimEscape=performance.now();toast('It has lost your trail.');},
       routeTo:(a,b)=>exactRoadRoute(a,b)?.points,
       anchors:[...buildings.map(b=>({x:b.entry[0],y:b.entry[1]})),
@@ -2192,7 +2206,7 @@
       if(roadFollower.isActive())encounter.walked=0;
       roadFollower.tick(dt,moved,swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
-      if(now>=readLivedStoryAt){livedStory=readProgress().story;readLivedStoryAt=now+1700;}
+      if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
       villageLife.tick(dt,{hero,story:livedStory,blocked:horrorFrame.blocked||!!horrorPreview||riverSwim.isActive()});
       horrorDirector.tick(dt,horrorFrame);
@@ -2255,6 +2269,7 @@
       }
       bridgeHorror.draw(ctx);
       villageLife.draw(ctx,now);
+      drawBoardedDoors();
       scarecrow.draw(ctx);
       ambientHorror.draw(ctx,cameraHero);
       drawMovingDarkness(ctx,now);
