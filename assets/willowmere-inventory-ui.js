@@ -9,6 +9,8 @@
   if(!anchor)return;
   let tab='equipped',previousFocus=null,notice='',faceIndex=0,previewFrame=0,previewRaf=0,lastPreviewPaint=0;
   const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
+  const testingLink=new URLSearchParams(location.search);
+  const qaAccess=testingLink.get('qa')==='1'||testingLink.has('debug');
   const fallback=new Image();fallback.decoding='async';fallback.src='/assets/hero-walk-painterly-v1.webp';
   const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='▣ Bag';button.setAttribute('aria-label','Open inventory and equipment');
   anchor.after(button);
@@ -33,9 +35,17 @@
     const empty=slot.id!=='weapon'&&slot.id!=='torso'&&id;
     return '<article class="wmi-slot"><span class="wmi-symbol" aria-hidden="true">'+slot.symbol+'</span><div><small>'+esc(slot.name)+'</small><strong>'+equipped+'</strong></div>'+(empty?'<button type="button" data-wmi-unequip="'+esc(slot.id)+'">Remove</button>':'')+'</article>';
   }
-  function gearRow(item){
-    const detail=item.detail||'',badge=item.equipped?'<span class="wmi-tag">Equipped</span>':'<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>';
+  function gearRow(item,s){
+    const detail=item.detail||'',badge=item.equipped?'<span class="wmi-tag">Equipped</span>':
+      (s.testKit&&item.slot==='weapon'?'<span class="wmi-tag">After Test Kit</span>':'<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>');
     return '<article class="wmi-item"><div><strong>'+esc(item.name)+'</strong><small>'+esc(detail)+'</small></div>'+badge+'</article>';
+  }
+  function testingPanel(s){
+    if(!qaAccess&&!s.testKit)return '';
+    return '<section class="wmi-testing"><strong>⚔ '+(s.testKit?'Tester’s Sword equipped':'One-hit testing sword')+'</strong>'+
+      '<p>'+(s.testKit?'One correct math answer defeats any enemy. Your real sword is safely remembered. Test Kit also bypasses some locked-quest requirements.':
+        'Temporarily use a one-hit sword to explore quests quickly. Test Kit also unlocks some doors; turn it off when finished.')+'</p>'+
+      '<button type="button" data-wmi-testkit="toggle">'+(s.testKit?'Turn off Test Kit':'Equip one-hit Test Sword')+'</button></section>';
   }
   function previewMarkup(s){
     const weapon=I.itemById(I.wornId(s,'weapon'))?.name||'Wooden sword';
@@ -73,15 +83,15 @@
     summary.textContent=nameFor(s)+' · Level '+(Number(s.level)||1)+' · '+Math.floor(Number(s.gold)||0)+' gold';
     for(const b of veil.querySelectorAll('[data-wmi-tab]')){b.setAttribute('aria-selected',String(b.dataset.wmiTab===tab));b.classList.toggle('wmi-selected',b.dataset.wmiTab===tab);}
     if(tab==='equipped'){
-      content.innerHTML=previewMarkup(s)+'<p class="wmi-intro">Your equipment appears on the adventurer. Open <b>Bag</b> to change owned gear.</p><div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div><p class="wmi-foot">Removing armour or a weapon returns you to your starting clothes or wooden sword. Your better gear stays in your bag.</p>';
+      content.innerHTML=testingPanel(s)+previewMarkup(s)+'<p class="wmi-intro">Your equipment appears on the adventurer. Open <b>Bag</b> to change owned gear.</p><div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div><p class="wmi-foot">Removing armour or a weapon returns you to your starting clothes or wooden sword. Your better gear stays in your bag.</p>';
       paintPreview();
     }else if(tab==='bag'){
       const sections=I.SLOTS.map(slot=>{
         const items=owned.filter(item=>item.slot===slot.id);
         if(!items.length)return '';
-        return '<h3>'+esc(slot.name)+'</h3>'+items.map(gearRow).join('');
+        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s)).join('');
       }).join('');
-      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items · Equipment stays yours when you change it.</p><button type="button" data-wmi-tab="equipped">See on hero ↗</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
+      content.innerHTML=testingPanel(s)+'<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' available items · Equipment stays yours when you change it.</p><button type="button" data-wmi-tab="equipped">See on hero ↗</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else{
       content.innerHTML=finds.length?'<p class="wmi-intro">Discoveries and quest objects in your pack. Some give a benefit simply by being carried.</p>'+finds.map(item=>'<article class="wmi-item wmi-find"><span class="wmi-symbol" aria-hidden="true">'+esc(item.symbol)+'</span><div><strong>'+esc(item.name)+'</strong><small>'+esc(item.detail)+'</small></div></article>').join(''):'<p class="wmi-empty">Your pack holds no discoveries yet. Follow the whispers beyond the road.</p>';
     }
@@ -96,6 +106,12 @@
     if(target.dataset.wmiAction==='close'){close();return;}
     if(target.dataset.wmiTab){tab=target.dataset.wmiTab;notice='';render();if(tab==='equipped'&&!previewRaf)previewRaf=requestAnimationFrame(animatePreview);return;}
     if(target.dataset.wmiTurn){const turn=target.dataset.wmiTurn;faceIndex=(faceIndex+Number(turn)+faces.length)%faces.length;render();content.querySelector('[data-wmi-turn="'+turn+'"]')?.focus();return;}
+    if(target.dataset.wmiTestkit==='toggle'){
+      const s=read();if(!qaAccess&&!s.testKit)return;
+      s.testKit=!s.testKit;
+      notice=s.testKit?'Tester’s Sword ready. One correct answer defeats any enemy.':'Test Kit disabled. Your real equipment is restored.';
+      write(s);render();return;
+    }
     const id=target.dataset.wmiEquip,slot=target.dataset.wmiUnequip;
     if(!id&&!slot)return;
     if(isFighting()){notice='Finish this battle before changing equipment.';render();return;}
