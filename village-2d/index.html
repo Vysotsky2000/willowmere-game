@@ -94,7 +94,7 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css"><script src="/moon-scare.js"></script><script src="/road-follower.js"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js"></script><script src="/assets/willowmere-inventory-ui.js" defer></script><script src="/assets/hero-appearance-v2.js"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css"><script src="/moon-scare.js"></script><script src="/road-follower.js"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js"></script><script src="/assets/willowmere-inventory-ui.js" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
   <script src="/skill-challenge.js"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -276,7 +276,8 @@
         }));
       }catch(e){}
       const foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
-      const biome=forest.zoneAt(hero)&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest':'';
+      const zone=forest.zoneAt(hero);
+      const biome=zone&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest&villageForestZone='+encodeURIComponent(zone.id):'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
       // save with the RPG; no duplicate combat engine or separate progression.
       encounterTimer=setTimeout(()=>{
@@ -331,7 +332,7 @@
     function statNumber(n,fallback=0){return Number.isFinite(Number(n))?Math.floor(Number(n)):fallback;}
     function skillBonus(s,name){
       const ability=skillAbility[name];
-      return statNumber(s.skills[name])+Math.floor((statNumber(s.stats[ability],10)-10)/2);
+      return statNumber(s.skills[name])+Math.floor((statNumber(s.stats[ability],10)-10)/2)+window.WillowmereInventory.skillBonus(s,name);
     }
     function xpTarget(s){return 70+Math.max(1,statNumber(s.level,1))*30;}
     function levelReady(s){return !!s.pendingLevel||statNumber(s.xp)>=xpTarget(s);}
@@ -575,6 +576,7 @@
       if(action==='mill-listen')startMillCheck();
       if(action==='mill-encounter')showCandlegrinReveal(true);
       if(action==='forest-hollow-try'){attemptForestHollow();return;}
+      if(action==='forest-camp-search'){searchForestCamp();return;}
       if(action==='mill-collect-bell'){
         const s=readProgress();
         if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
@@ -667,6 +669,7 @@
         success:'You notice a small hidden cache beneath the roots.',xp:3,gold:4}
     ];
     const forestHollow={id:'forestHollow',name:'Listening Stones',entry:[forest.hollow.x,forest.hollow.y]};
+    const forestCamp={id:'forestCamp',name:'Abandoned campsite',entry:[forest.campsite.x,forest.campsite.y]};
     const healerDoorCheck={id:'healerDoor',name:'The Healer’s Cottage',entry:[438,563],skill:'Open Lock',dc:10,
       desc:'The healer’s door has a narrow iron lock. Work the brass picks carefully and lift the tumblers.',
       success:'The last pin clicks. The door opens into a room full of unnatural silence.',xp:5,gold:0};
@@ -844,6 +847,28 @@
             [{label:'Keep the charm',action:'close',primary:true}]);
         }});
     }
+    function inspectForestCamp(){
+      const s=readProgress();
+      if(s.story.forestCampSearched){
+        questPanel('The abandoned campsite','The cold fire is still. You have searched the soldier’s belongings, but the little camp offers a place to catch your breath before going deeper among the trees.',
+          '/assets/forest-battle-clearing-v1.svg',[{label:'Leave the campsite',action:'close',primary:true}]);return;
+      }
+      questPanel('Embers that never cooled','Beneath the firs, someone left a camp with no footprints leading away. A blackened kettle hangs above cold ashes. Behind it lies a soldier’s pack, half swallowed by roots. The leather ties have been chewed through.',
+        '/assets/forest-battle-clearing-v1.svg',
+        [{label:'Search the abandoned pack',action:'forest-camp-search',primary:true},
+         {label:'Back into the trees',action:'close'}]);
+    }
+    function searchForestCamp(){
+      const s=readProgress();if(s.story.forestCampSearched){inspectForestCamp();return;}
+      s.story.forestCampSearched=true;
+      const item=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.forestCamp);
+      saveProgress(s);
+      questPanel('A soldier’s last watch',item?
+        'Under a mouldering coat you find a dented iron helm. Its inside bears the scratched name EDRIC and a warning: DO NOT FOLLOW THE SECOND LANTERN. You place the helm in your Bag, ready to equip.':
+        'A dented helm lies in the pack, but you already own one just like it. You leave this one for another lost traveller. A warning is scratched inside: DO NOT FOLLOW THE SECOND LANTERN.',
+        '/assets/forest-battle-clearing-v1.svg',
+        [{label:'Return to the trees',action:'close',primary:true}]);
+    }
     function inspectAlchemist(){
       const s=readProgress(),stage=s.story.alchemistErrand||0;
       if(stage===0){questPanel('The Alchemist · A small favour',
@@ -992,6 +1017,7 @@
     });
     function inspectBuilding(b){
       if(b.id==='forestHollow'){inspectForestHollow();return;}
+      if(b.id==='forestCamp'){inspectForestCamp();return;}
       if(b.id==='forestCottage'){enterForestCottage();return;}
       if(b.id==='tavern'){inspectBoardedDoor('tavern');return;}
       if(b.id==='shop'){inspectBoardedDoor('shop');return;}
@@ -2019,10 +2045,14 @@
         const d=Math.hypot(hero.x-forestHollow.entry[0],hero.y-forestHollow.entry[1]);
         if(d<best+8)candidate=forestHollow;
       }
+      if(forest.nearCampsite(hero)&&forest.zoneAt(hero)){
+        const d=Math.hypot(hero.x-forestCamp.entry[0],hero.y-forestCamp.entry[1]);
+        if(d<best+8){candidate=forestCamp;best=d;}
+      }
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         const state=readProgress();
-        interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.skill?'Try '+candidate.skill:
+        interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.skill?'Try '+candidate.skill:
           (candidate.id==='shop'||candidate.id==='tavern')?
             (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
           candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':'Inspect';
