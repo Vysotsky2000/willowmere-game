@@ -1,4 +1,17 @@
 {
   "version": 1,
-  "assets": []
+  "assets": [
+    {
+      "path": "tavern/boarded-tavern-door-v1.svg",
+      "role": "scene",
+      "usage": "tavern door inspection panel, never overworld foreground occlusion",
+      "reason": "This tight close-up intentionally fills the panel with architectural door and stone; no surrounding floor or grass appears."
+    },
+    {
+      "path": "shop/boarded-outfitter-door-v1.svg",
+      "role": "scene",
+      "usage": "outfitter door inspection panel, never overworld foreground occlusion",
+      "reason": "This close-up deliberately shows shut doors and stone arch, not a transparent sprite or surrounding terrain."
+    }
+  ]
 }
