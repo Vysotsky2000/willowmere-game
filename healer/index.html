@@ -46,6 +46,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <link rel="stylesheet" href="/assets/willowmere-inventory.css">
 <script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js"></script><script src="/assets/willowmere-inventory-ui.js" defer></script>
+<script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
@@ -62,6 +63,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    s.story={healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,healerDoorOpen:false,...(s.story||{})};
    s.inventory={lockpickTools:false,...(s.inventory||{})};cachedProgress=s;return s;};
  const save=s=>{cachedProgress=s;try{localStorage.setItem(key,JSON.stringify(s));}catch(e){}};
+ // The Bag writes directly to the active save. Refresh the healer's cached
+ // snapshot after an equipment swap so a later quest save cannot undo it.
+ addEventListener('willowmere:inventory-change',()=>{cachedProgress=null;});
  const current=read();
  if(!current.story.healerDoorOpen&&!current.story.healerRescued&&!current.testKit){location.replace('/village-2d/');return;}
  const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false});
@@ -85,6 +89,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const healer={id:'healer',x:786,y:319,name:'The barred treatment room'};
  const cat={id:'cat',x:553,y:894,name:'Alden’s cat'};
  const journal={id:'journal',x:542,y:307,name:'The healer’s journal'};
+ const medicineChest={id:'medicineChest',x:152,y:421,name:'Old medicine chest'};
  const cot={id:'cot',x:340,y:418,name:'Sickbed'};
  const exit={id:'exit',x:563,y:1325,name:'Front door'};
  // The painted partitions are deliberately NOT colliders. Each solid is a
@@ -285,6 +290,24 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      }});
  }
  function heal(){const s=read();s.hp=s.maxHp;save(s);toast('Alden tends your wounds. Your health is fully restored.');}
+ function examineMedicineChest(){
+   const s=read();
+   if(s.story.healerChestSearched){
+     openDialog('The old medicine chest','You have already searched the little chest beside the sickbed. Its empty shelves smell of herbs and damp leather.',
+       [{label:'Close the lid',primary:true}], './healer-house-v1.webp');return;
+   }
+   openDialog('The old medicine chest','Beside the bed sits an oak medicine chest, its lower drawer stuck. A leather strap pokes from underneath a bundle of dried herbs. Something useful may still be inside.',
+     [{label:'Search the drawer',primary:true,act:()=>{
+       const progress=read();if(progress.story.healerChestSearched)return;
+       progress.story.healerChestSearched=true;
+       const found=window.WillowmereLoot.award(progress,window.WillowmereLoot.FIXED.healerChest);
+       save(progress);
+       openDialog('An old pair of boots',found?
+         'You loosen the drawer and uncover patched leather boots, carefully resoled and still sturdy. You put them in your Bag. Open Bag → Equipped to wear them.':
+         'Inside is another pair of patched boots, just like those you already own. You leave them for someone who needs them.',
+         [{label:'Continue exploring',primary:true}],'./healer-house-v1.webp');
+     }},{label:'Leave it alone'}],'./healer-house-v1.webp');
+ }
  let fighting=false;
  function encounter(m){
    if(fighting)return;fighting=true;route=[];joystick?.reset();keys.clear();
@@ -298,7 +321,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  function nearestThing(){
    const s=read(),cleared=Number(s.story.healerShades)||0;
-   const candidates=[...shades.filter(m=>!(cleared&m.bit)),journal,cat,healer,exit];
+   const candidates=[...shades.filter(m=>!(cleared&m.bit)),journal,medicineChest,cat,healer,exit];
    if(read().story.healerRescued)candidates.push(cot);
    let best=null,d=92;
    for(const c of candidates){const q=Math.hypot(c.x-hero.x,c.y-hero.y);if(q<d){d=q;best=c;}}
@@ -310,6 +333,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(near.id==='cot'){heal();return;}
    if(near.id==='healer'){talkHealer();return;}
    if(near.id==='journal'){readJournal();return;}
+   if(near.id==='medicineChest'){examineMedicineChest();return;}
    if(near.id==='cat'){speakCat();return;}
    examineShade(near);
  }

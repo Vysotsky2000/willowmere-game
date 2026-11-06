@@ -28,6 +28,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <link rel="stylesheet" href="/assets/willowmere-inventory.css">
 <script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js"></script><script src="/assets/willowmere-inventory-ui.js" defer></script>
+<script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
@@ -73,7 +74,7 @@ function skill(which,onSuccess,onFail){const s=read(),isClock=which==='clock',ab
  const score=Number(s.stats?.[ability])||10,rank=Number(s.skills?.[isClock?'Open Lock':'Spot'])||0;
  window.WillowmereSkillChallenge.open({title:isClock?'The clock · Open Lock':'The blue handbell · Spot',
  description:isClock?'Solve the numbers on the clockmaker’s worn gears, then coax the hidden catch into place.':'Find the missing note in the bellmaker’s pattern, then read the faint runes.',
- skillName:isClock?'Open Lock':'Spot',skillBonus:Math.floor((score-10)/2)+rank,dc:isClock?10:11,onComplete:result=>{
+ skillName:isClock?'Open Lock':'Spot',skillBonus:Math.floor((score-10)/2)+rank+window.WillowmereInventory.skillBonus(s,isClock?'Open Lock':'Spot'),dc:isClock?10:11,onComplete:result=>{
  if(result.success||s.testKit){onSuccess();return;}
  openDialog('The mechanism resists','Your roll reached '+result.total+'. The '+(isClock?'clock needs 10':'handbell needs 11')+'. Nothing is lost; you can try again.',[{label:'Try again',primary:true,act:()=>skill(which,onSuccess,onFail)},{label:'Explore first'}],art.room);
  },onCancel:()=>onFail?.()});
@@ -104,8 +105,9 @@ function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('
 function chair(){const s=read();openDialog('The empty rocking chair',s.story.cottageShadeDefeated?'The rocking chair has finally stopped. Someone has tucked a clean folded blanket over the back.':
  'The chair rocks once, although no one is sitting in it. Under the seat is a tiny carved wooden bird. A message on its wing reads: “Ilya, remember the sound of home.”',[{label:'Keep the memory'}],art.room);}
 function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();return;}
- if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;save(s);
- openDialog('Ilya Thorn · The Bell That Stole a Name','The mirror shatters inward without a sound. An old craftsman stumbles out, blinking at the living room. “I know my name again. Ilya Thorn. You gave it back.” He presses a tiny copper listening bell into your palm. “When the forest goes very quiet, this will tremble. It hears things we cannot.”\n\nQuest complete · +12 XP · +8 gold · Listening Bell',
+ if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;
+ const ring=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.bellkeeper);save(s);
+ openDialog('Ilya Thorn · The Bell That Stole a Name','The mirror shatters inward without a sound. An old craftsman stumbles out, blinking at the living room. “I know my name again. Ilya Thorn. You gave it back.” He presses a tiny copper listening bell into your palm. “When the forest goes very quiet, this will tremble. It hears things we cannot.” He also offers you '+(ring?'his Whisper Ring, which grants +1 Spot when equipped.':'a copper ring, though you already own its twin.')+'\n\nQuest complete · +12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag':''),
  [{label:'Ask about the forest',primary:true,act:()=>openDialog('Ilya · The roots below','“Something rings under the southern forest. Not a tower bell—a warning from before the village was built. Seek the stones when the trees hide you, and do not answer any voice calling your name twice.”',[{label:'I will remember'}],art.keeper)}],art.keeper);return;}
  openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
  [{label:'Tell me about the old forest',primary:true,act:()=>openDialog('Ilya · The Listening Stones','“I once buried a bell beneath a ring of stones in the southern woods. There were moths with silver wings watching me. There are older things than the night in those trees.”',[{label:'Thank you'}],art.keeper)},{label:'Goodbye'}],art.keeper);
