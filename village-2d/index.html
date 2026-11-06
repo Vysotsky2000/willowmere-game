@@ -41,6 +41,7 @@
     .sheet button {color:#f9e7c7;background:#29434b;border:1px solid #ab9166;border-radius:9px;padding:9px 12px;font:650 13px system-ui,sans-serif;min-height:39px;}
     .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
     .sheet .quest-art{display:block;width:100%;height:min(27vh,185px);object-fit:cover;object-position:center 36%;border-radius:10px;border:1px solid #a58c63;margin:10px 0;box-shadow:0 6px 20px #0008}
+    .sheet .boarded-door-art{display:block;width:100%;height:min(37dvh,285px);object-fit:contain;background:#080e15;border-radius:10px;border:1px solid #a58c63;margin:12px 0;box-shadow:0 8px 24px #000b}
     .horror-veil{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 57% 38%,#17131b 0%,#060910 50%,#010204 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;color:#f2e3cb;padding:22px;text-align:center;}
     .horror-veil[hidden]{display:none}
     .horror-veil::before{content:'';position:absolute;inset:-10%;background:repeating-radial-gradient(ellipse at center,#0000 0 42px,#58372b1a 43px 44px);opacity:.22;pointer-events:none}
@@ -280,12 +281,12 @@
       if(!saved||typeof saved!=='object')saved={};
       return {...{started:true,className:'Fighter',level:1,xp:0,hp:4,maxHp:4,
         gold:12,stats:fighterStats,skills:fighterSkills,feats:[],
-        completed:{},answeredSkills:{},story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false},inventory:{lockpickTools:false}},...saved,
+        completed:{},answeredSkills:{},story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false},inventory:{lockpickTools:false}},...saved,
         stats:{...fighterStats,...(saved.stats||{})},
         skills:{...fighterSkills,...(saved.skills||{})},
         completed:{...(saved.completed||{})},
         answeredSkills:{...(saved.answeredSkills||{})},
-        story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,...(saved.story||{})},
+        story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false,...(saved.story||{})},
         inventory:{lockpickTools:false,...(saved.inventory||{})}};
     }
     function saveProgress(s){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){}}
@@ -391,12 +392,14 @@
         !statNumber(s.skills['Open Lock'])?'You found lockpicks. Train Open Lock on your next level-up.':
         'You have lockpicks and the training to try the healer’s door.')+'</p>';
       if(s.inventory.lockpickTools||s.testKit)html+='<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><img src="/healer/lockpicks-discovery-v1.webp" width="82" height="82" alt="A leather roll of lockpicking tools" style="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #ab9368"><p>'+(s.inventory.lockpickTools?'Inventory: leather roll of lockpicks.':'Test Kit: temporary lockpicks (no permanent inventory change).')+'</p></div>';
-      html+='<h3>The Lantern Tavern</h3><p>'+(s.story.tavernQuestComplete?'The Last Candle is saved. Mara points toward a missing page in the House of Books.':
+      html+='<h3>The Lantern Tavern</h3><p>'+(!doorIsOpen(s,'tavern')?(s.story.healerRescued?'The warning boards can now be removed or the iron lock picked.':'Its door is nailed shut. Help Alden before attempting the barricade.'):
+        s.story.tavernQuestComplete?'The Last Candle is saved. Mara points toward a missing page in the House of Books.':
         s.story.tavernShadeCleared?'The Moon Shade has fled. Return to Mara for your reward.':
         s.story.tavernClueRead?'A silver trail leads to the candle. Investigate it.':
         s.story.tavernRatsCleared?'The pantry rats are defeated. Examine the cellar latch.':
         'Mara Vell needs help with the last candle. The tavern door is open.')+'</p>';
-      html+='<h3>The Worn Shield</h3><p>'+(s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
+      html+='<h3>The Worn Shield</h3><p>'+(!doorIsOpen(s,'shop')?(s.story.healerRescued?'The boarded outfitter can be forced or opened with lockpicks.':'Its shopfront is barred. Help Alden before trying the door.'):
+        s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
         s.story.outfitterQuest?'The Missing Buckles: '+(s.story.outfitterStage?'Count missing chain rings on the right shelf.':'Count the rivets in the sword stand.'):
         'Torren sells secondhand swords, patched armour, boots, gloves, greaves and helmets in the blue-roofed cottage south of the square. Look for the GEAR sign.')+'</p>';
       html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?'The Inkbound Librarian is defeated. Your Root Map shows a web converging beneath Garrick’s garden, stained with blue alchemical ink. Ask the alchemist what he knows.':
@@ -498,6 +501,15 @@
       if(action==='level')goToLevel();
       if(action==='enter-healer')enterHealer();
       if(action==='retry-healer')startSkillCheck(healerDoorCheck);
+      if(action.startsWith('inspect-boarded-')){inspectBoardedDoor(action.slice('inspect-boarded-'.length));return;}
+      if(action.startsWith('door-pick-')){startBoardedDoorCheck(action.slice('door-pick-'.length),'pick');return;}
+      if(action.startsWith('door-force-')){startBoardedDoorCheck(action.slice('door-force-'.length),'force');return;}
+      if(action.startsWith('enter-unsealed-')){
+        const house=action.slice('enter-unsealed-'.length);
+        if(house==='tavern')enterTavern();
+        if(house==='shop')enterShop();
+        return;
+      }
       if(action==='alchemist-accept-bloom'||action==='alchemist-accept-root'){
         const s=readProgress();if(action==='alchemist-accept-bloom'&&(s.story.alchemistErrand||0)===0)s.story.alchemistErrand=1;
         if(action==='alchemist-accept-root'&&s.story.alchemistErrand===2)s.story.alchemistErrand=3;
@@ -604,6 +616,89 @@
     const healerDoorCheck={id:'healerDoor',name:'The Healer’s Cottage',entry:[438,563],skill:'Open Lock',dc:10,
       desc:'The healer’s door has a narrow iron lock. Work the brass picks carefully and lift the tumblers.',
       success:'The last pin clicks. The door opens into a room full of unnatural silence.',xp:5,gold:0};
+    const boardedDoors={
+      tavern:{name:'The Lantern Tavern',art:'/tavern/boarded-tavern-door-v1.svg',lockDC:11,forceDC:13,
+        closed:'The heavy tavern door is crossed with nailed oak planks. KEEP OUT is scrawled across them. Somewhere beyond the wood, you hear a single candle sputter.',
+        picked:'The iron lock gives way. You ease the loosened boards aside and slip into the tavern.',
+        forced:'The planks splinter. You wrench the latch free and force a narrow way inside.'},
+      shop:{name:'The Worn Shield · Outfitter',art:'/shop/boarded-outfitter-door-v1.svg',lockDC:13,forceDC:14,
+        closed:'The armourer’s blue-stone doorway is sealed with iron and crossed timbers. KEEP OUT is painted on the centre plank. Something metallic shifts inside.',
+        picked:'The old shop lock clicks. With careful leverage, you slide the heavy timbers aside.',
+        forced:'The iron nails shriek against the wood. One final heave breaks the barricade and loosens the latch.'}
+    };
+    function doorIsOpen(s,id){
+      const story=s.story||{};
+      if(s.testKit||story[id+'DoorOpen'])return true;
+      // Players who already started these interiors before the new opening
+      // sequence keep their access and progress, without resetting saves.
+      if(id==='tavern')return !!(story.tavernVisited||story.tavernRatScoutsDefeated||story.tavernRatsCleared||story.tavernClueRead||story.tavernShadeCleared||story.tavernQuestComplete);
+      if(id==='shop')return !!(story.outfitterQuest||story.outfitterQuestComplete);
+      return false;
+    }
+    function inspectBoardedDoor(id){
+      const door=boardedDoors[id];if(!door)return;
+      const state=readProgress();
+      if(doorIsOpen(state,id)){
+        if(id==='tavern')enterTavern();else enterShop();
+        return;
+      }
+      const mayAttempt=state.story.healerRescued||state.testKit;
+      const choices=mayAttempt?[
+        {label:'Pick the iron lock · Open Lock',action:'door-pick-'+id,primary:true},
+        {label:'Break down the planks · Strength',action:'door-force-'+id},
+        {label:'Leave the warning alone',action:'close'}
+      ]:[{label:'Back away from the door',action:'close'}];
+      const line=door.closed+(mayAttempt?
+        ' Alden is free now. You have the courage to attempt the barricade. Either work the lock quietly and shift the planks, or tear through the boards with force.':
+        ' You cannot open this barricade yet. First find and free the healer imprisoned in the cottage.');
+      questPanel(door.name+' · Barred',line,door.art,choices,{door:true});
+    }
+    function startBoardedDoorCheck(id,method){
+      const door=boardedDoors[id];if(!door||!['pick','force'].includes(method))return;
+      const state=readProgress();
+      if(doorIsOpen(state,id)){inspectBoardedDoor(id);return;}
+      if(!state.story.healerRescued&&!state.testKit){inspectBoardedDoor(id);return;}
+      if(method==='pick'&&!state.inventory.lockpickTools&&!state.testKit){
+        questPanel(door.name+' · No lockpicks',
+          'The brass keyhole is too narrow for a knife. You need proper lockpicks, or you can try ripping the nailed boards away instead.',
+          door.art,[{label:'Try to break the planks',action:'door-force-'+id,primary:true},{label:'Inspect the barricade',action:'inspect-boarded-'+id}],{door:true});return;
+      }
+      closeSheet();
+      const isPick=method==='pick';
+      window.WillowmereSkillChallenge.open({
+        title:door.name+' · '+(isPick?'Open Lock':'Strength'),
+        description:isPick?'Match three maths problems to steady your lockpicks, then roll your d20 to lift the iron lock and slide the boards free.':
+          'Match three maths problems, then roll your d20 Strength check to tear through the nailed planks and wrench the latch loose.',
+        skillName:isPick?'Open Lock':'Strength',
+        skillBonus:isPick?skillBonus(state,'Open Lock'):Math.floor((statNumber(state.stats.STR,10)-10)/2),
+        dc:isPick?door.lockDC:door.forceDC,
+        onCancel:()=>inspectBoardedDoor(id),
+        onComplete:result=>finishBoardedDoorCheck(id,method,result)
+      });
+    }
+    function finishBoardedDoorCheck(id,method,result){
+      const door=boardedDoors[id];if(!door)return;
+      const s=readProgress();
+      if(!s.story.healerRescued&&!s.testKit){inspectBoardedDoor(id);return;}
+      if(result.success){
+        s.story[id+'DoorOpen']=true;
+        const key='boardedDoor-'+id;
+        let gained=0;
+        if(!s.completed[key]){s.completed[key]=true;gained=2;s.xp=Math.max(0,statNumber(s.xp))+gained;}
+        saveProgress(s);
+        questPanel(door.name+' · The way is clear',
+          (method==='pick'?door.picked:door.forced)+(gained?' You gain '+gained+' XP.':''),
+          door.art,[{label:'Enter '+(id==='tavern'?'the tavern':'the outfitter'),action:'enter-unsealed-'+id,primary:true},
+            {label:'Return to the village',action:'close'}],{door:true});
+      }else{
+        questPanel(door.name+' · Still barred',
+          method==='pick'?'The last tumbler refuses to turn. The planks are still nailed tight. You can try again.':
+          'The timber groans but holds. You catch your breath; the barricade remains intact. You can try again.',
+          door.art,[{label:'Try again',action:'door-'+method+'-'+id,primary:true},
+            {label:'Try the other method',action:'door-'+(method==='pick'?'force':'pick')+'-'+id},
+            {label:'Leave',action:'close'}],{door:true});
+      }
+    }
     function enterHealer(){
       const s=readProgress();if(!s.story.healerDoorOpen&&!s.story.healerRescued&&!s.testKit)return;
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
@@ -611,12 +706,14 @@
       location.assign('/healer/');
     }
     function enterTavern(){
+      if(!doorIsOpen(readProgress(),'tavern')){inspectBoardedDoor('tavern');return;}
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       saveVillagePosition();
       try{sessionStorage.setItem(tavernVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
       location.assign('/tavern/');
     }
     function enterShop(){
+      if(!doorIsOpen(readProgress(),'shop')){inspectBoardedDoor('shop');return;}
       saveVillagePosition();
       try{sessionStorage.setItem(shopVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
       location.assign('/shop/');
@@ -634,10 +731,10 @@
     const alchemistArt='/assets/portrait-alchemist-quest-v1.webp';
     const gardenerArt='/assets/portrait-gardener-quest-v1.webp';
     const villagerArt='/assets/portrait-flower-villager-v1.webp';
-    function questPanel(name,line,art,choices){
+    function questPanel(name,line,art,choices,opts={}){
       const controls=(choices||[{label:'Continue exploring',action:'close'}]).map(c=>
         '<button '+(c.primary?'class="primary" ':'')+'data-sheet-action="'+escapeText(c.action)+'">'+escapeText(c.label)+'</button>').join('');
-      openSheet('<div class="rune">✦</div><h2>'+escapeText(name)+'</h2><img class="quest-art" src="'+art+'" alt="Painted portrait of '+escapeText(name)+'" width="440" height="185">'+
+      openSheet('<div class="rune">✦</div><h2>'+escapeText(name)+'</h2><img class="'+(opts.door?'boarded-door-art':'quest-art')+'" src="'+art+'" alt="'+(opts.door?'Painted barricaded door with the warning KEEP OUT':'Painted portrait of '+escapeText(name))+'" width="440" height="185">'+
         '<p class="quest-speech" aria-live="polite"></p><div class="skill-actions">'+controls+'</div>');
       const p=sheetContent.querySelector('.quest-speech');
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
@@ -647,7 +744,7 @@
     function inspectAlchemist(){
       const s=readProgress(),stage=s.story.alchemistErrand||0;
       if(stage===0){questPanel('The Alchemist · A small favour',
-        'An anxious man opens the door a hand’s width. “The gardener by the river grows a pale flower that survives without sunlight. Bring me one unbroken petal. No roots. I will pay fairly.” When you ask why, he looks past you into the darkness.',
+        'A shutter opens a hand’s width above the bolted door. An anxious man whispers, “The gardener by the river grows a pale flower that survives without sunlight. Bring me one unbroken petal. No roots. I will pay fairly.” He never unbolts the entrance.',
         alchemistArt,[{label:'I’ll bring a petal',action:'alchemist-accept-bloom',primary:true},{label:'Not yet',action:'close'}]);return;}
       if(stage===1){questPanel('The Alchemist · Moonwhite petal',s.inventory.gardenPetal?
         '“You found one.” He takes a step forward before catching himself. “May I have it? The glass must be ready before its glow fades.”':
@@ -710,7 +807,7 @@
          {label:'Maybe later',action:'close'}]);return;}
       questPanel('Nell · West Cottage',
         s.story.villagerMotiveKnown?'“Yes, I hoped to sell it,” Nell says. “But four coins are still four coins. I will pay you if you fetch one.”':
-        'A woman leans from the cottage door. “My mother needs a moonwhite flower beside her bed. The gardener will not give me one. Bring me a bloom from his riverbank garden, and I shall pay you four coins.”',villagerArt,
+        'A woman leans from an upstairs window above the barred cottage door. “My mother needs a moonwhite flower beside her bed. The gardener will not give me one. Bring me a bloom from his riverbank garden, and I shall pay you four coins.”',villagerArt,
         [{label:'I’ll find you a flower',action:'villager-accept',primary:true},
          {label:'Why won’t you pick it yourself?',action:'villager-question'},{label:'I won’t take it',action:'close'}]);
     }
@@ -791,8 +888,8 @@
       dreadBell();horrorVeil.hidden=true;launchEncounter('candlegrin');
     });
     function inspectBuilding(b){
-      if(b.id==='tavern'){enterTavern();return;}
-      if(b.id==='shop'){enterShop();return;}
+      if(b.id==='tavern'){inspectBoardedDoor('tavern');return;}
+      if(b.id==='shop'){inspectBoardedDoor('shop');return;}
       if(b.id==='library'){enterLibrary();return;}
       if(b.id==='mill'){inspectMill();return;}
       if(b.id==='alchemist'){inspectAlchemist();return;}
@@ -1792,8 +1889,13 @@
         if(d<72&&d<=best+12){candidate=s;best=d;}
       }
       nearby=candidate;interact.hidden=!candidate;
-      if(candidate)interact.textContent=candidate.skill?'Try '+candidate.skill:
-        candidate.id==='shop'?'Enter shop':candidate.id==='healer'&&(readProgress().story.healerDoorOpen||readProgress().story.healerRescued)?'Enter':'Inspect';
+      if(candidate){
+        const state=readProgress();
+        interact.textContent=candidate.skill?'Try '+candidate.skill:
+          (candidate.id==='shop'||candidate.id==='tavern')?
+            (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
+          candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':'Inspect';
+      }
     }
     const swimButton=document.querySelector('#swim-button');
     swimButton.onclick=()=>startRiverSwim();
