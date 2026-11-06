@@ -67,6 +67,9 @@
     .save-card input:focus,.save-card select:focus {outline:2px solid #d7b478;outline-offset:1px;}
     @media(max-width:480px){.hud{left:8px;right:8px;top:calc(7px + env(safe-area-inset-top))}.title{padding:9px 11px;max-width:calc(100% - 91px)}.title strong{font-size:12px}.title small{font-size:11px}.back{padding:9px!important;font-size:11px!important}.bottom{padding:0 10px}.tools button{min-height:43px}.note{top:85px}}
     @media(max-height:540px){.bottom{bottom:6px}.title small{display:none}}
+      .bridge-blackout{position:fixed;inset:0;background:#010309;opacity:0;pointer-events:none;z-index:19}.bridge-blackout[hidden]{display:none}
+    .pilgrim-hide{position:fixed;bottom:154px;right:14px;z-index:14;min-height:48px;padding:12px 15px;border:1px solid #b6a383;border-radius:9px;background:#152126ed;color:#e8dbc4;font:16px Georgia}.pilgrim-hide[hidden]{display:none}
+    #ambient-toggle{position:fixed;right:12px;top:85px;z-index:8;min-height:38px;background:#122025da;color:#cfbea2;border:1px solid #75654c;border-radius:7px;font:12px Georgia;padding:6px 10px}
   </style>
 </head>
 <body>
@@ -91,6 +94,14 @@
   <script src="/skill-challenge.js"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
+  <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
+  <script src="/horror/horror-director.js"></script>
+  <script src="/horror/watching-windows.js"></script>
+  <script src="/horror/hollow-pilgrim.js"></script>
+  <script src="/horror/horror-audio.js"></script>
+  <script src="/horror/ambient-horror.js"></script>
+  <script src="/horror/horror-hide.js"></script>
+  <script src="/horror/bridge-horror.js"></script>
   <script src="/willowmere-music.js" defer></script>
   <script>
   (() => {
@@ -253,9 +264,9 @@
     const sheetClose=document.querySelector('#sheet-close');
     const profiles=window.WillowmereProfiles;
     let changingCharacter=false;
-    const skillAbility={Climb:'STR',Swim:'STR',Ride:'DEX','Open Lock':'DEX',Spot:'WIS'};
+    const skillAbility={Climb:'STR',Swim:'STR',Ride:'DEX','Open Lock':'DEX',Spot:'WIS',Hide:'DEX'};
     const fighterStats={STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10};
-    const fighterSkills={Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1};
+    const fighterSkills={Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1,Hide:0};
     function readProgress(){
       let saved=null;
       try{saved=JSON.parse(localStorage.getItem(saveKey)||'null');}catch(e){}
@@ -1381,7 +1392,7 @@
       light.addColorStop(.18,`rgba(252,144,61,${.38+flicker*.7-.19*gust.dip+.05*gust.rebound})`);
       light.addColorStop(.5,`rgba(220,111,48,${.17+flicker*.35-.08*gust.dip+.025*gust.rebound})`);
       light.addColorStop(1,'rgba(169,68,27,0)');
-      g.save();g.globalCompositeOperation='screen';g.fillStyle=light;
+      g.save();g.globalAlpha=bridgeHorror.torch();g.globalCompositeOperation='screen';g.fillStyle=light;
       g.fillRect(x-radius,y-radius,radius*2,radius*2);g.restore();
     }
     // Every lamp owns a continuously fading shadow; changing nearest lamps
@@ -1609,9 +1620,9 @@
     // narrow posts occlude; adjacent ground flowers never become part of the
     // foreground asset.
     const bridgeLamps=new Set(['1146,640','1135,716','1346,642','1345,714']);
-    function drawLampOcclusion(){
+    function drawLampOcclusion(actor=hero){
       for(const [x,y] of lampPosts){
-        if(Math.abs(hero.x-x)>29||hero.y>=y-3||hero.y<y-64)continue;
+        if(Math.abs(actor.x-x)>29||actor.y>=y-3||actor.y<y-64)continue;
         const onBridge=bridgeLamps.has(`${x},${y}`);
         const headY=lampGlassY.get(`${x},${y}`);
         if(headY===undefined)continue;
@@ -1637,12 +1648,12 @@
         ctx.restore();
       }
     }
-    function drawTreeOcclusion(){
+    function drawTreeOcclusion(actor=hero){
       if(!treePixelsReady)return;
       // Depth is determined by the *feet*, not by the sprite's head. Walking
       // beneath a crown can hide the hair and shoulders but not the boots.
       for(const t of [...blossomCrowns,...pineCrowns]){
-        if(Math.abs(hero.x-t.x)>t.rx+22||hero.y<t.y-t.ry||hero.y>t.front)continue;
+        if(Math.abs(actor.x-t.x)>t.rx+22||actor.y<t.y-t.ry||actor.y>t.front)continue;
         const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
         const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
         ctx.save();ctx.globalAlpha=.89;
@@ -1650,10 +1661,10 @@
         ctx.restore();
       }
     }
-    function drawShrubOcclusion(){
+    function drawShrubOcclusion(actor=hero){
       if(!treePixelsReady)return;
       for(const t of shrubCrowns){
-        if(Math.abs(hero.x-t.x)>t.rx+12||hero.y<t.y-t.ry||hero.y>t.front)continue;
+        if(Math.abs(actor.x-t.x)>t.rx+12||actor.y<t.y-t.ry||actor.y>t.front)continue;
         const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
         const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
         ctx.save();ctx.globalAlpha=.86;
@@ -1663,22 +1674,22 @@
     }
     // When the character walks along the narrow bank lane *behind* the bridge,
     // its north parapet remains foreground masonry, not a walkable shortcut.
-    function drawBarrierForeground(line,height,width){
+    function drawBarrierForeground(line,height,width,actor=hero){
       for(let i=1;i<line.length;i++){
         const a=line[i-1],b=line[i],minx=Math.min(a[0],b[0]),maxx=Math.max(a[0],b[0]);
-        if(hero.x<minx-24||hero.x>maxx+24)continue;
-        const t=Math.max(0,Math.min(1,(hero.x-a[0])/(b[0]-a[0]||1))),base=a[1]+(b[1]-a[1])*t;
-        if(hero.y>base||hero.y<base-height-60)continue;
+        if(actor.x<minx-24||actor.x>maxx+24)continue;
+        const t=Math.max(0,Math.min(1,(actor.x-a[0])/(b[0]-a[0]||1))),base=a[1]+(b[1]-a[1])*t;
+        if(actor.y>base||actor.y<base-height-60)continue;
         ctx.save();trace(ctx,[[a[0]-width,a[1]],[b[0]+width,b[1]],[b[0]+width,b[1]-height],[a[0]-width,a[1]-height]]);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
       }
     }
-    function drawBridgeParapetOcclusion(){
-      for(const line of bridgeWalls)drawBarrierForeground(line,20,3);
+    function drawBridgeParapetOcclusion(actor=hero){
+      for(const line of bridgeWalls)drawBarrierForeground(line,20,3,actor);
       // Fence rails and posts are clipped separately to avoid copying ground
       // through the gaps between rails over the player.
       for(const line of fenceLines)for(let i=1;i<line.length;i++){
-        const a=line[i-1],b=line[i];if(hero.y>Math.max(a[1],b[1]))continue;
-        if(hero.x<Math.min(a[0],b[0])-24||hero.x>Math.max(a[0],b[0])+24)continue;
+        const a=line[i-1],b=line[i];if(actor.y>Math.max(a[1],b[1]))continue;
+        if(actor.x<Math.min(a[0],b[0])-24||actor.x>Math.max(a[0],b[0])+24)continue;
         ctx.save();ctx.beginPath();
         for(const offset of [8,20]){ctx.moveTo(a[0],a[1]-offset);ctx.lineTo(b[0],b[1]-offset);ctx.lineTo(b[0],b[1]-offset+4);ctx.lineTo(a[0],a[1]-offset+4);ctx.closePath();}
         for(const p of [a,b])ctx.rect(p[0]-3,p[1]-30,6,30);
@@ -1691,7 +1702,7 @@
       {base:344,shape:poly([495,310],[550,310],[550,334],[542,334],[542,345],[537,345],[537,334],[507,334],[507,345],[502,345],[502,334],[495,334])},
       {base:347,shape:poly([813,326],[851,326],[851,339],[846,339],[846,348],[841,348],[841,340],[822,340],[822,348],[817,348],[817,339],[813,339])}
     ];
-    function drawRaisedProps(){for(const p of raisedProps){if(hero.y>=p.base)continue;ctx.save();trace(ctx,p.shape);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();}}
+    function drawRaisedProps(actor=hero){for(const p of raisedProps){if(actor.y>=p.base)continue;ctx.save();trace(ctx,p.shape);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();}}
     function drawShopSign(){
       // A small, physical wooden hanging sign marks the actual south smithy.
       // It is part of the world canvas, not a floating HUD label.
@@ -1705,13 +1716,13 @@
       ctx.fillStyle='#e0c28c';ctx.fillRect(-40,-11,2,2);ctx.fillRect(37,-11,2,2);
       ctx.restore();
     }
-    function drawRoofOcclusion(){
-      const box={minx:hero.x-22,maxx:hero.x+22,miny:hero.y-55,maxy:hero.y+2};
+    function drawRoofOcclusion(actor=hero){
+      const box={minx:actor.x-(actor.height?39:22),maxx:actor.x+(actor.height?39:22),miny:actor.y-(actor.height||55),maxy:actor.y+2};
       ctx.save();
       for(const roof of roofOverlays){
         const xs=roof.map(p=>p[0]),ys=roof.map(p=>p[1]),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
         if(box.maxx<minx||box.minx>maxx||box.maxy<miny||box.miny>maxy)continue;
-        if(hero.y>maxy-7)continue;
+        if(actor.y>maxy-7)continue;
         ctx.save();trace(ctx,roof);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
       }
       ctx.restore();
@@ -1820,6 +1831,70 @@
     });
     witnessYield.addEventListener('click',witnessBlackout);
     const roadFollower=window.WillowmereRoadFollower.create({hero,buildings,hideBonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},bushes:shrubCrowns,coverBush:(g,t)=>{if(!treePixelsReady)return;const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry)),w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));g.drawImage(treeLayer,x,y,w,h,x,y,w,h);},clear:(x,y)=>lineFree({x:hero.x,y:hero.y},{x,y}),quiet:()=>!!readProgress().horrorQuiet,notify:toast,attack:witnessCaptured});
+    // Stage One: observational events share the existing update and paint cycle.
+    const horrorAudio=window.WillowmereHorrorAudio.create();
+    const ambientHorror=window.WillowmereAmbientHorror.create({audio:horrorAudio,lamps:lightSources,buildings,shadow:shadowStamp});
+    const pilgrimHide=window.WillowmereHorrorHide.create({hero,buildings,trees:[...blossomCrowns,...pineCrowns],
+      bonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},
+      stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},
+      challenge:window.WillowmereSkillChallenge,notify:toast});
+    const ambientButton=document.querySelector('#ambient-toggle');
+    const refreshAmbientButton=()=>{ambientButton.textContent=horrorAudio.enabled()?'Sounds on':'Sounds off';ambientButton.setAttribute('aria-pressed',String(horrorAudio.enabled()));};
+    ambientButton.addEventListener('click',()=>{horrorAudio.toggle();refreshAmbientButton();});refreshAmbientButton();
+    let lastPilgrimEscape=-Infinity;
+    const pilgrimArt=new Image();pilgrimArt.src='/assets/hollow-pilgrim-v1.svg';
+    const windowFace=new Image();windowFace.src='/assets/night-witness-face-v1.webp';
+    const watchingWindows=window.WillowmereWatchingWindows.create({buildings,sprite:pilgrimArt,face:windowFace});
+    const pilgrim=window.WillowmereHollowPilgrim.create({sprite:pilgrimArt,free,lineFree,audio:horrorAudio,onEnd:()=>pilgrimHide.cancel(),onEscape:()=>{lastPilgrimEscape=performance.now();toast('It has lost your trail.');},
+      routeTo:(a,b)=>exactRoadRoute(a,b)?.points,
+      anchors:[...buildings.map(b=>({x:b.entry[0],y:b.entry[1]})),
+        {x:724,y:132},{x:415,y:774},{x:1260,y:611},{x:1102,y:656},
+        {x:787,y:544},{x:367,y:780},{x:503,y:580},{x:735,y:420},
+        {x:765,y:685},{x:920,y:780},{x:700,y:250},{x:1068,y:210}]});
+    const riverArt=new Image();riverArt.src='/assets/river-apparition-v1.svg';
+    const bridgeHorror=window.WillowmereBridgeHorror.create({sprite:riverArt,audio:horrorAudio,storage:localStorage,key:saveKey+'-bridge-horror-next-v1',
+      stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},
+      wake:resolve=>{
+        const result=resolve(readProgress());saveProgress(result.state);
+        encounter.walked=0;encounter.next=280+Math.random()*160;
+        if(result.healer){witnessTransition=true;try{sessionStorage.setItem('willowmere-healer-wake','1');}catch{}location.replace('/healer/');}
+        else{hero.x=260;hero.y=216;hero.face='down';camera.x=hero.x;camera.y=hero.y;lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();toast('You wake at the altar. The river took '+result.lost+' XP.');}
+      }});
+    const horrorDirector=window.WillowmereHorrorDirector.create({events:[watchingWindows,pilgrim,ambientHorror,bridgeHorror]});
+    pilgrimHide.connect(pilgrim);
+    let horrorQuiet=false,nextHorrorPreferenceRead=0;
+    const horrorFrameState={hero,moved:0,view:{x:0,y:0,halfX:0,halfY:0},blocked:true};
+    function horrorState(moved=0){
+      horrorFrameState.moved=moved;
+      const bounds=horrorFrameState.view;bounds.x=camera.x;bounds.y=camera.y;bounds.halfX=view.w/(2*zoom);bounds.halfY=view.h/(2*zoom);
+      horrorFrameState.blocked=document.hidden||!ready||encounter.pending||witnessTransition||
+        !horrorVeil.hidden||!witnessVeil.hidden||!sheetShade.hidden||changingCharacter||
+        roadFollower.isActive()||roadFollower.isChecking()||horrorQuiet||
+        !!document.querySelector('.wm-scare')||(!pilgrimHide.checking()&&!!document.querySelector('.wm-check-overlay'));
+      horrorFrameState.suspended=pilgrimHide.checking();
+      horrorFrameState.recentEscape=performance.now()-lastPilgrimEscape<120000;
+      return horrorFrameState;
+    }
+    function drawPilgrim(){
+      const actor=pilgrim.actor();if(!actor)return;
+      ctx.save();ctx.beginPath();ctx.rect(actor.x-40,actor.y-120,80,122);ctx.clip();
+      pilgrim.draw(ctx);drawRoofOcclusion(actor);drawRaisedProps(actor);drawTreeOcclusion(actor);
+      drawShrubOcclusion(actor);drawBridgeParapetOcclusion(actor);drawLampOcclusion(actor);ctx.restore();
+    }
+    document.addEventListener('visibilitychange',()=>{horrorDirector.cancel();last=performance.now();});
+    window.addEventListener('pagehide',()=>horrorDirector.cancel());
+    // QA hooks require BOTH loopback hosting and explicit opt-in. Public URLs cannot enable them.
+    if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&new URLSearchParams(location.search).get('horrorQA')==='1'){
+      window.__willowmereHorrorQA={
+        hide:()=>pilgrimHide.begin(),heard:()=>pilgrim.hear(hero),hideStatus:()=>pilgrimHide.status(),audio:()=>horrorAudio.status(),
+        status:()=>({director:horrorDirector.status(),pilgrim:pilgrim.status(),window:watchingWindows.status(),hero:{...hero},heroHeight:49.6}),
+        force:(id,seed=1)=>horrorDirector.force(id,horrorState(),seed),cancel:()=>horrorDirector.cancel(),
+        windows:watchingWindows.windows,free,lineFree,
+        moveTo:(x,y)=>{if(!free(x,y))return false;route=[];hero.x=x;hero.y=y;return true;},
+        routeTo:(x,y)=>walkTo({x,y}),bridge:bridgeCentre,bridgeStatus:()=>bridgeHorror.status(),
+        routeValid:(a,b)=>{const r=exactRoadRoute(a,b);return !!r&&r.points.every((p,i)=>lineFree(i?r.points[i-1]:a,p));}
+      };
+    }
     function frame(now){
       if(document.hidden){last=now;requestAnimationFrame(frame);return;}
       // Thirty smooth updates per second cost substantially less GPU work
@@ -1834,10 +1909,10 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      if(!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+      if(!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
       }
-      else if(!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+      else if(!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
@@ -1853,13 +1928,20 @@
       if(!millWhispered&&moved>.01&&Math.hypot(hero.x-978,hero.y-554)<172){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
-      if(!encounter.pending&&!roadFollower.isActive()&&moved>.01){
+      if(!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
         if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved;
         else encounter.walked=Math.max(0,encounter.walked-moved*2);
         if(encounter.walked>=encounter.next)launchEncounter();
       }
       if(roadFollower.isActive())encounter.walked=0;
-      roadFollower.tick(dt,moved,encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
+      const horrorFrame=horrorState(moved);
+      horrorDirector.tick(dt,horrorFrame);
+      pilgrimHide.tick(dt,horrorFrame.blocked);
+      horrorAudio.tick(hero,horrorFrame.blocked||horrorFrame.suspended,Math.max(ambientHorror.silence(),bridgeHorror.silence()));
+      window.WillowmereMusic?.horrorDuck(bridgeHorror.silence()*.6);
+      window.WillowmereMusic?.tick(dt);
       // Persist a meaningful change in position at most once every 5s.
       if(now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
         saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
@@ -1900,16 +1982,22 @@
         ctx.drawImage(litCanvas,cropX,cropY,cropRight-cropX,cropBottom-cropY,
           cropX,cropY,cropRight-cropX,cropBottom-cropY);
       }
+      bridgeHorror.draw(ctx);
+      ambientHorror.draw(ctx,hero);
       drawMovingDarkness(ctx,now);
       drawFog(ctx,now);
       drawTorchLight(ctx,now);
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
-      drawWalkerShadows(ctx,now,dt);drawHero(ctx,now);roadFollower.draw(ctx,now,litCanvas);
+      drawWalkerShadows(ctx,now,dt);
+      if(pilgrim.actor()?.y<hero.y)drawPilgrim();
+      drawHero(ctx,now);roadFollower.draw(ctx,now,litCanvas);
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);
       drawRoofOcclusion();drawRaisedProps();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion();drawLampOcclusion();
+      if(pilgrim.actor()?.y>=hero.y)drawPilgrim();
+      watchingWindows.draw(ctx,litCanvas);
       drawShopSign();
       requestAnimationFrame(frame);
     }
