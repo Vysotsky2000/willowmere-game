@@ -74,6 +74,12 @@ test('the preview controls share the existing village frame and preserve saves',
   assert.match(html,/horrorFrameState\.hero=horrorPreview\?\.hero\|\|hero/);
   assert.match(html,/horrorDirector\.tick\(dt,horrorFrame\)/);
   assert.match(html,/horrorPreviewStop\.onclick/);
-  assert.match(html,/const cameraHero=horrorPreview\?\.hero\|\|hero/);
+  assert.match(html,/let cameraHero=horrorPreview\?\.hero\|\|hero/);
+  assert.match(html,/if\(horrorPreview\?\.id==='pilgrim'\)/);
+  assert.match(html,/watchingWindows\.windows\.find\(w=>w\.id===sight\.id\)/);
+  assert.match(html,/zoom=horrorPreview\.originalZoom/);
+  assert.match(html,/horror\/horror-director\.js\?v=visibility2/);
+  const entry=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(entry,/params\.set\('fresh',String\(Math\.floor\(Date\.now\(\)\/60000\)\)\)/);
   assert.doesNotMatch(html,/localStorage\.clear\(/);
 });

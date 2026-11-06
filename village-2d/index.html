@@ -98,13 +98,13 @@
   <script src="./road-centerlines-v1.js"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
-  <script src="/horror/horror-director.js"></script>
-  <script src="/horror/watching-windows.js"></script>
-  <script src="/horror/hollow-pilgrim.js"></script>
-  <script src="/horror/horror-audio.js"></script>
-  <script src="/horror/ambient-horror.js"></script>
-  <script src="/horror/horror-hide.js"></script>
-  <script src="/horror/bridge-horror.js"></script>
+  <script src="/horror/horror-director.js?v=visibility2"></script>
+  <script src="/horror/watching-windows.js?v=visibility2"></script>
+  <script src="/horror/hollow-pilgrim.js?v=visibility2"></script>
+  <script src="/horror/horror-audio.js?v=visibility2"></script>
+  <script src="/horror/ambient-horror.js?v=visibility2"></script>
+  <script src="/horror/horror-hide.js?v=visibility2"></script>
+  <script src="/horror/bridge-horror.js?v=visibility2"></script>
   <script src="/willowmere-music.js" defer></script>
   <script>
   (() => {
@@ -1879,7 +1879,7 @@
       ambient:{x:787,y:544,face:'down'},bridge:{x:1248,y:662,face:'down'}};
     function stopHorrorPreview(announce=true){
       if(!horrorPreview)return;
-      horrorDirector.cancel();horrorPreview=null;horrorPreviewStop.hidden=true;
+      horrorDirector.cancel();zoom=horrorPreview.originalZoom;horrorPreview=null;horrorPreviewStop.hidden=true;
       camera.x=hero.x;camera.y=hero.y;route=[];destination=null;
       if(announce)toast('Preview ended. Your adventure is unchanged.');
     }
@@ -1890,13 +1890,17 @@
       }
       stopHorrorPreview(false);closeSheet();route=[];destination=null;
       joystick.reset();pressed.clear();keyDirs.clear();
-      horrorPreview={id,hero:{...location},elapsed:0};
+      horrorPreview={id,hero:{...location},elapsed:0,originalZoom:zoom};
       camera.x=location.x;camera.y=location.y;
       horrorAudio.unlock();
       const state=horrorState(0);
       if(!horrorDirector.force(id,state,42)){
         stopHorrorPreview(false);toast('The apparition is not ready yet. Try again.');return;
       }
+      // The artwork remains subtle during gameplay, but a preview must make
+      // the subject visible even on a narrow Android portrait viewport.
+      if(id==='windows')zoom=Math.max(zoom,1.55);
+      if(id==='pilgrim')zoom=Math.max(zoom,1.35);
       horrorPreviewStop.hidden=false;
       toast('Horror preview · '+({windows:'Watching windows',pilgrim:'Hollow Pilgrim',ambient:'Moving shadow',bridge:'Bridge apparition'}[id]),3600);
     }
@@ -2008,7 +2012,15 @@
       if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
       view={w,h,dpr};
       const halfX=w/(2*zoom),halfY=h/(2*zoom);
-      const cameraHero=horrorPreview?.hero||hero;
+      let cameraHero=horrorPreview?.hero||hero;
+      if(horrorPreview?.id==='pilgrim'){
+        const apparition=pilgrim.actor();
+        if(apparition)cameraHero={x:apparition.x,y:apparition.y-55};
+      }else if(horrorPreview?.id==='windows'){
+        const sight=watchingWindows.status();
+        const pane=sight&&watchingWindows.windows.find(w=>w.id===sight.id);
+        if(pane)cameraHero={x:pane.x,y:pane.y};
+      }
       const targetX=W<2*halfX?W/2:Math.max(halfX,Math.min(W-halfX,cameraHero.x));
       const targetY=H<2*halfY?H/2:Math.max(halfY,Math.min(H-halfY,cameraHero.y));
       camera.x+=(targetX-camera.x)*Math.min(1,dt*8);camera.y+=(targetY-camera.y)*Math.min(1,dt*8);
