@@ -2,6 +2,18 @@
   "version": 1,
   "assets": [
     {
+      "path": "assets/boarded-door-planks-v1.svg",
+      "role": "cutout",
+      "kind": "prop",
+      "usage": "transparent painted boards positioned only across tavern and outfitter doorways while locked",
+      "reason": "Only weathered wood and forged iron nails are opaque. The sprite has real transparent padding, no door frame, ground, grass, floor, sky, or background rectangle.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected the entire rough plank silhouette against transparency at full size and door scale: no terrain, leaves, roof, wall, floor or other scenery is included."
+      }
+    },
+    {
       "path": "tavern/boarded-tavern-door-v1.svg",
       "role": "scene",
       "usage": "tavern door inspection panel, never overworld foreground occlusion",
