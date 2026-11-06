@@ -1,7 +1,9 @@
 /* Original procedural dark-fantasy battle score. No network files, autoplay
    assumptions or additional animation loops; audio starts on a user gesture. */
 (()=>{'use strict';
-  const preferenceKey='willowmere-overworld-music-enabled-v1';
+  // Battle music is independent of the quiet exploration score. Muting the
+  // village must not silently disable the combat soundtrack on a new page.
+  const preferenceKey='willowmere-battle-music-enabled-v2';
   let enabled=true;
   try{enabled=localStorage.getItem(preferenceKey)!=='0';}catch{}
   let context=null,master=null,echo=null,echoInput=null,echoFeedback=null;
@@ -13,7 +15,7 @@
     if(button||!document.body)return;
     button=document.createElement('button');button.id='battle-music-button';button.type='button';
     button.setAttribute('aria-label','Toggle battle music');
-    button.style.cssText='position:fixed;z-index:28;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:38px;padding:7px 13px;border-radius:9px;border:1px solid #d2ad72;background:#18272de8;color:#f4ddb7;font:650 12px system-ui,sans-serif;box-shadow:0 3px 15px #000a;touch-action:manipulation;';
+    button.style.cssText='position:fixed;z-index:28;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:44px;padding:9px 13px;border-radius:9px;border:1px solid #d2ad72;background:#18272df2;color:#f4ddb7;font:650 13px system-ui,sans-serif;box-shadow:0 3px 15px #000a;touch-action:manipulation;';
     button.onclick=()=>{
       if(enabled&&!unlocked){void resume();return;}
       enabled=!enabled;
@@ -26,7 +28,7 @@
   function updateButton(){
     if(!button)return;
     button.hidden=!battle;
-    button.textContent=!enabled?'♫ Battle Off':!unlocked?'♫ Tap for Battle Music':
+    button.textContent=!enabled?'♫ Battle Off':!unlocked?'♫ Tap to hear battle music':
       (battle==='shades'?'♫ Moon Shades Music On':'♫ Battle Music On');
     button.setAttribute('aria-pressed',String(enabled&&unlocked));
   }
@@ -118,7 +120,7 @@
       unlocked=context.state==='running';
       // The procedural instruments have low individual gains; keep the score
       // audible on a phone speaker without overpowering combat sound effects.
-      master.gain.setTargetAtTime(.56,context.currentTime,.18);
+      master.gain.setTargetAtTime(.88,context.currentTime,.12);
       nextTime=Math.max(nextTime,context.currentTime+.04);
       if(!clock)clock=setInterval(scheduleAhead,110);
       scheduleAhead();
@@ -141,6 +143,11 @@
   document.addEventListener('pointerdown',e=>{
     if(e.target===button)return;
     if(battle&&enabled&&!unlocked)void resume();
+  },{capture:true,passive:true});
+  // Some Android accessibility/keyboard activations produce a click without
+  // pointerdown. Resume in that trusted interaction too.
+  document.addEventListener('click',e=>{
+    if(e.target!==button&&battle&&enabled&&!unlocked)void resume();
   },{capture:true,passive:true});
   document.addEventListener('keydown',()=>{if(battle&&enabled&&!unlocked)void resume();});
   document.addEventListener('visibilitychange',()=>{

@@ -38,7 +38,7 @@
     .sheet-shade[hidden] {display:none;}
     .sheet {position:relative;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:linear-gradient(155deg,#1d3037,#101d27 72%);border:1px solid #ae9062;border-radius:16px;padding:21px;box-shadow:0 22px 70px #000c;color:#f3dfbd;}
     .sheet h2 {font:700 23px Georgia,serif;margin:4px 0 9px}.sheet h3 {font:700 16px Georgia,serif;margin:17px 0 8px;color:#f0d7a6}.sheet p,.sheet small {color:#c9cbbe;line-height:1.5}.sheet p {font:13px/1.5 system-ui,sans-serif;margin:8px 0}.sheet .sheet-close {position:absolute;right:12px;top:11px;}
-    .sheet button {color:#f9e7c7;background:#29434b;border:1px solid #ab9166;border-radius:9px;padding:9px 12px;font:650 13px system-ui,sans-serif;min-height:39px;}
+    .sheet button {color:#f9e7c7;background:#29434b;border:1px solid #ab9166;border-radius:9px;padding:9px 12px;font:650 13px system-ui,sans-serif;min-height:44px;}
     .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
     .sheet .quest-art{display:block;width:100%;height:min(27vh,185px);object-fit:cover;object-position:center 36%;border-radius:10px;border:1px solid #a58c63;margin:10px 0;box-shadow:0 6px 20px #0008}
     .sheet .boarded-door-art{display:block;width:100%;height:min(37dvh,285px);object-fit:contain;background:#080e15;border-radius:10px;border:1px solid #a58c63;margin:12px 0;box-shadow:0 8px 24px #000b}
@@ -64,9 +64,9 @@
     .save-card h3 span {font:650 10px system-ui,sans-serif;letter-spacing:.07em;color:#e5c582;text-transform:uppercase;}
     .save-card .slot-row {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:9px;}
     .save-card label {display:grid;gap:4px;min-width:115px;flex:1;color:#d7c19c;font:12px system-ui,sans-serif;}
-    .save-card input,.save-card select {width:100%;min-height:39px;border:1px solid #b89a6d;border-radius:7px;background:#08151d;color:#f4dfb8;padding:7px 9px;font:14px system-ui,sans-serif;}
+    .save-card input,.save-card select {width:100%;min-height:44px;border:1px solid #b89a6d;border-radius:7px;background:#08151d;color:#f4dfb8;padding:7px 9px;font:14px system-ui,sans-serif;}
     .save-card input:focus,.save-card select:focus {outline:2px solid #d7b478;outline-offset:1px;}
-    @media(max-width:480px){.hud{left:8px;right:8px;top:calc(7px + env(safe-area-inset-top))}.title{padding:9px 11px;max-width:calc(100% - 91px)}.title strong{font-size:12px}.title small{font-size:11px}.back{padding:9px!important;font-size:11px!important}.bottom{padding:0 10px}.tools button{min-height:43px}.note{top:85px}}
+    @media(max-width:480px){.hud{left:8px;right:8px;top:calc(7px + env(safe-area-inset-top))}.title{padding:9px 11px;max-width:calc(100% - 91px)}.title strong{font-size:12px}.title small{font-size:11px}.back{padding:9px!important;font-size:11px!important}.bottom{padding:0 10px}.tools button{min-height:44px}.note{top:135px}}
     @media(max-height:540px){.bottom{bottom:6px}.title small{display:none}}
       .bridge-blackout{position:fixed;inset:0;background:#010309;opacity:0;pointer-events:none;z-index:19}.bridge-blackout[hidden]{display:none}
     .pilgrim-hide{position:fixed;bottom:154px;right:14px;z-index:14;min-height:48px;padding:12px 15px;border:1px solid #b6a383;border-radius:9px;background:#152126ed;color:#e8dbc4;font:16px Georgia}.pilgrim-hide[hidden]{display:none}
@@ -104,6 +104,7 @@
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
   <script src="/horror/horror-director.js?v=visibility2"></script>
   <script src="/horror/watching-windows.js?v=visibility2"></script>
+  <script src="./village-life.js?v=life1"></script>
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -115,6 +116,9 @@
   (() => {
     'use strict';
     const bootAt=performance.now();
+    // The testing shortcuts should never obscure the player's real adventure.
+    // Add ?debug=1 to use them on a phone; ?qa=1 retains route regression QA.
+    const developerMode=new URLSearchParams(location.search).has('debug')||new URLSearchParams(location.search).get('qa')==='1';
     const W=1536,H=1024;
     const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
     // Mobile browsers are fill-rate constrained, especially with translucent
@@ -214,6 +218,7 @@
       }
     }catch(e){}
     const encounter={walked:0,next:280+Math.random()*160,pending:false,count:0};
+    let encounterTimer=0;
     let witnessTransition=false;
     let zoom=1.12,camera={x:hero.x,y:hero.y},view={w:innerWidth,h:innerHeight,dpr:1},last=0,ready=false;
     let route=[],destination=null,toastTimer=0,nearby=null,horrorPreview=null;
@@ -225,6 +230,14 @@
     // The bridge itself is always clear, so a battle never interrupts crossing.
     function canEncounterAt(x,y){
       if(x>1060&&x<1400&&y>610&&y<754)return false;
+      // Swimming is a deliberate escape route. A player standing by the
+      // current should not be dragged into a random battle before tapping it.
+      if(riverSwim.entryAt({x,y},82))return false;
+      // Reclaiming buildings makes the surrounding yards genuinely safer.
+      // The southern outfitter lies at the edge of an encounter zone.
+      if(livedStory?.healerRescued&&Math.hypot(x-438,y-563)<125)return false;
+      if(livedStory?.tavernDoorOpen&&Math.hypot(x-557,y-308)<140)return false;
+      if(livedStory?.shopDoorOpen&&Math.hypot(x-602,y-803)<155)return false;
       return x<410||x>1165||y<185||y>765;
     }
     function encounterFoe(){
@@ -260,7 +273,18 @@
       const foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
       // The existing fullscreen battle shares its gold, XP, HP and inventory
       // save with the RPG; no duplicate combat engine or separate progression.
-      setTimeout(()=>location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)),320);
+      encounterTimer=setTimeout(()=>{
+        encounterTimer=0;
+        location.assign('/combat/?villageEncounter='+encodeURIComponent(foe));
+      },320);
+    }
+    function releasePendingEncounterForSwim(){
+      if(!encounter.pending||!encounterTimer)return false;
+      clearTimeout(encounterTimer);encounterTimer=0;encounter.pending=false;
+      document.body.classList.remove('encountering');
+      encounter.walked=0;encounter.next=280+Math.random()*160;
+      try{sessionStorage.removeItem(encounterReturnKey);}catch{}
+      return true;
     }
     // A lightweight character sheet reads the *same* save as the classic
     // battle/level-up engine. No alternate XP pool or parallel character.
@@ -371,6 +395,15 @@
         ' quarter-heart units · '+statNumber(s.gold,12)+' gold</p>';
       html+='<div class="progress-track"><i style="width:'+Math.min(100,100*xp/target)+'%"></i></div>';
       html+='<p>Experience: <b>'+xp+' / '+target+' XP</b></p>';
+      html+='<h3>What to do next</h3><p>'+
+        (!s.story.healerRescued?(level<2?'Explore the outskirts and gain experience. At level 2, train Open Lock and search for the healer’s locked cottage.':
+          !s.inventory.lockpickTools?'Look for a creature carrying a leather roll of lockpicking tools. Someone is trapped in the healer’s cottage.':
+          !statNumber(s.skills['Open Lock'])?'Train Open Lock when you level up, then try the healer’s door.':
+          'Open the healer’s cottage, face the things hiding under the furniture and rescue Alden.'):
+          !doorIsOpen(s,'tavern')?'Alden is safe. The Lantern Tavern remains boarded up—pick its lock or break the planks.':
+          !s.story.tavernQuestComplete?'Help Mara inside the Lantern Tavern and find what is hiding near the last candle.':
+          !doorIsOpen(s,'shop')?'The shop is still boarded. Try opening the Worn Shield and find out what happened to Torren.':
+          'Follow the clues from the tavern, House of Books and mill. More of the village can be reclaimed.')+'</p>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
       else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
       html+='<h3>Skills · d20 + bonus</h3>';
@@ -417,13 +450,13 @@
       html+='<h3>The old mill</h3><p>'+(s.story.candlegrinDefeated?'You faced the Candlegrin. Its bells fell silent, but the old mill still hides something beneath the floor.':s.story.candlegrinSeen?'A masked figure stalks the roads from the mill. You can confront it again.':'A faint tinkling sometimes comes from the boarded-up mill. You can investigate the sound.')+'</p>';
       if(s.story.millBellFound)html+='<p>Inventory clue: a cracked little bell marked by a pattern like tangled roots. Someone at the House of Books may recognize it.</p>';
       html+='<p>Cinematic scares are '+(s.horrorQuiet?'off':'on')+' for this character. This changes sudden reveals and sound, not enemies or rewards.</p><button data-sheet-action="toggle-horror">'+(s.horrorQuiet?'Turn on cinematic scares':'Turn off cinematic scares')+'</button>';
-      html+='<h3>Preview horror encounters</h3><p>Watch each effect in a safe demonstration. Your hero returns to the same place; no XP, inventory, quests, or save positions change. Tap End preview to stop early.</p>'+
+      if(developerMode)html+='<h3>Preview horror encounters</h3><p>Watch each effect in a safe demonstration. Your hero returns to the same place; no XP, inventory, quests, or save positions change. Tap End preview to stop early.</p>'+
         '<div class="skill-actions"><button data-sheet-action="preview-horror-windows">Watching windows</button>'+
         '<button data-sheet-action="preview-horror-pilgrim">Hollow Pilgrim</button>'+
         '<button data-sheet-action="preview-horror-ambient">Moving shadow</button>'+
         '<button data-sheet-action="preview-horror-scarecrow">Moving scarecrow</button>'+
         '<button data-sheet-action="preview-horror-bridge">Bridge apparition</button></div>';
-      html+='<h3>Testing equipment</h3><p>'+(s.testKit?
+      if(developerMode)html+='<h3>Testing equipment</h3><p>'+(s.testKit?
         'Active for this character: temporary lockpicks and quest access, plus a one-hit Tester’s Sword for battles.':'Turn this on to explore quests quickly without earning gear or levels first.')+'</p>'+
         '<button class="primary" data-sheet-action="toggle-test-kit">'+(s.testKit?'Turn off Test Kit':'Enable Test Kit')+'</button>'+
         '<p><small>Only save slot '+profiles.activeSlot()+'. Turning it off restores normal rules; quest progress already completed remains saved.</small></p>';
@@ -442,6 +475,9 @@
     function startRiverSwim(){
       const place=riverSwim.entryAt(hero);
       if(!place){toast('Reach the edge of the stream to swim.');return;}
+      // Even a just-triggered random encounter yields to an immediate attempt
+      // to dive into the stream. Scripted boss fights and active dice rolls do not.
+      if(encounter.pending)releasePendingEncounterForSwim();
       if(swimChecking||encounter.pending||roadFollower.isChecking()||pilgrimHide.checking()||bridgeHorror.locked()||riverSwim.isActive()){
         toast('Finish the current dice roll before trying to swim.');return;
       }
@@ -2007,6 +2043,9 @@
     const pilgrimArt=new Image();pilgrimArt.src='/assets/hollow-pilgrim-v1.svg';
     const windowFace=new Image();windowFace.src='/assets/night-witness-face-v1.webp';
     const watchingWindows=window.WillowmereWatchingWindows.create({buildings,sprite:pilgrimArt,face:windowFace});
+    const villageLife=window.WillowmereVillageLife.create({windows:watchingWindows.windows,
+      sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
+    let livedStory=readProgress().story,readLivedStoryAt=0,firstNightWalk=0;
     const pilgrim=window.WillowmereHollowPilgrim.create({sprite:pilgrimArt,free,lineFree,audio:horrorAudio,onEnd:()=>pilgrimHide.cancel(),onEscape:()=>{lastPilgrimEscape=performance.now();toast('It has lost your trail.');},
       routeTo:(a,b)=>exactRoadRoute(a,b)?.points,
       anchors:[...buildings.map(b=>({x:b.entry[0],y:b.entry[1]})),
@@ -2029,6 +2068,7 @@
     let horrorQuiet=false,nextHorrorPreferenceRead=0;
     const horrorFrameState={hero,moved:0,view:{x:0,y:0,halfX:0,halfY:0},blocked:true};
     const horrorPreviewStop=document.querySelector('#horror-preview-stop');
+    document.querySelector('#hauntings').hidden=!developerMode;
     document.querySelector('#hauntings').onclick=()=>{
       openSheet('<div class="rune">☾</div><h2>Hauntings of Willowmere</h2><p>Try the new encounters right now. These are safe previews; your hero, quest progress and saves remain unchanged. Finish the Night Witness numbers first if it is hunting you.</p><div class="skill-actions">'+
         '<button data-sheet-action="preview-horror-windows">Watching windows</button>'+
@@ -2133,10 +2173,18 @@
       if(riverSwim.isActive()){dx=0;dy=1;riverSwim.tick(dt);}
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
+      if(moved>.01&&!livedStory.firstNightWarningSeen&&!livedStory.healerRescued&&!horrorPreview){
+        firstNightWalk+=moved;
+        if(firstNightWalk>55){
+          const s=readProgress();s.story.firstNightWarningSeen=true;saveProgress(s);
+          livedStory=s.story;
+          toast('A distant bell rings once. Every door is barred. Find the healer’s cottage.',5200);
+        }
+      }
       if(!millWhispered&&moved>.01&&Math.hypot(hero.x-978,hero.y-554)<172){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
-      if(!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
+      if(!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
         if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved;
         else encounter.walked=Math.max(0,encounter.walked-moved*2);
         if(encounter.walked>=encounter.next)launchEncounter();
@@ -2144,7 +2192,9 @@
       if(roadFollower.isActive())encounter.walked=0;
       roadFollower.tick(dt,moved,swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
+      if(now>=readLivedStoryAt){livedStory=readProgress().story;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
+      villageLife.tick(dt,{hero,story:livedStory,blocked:horrorFrame.blocked||!!horrorPreview||riverSwim.isActive()});
       horrorDirector.tick(dt,horrorFrame);
       pilgrimHide.tick(dt,horrorFrame.blocked);
       horrorAudio.tick(horrorFrame.hero,horrorFrame.blocked||horrorFrame.suspended,Math.max(ambientHorror.silence(),bridgeHorror.silence()));
@@ -2204,6 +2254,7 @@
           cropX,cropY,cropRight-cropX,cropBottom-cropY);
       }
       bridgeHorror.draw(ctx);
+      villageLife.draw(ctx,now);
       scarecrow.draw(ctx);
       ambientHorror.draw(ctx,cameraHero);
       drawMovingDarkness(ctx,now);
