@@ -1,0 +1,13 @@
+{
+  "name": "willowmere-game-qa",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "verify:assets": "node tools/assets/check-cutouts.mjs",
+    "preview:cutouts": "node tools/assets/check-cutouts.mjs --render",
+    "test:cutouts": "node --test tests/asset-cutout-gate.test.mjs tests/house-mask-precision.test.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100"
+  }
+}
