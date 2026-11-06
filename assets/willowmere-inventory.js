@@ -23,6 +23,12 @@
     {id:'leather-cap',slot:'helm',name:'Stiff leather cap',cost:32,detail:'Worn, but takes some sting from a blow.'},
     {id:'dented-helm',slot:'helm',name:'Dented iron helm',cost:85,detail:'One quarter-heart of protection for your head.'}
   ];
+  // Finds belong to the same save-backed equipment catalogue, but are never
+  // sold by Torren or accidentally granted to a newly created character.
+  const FOUND_GEAR=[
+    {id:'duke-needle',slot:'weapon',name:'Duke Gnaw’s Needle',rank:1,detail:'A wicked little blade recovered from the tavern cellar. Deals the same damage as a stone sword.'},
+    {id:'whisper-ring',slot:'ring',name:'Whisper Ring',detail:'Ilya’s copper ring. Grants +1 to Spot checks while equipped.'}
+  ];
   const WEAPONS=[
     {name:'Wooden sword',detail:'A rough starting weapon.',damage:1},
     {name:'Stone sword',detail:'A heavier blow than wood.',damage:2},
@@ -42,7 +48,8 @@
     {id:'helm',name:'Head',symbol:'♜'},
     {id:'gauntlets',name:'Hands',symbol:'✥'},
     {id:'greaves',name:'Legs',symbol:'◈'},
-    {id:'boots',name:'Feet',symbol:'✦'}
+    {id:'boots',name:'Feet',symbol:'✦'},
+    {id:'ring',name:'Ring',symbol:'◉'}
   ];
   const KEEPSAKES={
     lockpickTools:{name:'Leather roll of lockpicks',symbol:'⚿',detail:'Tools for opening barred doors. Needed to reach the healer.'},
@@ -55,7 +62,7 @@
     silverBookmark:{name:'Silver bookmark',symbol:'✧',detail:'A silver bookmark rescued from the House of Books.'},
     libraryRootMap:{name:'Root map',symbol:'♧',detail:'A delicate map found in the locked archive.'}
   };
-  const ITEMS=Object.fromEntries(STOCK.map(item=>[item.id,item]));
+  const ITEMS=Object.fromEntries([...STOCK,...FOUND_GEAR].map(item=>[item.id,item]));
   function bounded(value,max){const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;}
   function weaponMax(s){return Math.max(bounded(s.weapon,WEAPONS.length-1),bounded(s.weaponOwnedRank,WEAPONS.length-1));}
   function armourMax(s){return Math.max(bounded(s.armor,ARMOUR.length-1),bounded(s.armourOwnedRank,ARMOUR.length-1));}
@@ -84,7 +91,8 @@
   function ownedGear(s){
     const gear=[...WEAPONS.map((_,i)=>itemById('legacy-weapon-'+i)).filter(i=>owns(s,i.id)),
       ...ARMOUR.map((_,i)=>itemById('legacy-torso-'+i)).filter(i=>owns(s,i.id)),
-      ...STOCK.filter(i=>owns(s,i.id))];
+      ...STOCK.filter(i=>owns(s,i.id)),
+      ...FOUND_GEAR.filter(i=>owns(s,i.id))];
     return gear.map(item=>({...item,equipped:wornId(s,item.slot)===item.id}));
   }
   function keepsakes(s){
@@ -120,5 +128,6 @@
     if(s.equipment)delete s.equipment[slot];
     return true;
   }
-  return {STOCK,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,equip,unequip,weaponMax,armourMax};
+  function skillBonus(s,skill){return skill==='Spot'&&wornId(s,'ring')==='whisper-ring'?1:0;}
+  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,equip,unequip,weaponMax,armourMax,skillBonus};
 });
