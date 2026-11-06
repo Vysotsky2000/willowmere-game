@@ -60,6 +60,42 @@
         "noTerrain": true,
         "notes": "Inspected the entire veilmoth and antennae against transparency at full and battle scale; the softly tinted wing fringes are part of the creature, not a backdrop or floor."
       }
+    },
+    {
+      "path": "forest-cottage/cottage-room-v1.svg",
+      "role": "scene",
+      "usage": "full painted forest cottage interior map and indoor battle backdrop",
+      "reason": "Whole navigable room intentionally contains floor, architecture, and furniture; never used as an overworld cutout."
+    },
+    {
+      "path": "forest-cottage/bellmaker-portrait-v1.svg",
+      "role": "scene",
+      "usage": "Ilya Thorn dialogue portrait in forest cottage quest",
+      "reason": "A composed portrait with its intentional soft-focus workshop background, not a character sprite."
+    },
+    {
+      "path": "forest-cottage/bellmaker-sprite-v1.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "isolated Ilya Thorn sprite standing on the cottage floor after rescue",
+      "reason": "Only the painterly bellmaker and his carried tools are visible against true alpha; no grass, soil, floor, or room backdrop.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected head, cloak, boots, and complete transparent surroundings. No terrain or background rectangle included."
+      }
+    },
+    {
+      "path": "forest-cottage/bellwraith-v1.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "transparent Bellwraith creature sprite in forest cottage combat",
+      "reason": "Only cobwebbed cloth, bells, and spectral limbs are visible with true transparency; no painted floor or outdoor terrain.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected top-to-bottom spectral silhouette and isolated dangling bells against transparent checkerboard."
+      }
     }
   ]
 }
