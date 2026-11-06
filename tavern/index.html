@@ -49,6 +49,14 @@ const ratAtlas=new Image();ratAtlas.src='/assets/asset-bfaaf01d04c7676e.webp';
 const maraPortrait='./mara-portrait-v1.webp',moonShadePortrait='/healer/moon-shade-v1.webp';
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
  s.story={tavernVisited:false,tavernRatScoutsDefeated:false,tavernRatsCleared:false,tavernClueRead:false,tavernShadeCleared:false,tavernQuestComplete:false,...(s.story||{})};return s;};
+// Visiting the interior URL directly must not bypass its nailed-shut entrance.
+// Existing pre-barricade tavern saves keep their prior access.
+const entryState=read(),entryStory=entryState.story;
+if(!entryState.testKit&&!entryStory.tavernDoorOpen&&!entryStory.tavernVisited&&
+   !entryStory.tavernRatScoutsDefeated&&!entryStory.tavernRatsCleared&&
+   !entryStory.tavernClueRead&&!entryStory.tavernShadeCleared&&!entryStory.tavernQuestComplete){
+ location.replace('/village-2d/');return;
+}
 const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Browser storage is unavailable. Your progress may not save.');return false;}};
 let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-tavern-return')||'null');sessionStorage.removeItem('willowmere-tavern-return');}catch(e){}
 let flightPending=false;try{flightPending=sessionStorage.getItem('willowmere-tavern-rat-flight')==='1';sessionStorage.removeItem('willowmere-tavern-rat-flight');}catch(e){}

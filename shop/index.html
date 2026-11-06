@@ -72,6 +72,12 @@
  function read(){try{return JSON.parse(localStorage.getItem(saveKey)||'{}')||{};}catch(e){return {};}}
  function write(s){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){}window.WillowmereAppearance.invalidate();updateHUD();}
  function story(s){if(!s.story||typeof s.story!=='object')s.story={};return s.story;}
+ // A direct /shop/ URL cannot skip the barred doorway in the village.
+ // Preserve access for heroes who already played this shop in older builds.
+ const entrySave=read(),entryStory=story(entrySave);
+ if(!entrySave.testKit&&!entryStory.shopDoorOpen&&!entryStory.outfitterQuest&&!entryStory.outfitterQuestComplete){
+   location.replace('/village-2d/');return;
+ }
  function updateHUD(){const s=read(),v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`Torren Ash · ${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>note.classList.remove('show'),2900);}
  function close(){veil.hidden=true;if(typing)clearInterval(typing);typing=null;}
