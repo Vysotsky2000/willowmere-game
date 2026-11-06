@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
 const nodes=[];function element(){const e={style:{},children:[],append(x){this.children.push(x)},setAttribute(){},remove(){this.removed=true}};nodes.push(e);return e;}
-let scares=0;const c={window:{WillowmereMoonScare:{play(){scares++;return Promise.resolve();}}},document:{createElement:element,body:{append(){}}},Math};vm.createContext(c);vm.runInContext(readFileSync('dist/road-follower.js','utf8'),c);
+let scares=0;const c={window:{WillowmereMoonScare:{play(){scares++;return Promise.resolve();}}},document:{createElement:element,body:{append(){}}},Math};vm.createContext(c);vm.runInContext(readFileSync(new URL('../road-follower.js',import.meta.url),'utf8'),c);
 const hero={x:500,y:500};const f=c.window.WillowmereRoadFollower.create({hero,quiet:()=>false,notify(){},attack(){}});f.tick(200,400,false);
 let wrong=nodes.find(n=>n.onclick&&Number(n.textContent)%7);wrong.onclick({stopPropagation(){}});hero.x=800;
 for(let i=0;i<100;i++)f.tick(.1,0,false);assert.equal(scares,0,'moving away escapes the remembered location');
