@@ -574,7 +574,9 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 </div>
 <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
+<link rel="stylesheet" href="/assets/willowmere-inventory.css">
 <script src="/profile-saves.js"></script>
+<script src="/assets/willowmere-inventory.js"></script><script src="/assets/willowmere-inventory-ui.js" defer></script>
 <script>
 
 (function () {
@@ -625,6 +627,9 @@ s.feats=Array.from(new Set(s.feats.filter(function(f){return f==="combo"||f==="c
 s.completed=s.completed||{};s.answeredSkills=s.answeredSkills||{};
 s.story=Object.assign({},M.newSave().story,s.story&&typeof s.story==="object"?s.story:{});
 s.inventory=Object.assign({},M.newSave().inventory,s.inventory&&typeof s.inventory==="object"?s.inventory:{});
+s.equipment=s.equipment&&typeof s.equipment==="object"?s.equipment:{};
+s.shopOwned=s.shopOwned&&typeof s.shopOwned==="object"?s.shopOwned:{};
+s.shopEquip=s.shopEquip&&typeof s.shopEquip==="object"?s.shopEquip:{};
 return s;}catch(e){return M.newSave();}
 };
 M.s=M.load();
@@ -718,20 +723,23 @@ var s=M.s,html='<span class="badge">WILLOWMERE SWORDSMITH</span><h2>Brother Alde
 html+='<p><small>Stone sword: 100 coins. Earn the smith’s trust with 10 street victories ('+s.streetWins+'/10) or 3 quest victories ('+s.questWins+'/3). Later blades also require this milestone.</small></p>';
 M.WEAPONS.forEach(function(w,i){
 html+='<div class="weapon-row"><div class="weapon-icon">'+w.icon+'</div><div><b>'+M.esc(w.name)+'</b><p>'+M.frac(w.damage)+' damage per strike</p></div>'+
-(i<=s.weapon?'<span class="badge">'+(i===s.weapon?"Equipped":"Owned")+'</span>':'<button class="muted" data-action="buy" data-value="'+i+'" '+(s.gold<w.cost||!M.weaponUnlocked(i)?"disabled":"")+'>'+w.cost+' ◈</button>')+'</div>';
+(i<=window.WillowmereInventory.weaponMax(s)?(window.WillowmereInventory.wornId(s,'weapon')==='legacy-weapon-'+i?'<span class="badge">Equipped</span>':'<button class="muted" data-action="buy" data-value="'+i+'">Equip</button>'):'<button class="muted" data-action="buy" data-value="'+i+'" '+(s.gold<w.cost||!M.weaponUnlocked(i)?"disabled":"")+'>'+w.cost+' ◈</button>')+'</div>';
 });
 html+='<h3>Armor</h3>';
-M.ARMOR.forEach(function(a,i){html+='<div class="weapon-row"><div><b>'+a.name+'</b><p>Reduces incoming damage by '+M.frac(a.guard)+'; minimum ¼ heart.</p></div>'+(i<=s.armor?'<span class="badge">'+(i===s.armor?'Equipped':'Owned')+'</span>':'<button data-action="buy-armor" data-value="'+i+'" '+(s.gold<a.cost?'disabled':'')+'>'+a.cost+' ◈</button>')+'</div>';});
+M.ARMOR.forEach(function(a,i){html+='<div class="weapon-row"><div><b>'+a.name+'</b><p>Reduces incoming damage by '+M.frac(a.guard)+'; minimum ¼ heart.</p></div>'+(i<=window.WillowmereInventory.armourMax(s)?(window.WillowmereInventory.wornId(s,'torso')==='legacy-torso-'+i?'<span class="badge">Equipped</span>':'<button data-action="buy-armor" data-value="'+i+'">Equip</button>'):'<button data-action="buy-armor" data-value="'+i+'" '+(s.gold<a.cost?'disabled':'')+'>'+a.cost+' ◈</button>')+'</div>';});
 html+='<p><small>Heavier weapons can break through armor that blocks a wooden sword.</small></p>';
 M.open(html,true);
 };
 M.buy=function(i){
-var n=Number(i),w=M.WEAPONS[n];if(!w||n<=M.s.weapon)return;
-if(!M.weaponUnlocked(n)){M.toast("Earn 10 street victories or 3 quest victories first.");return;}
-if(M.s.gold<w.cost){M.toast("Not enough gold.");return;}
-M.s.gold-=w.cost;M.s.weapon=n;M.save();M.hud();M.smith();M.toast("Equipped "+w.name);
+var n=Number(i),w=M.WEAPONS[n];if(!w)return;
+if(n>window.WillowmereInventory.weaponMax(M.s)){
+ if(!M.weaponUnlocked(n)){M.toast("Earn 10 street victories or 3 quest victories first.");return;}
+ if(M.s.gold<w.cost){M.toast("Not enough gold.");return;}
+ M.s.gold-=w.cost;M.s.weaponOwnedRank=n;
+}
+window.WillowmereInventory.equip(M.s,'legacy-weapon-'+n);M.save();M.hud();M.smith();M.toast("Equipped "+w.name);
 };
-M.buyArmor=function(value){var i=Number(value),a=M.ARMOR[i];if(!a||i<=M.s.armor||M.s.gold<a.cost)return;M.s.gold-=a.cost;M.s.armor=i;M.save();M.hud();M.smith();M.toast('Equipped '+a.name);};
+M.buyArmor=function(value){var i=Number(value),a=M.ARMOR[i];if(!a)return;if(i>window.WillowmereInventory.armourMax(M.s)){if(M.s.gold<a.cost)return;M.s.gold-=a.cost;M.s.armourOwnedRank=i;}window.WillowmereInventory.equip(M.s,'legacy-torso-'+i);M.save();M.hud();M.smith();M.toast('Equipped '+a.name);};
 M.rest=function(){
 if(M.s.hp>=M.s.maxHp){M.toast("Already at full health.");M.close();return;}
 var cost=Math.min(M.s.gold,2);M.s.gold-=cost;M.s.hp=M.s.maxHp;M.save();M.hud();M.close();M.toast("Health restored. −"+cost+" gold.");
