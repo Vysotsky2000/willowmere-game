@@ -12,5 +12,9 @@ const h={x:500,y:500};const start=nodes.length;
 const f2=c.window.WillowmereRoadFollower.create({hero:h,bushes:[{x:500,front:500}],quiet:()=>false,notify(){},attack(){}});f2.tick(200,400,false);
 const hideButton=nodes.slice(start).find(n=>n.textContent==='Hide · maths + d20');hideButton.onclick();assert.ok(f2.isChecking());check.onComplete({success:true});assert.ok(f2.isHidden());
 f2.tick(.1,0,false);h.x+=10;f2.tick(.1,10,false);assert.equal(f2.isHidden(),false,'Movement breaks concealment');
-f2.tick(9,0,false);hideButton.onclick();check.onComplete({success:true});for(let i=0;i<130;i++)f2.tick(.1,0,false);assert.equal(f2.isActive(),false,'Staying hidden escapes the creature');
+// Step outside the hunter's reach while the re-hide cooldown expires. Staying
+// at the original hiding bush for nine seconds could legitimately get caught,
+// making this cooldown test depend on the creature's random patrol direction.
+h.x=1500;f2.tick(9,0,false);h.x=500;
+hideButton.onclick();check.onComplete({success:true});for(let i=0;i<130;i++)f2.tick(.1,0,false);assert.equal(f2.isActive(),false,'Staying hidden escapes the creature');
 console.log('PASS Hide roll pause, successful concealment, movement reveal and escape');
