@@ -52,7 +52,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/indoor-joystick.js"></script>
 <script src="/indoor-atmosphere.js"></script>
 <script src="/indoor-geometry.js"></script>
-<script src="/indoor-layouts.js"></script>
+<script src="/indoor-layouts.js?v=23"></script>
 <script src="/moon-scare.js"></script>
 <script>
 (()=>{'use strict';
@@ -74,7 +74,6 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const portrait=document.querySelector('#portrait'),dialogTitle=document.querySelector('#dialog-title');
  const dialogText=document.querySelector('#dialog-text'),dialogActions=document.querySelector('#dialog-actions');
  const map=new Image();map.src='./healer-house-v1.webp';
- const wallBoards=new Image();wallBoards.src='./healer-wall-boards-v1.webp';
  const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
  const moonShadeArt=new Image();moonShadeArt.src='./moon-shade-v1.webp';
  const catArt=new Image();catArt.src='./shadecat-v1.webp';
@@ -116,19 +115,11 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    lights:[{x:240,y:211,r:222,strength:.86},{x:174,y:705,r:258,strength:.96},{x:706,y:165,r:188,strength:.72},
      {x:810,y:466,r:240,strength:.91},{x:939,y:620,r:195,strength:.80},{x:555,y:1260,r:155,strength:.46}],
    fog:[{x:510,y:930,rx:340,ry:113,alpha:.11,drift:82},{x:790,y:600,rx:260,ry:86,alpha:.07,drift:65},{x:340,y:1040,rx:270,ry:115,alpha:.09,drift:74}]});
- function paintWoodFace(g){
-   if(!wallBoards.complete||!wallBoards.naturalWidth)return;
-   g.drawImage(wallBoards,740,417,177,212); // solid timber, never semi-transparent
- }
- function paintWoodAndFixtures(g){
-   paintWoodFace(g);
-   for(const id of indoorLayout.staticRedraw){
-     const piece=geometry.cutouts.find(c=>c.id===id);
-     window.WillowmereIndoorGeometry.cutImage(g,map,piece.points);
-   }
- }
  function paintForeground(g){
-   geometry.foreground(g,map,hero,290,257,{boards:wallBoards});
+   // Use the original painted stone alcove for the depth mask. The old
+   // rectangular plank replacement erased the alcove and visibly cut through
+   // the adventurer and medicine workbench on mobile.
+   geometry.foreground(g,map,hero,290,257);
  }
  let alertTimer=0,dialogTimer=0,typing=false,completeText='',advance=null;
  function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(alertTimer);alertTimer=setTimeout(()=>note.classList.remove('show'),2800);}
@@ -428,7 +419,6 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#08131a';g.fillRect(0,0,innerWidth,innerHeight);
    g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);
    g.drawImage(map,0,0,W,H);
-   paintWoodAndFixtures(g);
    const progress=read().story,cleared=Number(progress.healerShades)||0;
    // The threats remain concealed until furniture is searched. Their small,
    // restless patches of darkness are clues, not visible enemy figures.
