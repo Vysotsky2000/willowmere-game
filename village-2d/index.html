@@ -108,6 +108,7 @@
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
   <script src="/horror/horror-hide.js?v=visibility2"></script>
   <script src="/horror/bridge-horror.js?v=visibility2"></script>
+  <script src="/horror/scarecrow-haunting.js?v=straw1"></script>
   <script src="/willowmere-music.js" defer></script>
   <script>
   (() => {
@@ -417,6 +418,7 @@
         '<div class="skill-actions"><button data-sheet-action="preview-horror-windows">Watching windows</button>'+
         '<button data-sheet-action="preview-horror-pilgrim">Hollow Pilgrim</button>'+
         '<button data-sheet-action="preview-horror-ambient">Moving shadow</button>'+
+        '<button data-sheet-action="preview-horror-scarecrow">Moving scarecrow</button>'+
         '<button data-sheet-action="preview-horror-bridge">Bridge apparition</button></div>';
       html+='<h3>Testing equipment</h3><p>'+(s.testKit?
         'Active for this character: temporary lockpicks and quest access, plus a one-hit Tester’s Sword for battles.':'Turn this on to explore quests quickly without earning gear or levels first.')+'</p>'+
@@ -433,24 +435,31 @@
         skillName:site.skill,skillBonus:skillBonus(readProgress(),site.skill),dc:site.dc,
         onComplete:result=>finishSkillCheck(site,result)});
     }
+    let swimChecking=false;
     function startRiverSwim(){
       const place=riverSwim.entryAt(hero);
       if(!place){toast('Reach the edge of the stream to swim.');return;}
-      if(encounter.pending||roadFollower.isActive()||pilgrimHide.checking()||bridgeHorror.locked()||riverSwim.isActive()){
-        toast('Finish or escape the current encounter before swimming.');return;
+      if(swimChecking||encounter.pending||roadFollower.isChecking()||pilgrimHide.checking()||bridgeHorror.locked()||riverSwim.isActive()){
+        toast('Finish the current dice roll before trying to swim.');return;
       }
       route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();
+      swimChecking=true;
       window.WillowmereSkillChallenge.open({title:'Swim downstream',
-        description:'The river has trapped you beside the village. Match the multiplication problems, then roll your d20 Swim check (DC 12) to catch the current safely.',
+        description:'Even the Night Witness cannot follow through running water. Match the multiplication problems, then roll your d20 Swim check (DC 12) to escape with the current.',
         skillName:'Swim',skillBonus:skillBonus(readProgress(),'Swim'),dc:12,
+        onCancel:()=>{swimChecking=false;},
         onComplete:q=>{
+          swimChecking=false;
           const s=readProgress();let xp=0,gold=0;
           if(!s.answeredSkills.river){s.answeredSkills.river=true;xp++;}
           if(q.success&&!s.completed.river){s.completed.river=true;xp+=3;gold+=4;}
           if(xp||gold){s.xp+=xp;s.gold+=gold;saveProgress(s);}
           if(q.success){
-            horrorDirector.cancel();
-            if(!riverSwim.begin(place.index))toast('The current is too dangerous here.');
+            if(riverSwim.begin(place.index)){
+              roadFollower.escapeRiver();
+              horrorDirector.cancel();
+            }
+            else toast('The current is too dangerous here.');
           }else toast('The water pushes you back to the bank. You can try again.',3800);
         }});
     }
@@ -1911,7 +1920,8 @@
         if(result.healer){witnessTransition=true;try{sessionStorage.setItem('willowmere-healer-wake','1');}catch{}location.replace('/healer/');}
         else{hero.x=260;hero.y=216;hero.face='down';camera.x=hero.x;camera.y=hero.y;lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();toast('You wake at the altar. The river took '+result.lost+' XP.');}
       }});
-    const horrorDirector=window.WillowmereHorrorDirector.create({events:[watchingWindows,pilgrim,ambientHorror,bridgeHorror],
+    const scarecrow=window.WillowmereScarecrowHaunting.create({audio:horrorAudio});
+    const horrorDirector=window.WillowmereHorrorDirector.create({events:[watchingWindows,pilgrim,ambientHorror,bridgeHorror,scarecrow],
       onFirstEvent:()=>toast('Something is watching from the darkness. Look around.',4400)});
     pilgrimHide.connect(pilgrim);
     let horrorQuiet=false,nextHorrorPreferenceRead=0;
@@ -1922,10 +1932,12 @@
         '<button data-sheet-action="preview-horror-windows">Watching windows</button>'+
         '<button data-sheet-action="preview-horror-pilgrim">Hollow Pilgrim</button>'+
         '<button data-sheet-action="preview-horror-ambient">Moving shadow</button>'+
+        '<button data-sheet-action="preview-horror-scarecrow">Moving scarecrow</button>'+
         '<button data-sheet-action="preview-horror-bridge">Bridge apparition</button></div>');
     };
     const horrorPreviewLocations={windows:{x:978,y:554,face:'up'},pilgrim:{x:787,y:544,face:'down'},
-      ambient:{x:787,y:544,face:'down'},bridge:{x:1248,y:662,face:'down'}};
+      ambient:{x:787,y:544,face:'down'},bridge:{x:1248,y:662,face:'down'},
+      scarecrow:{x:1175,y:542,face:'right'}};
     function stopHorrorPreview(announce=true){
       if(!horrorPreview)return;
       horrorDirector.cancel();zoom=horrorPreview.originalZoom;horrorPreview=null;horrorPreviewStop.hidden=true;
@@ -1950,8 +1962,9 @@
       // the subject visible even on a narrow Android portrait viewport.
       if(id==='windows')zoom=Math.max(zoom,1.55);
       if(id==='pilgrim')zoom=Math.max(zoom,1.35);
+      if(id==='scarecrow')zoom=Math.max(zoom,2.0);
       horrorPreviewStop.hidden=false;
-      toast('Horror preview · '+({windows:'Watching windows',pilgrim:'Hollow Pilgrim',ambient:'Moving shadow',bridge:'Bridge apparition'}[id]),3600);
+      toast('Horror preview · '+({windows:'Watching windows',pilgrim:'Hollow Pilgrim',ambient:'Moving shadow',bridge:'Bridge apparition',scarecrow:'Moving scarecrow'}[id]),3600);
     }
     horrorPreviewStop.onclick=()=>stopHorrorPreview();
     function horrorState(moved=0){
@@ -2027,7 +2040,7 @@
         if(encounter.walked>=encounter.next)launchEncounter();
       }
       if(roadFollower.isActive())encounter.walked=0;
-      roadFollower.tick(dt,moved,!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       const horrorFrame=horrorState(moved);
       horrorDirector.tick(dt,horrorFrame);
@@ -2089,6 +2102,7 @@
           cropX,cropY,cropRight-cropX,cropBottom-cropY);
       }
       bridgeHorror.draw(ctx);
+      scarecrow.draw(ctx);
       ambientHorror.draw(ctx,cameraHero);
       drawMovingDarkness(ctx,now);
       drawFog(ctx,now);
@@ -2114,7 +2128,7 @@
     }
     img.onload=()=>{
       const imagePrepAt=performance.now();
-      prepareLitMap();prepareTreeForeground();ready=true;
+      prepareLitMap();scarecrow.prepare(litCanvas);prepareTreeForeground();ready=true;
       diagnostics.imagePrepMs=Math.round(performance.now()-imagePrepAt);
       diagnostics.readyMs=Math.round(performance.now()-bootAt);
       canvas.dataset.imagePrepMs=String(diagnostics.imagePrepMs);

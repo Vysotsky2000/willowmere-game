@@ -40,6 +40,10 @@ window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=
  // Redraw only the intersecting building silhouettes over the shadow.
  if(map)for(const b of buildings){const xs=b.shape.map(p=>p[0]),ys=b.shape.map(p=>p[1]);if(x+55<Math.min(...xs)||x-55>Math.max(...xs)||y<Math.min(...ys)||y-155>Math.max(...ys)||y>Math.max(...ys)+8)continue;g.save();g.beginPath();b.shape.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.clip();g.drawImage(map,0,0);g.restore();}if(hide?.bush)coverBush(g,hide.bush);g.restore();
  }
- return{tick,draw,isChecking:()=>checking,isHidden:()=>hiddenPlayer,isActive:()=>active||catching};
+ // Entering the river breaks the Witness's trail. The six-number challenge is
+ // intentionally optional here: the player earned a different escape by
+ // succeeding at Swim. The Witness can still return after its long cooldown.
+ function escapeRiver(){if(catching||checking)return false;if(!active)return true;finish();notify('The black numbers dissolve in the current. The Witness cannot follow.');return true;}
+ return{tick,draw,escapeRiver,isChecking:()=>checking,isHidden:()=>hiddenPlayer,isActive:()=>active||catching};
 }};
 })();
