@@ -571,22 +571,22 @@
     heroButton.textContent='✦ Lv '+Math.max(1,statNumber(initProgress.level,1));
 
     const poly=(...p)=>p;
-    // The house silhouettes were traced against the *walls and roof eaves*,
-    // excluding the nearby shrubs, flower boxes, grass and garden paths. One
-    // polygon serves both solid collision and the tightly clipped foreground
-    // house layer, so the hero cannot walk inside masonry or be covered by an
-    // imaginary rectangular cutout of neighbouring vegetation.
+    // Foreground silhouettes tightly trace masonry, roofs, eaves and attached
+    // architectural elements, not the flowers, grass, barrels or garden paths
+    // around them. Collision is defined separately by the thin foundations
+    // below, so a hero can walk behind the roofs without an invisible garden
+    // wall or a rectangular cutout of vegetation following the building.
     const buildings=[
-      {id:'tavern',name:'The Lantern Tavern',text:'A candle still burns within. Mara is waiting for help.',entry:[557,308],shape:poly([412,111],[427,55],[472,43],[508,66],[673,67],[690,91],[687,185],[682,264],[650,280],[465,280],[405,272],[353,287],[354,215],[376,184],[407,187])},
-      {id:'library',name:'House of Books',text:'Old maps, curious histories, and a locked cabinet.',entry:[923,296],shape:poly([788,151],[794,127],[807,112],[823,93],[865,83],[879,49],[933,39],[971,86],[1039,90],[1054,144],[1058,218],[1037,244],[1014,246],[970,245],[919,246],[829,247],[800,218],[790,192])},
-      {id:'alchemist',name:'The Alchemist',text:'Strange blue-green light glimmers through the glass.',entry:[1215,354],shape:poly([1140,238],[1191,143],[1208,101],[1219,78],[1280,115],[1318,173],[1368,199],[1395,230],[1395,311],[1362,333],[1323,338],[1240,339],[1195,337],[1150,317])},
-      {id:'flowerVillager',name:'West Cottage',text:'A tidy home among old trees. A woman watches the garden.',entry:[201,429],shape:poly([86,290],[107,263],[197,258],[229,268],[258,327],[266,360],[255,391],[231,405],[206,408],[166,408],[120,401],[85,370],[77,337])},
-      {id:'healer',name:'The Healer’s Cottage',text:'Wildflowers grow around the locked door. Something scratches from inside.',entry:[438,563],shape:poly([371,417],[376,391],[392,388],[406,394],[444,393],[475,408],[504,447],[514,479],[509,522],[493,531],[470,538],[457,540],[410,544],[393,524],[361,494])},
-      {id:'mill',name:'Mill House',text:'A tiny bell rings behind the boarded shutters.',entry:[978,554],shape:poly([910,424],[925,400],[961,391],[988,393],[1022,393],[1045,401],[1054,440],[1077,455],[1079,521],[1061,540],[1007,541],[952,540],[910,527],[901,482])},
-      {id:'gardener',name:'The Gardener’s Cottage',text:'Pale flowers bloom beside the river, even without the sun.',entry:[926,721],shape:poly([905,641],[920,609],[937,590],[950,583],[976,605],[997,641],[1007,669],[998,687],[976,696],[946,697],[914,689],[895,661])},
-      {name:'Southwest Home',text:'Firewood is stacked neatly beside the wall.',entry:[174,795],shape:poly([105,600],[115,573],[223,587],[246,625],[267,678],[268,735],[247,750],[209,749],[156,750],[132,772],[75,760],[49,744],[48,694],[94,669])},
-      {id:'shop',name:'The Worn Shield · Outfitter',text:'Torren Ash patches old armour and sells what worn blades the village can spare.',entry:[602,803],shape:poly([492,628],[519,600],[529,591],[653,609],[681,654],[686,718],[667,744],[642,759],[557,764],[513,755],[476,720],[477,667])},
-      {name:'Forest Cottage',text:'A cottage nestled near the southern pines.',entry:[397,970],shape:poly([310,820],[331,797],[363,780],[446,796],[465,817],[483,863],[482,909],[457,931],[412,934],[358,925],[315,912],[294,874])}
+      {id:'tavern',name:'The Lantern Tavern',text:'A candle still burns within. Mara is waiting for help.',entry:[557,308],shape:poly([412,111],[427,55],[472,43],[508,66],[673,67],[690,91],[687,185],[682,241],[665,251],[626,252],[613,255],[613,263],[598,271],[593,281],[535,281],[530,264],[519,256],[425,261],[405,266],[403,271],[375,274],[357,270],[354,215],[376,184],[407,187])},
+      {id:'library',name:'House of Books',text:'Old maps, curious histories, and a locked cabinet.',entry:[923,296],shape:poly([799,150],[803,126],[807,112],[823,93],[865,83],[879,49],[933,39],[971,86],[1039,90],[1054,144],[1058,218],[1048,232],[974,234],[971,257],[917,257],[913,233],[807,232],[795,218],[795,192])},
+      {id:'alchemist',name:'The Alchemist',text:'Strange blue-green light glimmers through the glass.',entry:[1215,354],shape:poly([1140,241],[1163,203],[1187,164],[1185,126],[1192,116],[1205,117],[1209,144],[1220,143],[1257,204],[1272,222],[1275,172],[1287,164],[1304,178],[1303,218],[1321,216],[1342,220],[1365,234],[1383,250],[1383,305],[1364,314],[1323,316],[1310,311],[1260,313],[1240,312],[1218,315],[1192,314],[1150,312])},
+      {id:'flowerVillager',name:'West Cottage',text:'A tidy home among old trees. A woman watches the garden.',entry:[201,429],shape:poly([84,281],[97,272],[110,281],[196,260],[227,269],[258,325],[261,359],[250,382],[233,390],[221,395],[209,400],[195,404],[173,400],[164,392],[125,389],[100,380],[85,365],[77,340])},
+      {id:'healer',name:'The Healer’s Cottage',text:'Wildflowers grow around the locked door. Something scratches from inside.',entry:[438,563],shape:poly([371,428],[377,421],[381,443],[400,414],[413,400],[429,401],[465,420],[500,448],[507,473],[504,500],[496,517],[478,525],[466,529],[459,527],[455,542],[426,544],[422,529],[397,522],[379,516],[366,501])},
+      {id:'mill',name:'Mill House',text:'A tiny bell rings behind the boarded shutters.',entry:[978,554],shape:poly([908,414],[927,400],[959,395],[1016,395],[1026,386],[1045,384],[1054,398],[1058,438],[1061,465],[1060,508],[1053,512],[1037,513],[1025,516],[1000,517],[1000,522],[994,530],[953,533],[951,525],[920,521],[911,514],[907,484])},
+      {id:'gardener',name:'The Gardener’s Cottage',text:'Pale flowers bloom beside the river, even without the sun.',entry:[926,721],shape:poly([904,628],[913,611],[927,594],[937,592],[955,603],[973,619],[984,639],[994,661],[991,680],[979,686],[973,686],[964,689],[956,697],[922,698],[914,688],[903,672],[897,662])},
+      {name:'Southwest Home',text:'Firewood is stacked neatly beside the wall.',entry:[174,795],shape:poly([61,700],[94,677],[107,659],[110,593],[114,578],[127,579],[126,613],[138,613],[221,593],[238,593],[257,635],[270,679],[272,720],[268,739],[251,744],[230,744],[214,751],[180,750],[161,745],[157,739],[153,737],[151,748],[119,751],[92,752],[80,748],[66,747],[59,741],[59,710])},
+      {id:'shop',name:'The Worn Shield · Outfitter',text:'Torren Ash patches old armour and sells what worn blades the village can spare.',entry:[602,803],shape:poly([493,637],[519,618],[535,614],[655,615],[676,629],[684,663],[685,709],[682,728],[668,737],[615,737],[615,760],[562,760],[558,737],[512,736],[493,725],[477,708],[480,665])},
+      {name:'Forest Cottage',text:'A cottage nestled near the southern pines.',entry:[397,970],shape:poly([308,788],[320,778],[333,784],[336,806],[348,804],[435,799],[447,810],[467,827],[482,864],[483,898],[480,906],[464,912],[446,910],[428,909],[425,926],[401,929],[383,927],[377,910],[360,909],[338,913],[321,906],[311,886],[303,879])}
     ];
     // Skill checks use the same ranks, ability modifiers, DCs and one-time
     // rewards as the old RPG, but happen without leaving the painted map.
