@@ -577,6 +577,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <link rel="stylesheet" href="/assets/willowmere-inventory.css">
 <script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js"></script><script src="/assets/willowmere-inventory-ui.js" defer></script>
+<script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script>
 
@@ -638,7 +639,7 @@ M.save=function(){try{localStorage.setItem(M.KEY,JSON.stringify(M.s));}catch(e){
 M.xpTarget=function(){return 70+M.s.level*30;};
 M.mod=function(stat){return Math.floor((M.s.stats[stat]-10)/2);};
 M.signed=function(n){return (n>=0?"+":"")+n;};
-M.skillBonus=function(skill){return Number(M.s.skills[skill]||0)+M.mod(M.SKILL_ABILITY[skill]);};
+M.skillBonus=function(skill){return Number(M.s.skills[skill]||0)+M.mod(M.SKILL_ABILITY[skill])+window.WillowmereInventory.skillBonus(M.s,skill);};
 M.frac=function(n){
 if(n<=0)return "0 hearts";
 var a=Math.floor(n/4),b=["","¼","½","¾"][n%4];
@@ -1164,11 +1165,22 @@ var cottageFoe='';try{cottageFoe=sessionStorage.getItem('willowmere-cottage-foe'
 if(cottageFoe==='bellwraith')M.s.story.cottageShadeDefeated=true;
 if(b.id==='candlegrin')M.s.story.candlegrinDefeated=true;
 var itemNotice='';
+if(tavernFoe==='tavern-rat-duke'){
+ var dagger=window.WillowmereLoot.award(M.s,window.WillowmereLoot.FIXED.tavernDuke);
+ if(dagger)itemNotice+='<div class="feature"><img class="reward-art" src="/tavern/duke-gnaw-v1.webp" alt="Duke Gnaw and his hidden blade" width="205" height="138"><strong>Found: '+M.esc(dagger.name)+'</strong><small>The rat lord drops a thin, nicked dagger. It is now in your Bag; equip it whenever you wish.</small></div>';
+}
+if(b.source==='roam'){
+ var params=new URLSearchParams(location.search);
+ var dropped=window.WillowmereLoot.rollDrop(M.s,{
+   source:b.source,foe:b.id,biome:params.get('villageBiome'),zone:params.get('villageForestZone')
+ });
+ if(dropped)itemNotice+='<div class="feature"><strong>Recovered: '+M.esc(dropped.name)+'</strong><small>The creature left behind a piece of old equipment. Open Bag to inspect or equip it.</small></div>';
+}
 if(M.s.level>=2&&!M.s.story.lockpicksFound&&b.source==='roam'&&!healerFoe){
  M.s.story.postLevelWins=(M.s.story.postLevelWins||0)+1;
  if(M.s.story.postLevelWins>=3||Math.random()<.45){
   M.s.story.lockpicksFound=true;M.s.inventory.lockpickTools=true;
-  itemNotice='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll containing steel lockpicks and brass tension wrenches" width="205" height="138"><strong>Found: a leather roll of lockpicks!</strong><small>The defeated creature carried tiny brass picks and a tension wrench. Someone may have tried to open the healer\'s shuttered cottage. Train one rank of Open Lock, then investigate its door.</small></div>';
+  itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll containing steel lockpicks and brass tension wrenches" width="205" height="138"><strong>Found: a leather roll of lockpicks!</strong><small>The defeated creature carried tiny brass picks and a tension wrench. Someone may have tried to open the healer\'s shuttered cottage. Train one rank of Open Lock, then investigate its door.</small></div>';
  }
 }
 M.save();M.hud();M.battleHearts();
