@@ -40,6 +40,11 @@
       (s.testKit&&item.slot==='weapon'?'<span class="wmi-tag">After Test Kit</span>':'<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>');
     return '<article class="wmi-item"><div><strong>'+esc(item.name)+'</strong><small>'+esc(detail)+'</small></div>'+badge+'</article>';
   }
+  function testSwordOffer(){
+    return '<article class="wmi-item wmi-tester-offer"><div><strong>⚔ Tester’s One-Hit Sword</strong>'+
+      '<small>Testing only. One correct answer defeats any enemy; Test Kit also opens some quest doors. Your real equipment is kept safe.</small></div>'+
+      '<button type="button" data-wmi-testkit="toggle">Equip</button></article>';
+  }
   function testingPanel(s){
     if(!qaAccess&&!s.testKit)return '';
     return '<section class="wmi-testing"><strong>⚔ '+(s.testKit?'Tester’s Sword equipped':'One-hit testing sword')+'</strong>'+
@@ -89,7 +94,8 @@
       const sections=I.SLOTS.map(slot=>{
         const items=owned.filter(item=>item.slot===slot.id);
         if(!items.length)return '';
-        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s)).join('');
+        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s)).join('')+
+          (slot.id==='weapon'&&!s.testKit?testSwordOffer():'');
       }).join('');
       content.innerHTML=testingPanel(s)+'<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' available items · Equipment stays yours when you change it.</p><button type="button" data-wmi-tab="equipped">See on hero ↗</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else{
@@ -107,7 +113,8 @@
     if(target.dataset.wmiTab){tab=target.dataset.wmiTab;notice='';render();if(tab==='equipped'&&!previewRaf)previewRaf=requestAnimationFrame(animatePreview);return;}
     if(target.dataset.wmiTurn){const turn=target.dataset.wmiTurn;faceIndex=(faceIndex+Number(turn)+faces.length)%faces.length;render();content.querySelector('[data-wmi-turn="'+turn+'"]')?.focus();return;}
     if(target.dataset.wmiTestkit==='toggle'){
-      const s=read();if(!qaAccess&&!s.testKit)return;
+      if(isFighting()){notice='Finish this battle before changing testing equipment.';render();return;}
+      const s=read();
       s.testKit=!s.testKit;
       notice=s.testKit?'Tester’s Sword ready. One correct answer defeats any enemy.':'Test Kit disabled. Your real equipment is restored.';
       write(s);render();return;
