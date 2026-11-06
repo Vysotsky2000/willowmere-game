@@ -11,9 +11,8 @@
 button{min-height:45px;padding:9px 13px;border:1px solid #b79b6b;border-radius:11px;color:#f5e4c1;background:linear-gradient(145deg,#34444a,#13232e);font:650 13px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{background:#76613d}
 #scene{display:block;width:100vw;height:100dvh;touch-action:none}
-.heading{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
-.heading button{pointer-events:auto}.nameplate{max-width:70vw;background:#071722ed;border:1px solid #977b53;border-radius:12px;padding:9px 12px;box-shadow:0 5px 24px #000a;backdrop-filter:blur(5px)}
-.nameplate strong{font-size:12px;letter-spacing:.14em;text-transform:uppercase}.nameplate small{display:block;font:12px/1.45 system-ui,sans-serif;color:#dfcbb2;margin-top:4px}
+.heading{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:flex-end;gap:8px;pointer-events:none}
+.heading button{pointer-events:auto}.screen-reader-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .bottom{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;padding:0 10px;gap:8px;pointer-events:none}
 .actions{pointer-events:auto;display:flex;flex-direction:column;gap:8px}.actions button{min-width:70px}#interact{border-color:#e0c181;background:linear-gradient(145deg,#7c5e31,#2f3432);box-shadow:0 0 20px #eab75a3f}
 #interact[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;top:85px;left:50%;transform:translateX(-50%);max-width:83%;min-width:175px;text-align:center;background:#081824ed;border:1px solid #aa8b62;border-radius:10px;padding:9px 12px;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}.note.show{opacity:1}
@@ -26,7 +25,8 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 </head>
 <body>
 <canvas id="scene" aria-label="Explore the Lantern Tavern with the circular joystick, arrow keys, or by tapping the floor."></canvas>
-<div class="heading"><div class="nameplate"><strong>The Lantern Tavern</strong><small id="hint">A candle burns where dawn cannot reach…</small></div><button id="leave">↶ Village</button></div>
+<div class="heading"><button id="leave">↶ Village</button></div>
+<p id="hint" class="screen-reader-only" role="status" aria-live="polite">A candle burns where dawn cannot reach…</p>
 <div class="note" id="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
@@ -88,7 +88,7 @@ const things=[
  {id:'pantry',x:799,y:1320,label:'Search food sacks',name:'The pantry sacks'},
  {id:'exit',x:511,y:1398,label:'Leave tavern',name:'The front door'}
 ];
-let zoom=innerWidth<600?.90:Math.min(1.2,Math.max(.67,innerHeight/1480));
+let zoom=innerWidth<600?.84:Math.min(1.2,Math.max(.67,innerHeight/1480));
 let cam={x:hero.x,y:hero.y},route=[],last=performance.now(),lastPaint=0,ready=false,near=null,dialogTimer=0,typing=false,fullLine='',noteTimer=0,walkDistance=0,lastSaveAt=0,fighting=false;
 let ratFlight=null;
 const ratTrail=[{x:455,y:303},{x:480,y:428},{x:435,y:588},{x:492,y:830},{x:543,y:1022},{x:699,y:1149},{x:800,y:1325}];
@@ -223,7 +223,7 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)re
  bootShadow.addColorStop(0,'rgba(0,0,0,.34)');bootShadow.addColorStop(.48,'rgba(0,0,0,.17)');bootShadow.addColorStop(1,'rgba(0,0,0,0)');
  g.fillStyle=bootShadow;g.fillRect(hero.x-37,hero.y-37,74,74);
  {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length,frame=moving?[1,0,1,2][Math.floor(now/150)%4]:1;
-  window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:320,fallback:heroAtlas});}g.restore();
+  window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:290,fallback:heroAtlas});}g.restore();
  if(ratFlight){
   // A brief, camera-followed trail of rats points visibly to the boss's pantry.
   for(let i=0;i<3;i++){
@@ -238,15 +238,16 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)re
  // Image-clipped foreground silhouettes, NOT rectangular collision zones.
  // This restores the original painted bar, benches, lamps and front timber
  // precisely where they should hide a sprite walking behind them.
- geometry.foreground(g,map,hero,320,283);
+ geometry.foreground(g,map,hero,290,257);
  if(!read().story.tavernShadeCleared){const p=.06+.03*Math.sin(now*.004);const light=g.createRadialGradient(751,729,5,751,729,110);light.addColorStop(0,'rgba(237,180,78,'+p+')');light.addColorStop(1,'rgba(237,180,78,0)');g.fillStyle=light;g.fillRect(630,615,240,235);}
  atmosphere(g,now);
  near=closest();interact.hidden=!near;if(near)interact.textContent=near.label;
- const s=read();hint.textContent=s.story.tavernQuestComplete?'The Last Candle · Completed':s.story.tavernShadeCleared?'The darkness has fled · Speak to Mara':s.story.tavernClueRead?'Investigate the candle':s.story.tavernRatsCleared?'Search the cellar latch':s.story.tavernRatScoutsDefeated?'Follow the fleeing rats · Bottom-right pantry':'Speak to Mara · Fight rats at cellar door';
+ const s=read(),nextHint=s.story.tavernQuestComplete?'The Last Candle · Completed':s.story.tavernShadeCleared?'The darkness has fled · Speak to Mara':s.story.tavernClueRead?'Investigate the candle':s.story.tavernRatsCleared?'Search the cellar latch':s.story.tavernRatScoutsDefeated?'Follow the fleeing rats · Bottom-right pantry':'Speak to Mara · Fight rats at cellar door';
+ if(hint.textContent!==nextHint)hint.textContent=nextHint;
  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.tavernQuestComplete);
 }
 map.onload=()=>{ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(flightPending&&!s.story.tavernRatsCleared){ratFlight={start:performance.now()};route=[];joystick.reset();toast('The surviving rats are fleeing! Watch where they go…');}else if(!s.story.tavernVisited){s.story.tavernVisited=true;save(s);openDialog('The Lantern Tavern','Warmth brushes your cheeks as you enter. A single candle burns on a table, but its shadow points against the light. From behind the counter a woman calls, “Come in, traveler. Mind the rats.”',[{label:'Speak to the tavernkeeper',primary:true,act:mara}],maraPortrait);}else toast('The Lantern Tavern · Thumbstick or tap clear floor tiles.');};
-map.onerror=()=>hint.textContent='The tavern illustration failed to load. Refresh to try again.';
+map.onerror=()=>{hint.textContent='The tavern illustration failed to load. Refresh to try again.';toast('The tavern painting failed to load. Refresh to retry.');};
 })();
 </script>
 </body>
