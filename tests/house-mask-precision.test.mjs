@@ -31,12 +31,39 @@ const outside=[
   [670,277],[815,246],[1219,90],[140,402],[386,399],
   [1070,505],[1000,690],[108,765],[540,752],[440,926]
 ];
+// Upper-edge pairs distinguish actual ridge/chimney/eaves pixels from trees,
+// sky, and ground just outside the painted roofs. Several chimney tops were
+// previously clipped while nearby foliage was mistakenly kept in the mask.
+const roofDetails=[
+  {covered:[[548,66]],clear:[[520,67],[535,54]]},
+  {covered:[[876,78],[965,79]],clear:[[890,59],[943,59]]},
+  {covered:[[1221,121]],clear:[[1197,124],[1200,109]]},
+  {covered:[[96,278]],clear:[[192,260]]},
+  {covered:[[452,408]],clear:[[417,401],[401,412]]},
+  {covered:[[938,400]],clear:[[947,389]]},
+  {covered:[[976,598]],clear:[[953,589],[958,592]]},
+  {covered:[[117,586]],clear:[[185,595]]},
+  {covered:[[486,632]],clear:[[589,611]]},
+  {covered:[[317,790]],clear:[[401,795]]}
+];
 
 test('all ten house foreground cutouts contain roof but exclude adjacent landscaping',()=>{
   assert.equal(houses.length,10);
   for(let i=0;i<houses.length;i++){
     assert.equal(within(roof[i],houses[i].shape),true,`${houses[i].name}: roof missing from mask`);
     assert.equal(within(outside[i],houses[i].shape),false,`${houses[i].name}: nearby garden/grass is part of mask`);
+  }
+});
+
+test('roof ridges, chimney tops and eaves are precise, without overhead scenery',()=>{
+  assert.equal(roofDetails.length,houses.length);
+  for(let i=0;i<houses.length;i++){
+    for(const point of roofDetails[i].covered){
+      assert.equal(within(point,houses[i].shape),true,`${houses[i].name}: architecture clipped at ${point}`);
+    }
+    for(const point of roofDetails[i].clear){
+      assert.equal(within(point,houses[i].shape),false,`${houses[i].name}: scenery inside mask at ${point}`);
+    }
   }
 });
 
