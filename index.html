@@ -11,7 +11,14 @@
     const params=new URLSearchParams(location.search);
     const isEncounter=['slime','rat','beetle'].includes(params.get('villageEncounter'));
     const isLevel=params.get('villageLevel')==='1';
-    location.replace(isEncounter||isLevel?'/combat/'+location.search:'/village-2d/');
+    if(isEncounter||isLevel)location.replace('/combat/'+location.search);
+    else{
+      // Bitbucket Pages caches HTML for fifteen minutes. A minute-bucketed
+      // entry URL lets returning phone players see recent updates while
+      // allowing quick repeat visits to reuse the same cached page.
+      params.set('fresh',String(Math.floor(Date.now()/60000)));
+      location.replace('/village-2d/?'+params.toString());
+    }
   </script>
 </head>
 <body style="background:#081319;color:#ead9b9;font:18px Georgia,serif;padding:3rem;text-align:center">
