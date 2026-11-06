@@ -13,4 +13,21 @@ context.WillowmereProfiles.create(1,'Test','Rogue');context.WillowmereProfiles.a
 (async()=>{for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())vm.runInContext(m[1],context,{filename:'village-2d/index.html'});await Promise.all(pending);await new Promise(r=>setTimeout(r,500));if(!callback)throw Error('no animation callback');function frame(n=1){for(let i=0;i<n;i++){now+=34;callback(now);}}
 frame(30);const qa=context.__willowmereHorrorQA;if(!qa){console.log('baseline routes',world.dataset.qaRoutes);return;}console.log('initial',qa.status());console.log('routes',world.dataset.qaRoutes);fs.writeFileSync('/tmp/willowmere-qa/canvas-normal.png',world.toBuffer('image/png'));
 for(const id of ['windows','pilgrim']){if(id==='windows')qa.moveTo(978,554);else qa.moveTo(787,544);frame(30);const started=qa.force(id,42);if(!started)throw Error('Could not start '+id);console.log('force',id,started);frame(45);console.log('state',qa.status());fs.writeFileSync('/tmp/willowmere-qa/canvas-'+id+'.png',world.toBuffer('image/png'));qa.cancel();}
-qa.force('pilgrim',42);get('#sheet-shade').hidden=false;frame(1);if(qa.status().director.event!==null)throw Error('Event survived modal');console.log('blocked',qa.status());console.log('elements',Array.from(elements.keys()).filter(x=>x.includes('sheet')));get('#sheet-shade').hidden=true;qa.moveTo(1248,662);frame(30);if(!qa.force('bridge',42))throw Error('Bridge refused QA');frame(190);fs.writeFileSync('/tmp/willowmere-qa/canvas-bridge.png',world.toBuffer('image/png'));frame(120);if(qa.status().hero.x!==260)throw Error('Bridge failed altar respawn');console.log('PASS bridge altar respawn',qa.bridgeStatus());})();
+qa.force('pilgrim',42);get('#sheet-shade').hidden=false;frame(1);if(qa.status().director.event!==null)throw Error('Event survived modal');console.log('blocked',qa.status());console.log('elements',Array.from(elements.keys()).filter(x=>x.includes('sheet')));get('#sheet-shade').hidden=true;qa.moveTo(1248,662);frame(30);if(!qa.force('bridge',42))throw Error('Bridge refused QA');frame(190);fs.writeFileSync('/tmp/willowmere-qa/canvas-bridge.png',world.toBuffer('image/png'));frame(120);if(qa.status().hero.x!==260)throw Error('Bridge failed altar respawn');console.log('PASS bridge altar respawn',qa.bridgeStatus());
+// Exercise the real character-panel actions. Previews must not touch saved
+// progress, teleport the actual hero, or use the bridge's XP penalty path.
+const snapshot=memory.get(context.WillowmereProfiles.saveKey());
+const realHero={...qa.status().hero};
+for(const event of ['windows','pilgrim','ambient','bridge']){
+  get('#character').onclick();
+  events.get('#sheet-content:click')({target:{closest:()=>({dataset:{sheetAction:'preview-horror-'+event}})}});
+  frame(1);
+  if(get('#horror-preview-stop').hidden)throw Error('No End preview button for '+event);
+  if(qa.status().director.event!==event)throw Error('Preview did not start '+event);
+  get('#horror-preview-stop').onclick();
+  if(!get('#horror-preview-stop').hidden)throw Error('Preview did not end '+event);
+  if(JSON.stringify(qa.status().hero)!==JSON.stringify(realHero))throw Error('Preview moved real hero '+event);
+  if(memory.get(context.WillowmereProfiles.saveKey())!==snapshot)throw Error('Preview changed saved progress '+event);
+}
+console.log('PASS all four safe in-game previews at 393x852');
+})();
