@@ -18,7 +18,7 @@ test('healer mobile view removes the obscuring title and instructions',()=>{
 test('only healer indoor framing is reduced; foreground depth remains aligned',()=>{
   assert.match(source,/zoom=innerWidth<620\?\.84:/);
   assert.match(source,/height:290,fallback:heroAtlas/);
-  assert.match(source,/geometry\.foreground\(g,map,hero,290,257,/);
+  assert.match(source,/geometry\.foreground\(g,map,hero,290,257\)/);
   const overworld=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
   assert.match(overworld,/49\.6/,'the outdoor hero size remains unchanged');
 });

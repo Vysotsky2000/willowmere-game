@@ -97,8 +97,9 @@
    polygon('barricaded-door-base',[[738,208],[892,208],[894,241],[736,240]])
   ],
   cutouts:[
-   // The top beam and wooden face are one wall: they must share the same
-   // depth boundary, otherwise the hero's torso floats above the timber.
+   // The original painted beam and stone alcove share a depth boundary.
+   // Both are clipped from the room art instead of pasting a flat wood panel
+   // over the medicines, herbs and lantern.
    polygon('right-upper-beam',[[699,374],[1078,372],[1102,379],[1101,423],[1027,422],[1003,417],[824,421],[697,421]],711),
    polygon('right-support',[[695,378],[740,377],[750,395],[747,617],[738,631],[699,628]],634),
    polygon('right-wall-lantern',[[803,413],[817,411],[822,443],[834,456],[845,477],[843,507],[828,533],[808,532],[791,505],[791,470],[801,445]],535),
@@ -108,7 +109,7 @@
    polygon('top-herb-basket-full-silhouette',[[319,208],[359,200],[391,224],[401,268],[393,309],[324,309],[313,265]],312),
    polygon('bedside-stand-full-silhouette',[[229,196],[279,192],[306,205],[310,303],[282,320],[234,312]],322),
    polygon('sickbed-tray-full-silhouette',[[112,394],[227,391],[242,412],[243,463],[229,480],[111,479]],483),
-   Object.assign(polygon('wooden-plank-infill',[[742,419],[913,416],[916,627],[742,628]],711),{image:'boards',source:{x:740,y:417,w:177,h:212}}),
+   polygon('stone-alcove-wall-face',[[742,419],[913,416],[916,627],[742,628]],711),
    polygon('left-partition',[[17,521],[405,518],[432,518],[450,523],[449,562],[432,573],[404,567],[17,566]],577),
    polygon('left-partition-post',[[400,512],[438,509],[450,523],[445,739],[425,754],[400,742]],760),
    polygon('center-top-column',[[543,0],[580,0],[583,279],[545,281]],285),
@@ -126,9 +127,8 @@
    polygon('bottom-wall-right',[[648,1193],[662,1179],[1122,1178],[1122,1402],[643,1402]],1402),
    polygon('bottom-arched-door',[[473,1209],[478,1189],[503,1177],[539,1171],[592,1171],[634,1185],[653,1213],[653,1402],[476,1402]],1402)
   ],
-  // These original-image details must be repainted over the new opaque timber
-  // wall insert. Their polygons were traced around the lantern and bundles.
-  staticRedraw:['right-upper-beam','right-support','right-wall-lantern','hanging-dried-herbs','medicine-shelf-front']
+  // All foreground fragments come directly from the painted room illustration.
+  // No replacement board texture is necessary for this alcove.
  };
  const library={
   // Only the narrow strips where shelf feet and furniture actually touch
