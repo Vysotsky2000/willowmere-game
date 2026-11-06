@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const require=createRequire(import.meta.url);
+const I=require('../assets/willowmere-inventory.js');
+const source=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
+
+test('starter kit has two equipped basics and no invented quest items',()=>{
+ const s={weapon:0,armor:0,inventory:{lockpickTools:false},shopOwned:{}};
+ assert.equal(I.wornId(s,'weapon'),'legacy-weapon-0');
+ assert.equal(I.wornId(s,'torso'),'legacy-torso-0');
+ assert.equal(I.wornId(s,'boots'),null);
+ assert.deepEqual(I.keepsakes(s),[]);
+ assert.equal(I.ownedGear(s).length,2);
+});
+
+test('owned secondhand equipment changes active combat ranks but cannot be acquired free',()=>{
+ const s={weapon:2,armor:1,gold:30,shopOwned:{'copper-sword':true,'rusted-mail':true},shopEquip:{},equipment:{}};
+ assert.equal(I.equip(s,'runeblade'),false);
+ assert.equal(I.equip(s,'worn-iron'),false);
+ assert.equal(s.weapon,2);
+ assert.equal(I.equip(s,'copper-sword'),true);
+ assert.equal(s.weapon,1);
+ assert.equal(s.weaponVariant,'copper-sword');
+ assert.equal(I.wornId(s,'weapon'),'copper-sword');
+ assert.equal(s.weaponOwnedRank,2,'old iron sword stays owned');
+ assert.equal(I.equip(s,'legacy-weapon-2'),true);
+ assert.equal(s.weapon,2);
+ assert.equal(s.weaponVariant,undefined);
+ assert.equal(I.wornId(s,'weapon'),'legacy-weapon-2');
+ assert.equal(I.equip(s,'rusted-mail'),true);
+ assert.equal(s.armor,2);
+ assert.equal(s.armourVariant,'rusted-mail');
+ assert.equal(s.gold,30,'changing owned gear never charges or mints coins');
+});
+
+test('armour and accessories can be removed without losing ownership or quest state',()=>{
+ const s={weapon:1,armor:2,shopOwned:{'hobnail-boots':true,'dented-helm':true},inventory:{lockpickTools:true,crackedMillBell:true},equipment:{},shopEquip:{},story:{healerRescued:true},xp:90};
+ assert.equal(I.equip(s,'hobnail-boots'),true);
+ assert.equal(I.equip(s,'dented-helm'),true);
+ assert.equal(s.equipment.helm,'dented-helm');
+ assert.equal(I.unequip(s,'helm'),true);
+ assert.equal(I.wornId(s,'helm'),null);
+ assert.equal(I.owns(s,'dented-helm'),true);
+ assert.equal(I.unequip(s,'torso'),true);
+ assert.equal(s.armor,0);
+ assert.equal(I.armourMax(s),2);
+ assert.equal(I.equip(s,'legacy-torso-2'),true);
+ assert.equal(s.armor,2);
+ assert.deepEqual(s.inventory,{lockpickTools:true,crackedMillBell:true});
+ assert.deepEqual(s.story,{healerRescued:true});
+ assert.equal(s.xp,90);
+});
+
+test('legacy forge upgrades retain ownership through later downgrades',()=>{
+ const s={weapon:3,armor:2,shopOwned:{},shopEquip:{}};
+ assert.equal(I.equip(s,'legacy-weapon-0'),true);
+ assert.equal(I.weaponMax(s),3);
+ assert.equal(I.equip(s,'legacy-weapon-3'),true);
+ assert.equal(I.unequip(s,'torso'),true);
+ assert.equal(I.armourMax(s),2);
+ assert.equal(I.equip(s,'legacy-torso-2'),true);
+});
+
+test('quest discoveries are passive and unknown future flags remain visible',()=>{
+ const s={inventory:{lockpickTools:true,mothglassCharm:true,bellkeeperCharm:true,gardenPetal:false,mysteriousCoin:true}};
+ const found=I.keepsakes(s);
+ assert.deepEqual(found.map(item=>item.id),['lockpickTools','mothglassCharm','bellkeeperCharm','mysteriousCoin']);
+ assert.match(found[1].detail,/always active/i);
+ assert.match(found[2].detail,/\+1 to forest-trail Spot/i);
+ assert.equal(found[3].name,'Mysterious Coin');
+});
+
+test('all saved shop items exist in one shared catalogue, with matching slots',()=>{
+ const ids=I.STOCK.map(item=>item.id);
+ assert.equal(ids.length,14);
+ assert.equal(new Set(ids).size,ids.length);
+ for(const item of I.STOCK){
+  assert.ok(I.SLOTS.some(slot=>slot.id===item.slot),item.id);
+  assert.equal(I.itemById(item.id),item);
+ }
+ assert.match(source('shop/index.html'),/const stock=window.WillowmereInventory.STOCK/);
+ assert.match(source('shop/index.html'),/window.WillowmereInventory.equip\(s,id\)/);
+});
+
+test('shared inventory controls are available in overworld, interiors, shop and combat',()=>{
+ for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat']){
+  const html=source(page+'/index.html');
+  assert.match(html,/\/assets\/willowmere-inventory.css/,page+' CSS');
+  assert.match(html,/\/assets\/willowmere-inventory.js/,page+' model');
+  assert.match(html,/\/assets\/willowmere-inventory-ui.js/,page+' UI');
+  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(Boolean);
+  scripts.forEach((script,i)=>new vm.Script(script,{filename:page+'-'+i+'.js'}));
+ }
+ new vm.Script(source('assets/willowmere-inventory-ui.js'));
+});
+
+test('no weapon swapping during combat and saves remain active-profile isolated',()=>{
+ const ui=source('assets/willowmere-inventory-ui.js');
+ assert.match(ui,/if\(isFighting\(\)\)/);
+ assert.match(ui,/profiles.saveKey\(\)/);
+ assert.match(ui,/window.MQ.s=s/,'combat writes update battle memory');
+ assert.match(source('combat/index.html'),/window.WillowmereInventory.weaponMax\(s\)/);
+ assert.match(source('combat/index.html'),/window.WillowmereInventory.armourMax\(s\)/);
+});
