@@ -1,0 +1,23 @@
+image: node:22
+
+pipelines:
+  pull-requests:
+    '**':
+      - step:
+          name: Reject unreviewed or uncut foreground art
+          caches:
+            - node
+          script:
+            - npm install --no-audit --no-fund
+            - npm run verify:assets
+            - npm run test:cutouts
+  branches:
+    main:
+      - step:
+          name: Verify published asset cutouts
+          caches:
+            - node
+          script:
+            - npm install --no-audit --no-fund
+            - npm run verify:assets
+            - npm run test:cutouts
