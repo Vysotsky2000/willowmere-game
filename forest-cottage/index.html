@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#101a22">
+<title>Willowmere · The Bellkeeper's Cottage</title>
+<link rel="preload" href="./cottage-room-v1.svg" as="image">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07121a;color:#f1dfbe;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
+button{min-height:45px;padding:10px 13px;border:1px solid #bda178;border-radius:11px;color:#f6e2bf;background:linear-gradient(145deg,#38444a,#14242e);font:650 13px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{filter:brightness(1.3)}
+#scene{display:block;width:100vw;height:100dvh;touch-action:none}
+.top{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}.top button{pointer-events:auto}
+.name{max-width:72vw;background:#071823ed;border:1px solid #b69a6e;border-radius:12px;padding:9px 12px;box-shadow:0 4px 25px #000a;backdrop-filter:blur(4px)}.name strong{font-size:12px;letter-spacing:.11em;text-transform:uppercase}.name small{display:block;color:#e3c9a1;font:12px/1.4 system-ui,sans-serif;margin-top:4px}
+.bottom{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 10px;pointer-events:none}.actions{pointer-events:auto;display:flex;flex-direction:column;gap:9px}.actions button{min-width:90px}#interact{background:linear-gradient(145deg,#806236,#31352f);border-color:#e3c48f;box-shadow:0 0 20px #edbc5742}
+#interact[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;top:90px;left:50%;transform:translateX(-50%);max-width:85%;min-width:180px;text-align:center;background:#0a1a25ea;border:1px solid #b09a75;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}.note.show{opacity:1}
+#dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#030810d3;backdrop-filter:blur(4px)}.dialog{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(160deg,#1c3039,#0a1a25);border:1px solid #c0a276;outline:2px solid #141920;border-radius:15px;padding:15px;box-shadow:0 24px 60px #000e}.dialog-top{display:flex;align-items:flex-start;gap:12px}.portrait{width:105px;height:120px;flex:none;object-fit:cover;object-position:center 24%;background:#132027;border:1px solid #a1845e;border-radius:9px}.portrait[hidden]{display:none}.dialog h2{font-size:20px;margin:1px 0 9px;color:#ffe3b8}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e6dcc9;white-space:pre-line;min-height:85px;margin:0}.dialog-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin-top:16px}.dialog-actions button.primary{background:linear-gradient(140deg,#755a30,#36413a)}
+@media(max-width:420px){.dialog{padding:12px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}.dialog-actions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Explore the Bellkeeper's Cottage. Drag the joystick, use arrow keys, or tap the floor to walk."></canvas>
+<div class="top"><div class="name"><strong>The Bellkeeper's Cottage</strong><small id="hint">Something rings without making a sound…</small></div><button id="leave">↶ Village</button></div>
+<div id="note" class="note" role="status"></div>
+<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<script src="/profile-saves.js"></script>
+<script src="/assets/hero-appearance-v2.js"></script>
+<script src="/skill-challenge.js"></script>
+<script src="/indoor-joystick.js"></script>
+<script src="/indoor-atmosphere.js"></script>
+<script src="/indoor-geometry.js"></script>
+<script src="./cottage-geometry.js"></script>
+<script>
+(()=>{'use strict';
+const W=1024,H=1536,key=window.WillowmereProfiles.saveKey(),profiles=window.WillowmereProfiles;
+const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false}),hint=document.querySelector('#hint'),interact=document.querySelector('#interact'),note=document.querySelector('#note');
+const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
+const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v1.svg',wraith:'./bellwraith-v1.svg'};
+const map=new Image();map.src=art.room;const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
+const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
+ s.story={cottageVisited:false,cottageJournalRead:false,cottageClockSet:false,cottageMirrorHeard:false,cottageBellTuned:false,cottageShadeDefeated:false,cottageComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
+// This is an earned chapter, not an alternate URL into a locked house.
+const entry=read();if(!entry.story.healerRescued&&!entry.testKit){location.replace('/village-2d/');return;}
+const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Unable to save progress. Please check browser storage.');return false;}};
+let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-cottage-return')||'null');sessionStorage.removeItem('willowmere-cottage-return');}catch(e){}
+const stored=read().cottagePosition,hero={x:returned?.x??stored?.x??508,y:returned?.y??stored?.y??1370,face:stored?.face||'up'};
+const geometry=window.WillowmereIndoorGeometry.create(window.WillowmereCottageGeometry);
+if(!geometry.walkable(hero.x,hero.y)){hero.x=510;hero.y=1350;}
+const things=[{id:'journal',x:292,y:476,label:'Read workbench journal'},{id:'clock',x:493,y:442,label:'Examine the stopped clock'},
+ {id:'mirror',x:666,y:433,label:'Lift the mirror cloth'},{id:'bells',x:852,y:450,label:'Inspect hanging bells'},
+ {id:'handbell',x:176,y:1242,label:'Examine the blue handbell'},{id:'chair',x:783,y:922,label:'Inspect rocking chair'},
+ {id:'exit',x:508,y:1427,label:'Return to village'}];
+const keeper={id:'keeper',x:717,y:695,label:'Talk to Ilya Thorn'};
+const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.24,
+ lights:[{x:145,y:742,r:290,strength:.95},{x:332,y:259,r:257,strength:.78},{x:866,y:396,r:242,strength:.75},{x:165,y:1149,r:244,strength:.72}],
+ fog:[{x:535,y:420,rx:340,ry:125,alpha:.08,drift:40},{x:660,y:1200,rx:330,ry:105,alpha:.085,drift:55}]});
+const keys=new Set();let joystick=null,zoom=innerWidth<600?.90:Math.min(1.14,Math.max(.7,innerHeight/1460));let cam={x:hero.x,y:hero.y},route=[],ready=false,near=null,last=performance.now(),lastPaint=0,dialogTimer=0,typing=false,fullLine='',noteTimer=0,lastSave=0,fighting=false;
+function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2800);}
+function persist(){const s=read();s.cottagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
+function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null){route=[];joystick?.reset();keys.clear();shade.hidden=false;
+ portrait.hidden=!illustration;if(illustration){portrait.src=illustration;portrait.alt=heading+' · painted illustration';}
+ title.textContent=heading;speech.textContent='';actions.innerHTML='';clearInterval(dialogTimer);typing=true;fullLine=line;
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
+ else{let i=0;dialogTimer=setInterval(()=>{i=Math.min(line.length,i+1);speech.textContent=line.slice(0,i);if(i===line.length){clearInterval(dialogTimer);typing=false;}},24);}
+ for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.className=c.primary?'primary':'';b.onclick=()=>{if(typing){clearInterval(dialogTimer);typing=false;speech.textContent=fullLine;return;}closeDialog();c.act?.();};actions.append(b);}
+}
+function closeDialog(){clearInterval(dialogTimer);typing=false;shade.hidden=true;actions.innerHTML='';}
+function skill(which,onSuccess,onFail){const s=read(),isClock=which==='clock',ability=isClock?'DEX':'WIS';
+ const score=Number(s.stats?.[ability])||10,rank=Number(s.skills?.[isClock?'Open Lock':'Spot'])||0;
+ window.WillowmereSkillChallenge.open({title:isClock?'The clock · Open Lock':'The blue handbell · Spot',
+ description:isClock?'Solve the numbers on the clockmaker’s worn gears, then coax the hidden catch into place.':'Find the missing note in the bellmaker’s pattern, then read the faint runes.',
+ skillName:isClock?'Open Lock':'Spot',skillBonus:Math.floor((score-10)/2)+rank,dc:isClock?10:11,onComplete:result=>{
+ if(result.success||s.testKit){onSuccess();return;}
+ openDialog('The mechanism resists','Your roll reached '+result.total+'. The '+(isClock?'clock needs 10':'handbell needs 11')+'. Nothing is lost; you can try again.',[{label:'Try again',primary:true,act:()=>skill(which,onSuccess,onFail)},{label:'Explore first'}],art.room);
+ },onCancel:()=>onFail?.()});
+}
+function journal(){const s=read();if(!s.story.cottageJournalRead){s.story.cottageJournalRead=true;s.xp=(Number(s.xp)||0)+2;save(s);}
+ openDialog('Ilya’s journal · The last night','“The clock stopped at midnight, but the bells kept ringing. I put the winding key under the crooked gear. The mirror began to speak with my voice. If I disappear, listen for the bell that makes no sound.”',
+ [{label:'Turn the page',primary:true,act:()=>openDialog('A final warning','“A stolen name can be returned only when the clock is wound, the cloth is lifted, and the blue handbell remembers its note. Whatever lives in the bell does not like to be named.”',[{label:'Close the journal'}],art.room)}],art.room);
+}
+function clock(){const s=read();if(s.story.cottageClockSet){openDialog('Midnight clock','The pendulum moves again, though its hands are still fixed at midnight. A voice from the covered mirror whispers, “I remember the hour.”',[{label:'Look at the mirror',primary:true}],art.room);return;}
+ if(!s.story.cottageJournalRead){openDialog('A stopped clock','The mechanism has no visible key. Perhaps its owner wrote about it somewhere in the room.',[{label:'Search the workbench'}],art.room);return;}
+ openDialog('The hidden winding key','Beneath a crooked gear you find a brass winding key. The tiny teeth of the clock are bent, but careful hands might free them.',
+ [{label:'Repair the clock · math & Open Lock',primary:true,act:()=>skill('clock',()=>{const z=read();z.story.cottageClockSet=true;z.xp=(Number(z.xp)||0)+3;save(z);openDialog('The clock breathes again','Tick. Tock. Tick. The first sound in this house that is not a whisper. Behind the mirror cloth, someone exhales.',[{label:'Investigate the mirror'}],art.room);})},{label:'Leave it for now'}],art.room);
+}
+function mirror(){const s=read();if(s.story.cottageComplete){openDialog('The empty mirror','A worn bronze mirror reflects the room faithfully. Ilya is free. You wonder who was collecting the names of villagers in the first place.',[{label:'Step away'}],art.room);return;}
+ if(!s.story.cottageClockSet){openDialog('The covered mirror','The cloth is colder than the window glass. Beneath it, something scratches: three taps, a pause, three taps. A stopped clock nearby answers with silence.',[{label:'Step back'}],art.room);return;}
+ if(!s.story.cottageMirrorHeard){s.story.cottageMirrorHeard=true;save(s);}
+ openDialog('A face in the dark glass','The cloth falls away. An old man stands inside the reflection, although the room behind you is empty. “I am Ilya Thorn. The thing in my blue handbell stole my name and put me here. Please—find the note it cannot swallow.”',
+ [{label:'I will help you',primary:true},{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','“When the clock began again, I heard it: not a high note, not a low one. A note between the two. Touch the blue bell and listen with your eyes.”',[{label:'I understand'}],art.keeper)}],art.keeper);
+}
+function hangingBells(){const s=read();openDialog('The hanging bells',s.story.cottageShadeDefeated?'The brass bells answer your touch with gentle music. Every note is its own again.':
+ 'Twelve brass bells hang on the shelf, but only eleven have clappers. A torn silver thread leads down toward the blue handbell by the door. Something has taken the twelfth note.',[{label:'Remember the pattern'}],art.room);}
+function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('The blue handbell','The blue crack has gone dark. When you lift the little bell, it answers with a warm copper note. The thing inside has fled.',[{label:'Speak to Ilya'}],art.room);return;}
+ if(!s.story.cottageMirrorHeard){openDialog('A bell with no sound','Cold blue sparks crawl across the dented copper. The clapper is perfectly still. There is more to learn before you dare ring it.',[{label:'Search the cottage'}],art.room);return;}
+ if(s.story.cottageBellTuned){openDialog('The bell is awake','The air inside the bell takes the shape of a tall, hollow figure draped in cobwebs and rusted chimes. It points at your shadow.',[{label:'Confront the Bellwraith',primary:true,act:()=>battle()},{label:'I need a moment'}],art.wraith);return;}
+ openDialog('The missing twelfth note','You listen to the clock and watch its pendulum. On each third swing, a symbol appears inside the bell’s crack. Perhaps you can decode the pattern.',
+ [{label:'Restore the note · math & Spot',primary:true,act:()=>skill('bell',()=>{const z=read();z.story.cottageBellTuned=true;save(z);openDialog('Something hears you','You sound the missing note without touching the clapper. Every brass bell in the cottage trembles. From the blue crack unfolds the Bellwraith—the thing that swallowed Ilya’s name.',[{label:'Stand and fight',primary:true,act:battle},{label:'Retreat for now'}],art.wraith);})},{label:'Not yet'}],art.room);
+}
+function chair(){const s=read();openDialog('The empty rocking chair',s.story.cottageShadeDefeated?'The rocking chair has finally stopped. Someone has tucked a clean folded blanket over the back.':
+ 'The chair rocks once, although no one is sitting in it. Under the seat is a tiny carved wooden bird. A message on its wing reads: “Ilya, remember the sound of home.”',[{label:'Keep the memory'}],art.room);}
+function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();return;}
+ if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;save(s);
+ openDialog('Ilya Thorn · The Bell That Stole a Name','The mirror shatters inward without a sound. An old craftsman stumbles out, blinking at the living room. “I know my name again. Ilya Thorn. You gave it back.” He presses a tiny copper listening bell into your palm. “When the forest goes very quiet, this will tremble. It hears things we cannot.”\n\nQuest complete · +12 XP · +8 gold · Listening Bell',
+ [{label:'Ask about the forest',primary:true,act:()=>openDialog('Ilya · The roots below','“Something rings under the southern forest. Not a tower bell—a warning from before the village was built. Seek the stones when the trees hide you, and do not answer any voice calling your name twice.”',[{label:'I will remember'}],art.keeper)}],art.keeper);return;}
+ openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
+ [{label:'Tell me about the old forest',primary:true,act:()=>openDialog('Ilya · The Listening Stones','“I once buried a bell beneath a ring of stones in the southern woods. There were moths with silver wings watching me. There are older things than the night in those trees.”',[{label:'Thank you'}],art.keeper)},{label:'Goodbye'}],art.keeper);
+}
+function battle(){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-cottage-combat','1');sessionStorage.setItem('willowmere-cottage-foe','bellwraith');sessionStorage.setItem('willowmere-cottage-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+ document.body.style.transition='filter .22s';document.body.style.filter='brightness(.22)';setTimeout(()=>location.assign('/combat/?villageEncounter=bellwraith'),240);}
+function leave(){persist();route=[];joystick?.reset();location.assign('/village-2d/');}
+document.querySelector('#leave').onclick=leave;
+function closest(){let result=null,d=140;const list=read().story.cottageShadeDefeated?[...things,keeper]:things;
+ for(const t of list){const distance=Math.hypot(hero.x-t.x,hero.y-t.y);if(distance<d){result=t;d=distance;}}return result;}
+function interactHere(){if(!near||!shade.hidden)return;switch(near.id){case'journal':journal();break;case'clock':clock();break;case'mirror':mirror();break;case'bells':hangingBells();break;case'handbell':handbell();break;case'chair':chair();break;case'keeper':keeperTalk();break;case'exit':leave();}}
+interact.onclick=interactHere;
+document.querySelector('#character').onclick=()=>{const s=read();openDialog(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),
+ 'Level '+(s.level||1)+' · Health '+(s.hp??4)+' / '+(s.maxHp||4)+' · '+(s.gold||0)+' gold.\nThe Bell That Stole a Name: '+(s.story.cottageComplete?'complete':s.story.cottageShadeDefeated?'speak to Ilya':s.story.cottageBellTuned?'fight the Bellwraith':s.story.cottageMirrorHeard?'inspect the blue handbell':s.story.cottageClockSet?'inspect the mirror':s.story.cottageJournalRead?'repair the clock':'read the workbench journal')+'.',
+ [{label:'Continue',primary:true}],art.keeper);};
+function move(dx,dy){let moved=false;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/7));for(let i=0;i<steps;i++){const x=dx/steps,y=dy/steps;
+ if(geometry.walkable(hero.x+x,hero.y+y)){hero.x+=x;hero.y+=y;moved=true;}else if(geometry.walkable(hero.x+x,hero.y)){hero.x+=x;moved=true;}else if(geometry.walkable(hero.x,hero.y+y)){hero.y+=y;moved=true;}}
+ if(moved&&performance.now()-lastSave>5000){lastSave=performance.now();persist();}return moved;}
+// Grid A* follows clear planks around furniture even when a phone tap is across the room.
+const cell=26,nx=40,ny=60,id=(x,y)=>y*nx+x;
+function nearestCell(p){let best=null,d=Infinity;const ix=Math.round(p.x/cell),iy=Math.round(p.y/cell);for(let y=Math.max(0,iy-7);y<=Math.min(ny-1,iy+7);y++)for(let x=Math.max(0,ix-7);x<=Math.min(nx-1,ix+7);x++){
+ const dist=Math.hypot(p.x-x*cell,p.y-y*cell);if(dist<d&&geometry.walkable(x*cell,y*cell)){best={x,y};d=dist;}}return best;}
+function walkTo(p){if(!ready||!shade.hidden)return;const a=nearestCell(hero),b=nearestCell(p);if(!a||!b)return;
+ const q=[{...a,g:0,f:0}],seen=new Map([[id(a.x,a.y),{g:0,prev:null}]]),closed=new Set();let end=null,n=0;
+ while(q.length&&n++<3400){q.sort((u,v)=>u.f-v.f);const c=q.shift(),k=id(c.x,c.y);if(closed.has(k))continue;closed.add(k);if(c.x===b.x&&c.y===b.y){end=k;break;}
+ for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){const x=c.x+dx,y=c.y+dy,ck=id(x,y);if(x<0||y<0||x>=nx||y>=ny||!geometry.walkable(x*cell,y*cell)||closed.has(ck))continue;
+ const cost=c.g+1;if(cost<(seen.get(ck)?.g??Infinity)){seen.set(ck,{g:cost,prev:k});q.push({x,y,g:cost,f:cost+Math.hypot(x-b.x,y-b.y)});}}}
+ if(end===null){toast('The furniture blocks that way. Try a clearer patch of floor.');return;}
+ const path=[];for(let k=end;k!==null;k=seen.get(k).prev)path.push({x:(k%nx)*cell,y:Math.floor(k/nx)*cell});path.reverse();route=path.slice(1);if(geometry.walkable(p.x,p.y))route.push(p);
+}
+joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
+const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}});
+addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
+function release(){joystick?.reset();keys.clear();}addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();if(document.hidden)persist();last=performance.now();});
+let pointer=null;const worldPoint=(x,y)=>({x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y});
+canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const d=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y);pointer=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});canvas.addEventListener('pointercancel',()=>pointer=null);
+function render(now){requestAnimationFrame(render);if(document.hidden||!ready)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;const dt=Math.min(.06,(now-last)/1000||0);last=now;
+ if(shade.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
+ if(dx||dy){const len=Math.hypot(dx,dy);move(dx/len*170*dt*Math.min(1,len),dy/len*170*dt*Math.min(1,len));hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
+ else if(route.length){const p=route[0],vx=p.x-hero.x,vy=p.y-hero.y,d=Math.hypot(vx,vy);if(d<4)route.shift();else{const step=Math.min(d,155*dt);if(!move(vx/d*step,vy/d*step))route=[];hero.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');}}}
+ const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
+ cam.x+=(hero.x-cam.x)*Math.min(1,dt*9);cam.y+=(hero.y-cam.y)*Math.min(1,dt*9);const hx=innerWidth/(2*zoom),hy=innerHeight/(2*zoom);cam.x=Math.max(Math.min(W/2,hx),Math.min(W-Math.min(W/2,hx),cam.x));cam.y=Math.max(Math.min(H/2,hy),Math.min(H-Math.min(H/2,hy),cam.y));
+ g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b1018';g.fillRect(0,0,innerWidth,innerHeight);g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);g.drawImage(map,0,0,W,H);
+ const s=read();if(s.story.cottageShadeDefeated&&keeperSprite.complete&&keeperSprite.naturalWidth){g.drawImage(keeperSprite,638,420,155,270);}
+ g.save();const shadow=g.createRadialGradient(hero.x,hero.y-2,2,hero.x,hero.y-2,37);shadow.addColorStop(0,'#0007');shadow.addColorStop(1,'#0000');g.fillStyle=shadow;g.fillRect(hero.x-38,hero.y-38,76,76);
+ {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length,frame=moving?[1,0,1,2][Math.floor(now/150)%4]:1;window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:320,fallback:heroAtlas});}g.restore();
+ geometry.foreground(g,map,hero,320,280);
+ if(!s.story.cottageShadeDefeated){const light=g.createRadialGradient(155,1135,4,155,1135,155);light.addColorStop(0,'rgba(58,157,255,.19)');light.addColorStop(1,'rgba(36,96,168,0)');g.fillStyle=light;g.fillRect(0,977,310,320);}
+ atmosphere(g,now);near=closest();interact.hidden=!near;if(near)interact.textContent=near.label;
+ hint.textContent=s.story.cottageComplete?'The bellkeeper is free · Quest complete':s.story.cottageShadeDefeated?'Ilya is free · Talk to him':s.story.cottageBellTuned?'The Bellwraith is awake':s.story.cottageMirrorHeard?'Decode the blue handbell':s.story.cottageClockSet?'Who is behind the mirror?':s.story.cottageJournalRead?'Repair the clock':'Find the bellkeeper’s journal';
+ canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.cottageComplete);
+}
+map.onload=()=>{ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(!s.story.cottageVisited){s.story.cottageVisited=true;save(s);openDialog('The cottage among the pines','The door yields with a long sigh. A dozen small bells hang motionless in the dark. The clock stands at midnight, though the world outside has been night for many days. Somewhere a man whispers, “Please remember my name.”',[{label:'Search the workshop',primary:true}],art.room);}else if(s.story.cottageShadeDefeated&&!s.story.cottageComplete){toast('The mirror has opened. Speak to the bellmaker.');}else toast('The Bellkeeper’s Cottage · Tap the floor or use WALK.');};
+map.onerror=()=>{hint.textContent='The cottage painting could not load. Refresh to retry.';};
+})();
+</script>
+</body>
+</html>
