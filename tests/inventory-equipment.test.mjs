@@ -106,3 +106,20 @@ test('no weapon swapping during combat and saves remain active-profile isolated'
  assert.match(source('combat/index.html'),/window.WillowmereInventory.weaponMax\(s\)/);
  assert.match(source('combat/index.html'),/window.WillowmereInventory.armourMax\(s\)/);
 });
+
+test('equipped tab shows a rotating full-body preview rendered by the actual painted hero system',()=>{
+ const ui=source('assets/willowmere-inventory-ui.js');
+ const css=source('assets/willowmere-inventory.css');
+ const appearance=source('assets/hero-appearance-v2.js');
+ assert.match(ui,/<canvas id="wmi-hero-canvas/);
+ assert.match(ui,/appearance\.draw\(ctx,\{x:w\/2,y:h-9,face,row,frame:previewFrame/);
+ assert.match(ui,/data-wmi-turn="-1"/);
+ assert.match(ui,/data-wmi-turn="1"/);
+ assert.match(ui,/cancelAnimationFrame\(previewRaf\)/,'animation is stopped when inventory closes');
+ assert.match(ui,/window\.WillowmereAppearance\.invalidate\(\)/,'outfit preview refreshes after equipping');
+ assert.match(appearance,/hero-walk-leather-v2\.webp/);
+ assert.match(appearance,/hero-walk-mail-v2\.webp/);
+ assert.match(css,/\.wmi-preview canvas\{display:block/);
+ assert.match(source('combat/index.html'),/\/assets\/hero-appearance-v2\.js/,'combat page loads the shared hero painter for its inventory');
+ assert.match(source('village-2d/index.html'),/height:49\.6/,'world hero remains the original size');
+});

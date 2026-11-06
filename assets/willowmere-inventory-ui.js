@@ -7,7 +7,9 @@
   if(!I||!profiles||!document.body)return;
   const anchor=document.querySelector('#character')||document.querySelector('#trade')||document.querySelector('.top-actions [data-action="sheet"]');
   if(!anchor)return;
-  let tab='equipped',previousFocus=null,notice='';
+  let tab='equipped',previousFocus=null,notice='',faceIndex=0,previewFrame=0,previewRaf=0,lastPreviewPaint=0;
+  const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
+  const fallback=new Image();fallback.decoding='async';fallback.src='/assets/hero-walk-painterly-v1.webp';
   const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='▣ Bag';button.setAttribute('aria-label','Open inventory and equipment');
   anchor.after(button);
   const veil=document.createElement('div');veil.className='wmi-veil';veil.hidden=true;
@@ -35,32 +37,65 @@
     const detail=item.detail||'',badge=item.equipped?'<span class="wmi-tag">Equipped</span>':'<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>';
     return '<article class="wmi-item"><div><strong>'+esc(item.name)+'</strong><small>'+esc(detail)+'</small></div>'+badge+'</article>';
   }
+  function previewMarkup(s){
+    const weapon=I.itemById(I.wornId(s,'weapon'))?.name||'Wooden sword';
+    const armour=I.itemById(I.wornId(s,'torso'))?.name||'Travel clothes';
+    const direction=faces[faceIndex].label;
+    return '<section class="wmi-preview" aria-label="Your character wearing the equipped gear">'+
+      '<div class="wmi-preview-scene"><canvas id="wmi-hero-canvas" role="img" aria-label="Painted adventurer wearing '+esc(armour)+' and carrying '+esc(weapon)+'" width="360" height="250">A full-length portrait of your character.</canvas></div>'+
+      '<div class="wmi-preview-bar"><button type="button" data-wmi-turn="-1" aria-label="Turn hero left">↶</button><span>VIEW · <strong>'+direction+'</strong></span><button type="button" data-wmi-turn="1" aria-label="Turn hero right">↷</button></div>'+
+      '<p class="wmi-preview-caption">'+esc(weapon)+' · '+esc(armour)+'</p></section>';
+  }
+  function paintPreview(){
+    if(veil.hidden||tab!=='equipped')return;
+    const canvas=content.querySelector('#wmi-hero-canvas'),appearance=window.WillowmereAppearance;
+    if(!canvas||!appearance||typeof appearance.draw!=='function')return;
+    const w=Math.max(1,Math.round(canvas.clientWidth||360)),h=Math.max(1,Math.round(canvas.clientHeight||250));
+    const ratio=Math.min(2,window.devicePixelRatio||1),pixelW=Math.round(w*ratio),pixelH=Math.round(h*ratio);
+    if(canvas.width!==pixelW||canvas.height!==pixelH){canvas.width=pixelW;canvas.height=pixelH;}
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+    const face=faces[faceIndex].id,row=face==='down'?0:face==='up'?2:1;
+    appearance.draw(ctx,{x:w/2,y:h-9,face,row,frame:previewFrame,height:Math.min(220,h-17),fallback,shadow:true});
+  }
+  function animatePreview(time){
+    if(veil.hidden||tab!=='equipped'){previewRaf=0;return;}
+    if(time-lastPreviewPaint>=90){
+      lastPreviewPaint=time;
+      // A slow shift of weight gives life without playing the running animation.
+      previewFrame=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?1:(Math.floor(time/1600)%2?1:0);
+      paintPreview();
+    }
+    previewRaf=requestAnimationFrame(animatePreview);
+  }
   function render(){
     const s=read(),owned=I.ownedGear(s),finds=I.keepsakes(s);
     summary.textContent=nameFor(s)+' · Level '+(Number(s.level)||1)+' · '+Math.floor(Number(s.gold)||0)+' gold';
     for(const b of veil.querySelectorAll('[data-wmi-tab]')){b.setAttribute('aria-selected',String(b.dataset.wmiTab===tab));b.classList.toggle('wmi-selected',b.dataset.wmiTab===tab);}
     if(tab==='equipped'){
-      content.innerHTML='<p class="wmi-intro">What you wear affects your battles. Switch to <b>Bag</b> to equip another owned item.</p><div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div><p class="wmi-foot">Removing armour or a weapon returns you to your starting clothes or wooden sword. Your better gear stays in your bag.</p>';
+      content.innerHTML=previewMarkup(s)+'<p class="wmi-intro">Your equipment appears on the adventurer. Open <b>Bag</b> to change owned gear.</p><div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div><p class="wmi-foot">Removing armour or a weapon returns you to your starting clothes or wooden sword. Your better gear stays in your bag.</p>';
+      paintPreview();
     }else if(tab==='bag'){
       const sections=I.SLOTS.map(slot=>{
         const items=owned.filter(item=>item.slot===slot.id);
         if(!items.length)return '';
         return '<h3>'+esc(slot.name)+'</h3>'+items.map(gearRow).join('');
       }).join('');
-      content.innerHTML='<p class="wmi-intro">'+owned.length+' owned items · Equipment stays yours when you change it.</p>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
+      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items · Equipment stays yours when you change it.</p><button type="button" data-wmi-tab="equipped">See on hero ↗</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else{
       content.innerHTML=finds.length?'<p class="wmi-intro">Discoveries and quest objects in your pack. Some give a benefit simply by being carried.</p>'+finds.map(item=>'<article class="wmi-item wmi-find"><span class="wmi-symbol" aria-hidden="true">'+esc(item.symbol)+'</span><div><strong>'+esc(item.name)+'</strong><small>'+esc(item.detail)+'</small></div></article>').join(''):'<p class="wmi-empty">Your pack holds no discoveries yet. Follow the whispers beyond the road.</p>';
     }
     noticeElement.textContent=notice;
   }
-  function open(){previousFocus=document.activeElement;tab='equipped';notice='';render();veil.hidden=false;veil.querySelector('.wmi-close').focus();}
-  function close(){veil.hidden=true;notice='';if(previousFocus&&typeof previousFocus.focus==='function')previousFocus.focus();}
+  function open(){previousFocus=document.activeElement;tab='equipped';notice='';faceIndex=0;veil.hidden=false;render();if(!previewRaf)previewRaf=requestAnimationFrame(animatePreview);veil.querySelector('.wmi-close').focus();}
+  function close(){veil.hidden=true;notice='';if(previewRaf){cancelAnimationFrame(previewRaf);previewRaf=0;}if(previousFocus&&typeof previousFocus.focus==='function')previousFocus.focus();}
   button.addEventListener('click',open);
   veil.addEventListener('click',event=>{
     if(event.target===veil){close();return;}
     const target=event.target.closest('button');if(!target)return;
     if(target.dataset.wmiAction==='close'){close();return;}
-    if(target.dataset.wmiTab){tab=target.dataset.wmiTab;notice='';render();return;}
+    if(target.dataset.wmiTab){tab=target.dataset.wmiTab;notice='';render();if(tab==='equipped'&&!previewRaf)previewRaf=requestAnimationFrame(animatePreview);return;}
+    if(target.dataset.wmiTurn){const turn=target.dataset.wmiTurn;faceIndex=(faceIndex+Number(turn)+faces.length)%faces.length;render();content.querySelector('[data-wmi-turn="'+turn+'"]')?.focus();return;}
     const id=target.dataset.wmiEquip,slot=target.dataset.wmiUnequip;
     if(!id&&!slot)return;
     if(isFighting()){notice='Finish this battle before changing equipment.';render();return;}
@@ -71,7 +106,11 @@
   });
   document.addEventListener('keydown',event=>{
     if(veil.hidden)return;
-    if(event.key==='Escape'){event.preventDefault();close();}
+    if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();return;}
+    // Do not let walking controls or dialogue shortcuts operate behind the bag.
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D',' '].includes(event.key)){
+      event.preventDefault();event.stopImmediatePropagation();return;
+    }
     // Keep keyboard focus inside the modal; works with external game shortcuts.
     if(event.key==='Tab'){
       const controls=Array.from(veil.querySelectorAll('button:not(:disabled)'));
