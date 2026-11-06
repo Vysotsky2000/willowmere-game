@@ -46,6 +46,8 @@
 .wmi-testing strong{display:block;color:#ffe0a8;font:600 16px Georgia,serif}
 .wmi-testing p{margin:7px 0 10px;color:#e0cfb4;font:12px/1.5 system-ui,sans-serif}
 .wmi-testing button{width:100%;min-height:44px;background:linear-gradient(#826134,#59401f);border-color:#e9c37b;color:#fff2d7}
+.wmi-tester-offer{border-color:#d2ad6b99;background:linear-gradient(110deg,#3a3025,#152b2d)}
+.wmi-tester-offer button{background:#765426;border-color:#e3bd7b;min-height:44px}
 .wmi-tag{flex:none;border:1px solid #776b4c;border-radius:7px;padding:6px;font:11px system-ui,sans-serif;color:#b7d2bd}
 .wmi-find{align-items:start}
 .wmi-notice{min-height:30px;margin:0;padding:7px 17px 12px;border-top:1px solid #b69d6e28;color:#e4c28e;font:12px/1.4 system-ui,sans-serif}

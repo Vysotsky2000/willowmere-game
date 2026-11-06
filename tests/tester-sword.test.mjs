@@ -36,3 +36,29 @@ test('mobile Bag offers one-tap QA enable/disable and combat retains instant let
  assert.match(combat,/M\.s\.testKit\?Math\.max\(1,b\.hp\)/);
  assert.match(ui,/profiles\.saveKey\(\)/,'only active hero is modified');
 });
+
+test('one-hit sword is discoverable on the regular Bag screen, even without the QA URL',()=>{
+ const ui=file('assets/willowmere-inventory-ui.js');
+ assert.match(ui,/function testSwordOffer\(\)/);
+ assert.match(ui,/slot\.id==='weapon'&&!s\.testKit\?testSwordOffer\(\)/);
+ assert.match(ui,/data-wmi-testkit="toggle">Equip/);
+ assert.doesNotMatch(ui,/if\(!qaAccess&&!s\.testKit\)return;/,'no hidden QA gate on the equip button');
+ assert.match(ui,/if\(isFighting\(\)\)/,'combat still locks equipment changes');
+});
+
+test('all live interiors and overworld request the new inventory assets instead of cached copies',()=>{
+ for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat']){
+   const html=file(page+'/index.html');
+   for(const name of ['willowmere-inventory.js','willowmere-inventory-ui.js','willowmere-inventory.css'])
+     assert.ok(html.includes('/assets/'+name+'?v=21'),page+' '+name);
+ }
+ assert.match(file('village-2d/index.html'),/road-follower\.js\?v=21/);
+});
+
+test('shadow-haunt story lines remain in-world while its mathematical challenge survives',()=>{
+ const follower=file('road-follower.js');
+ assert.doesNotMatch(follower,/The numbers dissolve|The black numbers dissolve|The world pauses while you roll/);
+ assert.match(follower,/The shadow recoils, then melts into the fog/);
+ assert.match(follower,/The black current swallows its whisper/);
+ assert.match(follower,/Multiples of 7/,'challenge itself is preserved');
+});
