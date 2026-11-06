@@ -30,6 +30,7 @@
   ];
   const hollow={x:709,y:943,radius:66};
   const campsite={x:534,y:921,radius:62};
+  const crowNest={x:125,y:550,radius:58};
   function within(point,polygon){
     let inside=false;
     for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
@@ -46,11 +47,12 @@
   }
   function nearHollow(point){return Math.hypot(point.x-hollow.x,point.y-hollow.y)<hollow.radius;}
   function nearCampsite(point){return Math.hypot(point.x-campsite.x,point.y-campsite.y)<campsite.radius;}
+  function nearCrowNest(point){return Math.hypot(point.x-crowNest.x,point.y-crowNest.y)<crowNest.radius;}
   // Level-one encounters remain survivable, while the larger revenant joins
   // the pool from level two. Encounters use the normal shared combat engine.
   function foeForLevel(level,random=Math.random){
     const pool=level>=2?['veilmoth','veilmoth','briar-revenant']:['veilmoth'];
     return pool[Math.min(pool.length-1,Math.floor(Math.max(0,random())*pool.length))];
   }
-  return {zones,crowns,hollow,campsite,within,zoneAt,canopyAt,nearHollow,nearCampsite,foeForLevel};
+  return {zones,crowns,hollow,campsite,crowNest,within,zoneAt,canopyAt,nearHollow,nearCampsite,nearCrowNest,foeForLevel};
 });
