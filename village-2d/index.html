@@ -99,7 +99,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-swim.js?v=river1"></script>
-  <script src="./forest-exploration.js?v=forest1"></script>
+  <script src="./forest-exploration.js?v=forest2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -465,6 +465,9 @@
       html+='<h3>The hidden woods</h3><p>'+(s.story.forestHollowFound?
         'You found the Listening Stones in the southern pines. The Mothglass Charm in your pack makes it easier to stay concealed beneath woodland boughs.':
         'The forest is passable beyond the cottages. Follow the pale moths into the southern pines; something waits among the old roots.')+'</p>';
+      html+='<h3>The feather thief</h3><p>'+(s.story.forestCrowNestBefriended?
+        'A dusk crow in the western thicket accepted your offering. It left a worn leather cap as thanks.':
+        'Deep among the western trees, something bright catches the light high inside a nest.')+'</p>';
       html+='<p>Cinematic scares are '+(s.horrorQuiet?'off':'on')+' for this character. This changes sudden reveals and sound, not enemies or rewards.</p><button data-sheet-action="toggle-horror">'+(s.horrorQuiet?'Turn on cinematic scares':'Turn off cinematic scares')+'</button>';
       if(developerMode)html+='<h3>Preview horror encounters</h3><p>Watch each effect in a safe demonstration. Your hero returns to the same place; no XP, inventory, quests, or save positions change. Tap End preview to stop early.</p>'+
         '<div class="skill-actions"><button data-sheet-action="preview-horror-windows">Watching windows</button>'+
@@ -577,6 +580,7 @@
       if(action==='mill-encounter')showCandlegrinReveal(true);
       if(action==='forest-hollow-try'){attemptForestHollow();return;}
       if(action==='forest-camp-search'){searchForestCamp();return;}
+      if(action==='forest-nest-offer'){offerToForestCrow();return;}
       if(action==='mill-collect-bell'){
         const s=readProgress();
         if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
@@ -670,6 +674,7 @@
     ];
     const forestHollow={id:'forestHollow',name:'Listening Stones',entry:[forest.hollow.x,forest.hollow.y]};
     const forestCamp={id:'forestCamp',name:'Abandoned campsite',entry:[forest.campsite.x,forest.campsite.y]};
+    const forestNest={id:'forestNest',name:'Dusk crow’s nest',entry:[forest.crowNest.x,forest.crowNest.y]};
     const healerDoorCheck={id:'healerDoor',name:'The Healer’s Cottage',entry:[438,563],skill:'Open Lock',dc:10,
       desc:'The healer’s door has a narrow iron lock. Work the brass picks carefully and lift the tumblers.',
       success:'The last pin clicks. The door opens into a room full of unnatural silence.',xp:5,gold:0};
@@ -869,6 +874,37 @@
         '/assets/forest-battle-clearing-v1.svg',
         [{label:'Return to the trees',action:'close',primary:true}]);
     }
+    function inspectForestNest(){
+      const s=readProgress();
+      if(s.story.forestCrowNestBefriended){
+        questPanel('The crow remembers','The dusk crow watches you from its branch, then gives a soft, almost friendly croak. The nest holds only ordinary twigs now.',
+          '/assets/creature-dusk-crow-v1.webp',[{label:'Leave it in peace',action:'close',primary:true}]);return;
+      }
+      questPanel('The feather thief','A dusk crow has woven something strange into its nest: a leather cap, a silver button and seven pale feathers. It will not let you climb, but it eyes the berries in your hand. Perhaps it can be persuaded to trade.',
+        '/assets/creature-dusk-crow-v1.webp',
+        [{label:'Count a fair offering · Spot check',action:'forest-nest-offer',primary:true},
+         {label:'Leave the bird alone',action:'close'}]);
+    }
+    function offerToForestCrow(){
+      closeSheet();
+      window.WillowmereSkillChallenge.open({title:'A trade with the dusk crow · Spot',
+        description:'Count the berries in equal groups, then roll a d20 Spot check (DC 10). The bird watches every movement.',
+        skillName:'Spot',skillBonus:skillBonus(readProgress(),'Spot'),dc:10,
+        onComplete:result=>{
+          if(!result.success){toast('The crow snatches your berries. Its wings blot out the lantern!',3600);launchEncounter('crow');return;}
+          const s=readProgress();
+          if(s.story.forestCrowNestBefriended){inspectForestNest();return;}
+          s.story.forestCrowNestBefriended=true;
+          const found=window.WillowmereLoot.award(s,'leather-cap');
+          s.xp=Math.max(0,statNumber(s.xp))+4;
+          s.gold=Math.max(0,statNumber(s.gold))+2;
+          saveProgress(s);
+          questPanel('A trade beneath the pines',found?
+            'The dusk crow takes your berries with solemn care, drops a stiff leather cap into your hands, and makes a sound very like laughter. You gain 4 XP, 2 gold and a cap you can equip from your Bag.':
+            'The dusk crow takes your berries and offers a worn leather cap. You already have such a cap, so you leave it to warm the nest. You gain 4 XP and 2 gold.',
+            '/assets/creature-dusk-crow-v1.webp',[{label:'Thank the crow',action:'close',primary:true}]);
+        }});
+    }
     function inspectAlchemist(){
       const s=readProgress(),stage=s.story.alchemistErrand||0;
       if(stage===0){questPanel('The Alchemist · A small favour',
@@ -1018,6 +1054,7 @@
     function inspectBuilding(b){
       if(b.id==='forestHollow'){inspectForestHollow();return;}
       if(b.id==='forestCamp'){inspectForestCamp();return;}
+      if(b.id==='forestNest'){inspectForestNest();return;}
       if(b.id==='forestCottage'){enterForestCottage();return;}
       if(b.id==='tavern'){inspectBoardedDoor('tavern');return;}
       if(b.id==='shop'){inspectBoardedDoor('shop');return;}
@@ -2029,6 +2066,17 @@
         g.fillStyle=glow;g.beginPath();g.arc(x,y,radius,0,Math.PI*2);g.fill();
       }
       g.restore();
+      if(!livedStory?.forestCrowNestBefriended){
+        // Small silver glints reveal the hidden nest without a pasted UI icon.
+        const nest=forest.crowNest;g.save();g.globalCompositeOperation='screen';
+        for(let i=0;i<3;i++){
+          const x=nest.x-15+i*13+Math.sin(now*.0008+i)*4,y=nest.y-17+Math.cos(now*.001+i*2)*6;
+          const glint=g.createRadialGradient(x,y,0,x,y,4.5);
+          glint.addColorStop(0,'#d7d9bb88');glint.addColorStop(1,'#d7d9bb00');
+          g.fillStyle=glint;g.beginPath();g.arc(x,y,4.5,0,Math.PI*2);g.fill();
+        }
+        g.restore();
+      }
     }
     function updateNearby(){
       const swimming=riverSwim.isActive();
@@ -2049,10 +2097,14 @@
         const d=Math.hypot(hero.x-forestCamp.entry[0],hero.y-forestCamp.entry[1]);
         if(d<best+8){candidate=forestCamp;best=d;}
       }
+      if(forest.nearCrowNest(hero)&&forest.zoneAt(hero)){
+        const d=Math.hypot(hero.x-forestNest.entry[0],hero.y-forestNest.entry[1]);
+        if(d<best+8){candidate=forestNest;best=d;}
+      }
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         const state=readProgress();
-        interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.skill?'Try '+candidate.skill:
+        interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.id==='forestNest'?'Inspect the crow’s nest':candidate.skill?'Try '+candidate.skill:
           (candidate.id==='shop'||candidate.id==='tavern')?
             (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
           candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':'Inspect';
