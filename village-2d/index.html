@@ -99,6 +99,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-swim.js?v=river1"></script>
+  <script src="./forest-exploration.js?v=forest1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -116,6 +117,7 @@
   (() => {
     'use strict';
     const bootAt=performance.now();
+    const forest=window.WillowmereForest;
     // The testing shortcuts should never obscure the player's real adventure.
     // Add ?debug=1 to use them on a phone; ?qa=1 retains route regression QA.
     const developerMode=new URLSearchParams(location.search).has('debug')||new URLSearchParams(location.search).get('qa')==='1';
@@ -239,6 +241,7 @@
       if(livedStory?.healerRescued&&Math.hypot(x-438,y-563)<125)return false;
       if(livedStory?.tavernDoorOpen&&Math.hypot(x-557,y-308)<140)return false;
       if(livedStory?.shopDoorOpen&&Math.hypot(x-602,y-803)<155)return false;
+      if(typeof forest!=='undefined'&&forest.zoneAt({x,y}))return true;
       return x<410||x>1165||y<185||y>765;
     }
     function encounterFoe(){
@@ -257,6 +260,7 @@
         const jobs=['slime','rat','beetle'];
         if(save&&Number.isInteger(save.activeJob)&&save.activeJob===save.questStage&&jobs[save.activeJob])
           foe=jobs[save.activeJob];
+        else if(forest.zoneAt(hero))foe=forest.foeForLevel(Number(save?.level)||1);
       }catch(e){}
       return foe;
     }
@@ -272,11 +276,12 @@
         }));
       }catch(e){}
       const foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
+      const biome=forest.zoneAt(hero)&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest':'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
       // save with the RPG; no duplicate combat engine or separate progression.
       encounterTimer=setTimeout(()=>{
         encounterTimer=0;
-        location.assign('/combat/?villageEncounter='+encodeURIComponent(foe));
+        location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome);
       },320);
     }
     function releasePendingEncounterForSwim(){
@@ -450,6 +455,9 @@
       if(s.story.villagerFlowerAsked||s.story.villagerFlowerDone)html+='<p>West Cottage: '+(s.story.villagerFlowerDone?'Nell received a flower; Garrick may not approve.':s.inventory.villagerFlower?'Return the flower to Nell—or keep it.':'Nell asked you to pick a whole flower from Garrick’s garden.')+'</p>';
       html+='<h3>The old mill</h3><p>'+(s.story.candlegrinDefeated?'You faced the Candlegrin. Its bells fell silent, but the old mill still hides something beneath the floor.':s.story.candlegrinSeen?'A masked figure stalks the roads from the mill. You can confront it again.':'A faint tinkling sometimes comes from the boarded-up mill. You can investigate the sound.')+'</p>';
       if(s.story.millBellFound)html+='<p>Inventory clue: a cracked little bell marked by a pattern like tangled roots. Someone at the House of Books may recognize it.</p>';
+      html+='<h3>The hidden woods</h3><p>'+(s.story.forestHollowFound?
+        'You found the Listening Stones in the southern pines. The Mothglass Charm in your pack makes it easier to stay concealed beneath woodland boughs.':
+        'The forest is passable beyond the cottages. Follow the pale moths into the southern pines; something waits among the old roots.')+'</p>';
       html+='<p>Cinematic scares are '+(s.horrorQuiet?'off':'on')+' for this character. This changes sudden reveals and sound, not enemies or rewards.</p><button data-sheet-action="toggle-horror">'+(s.horrorQuiet?'Turn on cinematic scares':'Turn off cinematic scares')+'</button>';
       if(developerMode)html+='<h3>Preview horror encounters</h3><p>Watch each effect in a safe demonstration. Your hero returns to the same place; no XP, inventory, quests, or save positions change. Tap End preview to stop early.</p>'+
         '<div class="skill-actions"><button data-sheet-action="preview-horror-windows">Watching windows</button>'+
@@ -559,6 +567,7 @@
       if(action==='alchemist-return')inspectAlchemist();
       if(action==='mill-listen')startMillCheck();
       if(action==='mill-encounter')showCandlegrinReveal(true);
+      if(action==='forest-hollow-try'){attemptForestHollow();return;}
       if(action==='mill-collect-bell'){
         const s=readProgress();
         if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
@@ -650,6 +659,7 @@
         desc:'Something has disturbed the undergrowth. Can you identify its tracks?',
         success:'You notice a small hidden cache beneath the roots.',xp:3,gold:4}
     ];
+    const forestHollow={id:'forestHollow',name:'Listening Stones',entry:[forest.hollow.x,forest.hollow.y]};
     const healerDoorCheck={id:'healerDoor',name:'The Healer’s Cottage',entry:[438,563],skill:'Open Lock',dc:10,
       desc:'The healer’s door has a narrow iron lock. Work the brass picks carefully and lift the tumblers.',
       success:'The last pin clicks. The door opens into a room full of unnatural silence.',xp:5,gold:0};
@@ -777,6 +787,45 @@
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
       let n=0;questTypingTimer=setInterval(()=>{n=Math.min(n+2,line.length);p.textContent=line.slice(0,n);
         if(n===line.length)clearInterval(questTypingTimer);},28);
+    }
+    function inspectForestHollow(){
+      const s=readProgress();
+      if(s.story.forestHollowFound){
+        questPanel('The Listening Stones',
+          'The stones are quiet now, although pale moths still circle the roots. The Mothglass Charm warms in your hand. Its silver glimmer helps you disappear among forest leaves.',
+          '/assets/forest-listening-stones-v1.svg',[{label:'Return to the trees',action:'close',primary:true}]);
+        return;
+      }
+      questPanel('A secret in the Hushwood',
+        'You push between the pines and find a ring of mossy stones. Pale moths fly in patterns, three at a time, over a tiny silver-glass charm. The stones are marked with old numbers. Can you read the pattern without waking what sleeps beneath them?',
+        '/assets/forest-listening-stones-v1.svg',
+        [{label:'Read the stones · Spot check',action:'forest-hollow-try',primary:true},
+         {label:'Back away quietly',action:'close'}]);
+    }
+    function attemptForestHollow(){
+      closeSheet();
+      window.WillowmereSkillChallenge.open({title:'The Listening Stones · Spot',
+        description:'Follow the moths through their multiplication pattern, then roll a d20 Spot check (DC 11) to uncover what the roots are guarding.',
+        skillName:'Spot',skillBonus:skillBonus(readProgress(),'Spot'),dc:11,
+        onComplete:result=>{
+          if(!result.success){
+            toast('The moths scatter. Something unfolds beneath the roots!',3800);
+            launchEncounter('veilmoth');
+            return;
+          }
+          const s=readProgress();
+          if(!s.story.forestHollowFound){
+            s.story.forestHollowFound=true;
+            s.inventory.mothglassCharm=true;
+            s.xp=Math.max(0,statNumber(s.xp))+8;
+            s.gold=Math.max(0,statNumber(s.gold))+5;
+            saveProgress(s);
+          }
+          questPanel('The Mothglass Charm',
+            'The numbers align. The stones answer with one soft chime, and the charm lifts free. Beneath it, someone scratched a warning: THE ROOTS REMEMBER EVERY DOOR. You gain 8 XP, 5 gold and the Mothglass Charm. It helps mask your footsteps while you hide beneath the forest canopy.',
+            '/assets/forest-listening-stones-v1.svg',
+            [{label:'Keep the charm',action:'close',primary:true}]);
+        }});
     }
     function inspectAlchemist(){
       const s=readProgress(),stage=s.story.alchemistErrand||0;
@@ -925,6 +974,7 @@
       dreadBell();horrorVeil.hidden=true;launchEncounter('candlegrin');
     });
     function inspectBuilding(b){
+      if(b.id==='forestHollow'){inspectForestHollow();return;}
       if(b.id==='tavern'){inspectBoardedDoor('tavern');return;}
       if(b.id==='shop'){inspectBoardedDoor('shop');return;}
       if(b.id==='library'){enterLibrary();return;}
@@ -999,6 +1049,12 @@
      poly([0,0],[72,0],[68,512],[20,628],[0,664]),
      poly([0,977],[260,991],[460,1016],[0,1024]),
      poly([1536,0],[1536,1024],[1462,1024],[1467,825],[1520,579])].forEach(p=>{trace(maskCtx,p);maskCtx.fill();});
+    // Accessible pockets under the old pines deliberately override the broad
+    // outer-woods exclusion. The river and every real solid obstacle are
+    // painted BLACK *after* this, so a grove can never open a water shortcut.
+    maskCtx.fillStyle='#fff';
+    if(typeof forest!=='undefined')for(const zone of forest.zones){trace(maskCtx,zone.polygon);maskCtx.fill();}
+    maskCtx.fillStyle='#000';
     // River: curved water corridor, adjusted to the illustration's shoreline.
     const river=[
       [1509,-35,135],[1489,130,140],[1460,290,153],[1435,420,160],
@@ -1216,6 +1272,7 @@
     for(const [x,y,rx,ry] of shrubClearings){
       sg.beginPath();sg.ellipse(x,y,rx,ry,0,0,Math.PI*2);sg.fill();
     }
+    if(typeof forest!=='undefined')for(const zone of forest.zones){trace(sg,zone.polygon);sg.fill();}
     surfacePixels=sg.getImageData(0,0,W,H).data;
     function projectRoad(p){
       let best=null,bestD=Infinity;
@@ -1332,7 +1389,8 @@
     ];
     const pineCrowns=[
       {x:815,y:790,rx:62,ry:85,front:852},
-      {x:946,y:789,rx:66,ry:84,front:863}
+      {x:946,y:789,rx:66,ry:84,front:863},
+      ...forest.crowns
     ];
     // Thin foliage cutouts are visual only; they never alter collision.
     const shrubCrowns=shrubClearings.map(([x,y,rx,ry])=>({x,y:y-5,rx,ry:ry+6,front:y+ry}));
@@ -1835,7 +1893,7 @@
         if(Math.abs(actor.x-t.x)>t.rx+22||actor.y<t.y-t.ry||actor.y>t.front)continue;
         const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
         const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
-        ctx.save();ctx.globalAlpha=.89;
+        ctx.save();ctx.globalAlpha=forest.canopyAt(actor)?.x===t.x ? .97 : .89;
         ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
         ctx.restore();
       }
@@ -1914,6 +1972,20 @@
       return buildings.some(b=>actor.y<b.footprint.reduce((bottom,p)=>Math.max(bottom,p[1]),0)-5&&
         within(actor,b.shape));
     }
+    function drawForestMotes(g,now){
+      const p=forest.hollow,found=!!livedStory?.forestHollowFound;
+      g.save();g.globalCompositeOperation='screen';
+      for(let i=0;i<4;i++){
+        const x=p.x+Math.sin(now*.00052+i*2.7)*(16+i*6),
+              y=p.y-14+Math.cos(now*.00066+i*1.8)*(9+i*3),
+              radius=found?5:8;
+        const glow=g.createRadialGradient(x,y,0,x,y,radius);
+        glow.addColorStop(0,found?'#b3e2cf90':'#ccf7e9ce');
+        glow.addColorStop(1,'#8cc8d000');
+        g.fillStyle=glow;g.beginPath();g.arc(x,y,radius,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
     function updateNearby(){
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);
@@ -1925,10 +1997,14 @@
         const d=Math.hypot(hero.x-s.entry[0],hero.y-s.entry[1]);
         if(d<72&&d<=best+12){candidate=s;best=d;}
       }
+      if(forest.nearHollow(hero)&&forest.zoneAt(hero)){
+        const d=Math.hypot(hero.x-forestHollow.entry[0],hero.y-forestHollow.entry[1]);
+        if(d<best+8)candidate=forestHollow;
+      }
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         const state=readProgress();
-        interact.textContent=candidate.skill?'Try '+candidate.skill:
+        interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.skill?'Try '+candidate.skill:
           (candidate.id==='shop'||candidate.id==='tavern')?
             (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
           candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':'Inspect';
@@ -1979,6 +2055,7 @@
       return true;
     }
     let lastRendered=0,lastNearbyUpdate=0,lastDiagnosticsUpdate=0,lastPositionSave=0,millWhispered=false;
+    let forestWasEntered=!!forest.zoneAt(hero),lastForestWelcome=-Infinity;
     let lastSavedX=hero.x,lastSavedY=hero.y;
     const witnessVeil=document.querySelector('#witness-veil');
     const witnessWake=document.querySelector('#witness-wake');
@@ -2187,6 +2264,12 @@
       if(riverSwim.isActive()){dx=0;dy=1;riverSwim.tick(dt);}
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
+      const forestHere=!!forest.zoneAt(hero),forestCanopy=forest.canopyAt(hero);
+      if(forestHere&&!forestWasEntered&&moved>.01&&now-lastForestWelcome>20000){
+        toast('Pine boughs close overhead. The forest conceals you, but something stirs beneath the roots.',3600);
+        lastForestWelcome=now;
+      }
+      forestWasEntered=forestHere;
       if(moved>.01&&!livedStory.firstNightWarningSeen&&!livedStory.healerRescued&&!horrorPreview){
         firstNightWalk+=moved;
         if(firstNightWalk>55){
@@ -2199,7 +2282,7 @@
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
       if(!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
-        if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved;
+        if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved*(forestCanopy ? (livedState?.inventory?.mothglassCharm ? .48 : .72) : 1);
         else encounter.walked=Math.max(0,encounter.walked-moved*2);
         if(encounter.walked>=encounter.next)launchEncounter();
       }
@@ -2272,10 +2355,13 @@
       drawBoardedDoors();
       scarecrow.draw(ctx);
       ambientHorror.draw(ctx,cameraHero);
+      drawForestMotes(ctx,now);
       drawMovingDarkness(ctx,now);
       drawFog(ctx,now);
       const heroBehindHouse=!riverSwim.isActive()&&entirelyBehindHouse(hero);
-      if(!heroBehindHouse)drawTorchLight(ctx,now);
+      if(!heroBehindHouse){
+        ctx.save();ctx.globalAlpha=forestCanopy ? .56 : 1;drawTorchLight(ctx,now);ctx.restore();
+      }
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
       if(!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
@@ -2283,7 +2369,9 @@
       if(riverSwim.isActive()){
         ctx.save();ctx.beginPath();ctx.rect(hero.x-45,hero.y-71,90,59);ctx.clip();drawHero(ctx,now);ctx.restore();
         riverSwim.draw(ctx,now);
-      }else if(!heroBehindHouse)drawHero(ctx,now);
+      }else if(!heroBehindHouse){
+        ctx.save();ctx.globalAlpha=forestCanopy ? .57 : 1;drawHero(ctx,now);ctx.restore();
+      }
       roadFollower.draw(ctx,now,litCanvas);
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
