@@ -121,7 +121,17 @@ async function main(){
     if(['.jpg','.jpeg'].includes(path.extname(file).toLowerCase())){errors.push(`${file}: JPEG cannot hold a transparent cutout`);continue;}
     try{
       const {createCanvas,loadImage}=loadCanvas();
-      const img=await loadImage(path.join(root,file));
+      // Our Bitbucket text-only image transport wraps a real PNG/WebP raster
+      // in a tiny SVG <image> element. Skia's SVG loader can report its size
+      // but rasterize the data URI as all-transparent; inspect the embedded
+      // actual image bytes instead so this gate cannot accidentally pass it.
+      let imageInput=path.join(root,file);
+      if(file.toLowerCase().endsWith('.svg')){
+        const xml=fs.readFileSync(imageInput,'utf8');
+        const embedded=xml.match(/<image\b[^>]*\bhref="data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)"/);
+        if(embedded)imageInput=Buffer.from(embedded[1],'base64');
+      }
+      const img=await loadImage(imageInput);
       const canvas=createCanvas(img.width,img.height),ctx=canvas.getContext('2d');
       ctx.drawImage(img,0,0);
       const pixels=ctx.getImageData(0,0,img.width,img.height);

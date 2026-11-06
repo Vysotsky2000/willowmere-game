@@ -12,6 +12,13 @@ for(const file of ['profile-saves.js','assets/hero-appearance-v2.js','road-follo
 context.WillowmereProfiles.create(1,'Test','Rogue');context.WillowmereProfiles.activate(1);
 (async()=>{for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())vm.runInContext(m[1],context,{filename:'village-2d/index.html'});await Promise.all(pending);await new Promise(r=>setTimeout(r,500));if(!callback)throw Error('no animation callback');function frame(n=1){for(let i=0;i<n;i++){now+=34;callback(now);}}
 frame(30);const qa=context.__willowmereHorrorQA;if(!qa){console.log('baseline routes',world.dataset.qaRoutes);return;}console.log('initial',qa.status());console.log('routes',world.dataset.qaRoutes);fs.writeFileSync('/tmp/willowmere-qa/canvas-normal.png',world.toBuffer('image/png'));
+if(process.env.DOOR_ART_QA==='1'){
+  for(const [name,x,y] of [['shop',613,803],['tavern',573,308]]){
+    qa.moveTo(x,y);frame(18);
+    fs.writeFileSync('/tmp/willowmere-qa/canvas-'+name+'-door.png',world.toBuffer('image/png'));
+  }
+  qa.moveTo(787,544);frame(18);
+}
 for(const id of ['windows','pilgrim']){if(id==='windows')qa.moveTo(978,554);else qa.moveTo(787,544);frame(30);const started=qa.force(id,42);if(!started)throw Error('Could not start '+id);console.log('force',id,started);frame(45);console.log('state',qa.status());fs.writeFileSync('/tmp/willowmere-qa/canvas-'+id+'.png',world.toBuffer('image/png'));qa.cancel();}
 qa.force('pilgrim',42);get('#sheet-shade').hidden=false;frame(1);if(qa.status().director.event!==null)throw Error('Event survived modal');console.log('blocked',qa.status());console.log('elements',Array.from(elements.keys()).filter(x=>x.includes('sheet')));get('#sheet-shade').hidden=true;qa.moveTo(1248,662);frame(30);if(!qa.force('bridge',42))throw Error('Bridge refused QA');frame(190);fs.writeFileSync('/tmp/willowmere-qa/canvas-bridge.png',world.toBuffer('image/png'));frame(120);if(qa.status().hero.x!==260)throw Error('Bridge failed altar respawn');console.log('PASS bridge altar respawn',qa.bridgeStatus());
 // Exercise the real character-panel actions. Previews must not touch saved
