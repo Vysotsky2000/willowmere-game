@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#16251f">
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
+<script src="/battle-music.js?v=score1"></script>
 <script>
 // Keep the illustrated battle route visually separate from the old overworld
 // while its lightweight combat code and images initialize.
@@ -921,6 +922,7 @@ if(M.dismissToast)M.dismissToast();
 clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
+window.WillowmereBattleMusic?.start(id);
 if(id==='candlegrin'){
  // A successful three-match Spot roll at the mill reveals the intruder's
  // weak spots. Consume the one-time advantage before battle begins.
@@ -1174,6 +1176,7 @@ if(witness){
 }else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
 };
 M.endBattle=function(){
+window.WillowmereBattleMusic?.stop();
 clearTimeout(M._battleMessageTimer);
 M.close();M.$("battle").classList.add("hidden");
 if(!M.illustratedVillageTransition)M.$("world").classList.remove("hidden");
