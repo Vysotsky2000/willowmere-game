@@ -23,6 +23,14 @@ editing, inspect the latest remote `main` and preserve concurrent changes.
   Preserve transparent spaces between parts and their natural edge
   antialiasing. Use the hero's **feet** for depth, not the center of the sprite.
   Collision bases are separate from alpha silhouettes.
+- **Floor pixels can never be foreground-opaque.** For the healer cottage,
+  `qa/occlusion-editor/smart-mask.js` records conservatively verified floor
+  regions. Every proposed/painted mask must be stripped against that guard
+  before preview/export, and regression tests must confirm zero overlap.
+  A similar-looking wall/wood color is NOT enough to classify unknown pixels
+  as floor: mark uncertain boundaries for review, and only extend the guard
+  after confirming the proposed region. Never make the guard erase legitimate
+  walls, fixtures or furniture simply to satisfy an automated test.
 - Inspect every new or changed foreground alpha on a checkerboard at source
   scale and at 393×852 Android gameplay size. Check approach from all four
   directions, crossing boundaries, standing beside props, camera movement,

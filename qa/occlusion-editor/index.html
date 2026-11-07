@@ -15,6 +15,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:9px;pad
 .toolbar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}.controls{padding:12px;max-width:780px;margin:0 auto 24px}.controls h2{font-size:15px;margin:12px 0 7px}.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
 select{max-width:100%;flex:1;min-width:180px}input[type=range]{accent-color:#fb60b1;min-width:125px;flex:1;max-width:320px}output{font:12px ui-monospace,monospace;min-width:42px;text-align:right}
 .info{color:#cfbfd3}.small{font-size:12px}.callout{background:#201a28;border-left:3px solid #ff69bb;padding:9px 12px;margin:12px 0}.export{background:#8b2367;border-color:#ffd1e7}#status{color:#ffd3ea;white-space:pre-line}
+.nudge-grid{display:grid;grid-template-columns:repeat(3,46px) minmax(0,1fr);gap:5px;align-items:center;max-width:360px}.nudge-grid button{padding:7px;min-height:42px}.nudge-grid .up{grid-column:2}.nudge-grid .left{grid-column:1}.nudge-grid .right{grid-column:3}.nudge-grid .down{grid-column:2}.nudge-grid .pixel-actions{grid-column:4;grid-row:1/4;display:flex;flex-direction:column;gap:5px}
+.legend{display:inline-block;padding:2px 5px;border-radius:4px;background:#11546a;color:#e8faff;font-weight:700}
 @media(min-width:850px){body{display:grid;grid-template-columns:minmax(0,1fr) 365px;grid-template-rows:auto minmax(0,1fr)}header{grid-column:1/-1}.stage{height:calc(100dvh - 61px);border-bottom:0;border-right:2px solid #ba4b9e}.controls{height:calc(100dvh - 61px);overflow:auto}}
 </style>
 </head>
@@ -25,15 +27,37 @@ select{max-width:100%;flex:1;min-width:180px}input[type=range]{accent-color:#fb6
  <div class="stage-note" id="position">Loading original painting and alpha layers…</div>
 </section>
 <main class="controls">
- <p class="callout"><strong>Diagnostic editor—not live gameplay.</strong> Pixel edits stay in this page until exported, reviewed, committed and merged. The original painting and game saves are never changed here.</p>
+ <p class="callout"><strong>Phone-friendly editor—preview only.</strong> The editor proposes outlines and protects confirmed floor pixels. Nothing changes in the game until you export and review it.</p>
  <label for="layer"><strong>Foreground layer</strong></label>
  <div class="group"><select id="layer" aria-label="Select foreground layer"></select></div>
  <div class="toolbar" role="group" aria-label="Editing tools">
   <button data-tool="pan" aria-pressed="true">Move view</button>
   <button data-tool="hero" aria-pressed="false">Place hero</button>
+  <button data-tool="outline" aria-pressed="false">Adjust points</button>
+  <button data-tool="cursor" aria-pressed="false">Pixel cursor</button>
   <button data-tool="add" aria-pressed="false">+ Paint alpha</button>
   <button data-tool="erase" aria-pressed="false">− Erase alpha</button>
+  <button data-tool="floor" aria-pressed="false">Mark floor</button>
  </div>
+ <h2>Automatic outline</h2>
+ <div class="toolbar"><button id="auto-outline">Suggest from artwork</button><button id="apply-outline">Apply outline</button><button id="discard-outline">Discard outline</button></div>
+ <div class="group"><label><input type="checkbox" id="snap-points" checked> Snap adjusted points to painted edges</label></div>
+ <p class="info small">The suggested outline is only a proposal. Tap a yellow point, then move it or nudge it exactly one source pixel at a time. The original wall’s lantern/herb holes are retained.</p>
+ <h2>Precision controls</h2>
+ <div class="nudge-grid" aria-label="Move selected point or precision cursor by one original pixel">
+  <button class="up" id="nudge-up" aria-label="One pixel up">↑</button>
+  <button class="left" id="nudge-left" aria-label="One pixel left">←</button>
+  <button class="right" id="nudge-right" aria-label="One pixel right">→</button>
+  <button class="down" id="nudge-down" aria-label="One pixel down">↓</button>
+  <div class="pixel-actions"><button id="pixel-add">Opaque pixel</button><button id="pixel-erase">Transparent pixel</button></div>
+ </div>
+ <p class="info small" id="cursor-coords">Tap the canvas in Pixel cursor mode. The magnifier appears above your finger.</p>
+ <h2>Floor protection</h2>
+ <p class="info small"><span class="legend">CYAN = protected floor</span>. Verified walkable floor and rugs cannot become foreground alpha. Unknown areas remain unclassified, not automatically treated as walls.</p>
+ <div class="toolbar"><button id="show-floor" aria-pressed="false">Show protected floor</button><button id="confirm-floor" disabled>Confirm suggested floor</button><button id="cancel-floor">Discard floor suggestion</button></div>
+ <div class="group"><label for="floor-tolerance">Floor color tolerance</label><input type="range" id="floor-tolerance" min="12" max="72" step="3" value="36"><output id="floor-tolerance-value">36</output></div>
+ <p class="info small">To protect additional floor, select <strong>Mark floor</strong> and tap a wooden plank. Inspect the cyan suggestion before confirming. The selection is conservative and may need another tap in a differently colored area.</p>
+ <h2>Fine brush (optional)</h2>
  <div class="group"><label for="brush">Brush radius</label><input type="range" id="brush" min="1" max="28" value="5" step="1"><output id="brush-value">5 px</output></div>
  <div class="group"><label for="depth">Front depth (hero feet Y)</label><input type="range" id="depth" min="0" max="1402" step="1"><output id="depth-value"></output></div>
  <div class="group"><label for="frame">Hero walking frame</label><input type="range" id="frame" min="0" max="2" step="1" value="1"><output id="frame-value">1</output></div>
@@ -47,15 +71,17 @@ select{max-width:100%;flex:1;min-width:180px}input[type=range]{accent-color:#fb6
  <h2>How to review a wall</h2>
  <ol>
   <li>Choose <strong>stone-alcove-wall-face</strong> (right) or <strong>hearth-alcove-stone-wall</strong> (left).</li>
-  <li>Toggle <strong>Checkerboard</strong> to see exactly which pixels are opaque. Pink marks are the selected mask, not a painted replacement wall.</li>
+  <li>Tap <strong>Suggest from artwork</strong> to propose a wall outline, then <strong>Adjust points</strong> to refine it. You can also zoom and nudge individual points by one pixel.</li>
+  <li>Toggle <strong>Checkerboard</strong> to inspect exact transparency. Pink is foreground alpha; cyan is guaranteed transparent floor.</li>
   <li>Use <strong>Place hero</strong> to check concealment from both sides of the wall and the depth slider to test when it appears in front.</li>
-  <li>Zoom in, paint/erase alpha pixels, then <strong>Export exact masks</strong>. Give the exported JavaScript file to the developer for QA and integration.</li>
+  <li>Approve the outline, then <strong>Export exact masks</strong>. Give the exported file to the developer for QA and integration.</li>
  </ol>
 </main>
 <script src="/indoor-layouts.js"></script>
 <script src="/healer/foreground-mask-edits.js"></script>
 <script src="/healer/foreground-alpha.js"></script>
 <script src="./mask-codec.js"></script>
+<script src="./smart-mask.js"></script>
 <script src="./editor.js"></script>
 </body>
 </html>
