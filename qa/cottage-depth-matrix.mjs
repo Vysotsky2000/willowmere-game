@@ -8,10 +8,12 @@ import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
-// --baseline loads the original geometry without touching the worktree.
+// --baseline always loads the original pre-repair geometry without touching
+// the worktree, even after main advances and this patch has been merged.
 const baseline=process.argv.includes('--baseline');
 const layout=baseline?(()=>{
- const source=execFileSync('git',['show','origin/main:forest-cottage/cottage-geometry.js'],{encoding:'utf8'});
+ const preRepairCommit='2453e37d7290e1104a6c0560dff28f2168d44754';
+ const source=execFileSync('git',['show',`${preRepairCommit}:forest-cottage/cottage-geometry.js`],{encoding:'utf8'});
  const context={module:{exports:{}}};vm.runInNewContext(source,context);
  return context.module.exports;
 })():require('../forest-cottage/cottage-geometry.js');
