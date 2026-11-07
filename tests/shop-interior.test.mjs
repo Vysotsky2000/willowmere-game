@@ -22,7 +22,7 @@ assert.match(shop,/torren-world-painterly-v2.webp/,'the in-world merchant uses a
 assert.match(shop,/cameraZoom=\(\)=>innerWidth<650\?\.86/,'mobile framing shows the room');
 assert.match(shop,/hero=\{x:513,y:570,face:'up'\}/,'hero begins on the cottage floor');
 assert.match(shop,/\{x:75,y:369,w:70,h:26\}/,'barrel blocks only its grounded base');
-assert.match(shop,/\{bottom:396,poly:\[\[70,293\]/,'barrel has tight foreground overlay');
+assert.match(shop,/foreground-alpha\.js/,'shop loads real alpha silhouettes for furniture');
 assert.match(shop,/WillowmereProfiles/,'shared character-save API');
 for(const gear of ['stone-sword','copper-sword','worn-iron','old-padded','cracked-leather','rusted-mail','patched-boots','worn-gauntlets','leather-greaves','dented-helm'])assert.ok(shop.includes(gear),gear+' exists in stock');
 assert.match(shop,/s.shopOwned\[id\]=true/,'purchase ownership persists');
@@ -30,7 +30,8 @@ assert.match(shop,/s.shopEquip\[item.slot\]=id/,'items can be equipped separatel
 assert.match(shop,/outfitterQuestComplete=true/,'repair quest has persistent completion');
 assert.match(shop,/s.gold=\(Number\(s.gold\)\|\|0\)\+20/,'quest grants modest gold');
 assert.match(shop,/s.xp=\(Number\(s.xp\)\|\|0\)\+10/,'quest awards learning XP');
-assert.match(shop,/if\(bg.complete&&bg.naturalWidth&&hero.y<obj.bottom\)drawForeground/,'foreground furniture occludes hero when walking behind');
+assert.match(shop,/for\(const part of foreground\)if\(hero.y<part.feet\)drawForeground\(part\)/,'foreground depth uses hero feet and isolated alpha layers');
+assert.doesNotMatch(shop,/g\.clip\(\);g\.drawImage\(bg/,'never replay clipped background rectangles over the hero');
 assert.match(shop,/const overlaps=.*obstacles/,'physics uses discrete object bases');
 assert.match(combat,/M.equippedWeaponName=function/,'combat respects secondhand weapon names');
 assert.match(combat,/M.accessoryGuard=function/,'the better old helm/greaves offer modest protection');
