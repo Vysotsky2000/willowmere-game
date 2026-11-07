@@ -5,6 +5,33 @@ editing, inspect the latest remote `main` and preserve concurrent changes.
 
 ## Foreground art: clean cutouts are mandatory
 
+### Foreground occlusion: use real alpha, never a background repaint
+
+- **Required method (1):** Any scenery that can overlap a moving character
+  must be composited from an independently inspectable **transparent alpha
+  silhouette**, with the original painted object pixels intact. It may be
+  stored as PNG/WebP/SVG or sampled once into an offscreen alpha canvas at
+  scene initialization. In either case, the actual gameplay pass draws only
+  that transparent layer, not a clipped portion of the whole room/map.
+- **Forbidden method (2):** Never clip the flattened background/room image
+  with a rectangular, coarse polygon, or wide coordinate region and redraw
+  it after a character. A close-looking polygon is not equivalent to an
+  isolated cutout. Never let floor, walls, empty space, or shadows painted
+  on the ground become foreground pixels.
+- Split complex objects into separately depth-sorted opaque pieces where
+  needed (e.g. cloak versus shelf, chair spindles versus seat and rockers).
+  Preserve transparent spaces between parts and their natural edge
+  antialiasing. Use the hero's **feet** for depth, not the center of the sprite.
+  Collision bases are separate from alpha silhouettes.
+- Inspect every new or changed foreground alpha on a checkerboard at source
+  scale and at 393×852 Android gameplay size. Check approach from all four
+  directions, crossing boundaries, standing beside props, camera movement,
+  and at least three animation frames. A green automated test suite without
+  rendered screenshots is not acceptance.
+- Existing legacy polygon-repaint systems elsewhere in the game are
+  migration debt, **not an approved pattern for further work**. Upgrade
+  them one interior/location at a time without rewriting unrelated gameplay.
+
 - **No terrain baked into a foreground asset.** Buildings, roofs, chimneys,
   characters, monsters, lamps and props must have transparent surroundings;
   never include adjacent grass, floor, paths, river, background trees, sky,
@@ -26,12 +53,12 @@ editing, inspect the latest remote `main` and preserve concurrent changes.
   the silhouette at phone scale as well as full resolution. Registration,
   automatic alpha checks, and explicit no-terrain visual review are all
   required; an automated pixel check alone cannot understand the artwork.
-- For houses painted into the overworld master, use a tight roof/architectural
-  occlusion polygon and a separate narrow collision footprint. Never use a
-  rectangular crop, garden polygon, or ground patch for roof occlusion. Render
-  `HOUSE_CUTOUT=1 node qa/house-cutout-review.cjs` and inspect *every* roof,
-  chimney and bottom edge against the painted original; update and run
-  `tests/house-mask-precision.test.mjs`.
+- Houses painted into the overworld master still contain historical tight
+  roof-occlusion polygons. Treat these as legacy debt; convert each to an
+  independently reviewed alpha layer before touching its occlusion again.
+  Retain a separate narrow collision footprint, and preserve walking behind
+  houses. Render `HOUSE_CUTOUT=1 node qa/house-cutout-review.cjs`, inspect
+  every edge, and run `tests/house-mask-precision.test.mjs` during migration.
 
 Preserve the 49.6-world-unit overworld hero, original music, saves, quests,
 interiors, road paths and the ability to move **behind** houses. Publish through

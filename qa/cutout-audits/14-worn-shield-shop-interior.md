@@ -15,13 +15,31 @@ Review date: 2026-11-07. Images in this location were checked for the correct **
 
 ## Layer inspection
 
-Do not place the portrait's framing/background in the walking occlusion layer. Interior floor, counter, shelves and walls remain baked into the room scene; verify the standing blacksmith's feet rather than his portrait frame.
+The room painting remains intact as the background. As of the alpha repair,
+`shop/foreground-alpha.js` extracts five isolated transparent offscreen layers
+**once** from the original painting: counter, sword rack, barrel, shelves and
+hanging cloaks. During gameplay, no polygon is allowed to replay the original
+room over the hero. Holes between sword blades and the floor under the counter
+are transparent. The shelves and the lower hanging cloaks have separate
+feet-based depth thresholds.
+
+These are independently inspectable alpha canvases, not newly repainted art.
+Do not place the portrait's framing/background in the walking occlusion layer.
+Keep collision bases separate and preserve the standing blacksmith's placement.
 
 ## Verify
 
 - `node --test tests/shop-interior.test.mjs tests/indoor-mobile-visibility.test.mjs`
+- `node --test tests/shop-foreground-alpha.test.mjs` checks actual rendered
+  RGBA pixels, transparent gaps, source-pixel preservation and camera offsets.
+- `node qa/shop-alpha-preview.cjs` writes checkerboards and 393×852 screenshots
+  across 6 positions and 3 animation frames per furniture group. Review the
+  images visually; checks alone cannot certify a path.
 - `npm run preview:cutouts` and `npm run verify:assets` for the newer isolated art.
 - Recheck on Android at 393×852 while walking behind/in front of room furniture and during battles; static alpha alone cannot certify moving depth order.
 
-**Static result:** Existing cutouts have visible transparent surrounds; full room and portrait paintings are correctly classified as scenes. No new playable mechanics.
+**Static result:** All five shop furniture layers now have verified alpha
+surroundings. Original room and portrait paintings remain scenes. Other
+interiors/overworld still require their separate alpha-migration passes.
+No new playable mechanics were added.
 
