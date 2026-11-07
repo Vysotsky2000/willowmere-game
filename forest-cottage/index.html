@@ -45,8 +45,12 @@ const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v1.svg',wra
 const map=new Image();map.src=art.room;const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
  s.story={cottageVisited:false,cottageJournalRead:false,cottageClockSet:false,cottageMirrorHeard:false,cottageBellTuned:false,cottageShadeDefeated:false,cottageComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
-// This is an earned chapter, not an alternate URL into a locked house.
-const entry=read();if(!entry.story.healerRescued&&!entry.testKit){location.replace('/village-2d/');return;}
+// This is earned after the outfitter's repair quest. Existing cottage saves
+// retain access even if they were created before the sequential unlocks.
+const entry=read();if(!entry.testKit&&!entry.story.outfitterQuestComplete&&
+ !['cottageVisited','cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated','cottageComplete'].some(k=>entry.story[k])){
+ location.replace('/village-2d/');return;
+}
 const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Unable to save progress. Please check browser storage.');return false;}};
 let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-cottage-return')||'null');sessionStorage.removeItem('willowmere-cottage-return');}catch(e){}
 const stored=read().cottagePosition,hero={x:returned?.x??stored?.x??508,y:returned?.y??stored?.y??1370,face:stored?.face||'up'};

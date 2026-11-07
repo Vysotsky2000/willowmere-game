@@ -410,8 +410,11 @@
           'Open the healer’s cottage, face the things hiding under the furniture and rescue Alden.'):
           !doorIsOpen(s,'tavern')?'Alden is safe. The Lantern Tavern remains boarded up—pick its lock or break the planks.':
           !s.story.tavernQuestComplete?'Help Mara inside the Lantern Tavern and find what is hiding near the last candle.':
-          !doorIsOpen(s,'shop')?'The shop is still boarded. Try opening the Worn Shield and find out what happened to Torren.':
-          'Follow the clues from the tavern, House of Books and mill. More of the village can be reclaimed.')+'</p>';
+          !s.story.libraryQuestComplete?'Mara points toward the House of Books. Read the chronicle, confront the Inkbound Librarian and recover the Root Map.':
+          !doorIsOpen(s,'shop')?'The Root Map is yours. The Worn Shield can now be opened; find Torren the outfitter.':
+          !s.story.outfitterQuestComplete?'Help Torren repair the missing buckles in the outfitter.':
+          !s.story.cottageComplete?'Torren is safe. The Bellkeeper’s Cottage in the southern woods is the next house to investigate.':
+          'You have reclaimed the healer, tavern, library, outfitter and Bellkeeper’s Cottage. Follow the clues into the village.')+'</p>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
       else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
       html+='<h3>Skills · d20 + bonus</h3>';
@@ -439,15 +442,16 @@
         s.story.tavernClueRead?'A silver trail leads to the candle. Investigate it.':
         s.story.tavernRatsCleared?'The pantry rats are defeated. Examine the cellar latch.':
         'Mara Vell needs help with the last candle. The tavern door is open.')+'</p>';
-      html+='<h3>The Worn Shield</h3><p>'+(!doorIsOpen(s,'shop')?(s.story.healerRescued?'The boarded outfitter can be forced or opened with lockpicks.':'Its shopfront is barred. Help Alden before trying the door.'):
+      html+='<h3>The Worn Shield</h3><p>'+(!doorIsOpen(s,'shop')?(houseChapterReady(s,'shop')?'The Root Map has revealed this lead. The boarded outfitter can now be opened with lockpicks or Strength.':'Its shopfront remains barred. Finish the Last Candle in the tavern and recover the Root Map from the House of Books first.'):
         s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
         s.story.outfitterQuest?'The Missing Buckles: '+(s.story.outfitterStage?'Count missing chain rings on the right shelf.':'Count the rivets in the sword stand.'):
         'Torren sells secondhand swords, patched armour, boots, gloves, greaves and helmets in the blue-roofed cottage south of the square. Look for the GEAR sign.')+'</p>';
       html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?'The Inkbound Librarian is defeated. Your Root Map shows a web converging beneath Garrick’s garden, stained with blue alchemical ink. Ask the alchemist what he knows.':
+        !houseChapterReady(s,'library')?'The House of Books is sealed. Help Mara save the Last Candle in the tavern to unlock this chapter.':
         s.story.libraryCabinetOpen?'The locked archive is open. The Inkbound Librarian waits within.':
         s.story.libraryShadeDefeated?'The whispering bookshelf is quiet. Investigate the archive cabinet.':
         s.story.libraryPageRead?'The Bellkeeper’s chronicle mentions roots beneath the garden. Investigate the whispering shelf.':
-        'After helping Mara or Alden, enter the House of Books and examine the open chronicle.')+'</p>';
+        'After helping Mara, enter the House of Books and examine the open chronicle.')+'</p>';
       const gardenStage=s.story.alchemistErrand||0;
       html+='<h3>The alchemist and the garden</h3><p>'+(gardenStage===0?'Visit the alchemist on the east road to hear his first request.':
         gardenStage===1?(s.inventory.gardenPetal?'Return the moonwhite petal to the alchemist.':'Visit Garrick’s riverside garden for a loose moonwhite petal.'):
@@ -459,8 +463,8 @@
       html+='<h3>The Bellkeeper’s Cottage</h3><p>'+(s.story.cottageComplete?
         'The Bell That Stole a Name is complete. Ilya Thorn is free. Your copper Listening Bell grants +1 to Spot checks on the forest trail.':
         s.story.cottageShadeDefeated?'The Bellwraith is defeated. Return to the forest cottage and speak to Ilya for your reward.':
-        s.story.healerRescued?'A strange bellmaker’s workshop lies among the southern pines. Its clock stopped at midnight. Investigate the cottage to learn whose name was stolen.':
-        'The forest cottage is locked from within. Rescue Alden before you explore it.')+'</p>';
+        houseChapterReady(s,'forestCottage')?'A strange bellmaker’s workshop lies among the southern pines. You can now investigate its midnight clock and the stolen name.':
+        'The forest cottage is locked from within. Finish the tavern and House of Books chapters, then help Torren at the outfitter before entering.')+'</p>';
       if(s.inventory.bellkeeperCharm)html+='<p>Inventory: Ilya’s copper Listening Bell. Its whisper gives +1 to forest-trail Spot checks.</p>';
       if(s.story.millBellFound)html+='<p>Inventory clue: a cracked little bell marked by a pattern like tangled roots. Someone at the House of Books may recognize it.</p>';
       html+='<h3>The hidden woods</h3><p>'+(s.story.forestHollowFound?
@@ -689,6 +693,17 @@
         picked:'The old shop lock clicks. With careful leverage, you slide the heavy timbers aside.',
         forced:'The iron nails shriek against the wood. One final heave breaks the barricade and loosens the latch.'}
     };
+    // Each recovered house points to the next chapter. Previous saves that
+    // already visited an interior keep access even if they predate this order.
+    function houseChapterReady(s,id){
+      const story=s.story||{};
+      if(s.testKit)return true;
+      if(id==='tavern')return !!story.healerRescued;
+      if(id==='library')return !!(story.tavernQuestComplete||story.libraryVisited||story.libraryPageRead||story.libraryShadeDefeated||story.libraryCabinetOpen||story.libraryWraithDefeated||story.libraryQuestComplete);
+      if(id==='shop')return !!story.libraryQuestComplete;
+      if(id==='forestCottage')return !!(story.outfitterQuestComplete||story.cottageVisited||story.cottageJournalRead||story.cottageClockSet||story.cottageMirrorHeard||story.cottageBellTuned||story.cottageShadeDefeated||story.cottageComplete);
+      return false;
+    }
     function doorIsOpen(s,id){
       const story=s.story||{};
       if(s.testKit||story[id+'DoorOpen'])return true;
@@ -705,22 +720,25 @@
         if(id==='tavern')enterTavern();else enterShop();
         return;
       }
-      const mayAttempt=state.story.healerRescued||state.testKit;
+      const mayAttempt=houseChapterReady(state,id);
       const choices=mayAttempt?[
         {label:'Pick the iron lock · Open Lock',action:'door-pick-'+id,primary:true},
         {label:'Break down the planks · Strength',action:'door-force-'+id},
         {label:'Leave the warning alone',action:'close'}
       ]:[{label:'Back away from the door',action:'close'}];
+      const lockedHint=id==='tavern'?
+        ' First find and free Alden the healer.':
+        ' First help Mara save the Last Candle in the tavern, then recover the Root Map in the House of Books.';
       const line=door.closed+(mayAttempt?
-        ' Alden is free now. You have the courage to attempt the barricade. Either work the lock quietly and shift the planks, or tear through the boards with force.':
-        ' You cannot open this barricade yet. First find and free the healer imprisoned in the cottage.');
+        ' You have reached this chapter. Work the lock quietly or tear through the boards with force.':
+        ' You cannot open this barricade yet.'+lockedHint);
       questPanel(door.name+' · Barred',line,door.art,choices,{door:true});
     }
     function startBoardedDoorCheck(id,method){
       const door=boardedDoors[id];if(!door||!['pick','force'].includes(method))return;
       const state=readProgress();
       if(doorIsOpen(state,id)){inspectBoardedDoor(id);return;}
-      if(!state.story.healerRescued&&!state.testKit){inspectBoardedDoor(id);return;}
+      if(!houseChapterReady(state,id)){inspectBoardedDoor(id);return;}
       if(method==='pick'&&!state.inventory.lockpickTools&&!state.testKit){
         questPanel(door.name+' · No lockpicks',
           'The brass keyhole is too narrow for a knife. You need proper lockpicks, or you can try ripping the nailed boards away instead.',
@@ -742,7 +760,7 @@
     function finishBoardedDoorCheck(id,method,result){
       const door=boardedDoors[id];if(!door)return;
       const s=readProgress();
-      if(!s.story.healerRescued&&!s.testKit){inspectBoardedDoor(id);return;}
+      if(!houseChapterReady(s,id)){inspectBoardedDoor(id);return;}
       if(result.success){
         s.story[id+'DoorOpen']=true;
         const key='boardedDoor-'+id;
@@ -783,8 +801,8 @@
     }
     function enterLibrary(){
       const s=readProgress();
-      if(!s.story.tavernQuestComplete&&!s.story.healerRescued&&!s.testKit){
-        openSheet('<div class="rune">☾</div><h2>House of Books</h2><p>An iron seal holds the front door. Perhaps someone in the Lantern Tavern or the healer’s house can tell you how to open it.</p><div class="skill-actions"><button data-sheet-action="close">Leave the door</button></div>');return;
+      if(!houseChapterReady(s,'library')){
+        openSheet('<div class="rune">☾</div><h2>House of Books</h2><p>An iron seal holds the front door. First help Mara in the Lantern Tavern and finish the Last Candle quest. She will direct you to the books.</p><div class="skill-actions"><button data-sheet-action="close">Leave the door</button></div>');return;
       }
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       saveVillagePosition();
@@ -793,10 +811,10 @@
     }
     function enterForestCottage(){
       const s=readProgress();
-      if(!s.story.healerRescued&&!s.testKit){
+      if(!houseChapterReady(s,'forestCottage')){
         questPanel('The Bellkeeper’s Cottage',
-          'The forest cottage is barred from within. A tiny copper bell hangs at the door, but it cannot make a sound. First find Alden the healer—he may know who lives here.',
-          '/forest-cottage/cottage-room-v1.svg',[{label:'Return after rescuing Alden',action:'close',primary:true}]);return;
+          'The forest cottage is barred from within. A tiny copper bell hangs at the door, but it cannot make a sound. Follow the House of Books to the outfitter, and help Torren finish the Missing Buckles before exploring this workshop.',
+          '/forest-cottage/cottage-room-v1.svg',[{label:'Return after helping Torren',action:'close',primary:true}]);return;
       }
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       saveVillagePosition();location.assign('/forest-cottage/');
