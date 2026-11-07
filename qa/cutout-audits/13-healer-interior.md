@@ -68,6 +68,27 @@ automated segmentation. Review checkerboard edges at 100% or higher, the
 moving hero in both depth orders, and the 393×852 composites before accepting
 any generated edit file.
 
+### Phone-first smart masking and floor safety
+
+The editor now proposes control-point outlines from the original reviewed
+paths, with small paint-edge snapping. Users can move or insert a boundary
+point using a floating offset 10× magnifier, or adjust it in exact one-pixel
+steps without finger-tracing an outline. No suggestion replaces the mask until
+the user explicitly presses **Apply outline**. Existing lantern and herb holes
+are cut back out of the east stone wall, so the proposal cannot duplicate
+those fixtures as masonry.
+
+The editor's `smart-mask.js` records conservatively confirmed floor regions
+in this painting (including wooden planks and floor rugs). Each of the 28
+current alpha silhouettes has **zero** opaque pixels inside these protected
+regions. All newly brushed or outlined alpha is stripped against the guard
+before preview and export. If the user taps additional flooring, a bounded
+same-tone region is presented in cyan as a suggestion and must be confirmed;
+uncertain pixels are **not** automatically treated as floor or foreground.
+Additional user-confirmed floor protection is preserved in exported JS as
+`protectedFloorRuns`, without modifying game assets or saves. A generated
+outline and newly confirmed floors still require visual QA and a reviewed PR.
+
 The existing collision bases were checked against the table, bed, chairs,
 hearth, and pillars. A valid position behind the workbench is `(850, 665)`,
 a valid position in front is `(850, 745)`, and `(850, 718)` remains blocked.
