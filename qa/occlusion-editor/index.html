@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#190d1b">
+<title>Willowmere · Occlusion Editor</title>
+<style>
+:root{color-scheme:dark;font:14px/1.45 system-ui,-apple-system,sans-serif;background:#100d14;color:#f4e5f3}
+*{box-sizing:border-box}body{margin:0;min-height:100dvh}button,select,input{font:inherit}button,select{color:#fbe9f4;background:#302037;border:1px solid #b977ad;border-radius:8px;padding:8px 10px;min-height:40px}
+button{cursor:pointer;touch-action:manipulation}button[aria-pressed=true]{background:#b51f83;border-color:#ffd1ef}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ff8fd5;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 13px;border-bottom:1px solid #6b4667}header h1{font:700 16px Georgia,serif;margin:0}header a{color:#ffabda}
+.stage{position:relative;max-width:100%;height:min(57dvh,700px);min-height:310px;background:#14141b;overflow:hidden;border-bottom:2px solid #ba4b9e}#view{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.stage-note{position:absolute;left:9px;bottom:9px;background:#170d20df;border:1px solid #ff78c7;border-radius:7px;padding:5px 8px;max-width:calc(100% - 18px);font:12px/1.4 ui-monospace,monospace;pointer-events:none}
+.toolbar{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}.controls{padding:12px;max-width:780px;margin:0 auto 24px}.controls h2{font-size:15px;margin:12px 0 7px}.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+select{max-width:100%;flex:1;min-width:180px}input[type=range]{accent-color:#fb60b1;min-width:125px;flex:1;max-width:320px}output{font:12px ui-monospace,monospace;min-width:42px;text-align:right}
+.info{color:#cfbfd3}.small{font-size:12px}.callout{background:#201a28;border-left:3px solid #ff69bb;padding:9px 12px;margin:12px 0}.export{background:#8b2367;border-color:#ffd1e7}#status{color:#ffd3ea;white-space:pre-line}
+@media(min-width:850px){body{display:grid;grid-template-columns:minmax(0,1fr) 365px;grid-template-rows:auto minmax(0,1fr)}header{grid-column:1/-1}.stage{height:calc(100dvh - 61px);border-bottom:0;border-right:2px solid #ba4b9e}.controls{height:calc(100dvh - 61px);overflow:auto}}
+</style>
+</head>
+<body>
+<header><h1>Willowmere · Occlusion Editor <span aria-hidden="true">✦</span></h1><a href="/healer/">↶ Cottage</a></header>
+<section class="stage" aria-label="Original healer cottage artwork with editable masks">
+ <canvas id="view" aria-label="Pinch to zoom and pan; use brush or eraser to edit selected foreground alpha pixels"></canvas>
+ <div class="stage-note" id="position">Loading original painting and alpha layers…</div>
+</section>
+<main class="controls">
+ <p class="callout"><strong>Diagnostic editor—not live gameplay.</strong> Pixel edits stay in this page until exported, reviewed, committed and merged. The original painting and game saves are never changed here.</p>
+ <label for="layer"><strong>Foreground layer</strong></label>
+ <div class="group"><select id="layer" aria-label="Select foreground layer"></select></div>
+ <div class="toolbar" role="group" aria-label="Editing tools">
+  <button data-tool="pan" aria-pressed="true">Move view</button>
+  <button data-tool="hero" aria-pressed="false">Place hero</button>
+  <button data-tool="add" aria-pressed="false">+ Paint alpha</button>
+  <button data-tool="erase" aria-pressed="false">− Erase alpha</button>
+ </div>
+ <div class="group"><label for="brush">Brush radius</label><input type="range" id="brush" min="1" max="28" value="5" step="1"><output id="brush-value">5 px</output></div>
+ <div class="group"><label for="depth">Front depth (hero feet Y)</label><input type="range" id="depth" min="0" max="1402" step="1"><output id="depth-value"></output></div>
+ <div class="group"><label for="frame">Hero walking frame</label><input type="range" id="frame" min="0" max="2" step="1" value="1"><output id="frame-value">1</output></div>
+ <div class="toolbar" role="group" aria-label="View controls">
+  <button id="zoom-out">− Zoom</button><button id="zoom-in">+ Zoom</button><button id="fit">Fit</button>
+  <button id="checker" aria-pressed="false">Checkerboard</button><button id="pink" aria-pressed="true">Pink mask</button><button id="all" aria-pressed="false">All masks</button>
+  <button id="before" aria-pressed="false">Before / after</button>
+ </div>
+ <div class="toolbar"><button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset selected</button><button id="export" class="export">Export exact masks</button></div>
+ <p class="info small" id="status" role="status">Pinch or use zoom controls. Zoom in to 1–2px brush size for fine edge cleanup.</p>
+ <h2>How to review a wall</h2>
+ <ol>
+  <li>Choose <strong>stone-alcove-wall-face</strong> (right) or <strong>hearth-alcove-stone-wall</strong> (left).</li>
+  <li>Toggle <strong>Checkerboard</strong> to see exactly which pixels are opaque. Pink marks are the selected mask, not a painted replacement wall.</li>
+  <li>Use <strong>Place hero</strong> to check concealment from both sides of the wall and the depth slider to test when it appears in front.</li>
+  <li>Zoom in, paint/erase alpha pixels, then <strong>Export exact masks</strong>. Give the exported JavaScript file to the developer for QA and integration.</li>
+ </ol>
+</main>
+<script src="/indoor-layouts.js"></script>
+<script src="/healer/foreground-mask-edits.js"></script>
+<script src="/healer/foreground-alpha.js"></script>
+<script src="./mask-codec.js"></script>
+<script src="./editor.js"></script>
+</body>
+</html>

@@ -53,6 +53,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/indoor-atmosphere.js"></script>
 <script src="/indoor-geometry.js"></script>
 <script src="/indoor-layouts.js?v=23"></script>
+<script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
 <script src="/moon-scare.js"></script>
 <script>
@@ -119,7 +120,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    fog:[{x:510,y:930,rx:340,ry:113,alpha:.11,drift:82},{x:790,y:600,rx:260,ry:86,alpha:.07,drift:65},{x:340,y:1040,rx:270,ry:115,alpha:.09,drift:74}]});
  function paintForeground(g){
    // Draw real alpha fragments, assembled once from the unchanged painting.
-   // Never replay rectangles or the stone alcove wall across the adventurer.
+   // Never replay rectangular chunks of the room: both stone alcove walls
+   // are sampled only through their separately reviewed alpha silhouettes.
    window.WillowmereHealerForeground.draw(g,foreground,hero,290,257);
  }
  let alertTimer=0,dialogTimer=0,typing=false,completeText='',advance=null;

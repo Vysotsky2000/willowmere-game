@@ -67,10 +67,15 @@
   'sickbed-tray-full-silhouette':[
    'M 126 398 L 216 394 L 232 409 L 234 435 L 228 450 L 225 472 L 211 478 L 209 451 L 145 451 L 147 476 L 129 479 L 129 450 L 114 447 L 117 410 Z'
   ],
-  // The alcove's flat *wall face* is background, not a foreground object.
-  // The supporting beam, upright post, lantern, herbs and separate shelf are
-  // isolated above. Replaying wall pixels previously severed the hero.
-  'stone-alcove-wall-face':null,
+  // The east alcove is a SOLID raised stone wall, not a section of walkable
+  // flooring. Trace only the actual stone face, with its irregular meeting
+  // edges beneath the beam and behind the workbench. Unlike the old broad
+  // rectangle, this alpha layer never includes the adjacent floorboards.
+  'stone-alcove-wall-face':[
+   // Stops at the real treatment-table top, rather than including the
+   // tabletop and linen as a false continuation of the stone masonry.
+   'M 747 422 L 772 420 L 795 422 L 819 420 L 841 421 L 864 419 L 887 419 L 915 416 L 915 457 L 913 497 L 915 542 L 914 568 L 903 571 L 879 568 L 845 568 L 821 568 L 790 570 L 764 573 L 747 572 Z'
+  ],
   'hearth-alcove-stone-wall':[
    // Exposed masonry BELOW the real overhead timber, behind the mantel.
    // The lower boundary follows the sloping mantel and the irregular
@@ -158,13 +163,40 @@
  // its masonry merely because the large animation frame overlaps in X.
  const FOOT_SPANS={
   'hearth-alcove-stone-wall':[76,400],
-  'hearth-alcove-cap-beam':[76,400]
+  'hearth-alcove-cap-beam':[76,400],
+  'stone-alcove-wall-face':[745,916]
  };
+ // Editor exports are exact native-resolution alpha runs. They are optional:
+ // production keeps using the reviewed hand-traced masks until an edited
+ // file has actually been checked and committed. No new painted colors are
+ // ever introduced by an edit; the original painting supplies every RGB.
+ function decodeMask(edit,factory){
+  const {width:w,height:h,runs}=edit;
+  if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w>2048||h>2048||!Array.isArray(runs)||runs.length%3)
+   throw new Error('Invalid edited healer alpha mask');
+  const c=factory(w,h),g=c.getContext('2d'),data=g.createImageData(w,h),a=data.data;
+  for(let i=0;i<runs.length;i+=3){
+   const start=runs[i],length=runs[i+1],alpha=runs[i+2];
+   if(!Number.isInteger(start)||!Number.isInteger(length)||length<1||start<0||start+length>w*h||!Number.isInteger(alpha)||alpha<1||alpha>255)
+    throw new Error('Invalid healer alpha run');
+   for(let j=start;j<start+length;j++){const k=j*4;a[k]=255;a[k+1]=255;a[k+2]=255;a[k+3]=alpha;}
+  }
+  g.putImageData(data,0,0);return c;
+ }
  function create(image,cutouts,canvasFactory){
   if(!image||!(image.naturalWidth||image.width))throw new Error('Healer painting must load before alpha extraction');
   const factory=canvasFactory||((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
   return cutouts.flatMap(piece=>{
    if(!Object.hasOwn(OUTLINES,piece.id))throw new Error('Unreviewed healer foreground: '+piece.id);
+   const edit=root.WillowmereHealerMaskEdits?.masks?.[piece.id];
+   if(edit){
+    const x=edit.x,y=edit.y,w=edit.width,h=edit.height;
+    if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x+w>(image.naturalWidth||image.width)||y+h>(image.naturalHeight||image.height))
+     throw new Error('Edited healer mask extends outside original painting: '+piece.id);
+    const mask=decodeMask(edit,factory),c=factory(w,h),g=c.getContext('2d');
+    g.drawImage(image,-x,-y);g.globalCompositeOperation='destination-in';g.drawImage(mask,0,0);g.globalCompositeOperation='source-over';
+    return [{id:piece.id,depth:Number.isFinite(edit.depth)?edit.depth:piece.depth,x,y,canvas:c,bbox:{left:x,top:y,right:x+w,bottom:y+h}}];
+   }
    const shapes=OUTLINES[piece.id];if(!shapes)return [];
    const xs=piece.points.map(p=>p[0]),ys=piece.points.map(p=>p[1]),pad=6;
    const x=Math.max(0,Math.floor(Math.min(...xs))-pad),y=Math.max(0,Math.floor(Math.min(...ys))-pad);
@@ -173,16 +205,30 @@
    const c=factory(right-x,bottom-y),g=c.getContext('2d');
    g.save();g.translate(-x,-y);g.clip(new Path2D(shapes.join(' ')));
    g.drawImage(image,0,0,image.naturalWidth||image.width,image.naturalHeight||image.height);g.restore();
+   if(piece.id==='stone-alcove-wall-face'){
+    // A lantern and hanging herbs physically project from the wall, but are
+    // not themselves stonework. Give them genuine transparent holes in the
+    // wall mask; their individually extracted foreground pieces below will
+    // supply the original light and plant pixels at this same depth.
+    g.save();g.translate(-x,-y);
+    for(const id of ['right-wall-lantern','hanging-dried-herbs']){
+     g.save();g.clip(new Path2D(OUTLINES[id].join(' ')));
+     g.clearRect(x,y,right-x,bottom-y);g.restore();
+    }
+    g.restore();
+   }
    return [{id:piece.id,depth:piece.depth,x,y,canvas:c,bbox:{left:x,top:y,right,bottom}}];
   });
  }
- function draw(ctx,layers,hero,height=290,width=257){
+ function canDraw(p,hero,height=290,width=257){
   const top=hero.y-height,half=width/2;
-  for(const p of layers)if(hero.y<=p.depth&&hero.y>=p.bbox.top&&top<=p.bbox.bottom&&hero.x+half>=p.bbox.left&&hero.x-half<=p.bbox.right&&
-    (!FOOT_SPANS[p.id]||(hero.x>=FOOT_SPANS[p.id][0]&&hero.x<=FOOT_SPANS[p.id][1])))
-   ctx.drawImage(p.canvas,p.x,p.y);
+  return hero.y<=p.depth&&hero.y>=p.bbox.top&&top<=p.bbox.bottom&&hero.x+half>=p.bbox.left&&hero.x-half<=p.bbox.right&&
+    (!FOOT_SPANS[p.id]||(hero.x>=FOOT_SPANS[p.id][0]&&hero.x<=FOOT_SPANS[p.id][1]));
  }
- const api={OUTLINES,create,draw};
+ function draw(ctx,layers,hero,height=290,width=257){
+  for(const p of layers)if(canDraw(p,hero,height,width))ctx.drawImage(p.canvas,p.x,p.y);
+ }
+ const api={OUTLINES,create,draw,canDraw,decodeMask};
  if(typeof module==='object'&&module.exports)module.exports=api;
  root.WillowmereHealerForeground=api;
 })(typeof window!=='undefined'?window:globalThis);
