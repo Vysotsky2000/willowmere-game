@@ -48,6 +48,26 @@ async function main(){
    }
   }
  }
- console.log('Generated '+layers.length+' alpha checkerboards and '+total+' mobile hero previews at '+out);
+ // Capture the exact player-stands-on-fireplace regression from an Android
+ // screenshot both with and without the correctly isolated wall. The legacy
+ // comparison is a controlled reproduction, not a newly edited asset.
+ const fixedIds=new Set(['hearth-alcove-stone-wall','hearth-alcove-cap-beam']);
+ const oldLayers=layers.filter(part=>!fixedIds.has(part.id));
+ for(const [name,hx,hy] of [
+  ['reported',286,621],['beside-right',442,665],
+  ['above',260,520],['below',330,815],['boundary',338,750]
+ ])for(const frame of [0,1,2])for(const version of ['before','after']){
+  const c=createCanvas(393,852),g=c.getContext('2d'),zoom=.84;
+  const halfW=393/(zoom*2),halfH=852/(zoom*2);
+  const cx=Math.max(halfW,Math.min(1122-halfW,hx)),cy=Math.max(halfH,Math.min(1402-halfH,hy));
+  g.fillStyle='#080d12';g.fillRect(0,0,393,852);
+  g.translate(196.5-cx*zoom,426-cy*zoom);g.scale(zoom,zoom);
+  g.drawImage(image,0,0);
+  const sw=hero.width/4,sh=hero.height/3,w=290*sw/sh;
+  g.drawImage(hero,frame*sw,sh,sw,sh,hx-w/2,hy-290,w,290);
+  draw(g,version==='before'?oldLayers:layers,{x:hx,y:hy},290,257);
+  write(c,'regression-'+name+'-'+version+'-frame-'+frame+'.png');
+ }
+ console.log('Generated '+layers.length+' alpha checkerboards, '+total+' mobile object previews, and 30 regression comparisons at '+out);
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
