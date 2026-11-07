@@ -10,20 +10,21 @@ const village=readFileSync(new URL('../village-2d/index.html',import.meta.url),'
 const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
 const layout=require('../forest-cottage/cottage-geometry.js');
 
-test('interior HTML script parses, with no legacy open-door bypass',()=>{
+test('interior HTML parses and requires the outfitter chapter while preserving old visitors',()=>{
  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(Boolean);
  for(const script of scripts)assert.doesNotThrow(()=>new vm.Script(script));
- assert.match(html,/!entry\.story\.healerRescued&&!entry\.testKit/);
+ assert.match(html,/!entry\.testKit&&!entry\.story\.outfitterQuestComplete/);
+ assert.match(html,/cottageVisited','cottageJournalRead','cottageClockSet/);
  assert.match(html,/location\.replace\('\/village-2d\/'\)/);
  assert.match(html,/window\.WillowmereProfiles\.saveKey\(\)/);
  assert.match(html,/cottageShadeDefeated/);
  assert.match(html,/cottageComplete/);
 });
 
-test('forest cottage exists in the existing overworld and is closed before rescue',()=>{
+test('forest cottage exists in the existing overworld and is gated by chapter completion',()=>{
  assert.match(village,/\{id:'forestCottage',name:'The Bellkeeper’s Cottage'/);
  assert.match(village,/if\(b\.id==='forestCottage'\)\{enterForestCottage\(\);return;\}/);
- assert.match(village,/if\(!s\.story\.healerRescued&&!s\.testKit\)/);
+ assert.match(village,/if\(!houseChapterReady\(s,'forestCottage'\)\)/);
  assert.match(village,/location\.assign\('\/forest-cottage\/'\)/);
  assert.match(village,/site\.id==='spot'&&s\.inventory\.bellkeeperCharm\?1:0/);
  assert.match(village,/frame,height:49\.6/,'overworld character must stay exactly 49.6 units');

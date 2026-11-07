@@ -19,7 +19,7 @@ function fixture(overrides={}){
     window:{WillowmereSkillChallenge:{open:c=>{check=c;}}},
     skillBonus:()=>3,statNumber:(n,fallback=0)=>Number.isFinite(Number(n))?Math.floor(Number(n)):fallback
   };
-  vm.runInNewContext(`${code};globalThis.underTest={boardedDoors,doorIsOpen,inspectBoardedDoor,startBoardedDoorCheck,finishBoardedDoorCheck}`,context);
+  vm.runInNewContext(`${code};globalThis.underTest={boardedDoors,houseChapterReady,doorIsOpen,inspectBoardedDoor,startBoardedDoorCheck,finishBoardedDoorCheck}`,context);
   return {api:context.underTest,state:()=>state,panel:()=>panel,check:()=>check,saves:()=>saves};
 }
 
@@ -37,7 +37,7 @@ test('new heroes find both tavern and shop barricaded; neither door can be enter
   }
 });
 
-test('healer rescue unlocks both alternate routes; lockpicking uses shared math+d20 skill',()=>{
+test('healer rescue unlocks only the tavern; lockpicking still uses shared math+d20 skill',()=>{
   const f=fixture({story:{healerRescued:true}});
   f.api.inspectBoardedDoor('tavern');
   assert.equal(f.panel()[3].length,3);
@@ -48,6 +48,18 @@ test('healer rescue unlocks both alternate routes; lockpicking uses shared math+
   assert.equal(f.check().dc,11);
   assert.equal(f.check().skillBonus,3);
   assert.match(f.check().description,/three maths problems/);
+  const previous=f.check();
+  f.api.inspectBoardedDoor('shop');
+  assert.equal(f.panel()[3].length,1);
+  assert.match(f.panel()[1],/Root Map/);
+  f.api.startBoardedDoorCheck('shop','force');
+  assert.equal(f.check(),previous,'shop challenge stays locked after just the healer');
+});
+
+test('the shop can be unlocked after the House of Books is completed',()=>{
+  const f=fixture({story:{healerRescued:true,tavernQuestComplete:true,libraryQuestComplete:true}});
+  f.api.inspectBoardedDoor('shop');
+  assert.equal(f.panel()[3].length,3);
   f.api.startBoardedDoorCheck('shop','force');
   assert.equal(f.check().skillName,'Strength');
   assert.equal(f.check().dc,14);
@@ -65,12 +77,16 @@ test('each successful door challenge opens only that entrance and awards XP once
   f.api.finishBoardedDoorCheck('tavern','pick',{success:true});
   assert.equal(f.state().xp,2,'repeating a successful check must not farm XP');
   f.api.finishBoardedDoorCheck('shop','force',{success:true});
+  assert.equal(f.api.doorIsOpen(f.state(),'shop'),false,'shop cannot be forced immediately after healer');
+  assert.equal(f.state().xp,2);
+  f.state().story.libraryQuestComplete=true;
+  f.api.finishBoardedDoorCheck('shop','force',{success:true});
   assert.equal(f.state().story.shopDoorOpen,true);
   assert.equal(f.state().xp,4);
 });
 
 test('failed checks preserve closed doors and player progress',()=>{
-  const f=fixture({story:{healerRescued:true}});
+  const f=fixture({story:{healerRescued:true,libraryQuestComplete:true}});
   f.api.finishBoardedDoorCheck('shop','force',{success:false});
   assert.equal(f.api.doorIsOpen(f.state(),'shop'),false);
   assert.equal(f.saves(),0);
@@ -84,6 +100,24 @@ test('old saves with started tavern or outfitter quests are never re-locked',()=
   assert.equal(f.api.doorIsOpen(f.state(),'shop'),true);
 });
 
+test('each completed chapter unlocks exactly the next previously closed house',()=>{
+  const f=fixture(),s=f.state(),can=id=>f.api.houseChapterReady(s,id);
+  const order=['tavern','library','shop','forestCottage'];
+  const flags=['healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete'];
+  for(let stage=0;stage<flags.length;stage++){
+    assert.deepEqual(order.map(can),order.map((_,i)=>i<stage));
+    s.story[flags[stage]]=true;
+    assert.deepEqual(order.map(can),order.map((_,i)=>i<=stage));
+  }
+});
+
+test('legacy library and cottage visits remain accessible without replaying earlier chapters',()=>{
+  const f=fixture({story:{libraryPageRead:true,cottageJournalRead:true}});
+  assert.equal(f.api.houseChapterReady(f.state(),'library'),true);
+  assert.equal(f.api.houseChapterReady(f.state(),'forestCottage'),true);
+  assert.equal(f.api.houseChapterReady(f.state(),'shop'),false);
+});
+
 test('the village uses inspected doors and guards both interior navigation functions',()=>{
   assert.match(html,/if\(b\.id==='tavern'\)\{inspectBoardedDoor\('tavern'\)/);
   assert.match(html,/if\(b\.id==='shop'\)\{inspectBoardedDoor\('shop'\)/);
@@ -95,9 +129,13 @@ test('the village uses inspected doors and guards both interior navigation funct
 test('direct interior URLs cannot bypass locked doors, but prior quest saves still work',()=>{
   const tavern=fs.readFileSync(new URL('../tavern/index.html',import.meta.url),'utf8');
   const shop=fs.readFileSync(new URL('../shop/index.html',import.meta.url),'utf8');
+  const library=fs.readFileSync(new URL('../house-books/index.html',import.meta.url),'utf8');
+  const cottage=fs.readFileSync(new URL('../forest-cottage/index.html',import.meta.url),'utf8');
   assert.match(tavern,/!entryStory\.tavernDoorOpen&&!entryStory\.tavernVisited/);
   assert.match(shop,/!entryStory\.shopDoorOpen&&!entryStory\.outfitterQuest/);
-  for(const page of [tavern,shop]){
+  assert.match(library,/!entry\.testKit&&!entry\.story\.tavernQuestComplete/);
+  assert.match(cottage,/!entry\.testKit&&!entry\.story\.outfitterQuestComplete/);
+  for(const page of [tavern,shop,library,cottage]){
     assert.match(page,/location\.replace\('\/village-2d\/'\);return;/);
     const scripts=[...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
       .map(x=>x[1]).filter(Boolean);

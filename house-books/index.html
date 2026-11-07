@@ -38,6 +38,12 @@ const shade=document.querySelector('#dialog-shade'),portrait=document.querySelec
 const map=new Image();map.src='./library-interior-v1.webp';const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
 const art='./library-interior-v1.webp',inkArt='./inkbound-librarian-v1.webp',shadeArt=window.WillowmereMoonScare.image;
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){}s.story={libraryVisited:false,libraryPageRead:false,libraryShadeDefeated:false,libraryCabinetOpen:false,libraryWraithDefeated:false,libraryQuestComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
+// The library is the chapter after Mara's Last Candle quest. Old visitors
+// retain their room and quest progress if they entered in an earlier build.
+const entry=read();if(!entry.testKit&&!entry.story.tavernQuestComplete&&
+ !['libraryVisited','libraryPageRead','libraryShadeDefeated','libraryCabinetOpen','libraryWraithDefeated','libraryQuestComplete'].some(k=>entry.story[k])){
+ location.replace('/village-2d/');return;
+}
 const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Storage unavailable. Your progress may not save.');return false;}};
 let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-library-return')||'null');sessionStorage.removeItem('willowmere-library-return');}catch(e){}
 const stored=read().libraryPosition;
