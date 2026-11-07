@@ -71,6 +71,18 @@
   // The supporting beam, upright post, lantern, herbs and separate shelf are
   // isolated above. Replaying wall pixels previously severed the hero.
   'stone-alcove-wall-face':null,
+  'hearth-alcove-stone-wall':[
+   // Exposed masonry BELOW the real overhead timber, behind the mantel.
+   // The lower boundary follows the sloping mantel and the irregular
+   // right-side wall-to-floor transition; no wooden floor is included.
+   'M 76 565 L 99 563 L 123 570 L 145 570 L 175 567 L 199 562 L 223 558 L 261 564 L 302 563 L 334 561 L 367 563 L 395 562 L 398 588 L 397 626 L 398 679 L 399 720 L 390 741 L 377 744 L 352 744 L 322 744 L 313 724 L 311 688 L 308 660 L 294 636 L 274 619 L 257 619 L 242 629 L 224 635 L 200 647 L 171 658 L 144 670 L 116 679 L 99 675 L 78 666 Z',
+   // Two little masonry returns are visible beside the firebox and below
+   // the hanging vines, not a solid quadrilateral through the wooden floor.
+   'M 306 640 L 331 638 L 344 660 L 337 696 L 320 721 L 310 719 Z'
+  ],
+  'hearth-alcove-cap-beam':[
+   'M 80 519 L 104 520 L 154 520 L 194 519 L 251 518 L 299 519 L 347 518 L 397 518 L 402 530 L 400 555 L 390 562 L 355 565 L 319 559 L 274 563 L 234 566 L 192 564 L 150 565 L 104 563 L 80 559 Z'
+  ],
   'left-partition':[
    'M 20 524 L 91 520 L 399 520 L 434 518 L 446 522 L 449 553 L 431 568 L 401 561 L 100 564 L 19 562 Z'
   ],
@@ -141,6 +153,13 @@
    'M 473 1215 Q 486 1188 513 1180 Q 559 1162 613 1182 Q 643 1191 655 1214 L 654 1402 L 475 1402 Z'
   ]
  };
+ // The fireplace wall is a side-bounded raised structure. A hero with boots
+ // on the clear floor *beside* it must not have a long cloak or sword cut by
+ // its masonry merely because the large animation frame overlaps in X.
+ const FOOT_SPANS={
+  'hearth-alcove-stone-wall':[76,400],
+  'hearth-alcove-cap-beam':[76,400]
+ };
  function create(image,cutouts,canvasFactory){
   if(!image||!(image.naturalWidth||image.width))throw new Error('Healer painting must load before alpha extraction');
   const factory=canvasFactory||((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
@@ -159,7 +178,8 @@
  }
  function draw(ctx,layers,hero,height=290,width=257){
   const top=hero.y-height,half=width/2;
-  for(const p of layers)if(hero.y<=p.depth&&hero.y>=p.bbox.top&&top<=p.bbox.bottom&&hero.x+half>=p.bbox.left&&hero.x-half<=p.bbox.right)
+  for(const p of layers)if(hero.y<=p.depth&&hero.y>=p.bbox.top&&top<=p.bbox.bottom&&hero.x+half>=p.bbox.left&&hero.x-half<=p.bbox.right&&
+    (!FOOT_SPANS[p.id]||(hero.x>=FOOT_SPANS[p.id][0]&&hero.x<=FOOT_SPANS[p.id][1])))
    ctx.drawImage(p.canvas,p.x,p.y);
  }
  const api={OUTLINES,create,draw};

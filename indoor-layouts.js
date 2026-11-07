@@ -97,9 +97,10 @@
    polygon('barricaded-door-base',[[738,208],[892,208],[894,241],[736,240]])
   ],
   cutouts:[
-   // The original painted beam and stone alcove share a depth boundary.
-   // Both are clipped from the room art instead of pasting a flat wood panel
-   // over the medicines, herbs and lantern.
+   // Right medicine alcove: the flat wall itself stays in the background;
+   // shelves, timber and herbs are each extracted into true-alpha layers.
+   // The separate LEFT fireplace masonry really belongs in the foreground
+   // when the hero walks behind it, and gets its own isolated wall fragments.
    polygon('right-upper-beam',[[699,374],[1078,372],[1102,379],[1101,423],[1027,422],[1003,417],[824,421],[697,421]],711),
    polygon('right-support',[[695,378],[740,377],[750,395],[747,617],[738,631],[699,628]],634),
    polygon('right-wall-lantern',[[803,413],[817,411],[822,443],[834,456],[845,477],[843,507],[828,533],[808,532],[791,505],[791,470],[801,445]],535),
@@ -110,6 +111,13 @@
    polygon('bedside-stand-full-silhouette',[[229,196],[279,192],[306,205],[310,303],[282,320],[234,312]],322),
    polygon('sickbed-tray-full-silhouette',[[112,394],[227,391],[242,412],[243,463],[229,480],[111,479]],483),
    polygon('stone-alcove-wall-face',[[742,419],[913,416],[916,627],[742,628]],711),
+   // The stone fireplace alcove is a real *foreground wall* when the hero
+   // stands behind its face. Formerly only the fireplace itself was extracted,
+   // leaving the hero's boots visibly standing on the back stonework. Its
+   // painted silhouette and top beam now have separate true-alpha fragments;
+   // neither adds a collision barrier or covers wooden floor pixels.
+   polygon('hearth-alcove-stone-wall',[[76,555],[400,555],[405,741],[383,753],[316,749],[309,636],[285,617],[242,610],[134,669],[74,676]],756),
+   polygon('hearth-alcove-cap-beam',[[74,516],[399,516],[401,568],[80,568]],756),
    polygon('left-partition',[[17,521],[405,518],[432,518],[450,523],[449,562],[432,573],[404,567],[17,566]],577),
    polygon('left-partition-post',[[400,512],[438,509],[450,523],[445,739],[425,754],[400,742]],760),
    polygon('center-top-column',[[543,0],[580,0],[583,279],[545,281]],285),

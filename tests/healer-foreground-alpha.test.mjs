@@ -21,10 +21,10 @@ async function ensureLayers(){
 function pixel(g,x,y){return Array.from(g.getImageData(x,y,1,1).data);}
 function at(layer,x,y){return pixel(layer.canvas.getContext('2d'),x-layer.x,y-layer.y);}
 
-test('all 25 genuine foreground objects are extracted; wall background is excluded',async()=>{
+test('all 27 genuine foreground objects are extracted; only unrelated background is excluded',async()=>{
  const parts=await ensureLayers();
- assert.equal(layout.cutouts.length,26);
- assert.equal(parts.length,25);
+ assert.equal(layout.cutouts.length,28);
+ assert.equal(parts.length,27);
  assert.equal(OUTLINES['stone-alcove-wall-face'],null);
  assert(!parts.some(p=>p.id==='stone-alcove-wall-face'));
  assert.deepEqual(new Set(parts.map(p=>p.id)),new Set(layout.cutouts.filter(p=>p.id!=='stone-alcove-wall-face').map(p=>p.id)));
@@ -51,12 +51,35 @@ test('shelf and broken-chair holes are transparent, while neighboring wood is op
   ['workbench-face',[912,712],[850,714]],
   ['medicine-shelf-front',[982,640],[974,543]],
   ['north-medicine-shelf-full-silhouette',[430,210],[470,171]],
-  ['hearth-front',[320,710],[180,810]]
+  ['hearth-front',[320,710],[180,810]],
+  ['hearth-alcove-stone-wall',[405,690],[370,685]],
+  ['hearth-alcove-cap-beam',[405,548],[220,543]]
  ];
  for(const [id,hole,opaque] of tests){
   assert.equal(at(byId.get(id),...hole)[3],0,`${id}: painted background must not fill the gap`);
   assert.equal(at(byId.get(id),...opaque)[3],255,`${id}: solid furniture must remain fully opaque`);
  }
+});
+
+test('the reported hero foot position is hidden by true painted masonry, not blocked by invisible collision',async()=>{
+ const parts=await ensureLayers();
+ assert.equal(geometry.walkable(286,621),true,'keep walking behind the masonry possible');
+ const wall=parts.find(p=>p.id==='hearth-alcove-stone-wall');
+ const cap=parts.find(p=>p.id==='hearth-alcove-cap-beam');
+ assert(wall&&cap);
+ assert.equal(at(wall,286,605)[3],255,'actual stone should cover the misplaced lower body');
+ assert.equal(at(cap,286,543)[3],255,'real timber must cover a hero behind the wall');
+ const behind=createCanvas(source.width,source.height),g=behind.getContext('2d');
+ g.fillStyle='#ff00ff';g.fillRect(260,340,52,300);
+ draw(g,[wall,cap],{x:286,y:621},290,257);
+ assert.deepEqual(pixel(g,286,605),at(wall,286,605),'stone hides hero standing behind it');
+ const draws=[];
+ draw({drawImage(canvas){draws.push(canvas)}},[wall,cap],{x:442,y:665},290,257);
+ assert.equal(draws.length,0,'no cloak, sword, or arm may be clipped when boots are beside the wall');
+ const front=createCanvas(source.width,source.height),gf=front.getContext('2d');
+ gf.fillStyle='#ff00ff';gf.fillRect(260,340,52,460);
+ draw(gf,[wall,cap],{x:286,y:800},290,257);
+ assert.deepEqual(pixel(gf,286,605),[255,0,255,255],'wall may not cover hero standing in front');
 });
 
 test('foreground keeps the exact original paint colors at fully opaque pixels',async()=>{
