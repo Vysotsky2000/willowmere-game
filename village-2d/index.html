@@ -2011,19 +2011,13 @@
         ctx.restore();
       }
     }
-    // When the character walks along the narrow bank lane *behind* the bridge,
-    // its north parapet remains foreground masonry, not a walkable shortcut.
-    function drawBarrierForeground(line,height,width,actor=hero){
-      for(let i=1;i<line.length;i++){
-        const a=line[i-1],b=line[i],minx=Math.min(a[0],b[0]),maxx=Math.max(a[0],b[0]);
-        if(actor.x<minx-24||actor.x>maxx+24)continue;
-        const t=Math.max(0,Math.min(1,(actor.x-a[0])/(b[0]-a[0]||1))),base=a[1]+(b[1]-a[1])*t;
-        if(actor.y>base||actor.y<base-height-60)continue;
-        ctx.save();trace(ctx,[[a[0]-width,a[1]],[b[0]+width,b[1]],[b[0]+width,b[1]-height],[a[0]-width,a[1]-height]]);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
-      }
-    }
     function drawBridgeParapetOcclusion(actor=hero){
-      for(const line of bridgeWalls)drawBarrierForeground(line,20,3,actor);
+      // The bridge parapets are painted into the base scene and have solid
+      // collision strokes above. A previous quadrilateral clipped 20 pixels
+      // ABOVE each wall and recopied the dirt path over the hero's boots,
+      // creating an opaque rectangular seam at the north bridge approach.
+      // No such rectangle is a verified foreground alpha mask, so do not
+      // redraw it. Hero feet remain outside both masonry collision lines.
       // Fence rails and posts are clipped separately to avoid copying ground
       // through the gaps between rails over the player.
       for(const line of fenceLines)for(let i=1;i<line.length;i++){
