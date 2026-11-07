@@ -106,7 +106,7 @@
   <script src="/horror/horror-director.js?v=visibility2"></script>
   <script src="/horror/watching-windows.js?v=visibility2"></script>
   <script src="./village-life.js?v=life1"></script>
-  <script src="./lamp-lighting.js?v=real1"></script>
+  <script src="./lamp-lighting.js?v=tiny2"></script>
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -1560,9 +1560,6 @@
     }
     function prepareLitMap(){
       const g=litCanvas.getContext('2d');g.drawImage(img,0,0,W,H);
-      // Remove painted incandescent lamp cores before applying night shade.
-      // The separate animated sources below light the ground and glass.
-      lampLighting.neutralise(g);
       const shade=document.createElement('canvas');shade.width=W;shade.height=H;
       // A deep blue night layer leaves the windows and roadside lanterns as
       // fixed sources of safety. The carried torch illuminates nearby ground
@@ -1570,7 +1567,6 @@
       const s=shade.getContext('2d');s.fillStyle='rgba(3,9,27,.82)';s.fillRect(0,0,W,H);
       s.globalCompositeOperation='destination-out';
       for(const light of lightSources){
-        if(lampLighting.isLampPool(light))continue;
         // Shorter, more focused pools leave meaningful darkness between the
         // illuminated houses while preserving painted lamp and window detail.
         const {x,y}=light,r=light.r*.81,grad=s.createRadialGradient(x,y,3,x,y,r);
@@ -2476,8 +2472,7 @@
           cropX,cropY,cropRight-cropX,cropBottom-cropY);
       }
       const visibleWorld={left:cropX,top:cropY,right:cropRight,bottom:cropBottom};
-      lampLighting.spill(ctx,now,visibleWorld);
-      lampLighting.glass(ctx,now,hero,'back',visibleWorld);
+      lampLighting.glimmer(ctx,now,hero,'back',visibleWorld);
       bridgeHorror.draw(ctx);
       villageLife.draw(ctx,now);
       drawBoardedDoors();
@@ -2505,7 +2500,7 @@
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);
       drawRoofOcclusion();drawRaisedProps();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion();drawLampOcclusion();
-      lampLighting.glass(ctx,now,hero,'front',visibleWorld);
+      lampLighting.glimmer(ctx,now,hero,'front',visibleWorld);
       if(pilgrim.actor()?.y>=hero.y)drawPilgrim();
       watchingWindows.draw(ctx,litCanvas);
       drawShopSign();
