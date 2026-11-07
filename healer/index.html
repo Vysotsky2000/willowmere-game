@@ -53,6 +53,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/indoor-atmosphere.js"></script>
 <script src="/indoor-geometry.js"></script>
 <script src="/indoor-layouts.js?v=23"></script>
+<script src="./foreground-alpha.js"></script>
 <script src="/moon-scare.js"></script>
 <script>
 (()=>{'use strict';
@@ -97,6 +98,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const indoorLayout=window.WillowmereIndoorLayouts.healer;
  const geometry=window.WillowmereIndoorGeometry.create(indoorLayout);
  const walkable=geometry.walkable;
+ let foreground=[];
  // A hero returning from combat or an older save can be positioned inside a
  // newly blocked furnishing. Move only that invalid spawn to the closest floor.
  if(!walkable(hero.x,hero.y)){
@@ -116,10 +118,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      {x:810,y:466,r:240,strength:.91},{x:939,y:620,r:195,strength:.80},{x:555,y:1260,r:155,strength:.46}],
    fog:[{x:510,y:930,rx:340,ry:113,alpha:.11,drift:82},{x:790,y:600,rx:260,ry:86,alpha:.07,drift:65},{x:340,y:1040,rx:270,ry:115,alpha:.09,drift:74}]});
  function paintForeground(g){
-   // Use the original painted stone alcove for the depth mask. The old
-   // rectangular plank replacement erased the alcove and visibly cut through
-   // the adventurer and medicine workbench on mobile.
-   geometry.foreground(g,map,hero,290,257);
+   // Draw real alpha fragments, assembled once from the unchanged painting.
+   // Never replay rectangles or the stone alcove wall across the adventurer.
+   window.WillowmereHealerForeground.draw(g,foreground,hero,290,257);
  }
  let alertTimer=0,dialogTimer=0,typing=false,completeText='',advance=null;
  function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(alertTimer);alertTimer=setTimeout(()=>note.classList.remove('show'),2800);}
@@ -475,7 +476,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(hint.textContent!==accessibleHint)hint.textContent=accessibleHint;
    canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.cleared=String(cleared);canvas.dataset.catFreed=String(!!progress.healerCatFreed);
  }
- map.onload=()=>{ready=true;hint.textContent='Enter quietly. Something is moving inside…';last=performance.now();requestAnimationFrame(render);
+ map.onload=()=>{foreground=window.WillowmereHealerForeground.create(map,indoorLayout.cutouts);ready=true;hint.textContent='Enter quietly. Something is moving inside…';last=performance.now();requestAnimationFrame(render);
    if(wake){talkHealer();toast('You wake fully healed in Alden’s cottage.');}
    else if(read().story.healerShades===0)toast('The floorboards creak. Something hides beneath the furniture.');
  };

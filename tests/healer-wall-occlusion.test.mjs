@@ -7,31 +7,33 @@ const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const healer=read('healer/index.html');
 const layout=read('indoor-layouts.js');
 const geometry=read('indoor-geometry.js');
+const foreground=read('healer/foreground-alpha.js');
 
-test('healer draws only the original painted alcove without a pasted wood rectangle',()=>{
+test('healer uses painted alpha fragments, never a clipped background or a pasted wood rectangle',()=>{
   assert.doesNotMatch(healer,/wallBoards|paintWoodFace|paintWoodAndFixtures/);
   assert.doesNotMatch(layout,/wooden-plank-infill|staticRedraw|image:'boards'/);
   assert.match(healer,/g\.drawImage\(map,0,0,W,H\)/);
-  assert.match(healer,/geometry\.foreground\(g,map,hero,290,257\)/);
+  assert.match(healer,/WillowmereHealerForeground\.create\(map,indoorLayout\.cutouts\)/);
+  assert.match(healer,/WillowmereHealerForeground\.draw\(g,foreground,hero,290,257\)/);
+  assert.doesNotMatch(healer,/geometry\.foreground\(/);
   assert.match(layout,/polygon\('stone-alcove-wall-face'/);
 });
 
-test('painted stone alcove retains selective hero occlusion without changing walking boundaries',()=>{
+test('the flat stone alcove wall stays background while the furniture remains collidable',()=>{
   const context=createContext({window:{}});
   new Script(geometry,{filename:'indoor-geometry.js'}).runInContext(context);
   new Script(layout,{filename:'indoor-layouts.js'}).runInContext(context);
+  new Script(foreground,{filename:'healer/foreground-alpha.js'}).runInContext(context);
   const engine=context.window.WillowmereIndoorGeometry;
   const room=engine.create(context.window.WillowmereIndoorLayouts.healer);
+  const alpha=context.window.WillowmereHealerForeground;
   const wall=room.cutouts.find(piece=>piece.id==='stone-alcove-wall-face');
   assert(wall);
   assert.equal(wall.image,undefined,'no artificial texture source should replace the stone');
-  assert.equal(wall.depth,room.cutouts.find(piece=>piece.id==='right-upper-beam').depth);
+  assert.equal(alpha.OUTLINES['stone-alcove-wall-face'],null,'the stone background must never cover the hero');
+  assert(alpha.OUTLINES['right-upper-beam']?.length,'real beams still get transparent foreground silhouettes');
   assert.equal(room.walkable(850,641),true,'floor behind the workbench remains passable');
   assert.equal(room.walkable(850,718),false,'workbench still blocks the feet');
-  const calls=[];
-  const canvas={save(){},restore(){},beginPath(){},rect(){},moveTo(){},lineTo(){},closePath(){},clip(){},drawImage(image){calls.push(image);}};
-  const map={complete:true,naturalWidth:1122,naturalHeight:1402};
-  room.foreground(canvas,map,{x:850,y:640},290,257);
-  assert(calls.includes(map),'the original wall art should mask a hero behind the alcove');
-  assert(calls.every(image=>image===map),'the foreground must never use replacement wall textures');
+  assert.equal(room.walkable(180,780),true,'floor around the fireplace stays open');
+  assert.equal(room.walkable(180,848),false,'the fireplace stones have a real collision footprint');
 });
