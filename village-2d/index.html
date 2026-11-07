@@ -78,7 +78,7 @@
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
-  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small></div><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button></div>
+  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button></div><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button></div>
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
@@ -131,7 +131,8 @@
     const message=document.querySelector('#message'),note=document.querySelector('#note');
     const interact=document.querySelector('#interact');
     // Versioned raster keeps the original reference available for rollback.
-    const img=new Image();img.src='./willowmere-overworld-lamps-v2.png';
+    const img=new Image();
+    const mapSource='./willowmere-overworld-lamps-v2.png';
     const boardingArt=new Image();boardingArt.src='/assets/boarded-door-planks-v1.svg';
     const hero={x:787,y:544,face:'down',pace:0};
     // Character positions are independent too. A recent battle/healer return
@@ -2537,7 +2538,23 @@
         'Welcome to Willowmere!');
       requestAnimationFrame(frame);
     };
-    img.onerror=()=>message.textContent='Map illustration failed to load. Try refreshing.';
+    const retryMap=document.querySelector('#retry-map');
+    let mapAttempt=0;
+    function retryMapLoad(){
+      retryMap.hidden=true;
+      message.textContent='Loading the village again…';
+      img.src=mapSource+'?retry='+ ++mapAttempt;
+    }
+    img.onerror=()=>{
+      if(mapAttempt===0){
+        retryMapLoad();
+        return;
+      }
+      message.textContent='The village map could not load.';
+      retryMap.hidden=false;
+    };
+    retryMap.addEventListener('click',retryMapLoad);
+    img.src=mapSource;
     window.addEventListener('pagehide',saveVillagePosition);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
     if(!profiles.selectedExplicitly()||new URLSearchParams(location.search).get('characters')==='1')
