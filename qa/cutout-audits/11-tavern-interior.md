@@ -8,6 +8,8 @@ Review date: 2026-11-07. Images in this location were checked for the correct **
 - `tavern/tavern-battle-v1.webp` — complete combat backdrop (scene)
 - `tavern/mara-portrait-v1.webp` — portrait with intentional room background (scene)
 - `tavern/boarded-tavern-door-v1.svg` — door close-up (scene)
+- `concept-art/tavern-basement-v1.png` — complete basement environment concept (scene; never a foreground cutout)
+- `concept-art/tavern-second-floor-v1.png` — complete upstairs floor and bedrooms concept (scene; never a foreground cutout)
 
 ## Standalone sprites — require transparent alpha
 
