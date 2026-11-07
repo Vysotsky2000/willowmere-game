@@ -2,6 +2,17 @@
   "version": 1,
   "assets": [
     {
+      "path": "assets/hero-fittings-v1.svg",
+      "role": "cutout",
+      "kind": "prop",
+      "usage": "Pose-aligned equipped helmets and belt swords on the walking character.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Separate helmet shells and sword silhouettes on transparent cells. No head, floor or backdrop."
+      }
+    },
+    {
       "path": "assets/boarded-door-planks-v1.svg",
       "role": "cutout",
       "kind": "prop",
