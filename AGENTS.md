@@ -36,3 +36,26 @@ editing, inspect the latest remote `main` and preserve concurrent changes.
 Preserve the 49.6-world-unit overworld hero, original music, saves, quests,
 interiors, road paths and the ability to move **behind** houses. Publish through
 Bitbucket `main`, not the old ChatGPT Site.
+
+## Publishing when terminal Git cannot authenticate
+
+- Reading or cloning Bitbucket successfully does **not** prove `git push` access.
+  If a push reports missing HTTPS credentials, do not retry blindly or report
+  local commits as deployed.
+- When the authenticated Atlassian/Bitbucket connector is available, use its
+  repository operations to create a branch from the **latest** `main`, create
+  commits with the **complete current contents** of changed text files, open a
+  pull request, check its mergeability, and merge only after relevant QA passes.
+  The connector's file input takes complete text files, not patches or diffs.
+- For raster assets in a text-only publishing route, the existing
+  `tools/assets/embed-raster-svg.mjs` can wrap the **unchanged** PNG/WebP bytes
+  in a text SVG. Update every reference, the `dist` copy when applicable, and
+  `assets/cutout-review.json`; then run `npm run verify:assets` and
+  `npm run preview:cutouts`. Inspect the actual silhouette. Do not substitute
+  hand-drawn vectors or silently omit images.
+- Run `npm test`, review the remote PR diff, and ensure it contains no unrelated
+  changes. Check that the live Bitbucket Pages site serves new assets after
+  merge. Preserve all other agents' newer work.
+- If neither authenticated publishing route is available, provide a complete
+  recoverable patch or bundle and report the blocker. Never ask the user to
+  paste an access token or private SSH key into a conversation.
