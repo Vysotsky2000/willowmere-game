@@ -1,6 +1,8 @@
 # Cutout audit — The Healer’s Cottage — interior
 
-Review date: 2026-11-07. Images in this location were checked for the correct **scene versus isolated sprite** role, using a checkerboard montage of the existing rasters and the registered SVG cutout reviews.
+Review date: 2026-11-07. The original paintings are preserved. This audit
+also covers the migration of the **playable healer interior** from the shared
+clipped-background redraw to actual foreground objects with transparent alpha.
 
 ## Full scenes / portraits — intentional backgrounds
 
@@ -19,15 +21,48 @@ Review date: 2026-11-07. Images in this location were checked for the correct **
 - `healer/moth-freed-sprite-v1.webp` — transparent cat, no floor patch
 - `healer/shadecat-v1.webp` — transparent possessed cat, no room patch
 
-## Layer inspection
+## Foreground alpha extraction
 
-The entire illustrated room is a background; individual opaque sprites are layered above it. Existing wall/door depth checks must prevent the hero from drawing over furniture or through the barricade.
+`healer/foreground-alpha.js` samples the original `healer-house-v1.webp` once
+through individually hand-traced paths into 25 offscreen transparent bitmaps:
+the bed, bedside table, shelves (with holes between books and jars), stool legs,
+broken chair parts, workbench, mantel, beams, individual hanging herbs, lantern,
+barricade, and foreground stonework. Their original color pixels remain intact.
+
+The former `stone-alcove-wall-face` polygon is explicitly **not** a foreground
+layer: it was an opaque area of static wall painted over the hero at runtime.
+No full-map source, clipped rectangle, broad furniture polygon, carpet, or
+painted floor patch is redrawn in the foreground pass. The original image stays
+as the scene background. Existing geometry solids remain unchanged; the hero's
+feet determine whether an extracted object is in front of him.
+
+The existing collision bases were checked against the table, bed, chairs,
+hearth, and pillars. A valid position behind the workbench is `(850, 665)`,
+a valid position in front is `(850, 745)`, and `(850, 718)` remains blocked.
+The mask renderer is tested with a shifted camera translation and three walking
+animation frames in each generated proximity sample.
+
+Reviewed checkerboard montage: 25 original-resolution alpha crops, with special
+attention to the two broken chairs, workbench gap, medicine shelf, fireplace,
+and lower stone wall. Transparent gaps are genuine alpha; sample fully opaque
+pixels match the source painting byte-for-byte. Reviewed 393×852 viewport
+composites around the hearth, sickbed, workbench and broken chair from four
+directions. Some boundary-stress screenshots intentionally place a hero at an
+unreachable location to check alpha coverage; those are **not** proof that the
+collision rules permit movement there.
 
 ## Verify
 
-- `node --test tests/healer-wall-occlusion.test.mjs tests/healer-mobile-framing.test.mjs tests/indoor-geometry.test.mjs`
+- `node --test tests/healer-foreground-alpha.test.mjs tests/healer-wall-occlusion.test.mjs tests/healer-mobile-framing.test.mjs tests/indoor-geometry.test.mjs`
+- `node qa/healer-alpha-preview.cjs [output-directory]` — regenerate 25
+  checkerboards and 300 393×852 composites, including 3 animation frames.
+- `npm test` — entire current production test set.
 - `npm run preview:cutouts` and `npm run verify:assets` for the newer isolated art.
-- Recheck on Android at 393×852 while walking behind/in front of room furniture and during battles; static alpha alone cannot certify moving depth order.
+- Recheck in a physical Android browser while walking behind/in front of
+  room furniture, particularly on the table/chair edges and during quests.
+  Offline raster review does not constitute hands-on interactive Android QA.
 
-**Static result:** Existing cutouts have visible transparent surrounds; full room and portrait paintings are correctly classified as scenes. No new playable mechanics.
+**Static result:** 25 individual fully transparent-on-empty masks, with
+unmodified source pixels and separate collision bases. No gameplay mechanics,
+quests, art, assets, music, saves, or character dimensions were changed.
 

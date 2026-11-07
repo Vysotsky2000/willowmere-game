@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import test from 'node:test';
+
+const require=createRequire(import.meta.url);
+const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');
+globalThis.Path2D=Path2D;
+const {create,draw,OUTLINES}=require('../healer/foreground-alpha.js');
+const layout=require('../indoor-layouts.js').healer;
+const geometry=require('../indoor-geometry.js').create(layout);
+const read=(p)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const imagePath=fileURLToPath(new URL('../healer/healer-house-v1.webp',import.meta.url));
+
+let source,layers;
+async function ensureLayers(){
+ if(!source){source=await loadImage(imagePath);layers=create(source,layout.cutouts,createCanvas);}
+ return layers;
+}
+function pixel(g,x,y){return Array.from(g.getImageData(x,y,1,1).data);}
+function at(layer,x,y){return pixel(layer.canvas.getContext('2d'),x-layer.x,y-layer.y);}
+
+test('all 25 genuine foreground objects are extracted; wall background is excluded',async()=>{
+ const parts=await ensureLayers();
+ assert.equal(layout.cutouts.length,26);
+ assert.equal(parts.length,25);
+ assert.equal(OUTLINES['stone-alcove-wall-face'],null);
+ assert(!parts.some(p=>p.id==='stone-alcove-wall-face'));
+ assert.deepEqual(new Set(parts.map(p=>p.id)),new Set(layout.cutouts.filter(p=>p.id!=='stone-alcove-wall-face').map(p=>p.id)));
+ for(const p of parts){
+  const g=p.canvas.getContext('2d'),{width,height}=p.canvas;
+  assert(width>0&&height>0,`${p.id}: nonempty canvas`);
+  let clear=0,painted=0;
+  const a=g.getImageData(0,0,width,height).data;
+  for(let i=3;i<a.length;i+=4){if(a[i]===0)clear++;if(a[i]===255)painted++;}
+  assert(painted>0,`${p.id}: must contain original painted pixels`);
+  assert(clear>0,`${p.id}: must have genuine transparent pixels`);
+  assert.equal(pixel(g,0,0)[3],0,`${p.id}: top-left crop corner must be transparent`);
+  if(!p.id.startsWith('bottom-wall-'))
+   assert.equal(pixel(g,width-1,height-1)[3],0,`${p.id}: opposite crop corner must be transparent`);
+ }
+});
+
+test('shelf and broken-chair holes are transparent, while neighboring wood is opaque',async()=>{
+ const parts=await ensureLayers();
+ const byId=new Map(parts.map(p=>[p.id,p]));
+ const tests=[
+  ['broken-chair-right-full-silhouette',[820,1000],[822,974]],
+  ['broken-chair-left-full-silhouette',[372,1077],[376,1100]],
+  ['workbench-face',[912,712],[850,714]],
+  ['medicine-shelf-front',[982,640],[974,543]],
+  ['north-medicine-shelf-full-silhouette',[430,210],[470,171]],
+  ['hearth-front',[320,710],[180,810]]
+ ];
+ for(const [id,hole,opaque] of tests){
+  assert.equal(at(byId.get(id),...hole)[3],0,`${id}: painted background must not fill the gap`);
+  assert.equal(at(byId.get(id),...opaque)[3],255,`${id}: solid furniture must remain fully opaque`);
+ }
+});
+
+test('foreground keeps the exact original paint colors at fully opaque pixels',async()=>{
+ const parts=await ensureLayers();
+ const original=createCanvas(source.width,source.height),g=original.getContext('2d');
+ g.drawImage(source,0,0);
+ const samples=[['hearth-front',180,810],['bed-blanket',171,297],['workbench-face',850,714],['broken-chair-right-full-silhouette',822,974],['bottom-wall-left',300,1330],['bottom-wall-right',800,1300]];
+ for(const [id,x,y] of samples){
+  const layer=parts.find(p=>p.id===id),rgba=at(layer,x,y);
+  assert.equal(rgba[3],255,`${id}: selected point must be opaque`);
+  assert.deepEqual(rgba,pixel(g,x,y),`${id}: source color must remain unaltered`);
+ }
+});
+
+test('feet-depth sorting preserves genuine foreground pixels and gaps at a shifted camera',async()=>{
+ const parts=await ensureLayers();
+ const table=parts.filter(p=>p.id==='workbench-face');
+ assert.equal(geometry.walkable(850,665),true,'behind workbench can be reached');
+ assert.equal(geometry.walkable(850,745),true,'in front of workbench can be reached');
+ assert.equal(geometry.walkable(850,718),false,'inside workbench is blocked');
+ const room=createCanvas(source.width,source.height),original=room.getContext('2d');
+ original.drawImage(source,0,0);
+ for(const [offsetX,offsetY] of [[0,0],[71,109]]){
+  const c=createCanvas(1122,1402),g=c.getContext('2d');
+  g.translate(-offsetX,-offsetY);
+  g.drawImage(source,0,0);
+  // Magenta represents every part of an arbitrary animated hero pose.
+  g.fillStyle='#ff00ff';g.fillRect(830,520,100,200);
+  draw(g,table,{x:880,y:720},290,257);
+  assert.deepEqual(pixel(g,850-offsetX,714-offsetY),pixel(original,850,714),
+   'opaque workbench pixels cover a hero behind it without a camera offset');
+  assert.deepEqual(pixel(g,912-offsetX,712-offsetY),[255,0,255,255],
+   'hero remains visible through a genuine under-table opening');
+  const front=createCanvas(1122,1402),gf=front.getContext('2d');
+  gf.translate(-offsetX,-offsetY);
+  gf.drawImage(source,0,0);gf.fillStyle='#ff00ff';gf.fillRect(830,520,100,200);
+  draw(gf,table,{x:880,y:747},290,257);
+  assert.deepEqual(pixel(gf,850-offsetX,714-offsetY),[255,0,255,255],
+   'in-front hero is never covered by the table');
+ }
+});
+
+test('rendering integration never invokes the shared background-repaint cutout path',()=>{
+ const html=read('healer/index.html');
+ assert.match(html,/<script src="\.\/foreground-alpha\.js"><\/script>/);
+ assert.match(html,/WillowmereHealerForeground\.create\(map,indoorLayout\.cutouts\)/);
+ assert.match(html,/WillowmereHealerForeground\.draw\(g,foreground,hero,290,257\)/);
+ assert.doesNotMatch(html,/geometry\.foreground\(/);
+});
