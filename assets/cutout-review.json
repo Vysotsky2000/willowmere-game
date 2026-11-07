@@ -2,6 +2,18 @@
   "version": 1,
   "assets": [
     {
+      "path": "house-books/inkbound-librarian-cutout-v2.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "transparent isolated Inkbound Librarian combat enemy; original full-scene art remains the story portrait",
+      "reason": "A real alpha-masked raster is embedded unchanged in an SVG envelope for the Bitbucket text-only publisher; library shelves, floor, candles and stone backdrop have been removed.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected full-resolution and 512px checkerboard composites. Only manuscript pages, clawed hands, crown, robes and trailing roots remain; transparent gaps surround the figure and separate dangling paper fragments. No floor shadow or backdrop."
+      }
+    },
+    {
       "path": "assets/hero-fittings-v1.svg",
       "role": "cutout",
       "kind": "prop",
