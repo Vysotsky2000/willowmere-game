@@ -21,13 +21,13 @@ async function ensureLayers(){
 function pixel(g,x,y){return Array.from(g.getImageData(x,y,1,1).data);}
 function at(layer,x,y){return pixel(layer.canvas.getContext('2d'),x-layer.x,y-layer.y);}
 
-test('all 27 genuine foreground objects are extracted; only unrelated background is excluded',async()=>{
+test('all 28 genuine foreground objects, including both stone walls, are alpha-extracted',async()=>{
  const parts=await ensureLayers();
  assert.equal(layout.cutouts.length,28);
- assert.equal(parts.length,27);
- assert.equal(OUTLINES['stone-alcove-wall-face'],null);
- assert(!parts.some(p=>p.id==='stone-alcove-wall-face'));
- assert.deepEqual(new Set(parts.map(p=>p.id)),new Set(layout.cutouts.filter(p=>p.id!=='stone-alcove-wall-face').map(p=>p.id)));
+ assert.equal(parts.length,28);
+ assert(OUTLINES['stone-alcove-wall-face']?.length>0);
+ assert(parts.some(p=>p.id==='stone-alcove-wall-face'));
+ assert.deepEqual(new Set(parts.map(p=>p.id)),new Set(layout.cutouts.map(p=>p.id)));
  for(const p of parts){
   const g=p.canvas.getContext('2d'),{width,height}=p.canvas;
   assert(width>0&&height>0,`${p.id}: nonempty canvas`);
@@ -53,12 +53,39 @@ test('shelf and broken-chair holes are transparent, while neighboring wood is op
   ['north-medicine-shelf-full-silhouette',[430,210],[470,171]],
   ['hearth-front',[320,710],[180,810]],
   ['hearth-alcove-stone-wall',[405,690],[370,685]],
-  ['hearth-alcove-cap-beam',[405,548],[220,543]]
+  ['hearth-alcove-cap-beam',[405,548],[220,543]],
+  ['stone-alcove-wall-face',[925,590],[840,550]]
  ];
  for(const [id,hole,opaque] of tests){
   assert.equal(at(byId.get(id),...hole)[3],0,`${id}: painted background must not fill the gap`);
   assert.equal(at(byId.get(id),...opaque)[3],255,`${id}: solid furniture must remain fully opaque`);
  }
+});
+
+test('right alcove stone conceals a hero standing behind, but not on the floor in front or beside it',async()=>{
+ const parts=await ensureLayers(),wall=parts.find(p=>p.id==='stone-alcove-wall-face');
+ assert(wall);
+ const lantern=parts.find(p=>p.id==='right-wall-lantern'),herbs=parts.find(p=>p.id==='hanging-dried-herbs');
+ assert.equal(at(wall,816,486)[3],0,'the lantern must be a hole, not duplicated as masonry');
+ assert.equal(at(lantern,816,486)[3],255,'the separately extracted lantern retains its light');
+ assert.equal(at(wall,875,500)[3],0,'the herbs must not be redrawn as part of the stone wall');
+ assert(at(herbs,875,500)[3]>0,'the herbs have a separate alpha layer');
+ assert.equal(lantern.depth,wall.depth,'mounted lantern must cover a hero behind this solid wall');
+ assert.equal(herbs.depth,wall.depth,'wall-mounted plants must cover a hero behind this solid wall');
+ assert.equal(geometry.walkable(835,660),true,'keep walking behind the stone wall possible');
+ assert.equal(geometry.walkable(835,755),true,'front floor remains walkable');
+ assert.equal(at(wall,835,560)[3],255,'actual stonework is opaque');
+ assert.equal(at(wall,835,647)[3],0,'wooden floor below the stone face is never replayed');
+ const c=createCanvas(source.width,source.height),g=c.getContext('2d');
+ g.fillStyle='#ff00ff';g.fillRect(815,410,40,400);
+ draw(g,[wall],{x:835,y:660});
+ assert.deepEqual(pixel(g,835,560),at(wall,835,560),'stone wall covers hero behind it');
+ const front=createCanvas(source.width,source.height),fg=front.getContext('2d');
+ fg.fillStyle='#ff00ff';fg.fillRect(815,410,40,400);
+ draw(fg,[wall],{x:835,y:755});
+ assert.deepEqual(pixel(fg,835,560),[255,0,255,255],'hero in front stays in front');
+ const beside=[];draw({drawImage(){beside.push('covered');}},[wall],{x:940,y:660});
+ assert.equal(beside.length,0,'wall may not sever hero cloak when boots stand beside its end');
 });
 
 test('the reported hero foot position is hidden by true painted masonry, not blocked by invisible collision',async()=>{
@@ -86,7 +113,7 @@ test('foreground keeps the exact original paint colors at fully opaque pixels',a
  const parts=await ensureLayers();
  const original=createCanvas(source.width,source.height),g=original.getContext('2d');
  g.drawImage(source,0,0);
- const samples=[['hearth-front',180,810],['bed-blanket',171,297],['workbench-face',850,714],['broken-chair-right-full-silhouette',822,974],['bottom-wall-left',300,1330],['bottom-wall-right',800,1300]];
+ const samples=[['stone-alcove-wall-face',835,560],['hearth-front',180,810],['bed-blanket',171,297],['workbench-face',850,714],['broken-chair-right-full-silhouette',822,974],['bottom-wall-left',300,1330],['bottom-wall-right',800,1300]];
  for(const [id,x,y] of samples){
   const layer=parts.find(p=>p.id===id),rgba=at(layer,x,y);
   assert.equal(rgba[3],255,`${id}: selected point must be opaque`);

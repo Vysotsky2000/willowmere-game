@@ -19,7 +19,7 @@ test('healer uses painted alpha fragments, never a clipped background or a paste
   assert.match(layout,/polygon\('stone-alcove-wall-face'/);
 });
 
-test('the flat stone alcove wall stays background while the furniture remains collidable',()=>{
+test('the solid right stone alcove is foreground alpha while only furniture bases collide',()=>{
   const context=createContext({window:{}});
   new Script(geometry,{filename:'indoor-geometry.js'}).runInContext(context);
   new Script(layout,{filename:'indoor-layouts.js'}).runInContext(context);
@@ -30,7 +30,7 @@ test('the flat stone alcove wall stays background while the furniture remains co
   const wall=room.cutouts.find(piece=>piece.id==='stone-alcove-wall-face');
   assert(wall);
   assert.equal(wall.image,undefined,'no artificial texture source should replace the stone');
-  assert.equal(alpha.OUTLINES['stone-alcove-wall-face'],null,'the stone background must never cover the hero');
+  assert(alpha.OUTLINES['stone-alcove-wall-face']?.length,'solid right-hand masonry must cover a hero standing behind it');
   assert(alpha.OUTLINES['right-upper-beam']?.length,'real beams still get transparent foreground silhouettes');
   assert.equal(room.walkable(850,641),true,'floor behind the workbench remains passable');
   assert.equal(room.walkable(850,718),false,'workbench still blocks the feet');

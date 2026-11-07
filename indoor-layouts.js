@@ -97,20 +97,19 @@
    polygon('barricaded-door-base',[[738,208],[892,208],[894,241],[736,240]])
   ],
   cutouts:[
-   // Right medicine alcove: the flat wall itself stays in the background;
-   // shelves, timber and herbs are each extracted into true-alpha layers.
-   // The separate LEFT fireplace masonry really belongs in the foreground
-   // when the hero walks behind it, and gets its own isolated wall fragments.
+   // Both the right stone alcove and left fireplace masonry are solid
+   // foreground walls where they overlap a hero. Their actual wall pixels
+   // are masked separately from the shelves, lanterns and supporting timber.
    polygon('right-upper-beam',[[699,374],[1078,372],[1102,379],[1101,423],[1027,422],[1003,417],[824,421],[697,421]],711),
    polygon('right-support',[[695,378],[740,377],[750,395],[747,617],[738,631],[699,628]],634),
-   polygon('right-wall-lantern',[[803,413],[817,411],[822,443],[834,456],[845,477],[843,507],[828,533],[808,532],[791,505],[791,470],[801,445]],535),
-   polygon('hanging-dried-herbs',[[864,410],[881,417],[890,448],[896,425],[907,438],[918,473],[918,529],[911,553],[910,582],[897,602],[882,588],[873,551],[859,541],[856,481]],607),
+   polygon('right-wall-lantern',[[803,413],[817,411],[822,443],[834,456],[845,477],[843,507],[828,533],[808,532],[791,505],[791,470],[801,445]],711),
+   polygon('hanging-dried-herbs',[[864,410],[881,417],[890,448],[896,425],[907,438],[918,473],[918,529],[911,553],[910,582],[897,602],[882,588],[873,551],[859,541],[856,481]],711),
    polygon('medicine-shelf-front',[[921,437],[1047,434],[1060,454],[1061,655],[1045,686],[920,682],[912,648],[914,465]],689),
    polygon('north-medicine-shelf-full-silhouette',[[380,89],[536,90],[541,274],[530,289],[380,288]],294),
    polygon('top-herb-basket-full-silhouette',[[319,208],[359,200],[391,224],[401,268],[393,309],[324,309],[313,265]],312),
    polygon('bedside-stand-full-silhouette',[[229,196],[279,192],[306,205],[310,303],[282,320],[234,312]],322),
    polygon('sickbed-tray-full-silhouette',[[112,394],[227,391],[242,412],[243,463],[229,480],[111,479]],483),
-   polygon('stone-alcove-wall-face',[[742,419],[913,416],[916,627],[742,628]],711),
+   polygon('stone-alcove-wall-face',[[742,419],[919,416],[921,646],[742,646]],711),
    // The stone fireplace alcove is a real *foreground wall* when the hero
    // stands behind its face. Formerly only the fireplace itself was extracted,
    // leaving the hero's boots visibly standing on the back stonework. Its
