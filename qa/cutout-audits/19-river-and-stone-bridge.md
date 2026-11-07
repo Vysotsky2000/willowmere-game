@@ -1,0 +1,22 @@
+# Cutout audit — River and stone bridge
+
+- **Date:** 2026-11-07
+- **Relevant source/art:**
+  - `village-2d/willowmere-overworld-lamps-v2.png`
+  - `village-2d/river-swim.js`
+  - `assets/river-apparition-v1.svg`
+
+## Scene/sprite boundary
+
+River foam, bridge paving, water reflections and riverbanks belong to the master scene. The apparition is a genuinely alpha-separated ghost image. No rectangular crop of water may sit above the walking hero as a foreground cutout.
+
+The artwork was visually categorized with a checkerboard review of the original cutout and scene rasters; the existing `assets/cutout-review.json` contains explicit reviews for the newer SVG assets. This record does not reclassify a complete environmental illustration as a foreground sprite.
+
+## Regression checks
+
+- `node --test tests/river-swim.test.mjs tests/outdoor-boundaries.test.mjs tests/road-follower.test.mjs`
+- `npm run verify:assets`, `npm run preview:cutouts`
+- Recheck the layers on a physical 393×852 Android viewport; static review cannot prove collision depth, camera movement or animation order.
+
+**Static result:** No newly introduced rectangular cutout or terrain-backed sprite found in the listed location. This is an audit-only change; maps, gameplay, saves and the 49.6-unit overworld hero remain untouched.
+
