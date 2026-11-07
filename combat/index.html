@@ -569,6 +569,7 @@ html.library-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
 <script src="/profile-saves.js"></script>
+<script src="/crow-nest.js"></script>
 <script>
 
 (function () {
@@ -1514,6 +1515,7 @@ if(villageEncounter==='night-witness'&&Number(M.s.weapon)<2){
 }
 var villageLevel=new URLSearchParams(location.search).get('villageLevel')==='1';
 if((villageEncounter||villageLevel)&&!M.s.started){M.s.started=true;M.save();}
+if(window.WillowmereCrowNest)window.WillowmereCrowNest.install(M);
 M.hud();
 if(!villageEncounter&&!villageLevel&&M.explore)M.explore.init();
 if(M.BattleArt&&!villageLevel)M.BattleArt.init();

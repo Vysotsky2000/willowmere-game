@@ -1,23 +1,22 @@
 /* Feed the Nest: a bird-themed multiplication mechanic for the Dusk Crow only.
-   Loaded by profile-saves.js on /combat/ pages. The crow asks a x ? = P; the player
+   Loaded explicitly on /combat/ pages and installed after engine initialization. The crow asks a x ? = P; the player
    fills its nest with bundles of a feathers (drag or tap) until it holds exactly P.
    An exact fill is answered through the normal M.answerCombat, so damage, XP, combos,
    guard timing and saves behave exactly as before. Other creatures are untouched. */
 (function(){
 'use strict';
-var real;
-Object.defineProperty(window,'MQ',{configurable:true,enumerable:true,
- get:function(){return real;},set:function(o){real=o;hook(o);}});
-function hook(M){
- var orig;
- Object.defineProperty(M,'combatQuestion',{configurable:true,enumerable:true,
-  get:function(){return wrapped;},set:function(f){orig=f;}});
- function wrapped(){
+// Install after the existing combat engine is fully defined. No global interception.
+window.WillowmereCrowNest={install:function(M){
+ if(!M||typeof M.combatQuestion!=='function'||M._crowNestInstalled)return false;
+ var orig=M.combatQuestion;
+ M.combatQuestion=function(){
   var b=M.battle;
   if(b&&b.id==='crow'&&!M.battleDone){try{if(nest(M))return;}catch(e){console.error(e);}}
   return orig.apply(this,arguments);
- }
-}
+ };
+ M._crowNestInstalled=true;
+ return true;
+}};
 function css(){
  if(document.getElementById('cn-style'))return;
  var s=document.createElement('style');s.id='cn-style';
