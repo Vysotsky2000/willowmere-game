@@ -25,7 +25,9 @@ test('the Inkbound Librarian combat image has real alpha, not a library backdrop
 
 test('combat uses the alpha cutout, while dialogue keeps the original illustrated portrait',()=>{
   const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
+  const archivedCombat=readFileSync(new URL('../dist/combat/index.html',import.meta.url),'utf8');
   const library=readFileSync(new URL('../house-books/index.html',import.meta.url),'utf8');
   assert.match(combat,/image\('ink-wraith','\/house-books\/inkbound-librarian-cutout-v2\.svg'\)/);
+  assert.match(archivedCombat,/image\('ink-wraith','\/house-books\/inkbound-librarian-cutout-v2\.svg'\)/);
   assert.match(library,/inkArt='\.\/inkbound-librarian-v1\.webp'/);
 });
