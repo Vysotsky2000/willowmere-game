@@ -69,6 +69,7 @@ test('swim entry becomes a safe bank and can cancel a pending random battle',()=
   const scope={encounter:{pending:true,walked:400,next:450},encounterTimer:42,
     clearTimeout:n=>removed.push(n),document:{body:{classList:{remove:n=>removed.push(n)}}},
     sessionStorage:{removeItem:k=>removed.push(k)},encounterReturnKey:'return',Math};
+  scope.resetEncounters=()=>{scope.encounter.walked=0;};
   vm.runInNewContext(cancelSource+'this.release=releasePendingEncounterForSwim',scope);
   assert.equal(scope.release(),true);
   assert.equal(scope.encounter.pending,false);

@@ -577,7 +577,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js?v=campaign1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
-<script src="/assets/willowmere-loot.js?v=first-loot1"></script>
+<script src="/assets/willowmere-loot.js?v=first-loot1"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script src="/crow-nest.js"></script>
 <script>
@@ -1142,7 +1142,19 @@ M.battleDone=true;M.animateBattle("victory");M.$("monster").classList.add("dead"
 var reward=b.questVictory?34:(b.source==="roam"?10:b.enemy.gold);
 M.s.gold+=reward;M.s.winCount++;
 if(M.s.roamWins<5)M.s.hp=Math.min(M.s.maxHp,M.s.hp+1);
-M.gainXP(b.enemy.xp);
+var firstBattleEligible=false;
+try{
+ var encounterParams=new URLSearchParams(location.search);
+ var adventure=encounterParams.get('adventure');
+ var origin=JSON.parse(sessionStorage.getItem('willowmere-first-battle-origin')||'null');
+ firstBattleEligible=!!adventure&&encounterParams.get('villageEncounter')===b.id&&
+  !encounterParams.has('debug')&&encounterParams.get('qa')!=='1'&&
+  Array.isArray(origin)&&origin[0]===M.KEY&&origin[1]===b.id&&origin[2]===adventure;
+}catch(e){}
+if(firstBattleEligible)try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
+var starterBonus=window.WillowmereEncounterPacing.starterVictoryBonus(M.s,b.id,b.source,firstBattleEligible&&origin?.[3]===true);
+var battleXP=b.enemy.xp+starterBonus;
+M.gainXP(battleXP);
 if(M.s.className==="Cleric")M.s.hp=Math.min(M.s.maxHp,M.s.hp+4);
 var cat=b.source==="cat"&&M.s.quest==="tonic";
 if(cat)M.s.quest="found";
@@ -1183,16 +1195,6 @@ if(b.source==='roam'){
  });
  if(dropped)itemNotice+='<div class="feature"><strong>Recovered: '+M.esc(dropped.name)+'</strong><small>The creature left behind a piece of old equipment. Open Bag to inspect or equip it.</small></div>';
 }
-var firstBattleEligible=false;
-try{
- var encounterParams=new URLSearchParams(location.search);
- var adventure=encounterParams.get('adventure');
- var origin=JSON.parse(sessionStorage.getItem('willowmere-first-battle-origin')||'null');
- firstBattleEligible=!!adventure&&encounterParams.get('villageEncounter')===b.id&&
-  !encounterParams.has('debug')&&encounterParams.get('qa')!=='1'&&
-  Array.isArray(origin)&&origin[0]===M.KEY&&origin[1]===b.id&&origin[2]===adventure;
-}catch(e){}
-if(firstBattleEligible)try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
 var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,eligible:firstBattleEligible});
 if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. The cottage door still requires level 2 and one rank of Open Lock.</small></div>';
 if(firstBattleLoot?.map)itemNotice+='<div class="feature"><strong>Found: Map to the Healer’s Cottage</strong><small>It marks the front path west of the village square. Open Village Map when you return to Willowmere.</small></div>';
@@ -1208,7 +1210,7 @@ if(b.id==='candlegrin'){
  line='The Candlegrin folds into itself like a dying flame. One little bell rolls across the stones. “The first light was stolen long before you came,” it whispers. Beneath the mill, another bell answers. The stranger has been driven away—but its master has not.';
  storyPortrait='<img class="reward-art reward-portrait" src="/assets/creature-candlegrin-v1.webp" alt="The Candlegrin dissolving into shadows" width="126" height="150">';
 }
-M.open('<div class="intro"><div class="mark">'+(cat?"🐈":"🏆")+'</div><span class="badge">VICTORY</span><h2>'+(cat?"Bramble is found!":healerFoe==='shadecat'?"Moth is free!":b.id==='candlegrin'?"The smiling stranger flees":"Well fought!")+'</h2>'+storyPortrait+'<p>'+M.esc(line)+'</p><div class="result"><b>+'+reward+' gold · +'+b.enemy.xp+' battle XP</b><p>Your correct answers earned learning XP too.</p></div>'+itemNotice+'</div>'+M.options([{text:"Continue the adventure",action:"end-battle"}]),false);
+M.open('<div class="intro"><div class="mark">'+(cat?"🐈":"🏆")+'</div><span class="badge">VICTORY</span><h2>'+(cat?"Bramble is found!":healerFoe==='shadecat'?"Moth is free!":b.id==='candlegrin'?"The smiling stranger flees":"Well fought!")+'</h2>'+storyPortrait+'<p>'+M.esc(line)+'</p><div class="result"><b>+'+reward+' gold · +'+battleXP+' battle XP</b>'+(starterBonus?'<p>Includes +'+starterBonus+' XP for early practice on the outskirts.</p>':'')+'<p>Your correct answers earned learning XP too.</p></div>'+itemNotice+'</div>'+M.options([{text:"Continue the adventure",action:"end-battle"}]),false);
 };
 M.defeat=function(){
 var b=M.battle;if(!b||M.battleDone)return;
