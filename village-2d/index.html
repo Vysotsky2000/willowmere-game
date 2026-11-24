@@ -669,6 +669,14 @@
       if(action==='show-badge-book'){showBadgeBook();return;}
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='find-battles'){followHuntingLane();return;}
+      if(action==='village-map-optional-mill'){
+        if(campaign.describe(readProgress()).next)return;
+        closeSheet();
+        const planned=planVillageMapRoute('mill');
+        if(!planned){toast('Reach a cobbled road, then reopen the map to follow the route.',4400);return;}
+        route=planned;destination=planned.at(-1);message.textContent='Following the road to the Old Mill…';
+        return;
+      }
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
       if(action.startsWith('village-map-follow-')){closeSheet();followVillageMap(action.slice('village-map-follow-'.length));return;}
       if(action==='show-healer-map'){showHealerMap();return;}
@@ -1680,25 +1688,46 @@
       message.textContent='Following the western lane to look for creatures…';
     }
     function mapQuestHint(state,active){
-      if(!active)return 'All seven chapters are complete. The rubbing points to an optional challenge at the Old Mill.';
+      if(!active)return 'The seven chapters are complete. Optional: take the rubbing to the Old Mill.';
       const story=state.story||{},tools=!!state.inventory?.lockpickTools;
-      if(active.id==='healer'){
-        if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Win an outdoor battle for the lockpicks and cottage map. Then bring the lockpicks to the cottage door.';
-        if((Number(story.healerShades)&7)!==7)return 'Inside the cottage, search the sickbed, treatment table, and dark corner to find the Moon Shades.';
-        if(!story.healerCatFreed)return 'Return to Moth and drive out his last shade.';
-        if(!story.healerBarricadeRemoved)return 'At Alden’s door, use a Strength check to pull away the boards.';
-        if(!story.healerInnerLockOpened)return 'Use your lockpicks on Alden’s inner door.';
-        return 'Open the treatment-room door and speak to Alden.';
+      const atBarredDoor=()=>tools?'At the door, pick the lock or use a Strength check on the boards.':'At the door, use a Strength check on the planks, or return with lockpicks.';
+      switch(active.id){
+        case 'healer':{
+          if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Tap Find battles. Your first outdoor win gives you lockpicks and the cottage map.';
+          const remaining=['sickbed','treatment table','dark corner'].filter((_,i)=>!(Number(story.healerShades)&(1<<i)));
+          if(remaining.length){const names=remaining.map(x=>'the '+x);const last=names.pop();return 'Inside, search '+(names.length?names.join(', ')+' and ':'')+last+'.';}
+          if(!story.healerCatFreed)return 'Return to Moth and drive out his last shade.';
+          if(!story.healerBarricadeRemoved)return 'At Alden’s door, use a Strength check to pull away the boards.';
+          if(!story.healerInnerLockOpened)return 'Use your lockpicks on Alden’s inner door.';
+          return 'Open the treatment-room door and speak to Alden.';
+        }
+        case 'tavern':
+          if(!active.enter)return atBarredDoor();
+          if(story.tavernShadeCleared)return 'Speak to Mara to finish the Last Candle quest.';
+          if(story.tavernClueRead)return 'Inspect the candle on the central table.';
+          if(story.tavernRatsCleared)return 'Search the cellar latch and pass the Spot check.';
+          if(story.tavernRatScoutsDefeated)return 'Search the pantry sacks in the bottom-right corner. Fight Duke Gnaw.';
+          return 'Search the cellar door at the back of the tavern. Defeat the rats.';
+        case 'library':
+          if(story.libraryCabinetOpen)return 'Open the archive again and face the Inkbound Librarian.';
+          if(story.libraryShadeDefeated)return 'Pick the lock on the archive cabinet.';
+          if(story.libraryPageRead)return 'Listen at the whispering bookshelf. Defeat the Moon Shade.';
+          return 'Examine the open chronicle on the left table.';
+        case 'shop':
+          if(!active.enter)return atBarredDoor();
+          if(!story.outfitterQuest)return 'Speak to Torren. Ask if you can help repair something.';
+          return story.outfitterStage?'Examine the armour shelf on the right. Count the missing chain rings.':'Inspect the old sword stand on the left. Count the missing rivets.';
+        case 'forestCottage':
+          if(story.cottageShadeDefeated)return 'Speak to Ilya after defeating the Bellwraith.';
+          if(story.cottageBellTuned)return 'Examine the blue handbell again and fight the Bellwraith.';
+          if(story.cottageMirrorHeard)return 'Examine the blue handbell near the door.';
+          if(story.cottageClockSet)return 'Lift the cloth on the covered mirror.';
+          if(story.cottageJournalRead)return 'Examine the stopped clock and repair it.';
+          return 'Read Ilya’s journal on the workbench.';
+        case 'alchemistWorkshop':return 'Enter the workshop and measure the extract at the bench.';
+        case 'gardenRoots':return active.enter?'At Garrick’s garden wall, choose “Enter beneath the garden.” Inside, count the carved root marks.':'Revisit the Alchemist’s Workshop and inspect the bench to recover the sketch.';
+        default:return active.detail||'Open the village map for directions.';
       }
-      if(active.id==='tavern')return active.enter?'Speak to Mara and finish the Last Candle. Return to her when the work is done.':
-        (tools?'At the tavern door, pick the lock or use a Strength check to tear off the planks.':'At the tavern door, use a Strength check on the planks, or return with lockpicks.');
-      if(active.id==='library')return 'Enter the House of Books and recover the Root Map.';
-      if(active.id==='shop')return active.enter?'Speak to Torren about the Missing Buckles.':
-        (tools?'At the shop door, pick the lock or use a Strength check on the planks.':'At the shop door, use a Strength check on the planks, or return with lockpicks.');
-      if(active.id==='forestCottage')return 'Enter the Bellkeeper’s Cottage in the southern woods and investigate Ilya’s stolen name.';
-      if(active.id==='alchemistWorkshop')return 'Visit the Alchemist’s Workshop and measure the ingredient to recover the Garden Survey Sketch.';
-      if(active.id==='gardenRoots')return active.enter?'Use the survey sketch at Garrick’s garden wall to find the way beneath it.':'Return to the Alchemist’s Workshop for the Garden Survey Sketch.';
-      return active.detail||'Open the village map for directions.';
     }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
       const state=readProgress(),guide=campaign.describe(state),hunt=pacing.isEarly(state);
@@ -1735,10 +1764,12 @@
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
       const objective=active?'Next: '+active.number+'. '+active.name:'Village quests complete';
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong><p>'+mapQuestHint(state,active)+'</p>'+
-        (battleFirst?battleButton:topRoute?routeButton(active,true):'')+'</section>'+
+        (battleFirst?battleButton:topRoute?routeButton(active,true):!active?
+          '<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>':'')+'</section>'+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+
+        (!active?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
         (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+
