@@ -15,7 +15,26 @@
     return isEarly(s)&&Number(s?.level)===1&&source==='roam'&&eligible&&
       ['slime','rat','beetle','crow'].includes(foe)?16:0;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus};
+  function advanceDistance(walked,moved,eligible,weight=1){
+    return eligible?walked+moved*weight:Math.max(0,walked-moved*2);
+  }
+  // Simulate the same distance rules for the optional western-lane guide.
+  // It still walks the road, rather than starting a fight from the map.
+  function patrolReach(start,points,walked,terrain){
+    let prior=start,peak=walked;
+    for(const next of points){
+      const dist=Math.hypot(next.x-prior.x,next.y-prior.y);
+      const steps=Math.ceil(dist/4);
+      for(let i=1;i<=steps;i++){
+        const t=i/steps,weight=terrain(prior.x+(next.x-prior.x)*t,prior.y+(next.y-prior.y)*t);
+        walked=advanceDistance(walked,dist/steps,weight>0,weight);
+        peak=Math.max(peak,walked);
+      }
+      prior=next;
+    }
+    return peak;
+  }
+  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

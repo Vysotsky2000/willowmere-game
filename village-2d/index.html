@@ -123,7 +123,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script>
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
+  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -1644,18 +1644,25 @@
     }
     // The short western lane is mapped from the certified existing roads.
     // A patrol heads farther west/south on repeat trips, not around the plaza.
-    const westernHunt={x:303,y:578},westernTurn={x:356,y:766};
+    const westernHunt={x:303,y:578};
+    const westernPatrolEnds=[westernHunt,{x:305.9,y:771.3},{x:231,y:436}];
+    function walkEncounterWeight(x,y,state,inCanopy=forest.canopyAt({x,y})){
+      if(!canEncounterAt(x,y))return 0;
+      return inCanopy?(state?.inventory?.mothglassCharm ? .48 : .72):1;
+    }
     function planHuntingLane(state){
       if(!pacing.isEarly(state))return null;
-      const opening=!state.story?.firstBattleLootClaimed&&!state.inventory?.healerCottageMap;
-      const ends=opening&&Math.hypot(hero.x-westernHunt.x,hero.y-westernHunt.y)>105?
-        [westernHunt,westernTurn]:Math.hypot(hero.x-westernTurn.x,hero.y-westernTurn.y)<125?[westernHunt,westernTurn]:[westernTurn,westernHunt];
-      for(const target of ends){
+      let best=null,bestReach=-1;
+      for(const target of westernPatrolEnds){
         if(Math.hypot(hero.x-target.x,hero.y-target.y)<45)continue;
         const main=exactRoadRoute(hero,target,true);
-        if(main&&free(target.x,target.y)&&lineFree(main.end,target))return [...main.points,target];
+        if(!main||!free(target.x,target.y)||!lineFree(main.end,target))continue;
+        const planned=[...main.points,target];
+        const reach=pacing.patrolReach(hero,planned,encounter.walked,(x,y)=>walkEncounterWeight(x,y,state));
+        if(reach>=encounter.next+4)return planned;
+        if(reach>bestReach){best=planned;bestReach=reach;}
       }
-      return null;
+      return best;
     }
     function followHuntingLane(){
       const state=readProgress();
@@ -1722,7 +1729,7 @@
         '<span>'+h.number+'. '+h.name+'</span><span class="campaign-status '+status(h).toLowerCase()+'">'+({Open:'○ ',Next:'→ ',Locked:'▣ ',Barred:'▣ ',Completed:'✓ '})[status(h)]+status(h)+'</span></button>'+
         (selected?.id===h.id&&!h.current?'<small>'+(h.completed?'Quest complete. You can revisit.':'This location is open. You can revisit.')+'</small>':'')+'</li>').join('');
       const battleFirst=active?.id==='healer'&&!active.enter&&!state.inventory?.lockpickTools&&hunt;
-      const battleButton='<button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
+      const battleButton='<button type="button" '+(battleFirst?'class="primary" ':'')+'data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
@@ -2729,10 +2736,9 @@
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
         !pilgrim.actor()&&!roadFollower.isActive()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&
         sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&moved>.01){
-        if(canEncounterAt(hero.x,hero.y)){
-          encounter.walked+=moved*(forestCanopy ? (livedState?.inventory?.mothglassCharm ? .48 : .72) : 1);
-          if(encounter.walked>=encounter.next&&now>=encounter.readyAt)launchEncounter();
-        }else encounter.walked=Math.max(0,encounter.walked-moved*2);
+        const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
+        encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
+        if(weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt)launchEncounter();
       }
       // A scripted pursuit pauses starter practice rather than erasing the
       // distance already walked. Post-healer encounter behavior is unchanged.

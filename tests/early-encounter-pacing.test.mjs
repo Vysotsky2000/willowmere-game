@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import pacing from '../village-2d/encounter-pacing.js';
 const village=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
@@ -20,9 +21,9 @@ test('Starter cadence is gentle, distance driven and retires after Alden’s res
  assert.equal(pacing.openingGrace(returned,'defeat'),12000);
  assert.equal(pacing.openingGrace(newHero,'victory'),12000);
  assert.equal(pacing.openingGrace(newHero,''),0);
- assert.match(village,/canEncounterAt\(hero.x,hero.y\)[\s\S]+now>=encounter.readyAt\)launchEncounter/);
+ assert.match(village,/walkEncounterWeight\(hero.x,hero.y,livedState,forestCanopy\)[\s\S]+now>=encounter.readyAt\)launchEncounter/);
  assert.match(village,/data-sheet-action="find-battles"/);
- assert.match(village,/if\(main&&free\(target.x,target.y\)&&lineFree\(main.end,target\)\)return \[\.\.\.main.points,target\]/);
+ assert.match(village,/if\(!main\|\|!free\(target.x,target.y\)\|\|!lineFree\(main.end,target\)\)continue;/);
 });
 
 test('Practice award is shown, exclusive to real normal common encounters at level one and reaches existing XP target by four victories',()=>{
@@ -39,4 +40,53 @@ test('Practice award is shown, exclusive to real normal common encounters at lev
  assert.match(combat,/var battleXP=b.enemy.xp\+starterBonus;\nM.gainXP\(battleXP\)/);
  assert.match(combat,/Includes \+'\+starterBonus\+' XP for early practice/);
  assert.match(combat,/70\+M.s.level\*30/);
+});
+
+const roadSource=readFileSync(new URL('../village-2d/road-centerlines-v1.js',import.meta.url),'utf8');
+const survey={window:{}};
+vm.runInNewContext(roadSource,survey);
+const lines=survey.window.preciseRoadLines;
+const points=(line)=>line.map(([x,y])=>({x,y}));
+const west=points(lines.find(line=>line.some(([x,y])=>x===305.9&&y===771.3)));
+const approach=points(lines.find(line=>line.some(([x,y])=>x===303&&y===578)&&line.some(([x,y])=>x===422&&y===582)));
+
+test('Western-lane guide extends a too-short return patrol on the surveyed lane',()=>{
+ const westStart=west.findIndex(p=>p.x===303&&p.y===578);
+ const onReturn=west.findIndex(p=>p.y>=705);
+ const south=west.findIndex(p=>p.x===305.9&&p.y===771.3);
+ assert(westStart>=0&&onReturn>westStart&&south>onReturn);
+ const hero=west[onReturn], home=west.slice(westStart,onReturn).reverse();
+ const roadToSouth=west.slice(onReturn+1,south+1);
+ const beyondJunction=approach.slice(0,approach.findIndex(p=>p.x===303&&p.y===578)).reverse();
+ const routeNorth=[...home,...beyondJunction];
+ const scope={hero,pacing,encounter:{walked:0,next:181},riverSwim:{entryAt:()=>null},livedStory:{},
+  forest:{zoneAt:()=>false,canopyAt:()=>false},free:()=>true,lineFree:()=>true,
+  exactRoadRoute:(_hero,target)=>{
+   const route=target.x===303?home:target.x===305.9?roadToSouth:routeNorth;
+   return {points:route,end:route.at(-1)};
+  }};
+ const section=(start,end)=>village.slice(village.indexOf(start),village.indexOf(end));
+ vm.runInNewContext(section('    function canEncounterAt(', '    function encounterFoe(')+
+  section('    const westernHunt=', '    function followHuntingLane()')+
+  'this.plan=planHuntingLane; this.weight=walkEncounterWeight;',scope);
+ assert(pacing.patrolReach(hero,home,0,scope.weight)<181,'short return toward the junction should not be offered first');
+ assert(pacing.patrolReach(hero,roadToSouth,0,scope.weight)<181,'nearby end also is too short');
+ const plan=scope.plan({level:1,story:{firstBattleLootClaimed:true}});
+ assert.equal(plan.at(-1).x,231);
+ assert(pacing.patrolReach(hero,plan,0,scope.weight)>=185);
+ assert.equal(scope.plan({story:{healerRescued:true}}),null);
+ assert.equal(scope.plan({testKit:true}),null);
+});
+
+test('Starter approach reaches the normal first roll while cottage steps and paved square do not accrue distance',()=>{
+ const start=approach.findIndex(p=>p.x===422&&p.y===582);
+ const end=approach.findIndex(p=>p.x===303&&p.y===578);
+ const route=approach.slice(end,start+1).reverse();
+ assert(route.length>2);
+ const weight=(x)=>x<410?1:0;
+ const first=pacing.nextDistance({level:1,story:{}},()=>1);
+ assert(pacing.patrolReach(route[0],route.slice(1),0,weight)>first);
+ assert.equal(pacing.patrolReach({x:438,y:582},[{x:438,y:563}],0,weight),0);
+ assert.equal(pacing.advanceDistance(15,10,false),0);
+ assert.equal(pacing.advanceDistance(15,10,true,.48),19.8);
 });
