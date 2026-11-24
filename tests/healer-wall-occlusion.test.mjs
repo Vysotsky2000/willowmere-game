@@ -32,8 +32,10 @@ test('the solid right stone alcove is foreground alpha while only furniture base
   assert.equal(wall.image,undefined,'no artificial texture source should replace the stone');
   assert(alpha.OUTLINES['stone-alcove-wall-face']?.length,'solid right-hand masonry must cover a hero standing behind it');
   assert(alpha.OUTLINES['right-upper-beam']?.length,'real beams still get transparent foreground silhouettes');
-  assert.equal(room.walkable(850,641),true,'floor behind the workbench remains passable');
+  assert.equal(room.walkable(850,641),false,'the workbench adjoins masonry, with no rear passage');
+  assert.equal(room.walkable(685,740),true,'the floor to the left of the table remains walkable');
   assert.equal(room.walkable(850,718),false,'workbench still blocks the feet');
-  assert.equal(room.walkable(180,780),true,'floor around the fireplace stays open');
+  assert.equal(room.walkable(370,795),true,'painted floor beside the fireplace stays open');
+  assert.equal(room.walkable(180,780),false,'boots cannot enter the painted firebed');
   assert.equal(room.walkable(180,848),false,'the fireplace stones have a real collision footprint');
 });

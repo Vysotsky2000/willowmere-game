@@ -13,7 +13,9 @@ for(const room of ['tavern','house-books','forest-cottage']){
    assert.match(html,/justify-content:flex-end/,'only the compact Village button should remain at the top');
    assert.match(html,/innerWidth<600\?\.84/,'slightly wider mobile scene');
    assert.match(html,/height:290,fallback:/,'smaller indoor hero');
-   assert.match(html,/geometry\.foreground\(g,map,hero,290,25[57]\)/,'occlusion uses matching hero dimensions');
+   const overlay=room==='forest-cottage'?/fore\.draw\(g,foreground,hero,290,255\)/:/foregroundEngine\.draw\(g,foreground,hero,290,257\)/;
+   assert.match(html,overlay,'occlusion uses unchanged matching hero dimensions');
+   assert.doesNotMatch(html,/geometry\.foreground\(g,map/,'the original painting is never drawn over the hero');
    assert.match(html,/if\(hint\.textContent!==nextHint\)/,'screen readers should announce a quest hint only when it changes');
    assert.match(html,/map\.onerror=\(\)=>\{[^}]*toast\(/,'scene-load failures must remain visible');
    for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){

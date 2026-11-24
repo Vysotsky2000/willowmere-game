@@ -59,9 +59,10 @@ test('right cabinet stops at its feet and cannot hide the hero on empty planks',
  assert(cabinet.every(p=>p.depth<=1288),'cabinet depth must match its actual wooden base');
 });
 
-test('foreground changes do not alter the existing furniture collision footprints',()=>{
+test('ground contacts block furniture without declaring clear front planks solid',()=>{
  const geometry=indoor.create(layout);
- assert(!geometry.walkable(900,1300),'cabinet feet remain solid');
+ assert(!geometry.walkable(900,1249),'cabinet feet remain solid');
+ assert(geometry.walkable(900,1300),'clear planks in front of the cabinet remain open');
  assert(!geometry.walkable(865,870),'rocking chair rockers remain solid');
  assert(geometry.walkable(690,1050),'open planks beside the chair remain walkable');
 });
