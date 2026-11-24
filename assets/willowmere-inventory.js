@@ -57,7 +57,7 @@
     {id:'ring',name:'Ring',symbol:'◉'}
   ];
   const KEEPSAKES={
-    searchAldenNote:{name:'Alden’s doorstep note',symbol:'✉',detail:'“Leave a saucer by the step for Moth. If she ignores it, she has probably persuaded the next house to feed her.” — Alden'},
+    searchAldenNote:{name:'Alden’s doorstep note',symbol:'✉',detail:'“Leave a saucer by the step for Moth. If he ignores it, he has probably persuaded the next house to feed him.” — Alden'},
     searchCopperButton:{name:'Fox-stamped copper button',symbol:'◉',detail:'The fox on this coat button has lost its tail to years of polishing.'},
     searchLibraryNote:{name:'A librarian’s scrap',symbol:'✉',detail:'“Someone pressed a leaf between the pages of the bell register. I’ve put the leaf back, though it seems to have better attendance than half our readers.”'},
     searchBookClasp:{name:'Bent book clasp',symbol:'⌑',detail:'The hinge still snaps shut. A thread of red binding cloth clings to it.'},
