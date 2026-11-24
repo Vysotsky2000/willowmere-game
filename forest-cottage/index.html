@@ -36,6 +36,8 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="/indoor-atmosphere.js"></script>
 <script src="/indoor-geometry.js"></script>
 <script src="./cottage-geometry.js"></script>
+<script src="./cottage-movement.js"></script>
+<script src="./foreground-alpha.js"></script>
 <script>
 (()=>{'use strict';
 const W=1024,H=1536,key=window.WillowmereProfiles.saveKey(),profiles=window.WillowmereProfiles;
@@ -54,7 +56,8 @@ const entry=read();if(!entry.testKit&&!entry.story.outfitterQuestComplete&&
 const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Unable to save progress. Please check browser storage.');return false;}};
 let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-cottage-return')||'null');sessionStorage.removeItem('willowmere-cottage-return');}catch(e){}
 const stored=read().cottagePosition,hero={x:returned?.x??stored?.x??508,y:returned?.y??stored?.y??1370,face:stored?.face||'up'};
-const geometry=window.WillowmereIndoorGeometry.create(window.WillowmereCottageGeometry);
+const geometry=window.WillowmereCottageMovement,fore=window.WillowmereForestCottageForeground;
+let foreground=[];
 if(!geometry.walkable(hero.x,hero.y)){hero.x=510;hero.y=1350;}
 const things=[{id:'journal',x:292,y:476,label:'Read workbench journal'},{id:'clock',x:493,y:442,label:'Examine the stopped clock'},
  {id:'mirror',x:666,y:433,label:'Lift the mirror cloth'},{id:'bells',x:852,y:450,label:'Inspect hanging bells'},
@@ -128,21 +131,10 @@ interact.onclick=interactHere;
 document.querySelector('#character').onclick=()=>{const s=read();openDialog(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),
  'Level '+(s.level||1)+' · Health '+(s.hp??4)+' / '+(s.maxHp||4)+' · '+(s.gold||0)+' gold.\nThe Bell That Stole a Name: '+(s.story.cottageComplete?'complete':s.story.cottageShadeDefeated?'speak to Ilya':s.story.cottageBellTuned?'fight the Bellwraith':s.story.cottageMirrorHeard?'inspect the blue handbell':s.story.cottageClockSet?'inspect the mirror':s.story.cottageJournalRead?'repair the clock':'read the workbench journal')+'.',
  [{label:'Continue',primary:true}],art.keeper);};
-function move(dx,dy){let moved=false;const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/7));for(let i=0;i<steps;i++){const x=dx/steps,y=dy/steps;
- if(geometry.walkable(hero.x+x,hero.y+y)){hero.x+=x;hero.y+=y;moved=true;}else if(geometry.walkable(hero.x+x,hero.y)){hero.x+=x;moved=true;}else if(geometry.walkable(hero.x,hero.y+y)){hero.y+=y;moved=true;}}
+function move(dx,dy){const moved=geometry.move(hero,dx,dy);
  if(moved&&performance.now()-lastSave>5000){lastSave=performance.now();persist();}return moved;}
-// Grid A* follows clear planks around furniture even when a phone tap is across the room.
-const cell=26,nx=40,ny=60,id=(x,y)=>y*nx+x;
-function nearestCell(p){let best=null,d=Infinity;const ix=Math.round(p.x/cell),iy=Math.round(p.y/cell);for(let y=Math.max(0,iy-7);y<=Math.min(ny-1,iy+7);y++)for(let x=Math.max(0,ix-7);x<=Math.min(nx-1,ix+7);x++){
- const dist=Math.hypot(p.x-x*cell,p.y-y*cell);if(dist<d&&geometry.walkable(x*cell,y*cell)){best={x,y};d=dist;}}return best;}
-function walkTo(p){if(!ready||!shade.hidden)return;const a=nearestCell(hero),b=nearestCell(p);if(!a||!b)return;
- const q=[{...a,g:0,f:0}],seen=new Map([[id(a.x,a.y),{g:0,prev:null}]]),closed=new Set();let end=null,n=0;
- while(q.length&&n++<3400){q.sort((u,v)=>u.f-v.f);const c=q.shift(),k=id(c.x,c.y);if(closed.has(k))continue;closed.add(k);if(c.x===b.x&&c.y===b.y){end=k;break;}
- for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){const x=c.x+dx,y=c.y+dy,ck=id(x,y);if(x<0||y<0||x>=nx||y>=ny||!geometry.walkable(x*cell,y*cell)||closed.has(ck))continue;
- const cost=c.g+1;if(cost<(seen.get(ck)?.g??Infinity)){seen.set(ck,{g:cost,prev:k});q.push({x,y,g:cost,f:cost+Math.hypot(x-b.x,y-b.y)});}}}
- if(end===null){toast('The furniture blocks that way. Try a clearer patch of floor.');return;}
- const path=[];for(let k=end;k!==null;k=seen.get(k).prev)path.push({x:(k%nx)*cell,y:Math.floor(k/nx)*cell});path.reverse();route=path.slice(1);if(geometry.walkable(p.x,p.y))route.push(p);
-}
+function walkTo(p){if(!ready||!shade.hidden)return;route=geometry.findPath(hero,p)||[];
+ if(!route.length&&!geometry.walkable(p.x,p.y))toast('That point is not open floor.');}
 joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}});
@@ -154,21 +146,21 @@ canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)re
 function render(now){requestAnimationFrame(render);if(document.hidden||!ready)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;const dt=Math.min(.06,(now-last)/1000||0);last=now;
  if(shade.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
  if(dx||dy){const len=Math.hypot(dx,dy);move(dx/len*170*dt*Math.min(1,len),dy/len*170*dt*Math.min(1,len));hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
- else if(route.length){const p=route[0],vx=p.x-hero.x,vy=p.y-hero.y,d=Math.hypot(vx,vy);if(d<4)route.shift();else{const step=Math.min(d,155*dt);if(!move(vx/d*step,vy/d*step))route=[];hero.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');}}}
+ else if(route.length){const p=route[0],vx=p.x-hero.x,vy=p.y-hero.y,d=Math.hypot(vx,vy);if(d<.001)route.shift();else{const step=Math.min(d,155*dt);if(!move(vx/d*step,vy/d*step))route=[];hero.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');}}}
  const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  cam.x+=(hero.x-cam.x)*Math.min(1,dt*9);cam.y+=(hero.y-cam.y)*Math.min(1,dt*9);const hx=innerWidth/(2*zoom),hy=innerHeight/(2*zoom);cam.x=Math.max(Math.min(W/2,hx),Math.min(W-Math.min(W/2,hx),cam.x));cam.y=Math.max(Math.min(H/2,hy),Math.min(H-Math.min(H/2,hy),cam.y));
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b1018';g.fillRect(0,0,innerWidth,innerHeight);g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);g.drawImage(map,0,0,W,H);
  const s=read();if(s.story.cottageShadeDefeated&&keeperSprite.complete&&keeperSprite.naturalWidth){g.drawImage(keeperSprite,638,420,155,270);}
  g.save();const shadow=g.createRadialGradient(hero.x,hero.y-2,2,hero.x,hero.y-2,37);shadow.addColorStop(0,'#0007');shadow.addColorStop(1,'#0000');g.fillStyle=shadow;g.fillRect(hero.x-38,hero.y-38,76,76);
  {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length,frame=moving?[1,0,1,2][Math.floor(now/150)%4]:1;window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:290,fallback:heroAtlas});}g.restore();
- geometry.foreground(g,map,hero,290,255);
+ fore.draw(g,foreground,hero,290,255);
  if(!s.story.cottageShadeDefeated){const light=g.createRadialGradient(155,1135,4,155,1135,155);light.addColorStop(0,'rgba(58,157,255,.19)');light.addColorStop(1,'rgba(36,96,168,0)');g.fillStyle=light;g.fillRect(0,977,310,320);}
  atmosphere(g,now);near=closest();interact.hidden=!near;if(near)interact.textContent=near.label;
  const nextHint=s.story.cottageComplete?'The bellkeeper is free · Quest complete':s.story.cottageShadeDefeated?'Ilya is free · Talk to him':s.story.cottageBellTuned?'The Bellwraith is awake':s.story.cottageMirrorHeard?'Decode the blue handbell':s.story.cottageClockSet?'Who is behind the mirror?':s.story.cottageJournalRead?'Repair the clock':'Find the bellkeeper’s journal';
  if(hint.textContent!==nextHint)hint.textContent=nextHint;
  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.cottageComplete);
 }
-map.onload=()=>{ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(!s.story.cottageVisited){s.story.cottageVisited=true;save(s);openDialog('The cottage among the pines','The door yields with a long sigh. A dozen small bells hang motionless in the dark. The clock stands at midnight, though the world outside has been night for many days. Somewhere a man whispers, “Please remember my name.”',[{label:'Search the workshop',primary:true}],art.room);}else if(s.story.cottageShadeDefeated&&!s.story.cottageComplete){toast('The mirror has opened. Speak to the bellmaker.');}else toast('The Bellkeeper’s Cottage · Tap the floor or use WALK.');};
+map.onload=()=>{foreground=fore.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(!s.story.cottageVisited){s.story.cottageVisited=true;save(s);openDialog('The cottage among the pines','The door yields with a long sigh. A dozen small bells hang motionless in the dark. The clock stands at midnight, though the world outside has been night for many days. Somewhere a man whispers, “Please remember my name.”',[{label:'Search the workshop',primary:true}],art.room);}else if(s.story.cottageShadeDefeated&&!s.story.cottageComplete){toast('The mirror has opened. Speak to the bellmaker.');}else toast('The Bellkeeper’s Cottage · Tap the floor or use WALK.');};
 map.onerror=()=>{hint.textContent='The cottage painting could not load. Refresh to retry.';toast('The cottage painting failed to load. Refresh to retry.');};
 })();
 </script>

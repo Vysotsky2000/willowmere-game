@@ -12,11 +12,12 @@ Review date: 2026-11-07. Images in this location were checked for the correct **
 ## Standalone sprites — require transparent alpha
 
 - `shop/torren-world-painterly-v2.webp` — transparent standing blacksmith, no shop floor
+- `shop/damaged-racks/broken-shelf-wide.svg` and `shop/damaged-racks/broken-shelf-low.svg` — standalone empty raided shelves with actual transparent air between broken boards and no floor pixels. The worn plank color and bolt edges were reviewed on a checkerboard and at 393×852. Both add only grounded shelf contacts to movement; shadows are drawn separately.
 
 ## Layer inspection
 
 The room painting remains intact as the background. As of the alpha repair,
-`shop/foreground-alpha.js` extracts five isolated transparent offscreen layers
+`shop/foreground-alpha.js` extracts isolated transparent offscreen layers
 **once** from the original painting: counter, sword rack, barrel, shelves and
 hanging cloaks. During gameplay, no polygon is allowed to replay the original
 room over the hero. Holes between sword blades and the floor under the counter
@@ -38,8 +39,7 @@ Keep collision bases separate and preserve the standing blacksmith's placement.
 - `npm run preview:cutouts` and `npm run verify:assets` for the newer isolated art.
 - Recheck on Android at 393×852 while walking behind/in front of room furniture and during battles; static alpha alone cannot certify moving depth order.
 
-**Static result:** All five shop furniture layers now have verified alpha
-surroundings. Original room and portrait paintings remain scenes. Other
+**Static result:** The room furniture and the two added shelf sprites have verified alpha surroundings. Original room and portrait paintings remain scenes. Other
 interiors/overworld still require their separate alpha-migration passes.
 No new playable mechanics were added.
 

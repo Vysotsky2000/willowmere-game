@@ -15,7 +15,7 @@ const alpha=(layer,x,y)=>sample(layer,x,y)[3];
 const original=(x,y)=>{const c=createCanvas(1,1),ctx=c.getContext('2d');ctx.drawImage(scene,x,y,1,1,0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];};
 
 test('all Worn Shield foreground layers are independent real-alpha bitmaps',()=>{
-  assert.deepEqual(Object.keys(byName),['counter','swords','barrel','shelves','cloaks']);
+  assert.deepEqual(Object.keys(byName),['counter','swords','barrel','shelves','cloaks','west-timber-wall','east-timber-wall','south-west-facade','south-east-facade','south-entrance-timber']);
   assert.equal(CUTOUTS.length,layers.length);
   for(const layer of layers){
     const data=layer.canvas.getContext('2d').getImageData(0,0,layer.canvas.width,layer.canvas.height).data;
@@ -63,7 +63,8 @@ test('both shipped shop renderers use the transparent layer, never background re
     const html=readFileSync(new URL(p,root),'utf8');
     assert.match(html,/src="\.\/foreground-alpha\.js"/);
     assert.match(html,/WillowmereShopForeground\.makeLayers\(bg\)/);
-    assert.match(html,/for\(const part of foreground\)if\(hero\.y<part\.feet\)/);
+    assert.match(html,/fore\.draw\(g,foreground,hero\)/);
+    assert.match(code,/if\(part\.always\|\|hero\.y<part\.feet\)/,'feet control which isolated pieces cover the hero');
     assert.doesNotMatch(html,/drawForeground\(b,poly\)/,'old polygon-scene redraw removed');
     assert.doesNotMatch(html,/g\.clip\(\);g\.drawImage\(bg/,'old scene replay removed');
   }

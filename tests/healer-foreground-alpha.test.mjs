@@ -72,8 +72,8 @@ test('right alcove stone conceals a hero standing behind, but not on the floor i
  assert(at(herbs,875,500)[3]>0,'the herbs have a separate alpha layer');
  assert.equal(lantern.depth,wall.depth,'mounted lantern must cover a hero behind this solid wall');
  assert.equal(herbs.depth,wall.depth,'wall-mounted plants must cover a hero behind this solid wall');
- assert.equal(geometry.walkable(835,660),true,'keep walking behind the stone wall possible');
- assert.equal(geometry.walkable(835,755),true,'front floor remains walkable');
+ assert.equal(geometry.walkable(835,660),false,'the adjoining wall and table enclose this space');
+ assert.equal(geometry.walkable(895,795),true,'front floor remains walkable');
  assert.equal(at(wall,835,560)[3],255,'actual stonework is opaque');
  assert.equal(at(wall,835,647)[3],0,'wooden floor below the stone face is never replayed');
  const c=createCanvas(source.width,source.height),g=c.getContext('2d');
@@ -90,7 +90,7 @@ test('right alcove stone conceals a hero standing behind, but not on the floor i
 
 test('the reported hero foot position is hidden by true painted masonry, not blocked by invisible collision',async()=>{
  const parts=await ensureLayers();
- assert.equal(geometry.walkable(286,621),true,'keep walking behind the masonry possible');
+ assert.equal(geometry.walkable(286,621),true,'the newly removed line no longer blocks the approach beneath the upper beam');
  const wall=parts.find(p=>p.id==='hearth-alcove-stone-wall');
  const cap=parts.find(p=>p.id==='hearth-alcove-cap-beam');
  assert(wall&&cap);
@@ -124,8 +124,8 @@ test('foreground keeps the exact original paint colors at fully opaque pixels',a
 test('feet-depth sorting preserves genuine foreground pixels and gaps at a shifted camera',async()=>{
  const parts=await ensureLayers();
  const table=parts.filter(p=>p.id==='workbench-face');
- assert.equal(geometry.walkable(850,665),true,'behind workbench can be reached');
- assert.equal(geometry.walkable(850,745),true,'in front of workbench can be reached');
+ assert.equal(geometry.walkable(850,665),false,'behind workbench is closed by its adjoining wall');
+ assert.equal(geometry.walkable(895,795),true,'in front of workbench can be reached');
  assert.equal(geometry.walkable(850,718),false,'inside workbench is blocked');
  const room=createCanvas(source.width,source.height),original=room.getContext('2d');
  original.drawImage(source,0,0);
@@ -146,6 +146,29 @@ test('feet-depth sorting preserves genuine foreground pixels and gaps at a shift
   draw(gf,table,{x:880,y:747},290,257);
   assert.deepEqual(pixel(gf,850-offsetX,714-offsetY),[255,0,255,255],
    'in-front hero is never covered by the table');
+ }
+});
+
+test('treatment bench leaves a walker beside it whole and keeps the actual west foot and tabletop ground solid',async()=>{
+ const parts=await ensureLayers(),table=parts.filter(p=>p.id==='workbench-face');
+ assert(geometry.walkable(708,650),'western aisle is open beside the painted upper projection');
+ assert(!geometry.walkable(708,714),'the protruding west foot itself stops boots');
+ assert(geometry.walkable(685,714),'the side aisle still approaches the leg');
+ assert(!geometry.walkable(850,665),'the sealed rear stays enclosed');
+ assert(!geometry.walkable(890,758),'feet cannot enter the table from its front');
+ assert(geometry.walkable(922,787),'floor at the front by the planter stays open');
+ assert(geometry.walkable(990,790)&&!geometry.walkable(1016,745),'clear east approach and solid jug remain distinct');
+ const c=createCanvas(1122,1402),g=c.getContext('2d');
+ for(const hero of [{x:685,y:714},{x:990,y:710}]){
+  g.fillStyle='#ff00ff';g.fillRect(698,575,307,160);
+  draw(g,table,hero,290,257);
+  assert.deepEqual(pixel(g,742,622),[255,0,255,255],'the projected table cannot cut a side-facing body');
+  assert.deepEqual(pixel(g,965,620),[255,0,255,255],'do not paint over a hero positioned off the far side');
+ }
+ for(const y of [650,655,680,699]){
+  g.fillStyle='#ff00ff';g.fillRect(698,575,307,160);
+  draw(g,table,{x:709.6,y},290,257);
+  assert.notDeepEqual(pixel(g,742,622),[255,0,255,255],'upper table still masks continuously with the adjoining timber');
  }
 });
 

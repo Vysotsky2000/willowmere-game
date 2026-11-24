@@ -1,26 +1,36 @@
-// Hand-traced in the 1024×1536 painted cottage. Furniture only blocks its
-// small floor footprint; tall silhouettes pass OVER the hero when behind them.
-// None of these shapes contain the surrounding floor or a rectangular crop.
+// Hand-traced in the 1024×1536 original cottage. Solid feet and plinths are
+// independent from the tall furniture art. Do not use a tabletop, chair back,
+// or fireplace's upright projection as a ground barrier.
 (function(root){'use strict';
 const poly=(id,points,depth)=>({id,points,...(depth===undefined?{}:{depth})});
 const box=(id,x1,y1,x2,y2,depth)=>poly(id,[[x1,y1],[x2,y1],[x2,y2],[x1,y2]],depth);
 root.WillowmereCottageGeometry={bounds:{left:43,top:235,right:974,bottom:1497},feet:[19,10],
 solids:[
- box('workbench-feet',102,431,410,464),box('clock-base',442,377,541,427),
- box('mirror-feet',582,382,715,419),box('bells-shelf-base',790,364,955,411),
- box('hearth-stone',42,813,189,869),
- // Flames and the iron grate are not a traversable patch of wooden floor.
- // Match the visible firebox footprint, separate from its taller mask.
- poly('hearth-firebox',[[43,615],[123,600],[159,638],[172,704],
-  [180,770],[166,805],[43,812]]),
- // The chair is a solid object at floor level, not merely two thin rockers.
- // Its seat, arms and near legs occupy this angled footprint. A narrow
- // rocker-only solid let a hero stand with both feet inside the painted seat.
- poly('chair-floor-footprint',[[784,744],[837,717],[930,745],[952,815],[958,870],[933,906],[790,909],[745,875],[764,818]]),
- box('blue-bell-table-feet',67,1260,233,1320),box('right-cabinet-feet',853,1265,976,1355),
- box('west-coffer-base',45,523,189,561),box('top-scrolls-base',80,399,178,439),
- // The bottom timber wall is solid except for the arched threshold.
- box('southwall-left',43,1365,434,1497),box('southwall-right',607,1365,974,1497)
+ // Ground meets the north architecture below the clock and covered mirror,
+ // and bends farther into the room under the diagonal eastern shelf.
+ poly('north-wall-base',[[43,235],[974,235],[974,490],[903,474],[817,449],[780,443],[738,434],[708,416],[576,413],[507,409],[419,421],[351,430],[238,426],[153,427],[107,452],[43,473]]),
+ poly('west-wall-base',[[43,365],[58,365],[57,494],[49,571],[54,642],[54,806],[55,923],[57,1008],[60,1126],[60,1248],[51,1386],[43,1391]]),
+ poly('east-wall-base',[[961,422],[974,422],[974,1402],[961,1391],[959,1305],[964,1251],[961,1138],[963,1045],[963,964],[964,882],[967,793],[965,709],[962,610],[960,519]]),
+ poly('workbench-feet',[[104,428],[380,426],[410,431],[412,467],[382,474],[343,471],[309,469],[131,472],[117,481],[106,477]]),
+ poly('workbench-stool-feet',[[185,502],[207,498],[242,508],[271,509],[285,531],[275,541],[246,532],[214,536],[178,535]]),
+ poly('clock-base',[[447,401],[538,399],[545,423],[532,431],[440,428]]),
+ poly('mirror-feet',[[586,393],[697,397],[715,407],[707,431],[691,436],[603,431],[579,427]]),
+ poly('bells-shelf-base',[[808,450],[860,455],[915,470],[965,489],[965,512],[947,514],[909,497],[852,479],[808,477]]),
+ // The actual stones turn forward on the right of the grate. They allow an
+ // approach along the planks north/east of the fire, but not onto its plinth.
+ poly('hearth-stone',[[43,781],[71,788],[100,776],[124,760],[143,734],[150,715],[164,703],[179,713],[189,737],[192,763],[190,794],[181,820],[166,840],[146,856],[124,866],[91,875],[57,872],[43,862]]),
+ poly('coal-scuttle-foot',[[53,891],[67,884],[91,886],[102,896],[105,913],[92,925],[67,924],[53,914]]),
+ // The front and rear rocker contacts share one floor footprint. The much
+ // taller spindles, arm tops and back remain visual, not physical, shapes.
+ poly('chair-floor-footprint',[[747,805],[765,806],[795,809],[819,798],[839,781],[879,766],[911,758],[945,777],[964,805],[970,829],[955,851],[929,874],[900,884],[864,890],[839,884],[818,873],[794,854],[759,837],[742,819]]),
+ poly('blue-bell-table-feet',[[48,1206],[87,1200],[157,1201],[186,1217],[194,1242],[191,1267],[177,1274],[157,1264],[74,1262],[62,1270],[45,1266]]),
+ poly('right-cabinet-feet',[[849,1207],[877,1206],[938,1214],[972,1227],[981,1247],[969,1269],[951,1273],[862,1262],[851,1247]]),
+ poly('west-coffer-base',[[48,517],[90,516],[132,522],[150,541],[141,553],[46,553]]),
+ poly('top-scrolls-base',[[77,414],[93,410],[123,415],[145,431],[150,448],[130,462],[88,459],[76,444]]),
+ // Floor joins the southern facade on both sides of the recessed stone
+ // threshold. Leave the center stone path open to the original exit trigger.
+ poly('southwall-left',[[43,1414],[132,1419],[250,1418],[363,1420],[415,1417],[449,1412],[445,1497],[43,1497]]),
+ poly('southwall-right',[[579,1413],[611,1418],[650,1419],[739,1418],[857,1421],[974,1416],[974,1497],[580,1497],[574,1440]])
 ],cutouts:[
  poly('workbench',[[78,242],[411,240],[420,275],[416,446],[397,463],[90,466],[78,446]],468),
  poly('clock',[[427,39],[453,27],[525,27],[553,62],[556,372],[535,426],[437,425]],428),

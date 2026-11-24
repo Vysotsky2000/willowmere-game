@@ -49,6 +49,30 @@
       "reason": "This close-up deliberately shows shut doors and stone arch, not a transparent sprite or surrounding terrain."
     },
     {
+      "path": "shop/damaged-racks/broken-shelf-wide.svg",
+      "role": "cutout",
+      "kind": "prop",
+      "usage": "A broken, empty shelf standing on the Worn Shield floor, behind or ahead of the hero by foot depth.",
+      "reason": "Isolated generated props add the raid’s damage without altering the existing shop background.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Wood framework only. Transparent surroundings and open air between broken shelves; no floor, terrain, or backdrop."
+      }
+    },
+    {
+      "path": "shop/damaged-racks/broken-shelf-low.svg",
+      "role": "cutout",
+      "kind": "prop",
+      "usage": "A broken, empty shelf standing on the Worn Shield floor, behind or ahead of the hero by foot depth.",
+      "reason": "Isolated generated props add the raid’s damage without altering the existing shop background.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Wood framework only. Transparent surroundings and open air between broken shelves; no floor, terrain, or backdrop."
+      }
+    },
+    {
       "path": "assets/forest-battle-clearing-v1.svg",
       "role": "scene",
       "usage": "complete moonlit forest battle backdrop behind separate animated hero and creatures",

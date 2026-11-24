@@ -32,9 +32,9 @@ test('forest cottage exists in the existing overworld and is gated by chapter co
 
 test('walkable room and short furniture footprints are independent of silhouette overlays',()=>{
  const indoor=require('../indoor-geometry.js').create(layout);
- for(const [name,x,y] of [['entry',510,1370],['center',520,820],['workbench approach',292,476],['clock approach',493,442],['mirror approach',666,433],['blue bell approach',176,1242]])
+ for(const [name,x,y] of [['entry',510,1370],['center',520,820],['workbench approach',286,494],['clock approach',494,442],['mirror approach',676,468],['blue bell approach',208,1222]])
   assert.equal(indoor.walkable(x,y),true,name+' is accessible');
- for(const [name,x,y] of [['workbench',240,448],['clock',493,408],['blue table',170,1280],['outside',1000,1400]])
+ for(const [name,x,y] of [['workbench',240,448],['clock',493,408],['blue table',170,1250],['outside',1000,1400]])
   assert.equal(indoor.walkable(x,y),false,name+' cannot be walked over');
  assert.ok(layout.cutouts.some(c=>c.id==='rocking-chair'));
  assert.ok(layout.cutouts.some(c=>c.id==='blue-handbell-table'));
