@@ -1,0 +1,118 @@
+/* Optional old-game mechanics, confined to two authored story encounters.
+ * These interactions never write saves, award experience or change damage. */
+(function(root,factory){
+  const api=factory(root);
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  root.WillowmereLegacyEncounters=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(root){
+  'use strict';
+  const SHIELD_MS=11000,SCURRY_MS=245;
+  function applies(id,source,testKit){
+    if(testKit)return null;
+    if(id==='cellar-rats'&&source==='tavern')return 'mice';
+    if(id==='bellwraith'&&source==='cottage')return 'shield';
+    return null;
+  }
+  function ringAttack(b){
+    b.legacyCounter=(b.legacyCounter||0)+1;
+    return (b.legacyCounter-1)%3===0;
+  }
+  const reduced=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function makeMouseRound(answer,options,baseTime){
+    const offered=new Set(options);
+    let tagged=false,finished=false,tapTime=0,tagAt=0;
+    const bitten=new Set();
+    return (value,now,still=false)=>{
+      if(finished||!offered.has(value)||bitten.has(value))return {kind:'ignore'};
+      if(value!==answer){bitten.add(value);return {kind:'nibble'};}
+      if(!tagged){tagged=true;tagAt=now;tapTime=Math.max(0,now-baseTime);return {kind:'scurry'};}
+      if(!still&&now-tagAt<SCURRY_MS)return {kind:'ignore'};
+      finished=true;return {kind:'strike',responseMs:tapTime};
+    };
+  }
+  function mountRats(M,host,exercise){
+    const b=M.battle, options=M.numberChoices(exercise.answer);
+    if(!Number.isInteger(b.legacyCheese))b.legacyCheese=3;
+    if(typeof b.legacyStill!=='boolean')b.legacyStill=reduced();
+    host.insertAdjacentHTML('beforeend','<div class="legacy-rats">'+
+      '<p class="legacy-instructions" role="status" data-rat-status>Tag the right number, then catch that rat again.</p>'+
+      '<div class="legacy-rat-lanes">'+options.map((n,i)=>
+        '<div class="legacy-rat-lane" style="--rat-delay:-'+(i*.47)+'s"><button type="button" data-rat-value="'+n+'" aria-label="'+n+'">'+
+        '<span class="legacy-rat-body" aria-hidden="true"></span><strong>'+n+'</strong></button></div>').join('')+'</div>'+
+      '<div class="legacy-settings"><span data-rat-cheese></span><button type="button" aria-label="Keep rats still" data-rat-still></button></div></div>');
+    const panel=host.querySelector('.legacy-rats'),status=panel.querySelector('[data-rat-status]');
+    const cheese=panel.querySelector('[data-rat-cheese]'),toggle=panel.querySelector('[data-rat-still]');
+    const choose=makeMouseRound(exercise.answer,options,root.performance.now());
+    const live=()=>M.battle===b&&!b.busy&&!M.battleDone&&panel.parentNode===host;
+    function render(){
+      panel.classList.toggle('legacy-rats-still',b.legacyStill);
+      cheese.textContent='Cheese: '+b.legacyCheese+' / 3 bites left';
+      toggle.textContent=b.legacyStill?'Let rats move':'Keep rats still';
+      toggle.setAttribute('aria-pressed',String(b.legacyStill));
+    }
+    toggle.addEventListener('click',()=>{if(live()){b.legacyStill=!b.legacyStill;render();}});
+    for(const button of panel.querySelectorAll('[data-rat-value]'))button.addEventListener('click',()=>{
+      if(!live())return;
+      const result=choose(Number(button.dataset.ratValue),root.performance.now(),b.legacyStill);
+      if(result.kind==='nibble'){
+        const hadCheese=b.legacyCheese>0;
+        b.legacyCheese=Math.max(0,b.legacyCheese-1);
+        button.classList.add('legacy-nibbling');button.disabled=true;render();
+        status.textContent=hadCheese?'That rat nibbled the cheese. Try another number.':'There’s no cheese left. Try another number.';
+      }
+      if(result.kind==='scurry'){
+        button.classList.add('legacy-scurry');
+        status.textContent='Right number. Catch the same rat once more!';
+      }
+      if(result.kind==='strike')M.answerCombat(button.dataset.ratValue,{responseMs:result.responseMs});
+    });
+    render();
+  }
+  function askShield(M,b){
+    const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id);
+    if(typeof b.legacyUntimed!=='boolean')b.legacyUntimed=reduced();
+    host.innerHTML='<div class="legacy-shield" aria-label="Bellwraith shield challenge">'+
+      '<div class="legacy-shield-frame"><strong>Raise your shield</strong><p>'+M.esc(exercise.question)+'</p></div>'+
+      '<p class="legacy-instructions" role="status">Answer correctly to block the Bellwraith’s strike.</p>'+
+      '<div class="legacy-shield-answers">'+M.numberChoices(exercise.answer).map(n=>'<button type="button" data-shield-value="'+n+'">'+n+'</button>').join('')+'</div>'+
+      '<div class="legacy-settings"><span aria-hidden="true" data-shield-clock></span><button type="button" aria-label="Untimed shield" data-shield-untimed>Untimed shield</button></div></div>';
+    const panel=host.querySelector('.legacy-shield'),clock=panel.querySelector('[data-shield-clock]'),toggle=panel.querySelector('[data-shield-untimed]');
+    const buttons=[...panel.querySelectorAll('[data-shield-value]')];
+    return new Promise(resolve=>{
+      let last=root.performance.now(),remaining=SHIELD_MS,done=false,timer;
+      const active=()=>M.battle===b&&!M.battleDone&&panel.parentNode===host;
+      function finish(result){
+        if(done)return;
+        done=true;root.clearInterval(timer);root.document.removeEventListener('visibilitychange',visibility);
+        buttons.forEach(x=>x.disabled=true);toggle.disabled=true;resolve(result);
+      }
+      function display(){
+        clock.textContent=b.legacyUntimed?'No time limit':Math.ceil(Math.max(0,remaining)/1000)+'s remaining';
+        toggle.textContent=b.legacyUntimed?'Timed shield':'Untimed shield';
+        toggle.setAttribute('aria-pressed',String(b.legacyUntimed));
+      }
+      function tick(){
+        if(!active()){finish('stale');return;}
+        const now=root.performance.now();
+        if(!root.document.hidden&&!b.legacyUntimed)remaining-=Math.max(0,now-last);
+        last=now;display();
+        if(remaining<=0&&!b.legacyUntimed)finish('expired');
+      }
+      function visibility(){last=root.performance.now();}
+      for(const button of buttons)button.addEventListener('click',()=>{
+        if(done||root.document.hidden)return;
+        tick();if(done)return;
+        finish(Number(button.dataset.shieldValue)===exercise.answer?'blocked':'wrong');
+      });
+      toggle.addEventListener('click',()=>{
+        if(done)return;
+        tick();if(done)return;
+        b.legacyUntimed=!b.legacyUntimed;remaining=SHIELD_MS;display();
+      });
+      root.document.addEventListener('visibilitychange',visibility);
+      timer=root.setInterval(tick,125);
+      display();
+    });
+  }
+  return Object.freeze({applies,ringAttack,makeMouseRound,mountRats,askShield,SHIELD_MS,SCURRY_MS});
+});

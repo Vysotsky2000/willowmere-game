@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {readSceneRaster} from './read-scene-raster.mjs';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 
@@ -20,7 +21,7 @@ export function findArtwork(directory=root,prefix=''){
     if(!prefix&&ignored.has(entry.name))continue;
     const name=prefix?`${prefix}/${entry.name}`:entry.name;
     if(entry.isDirectory())result.push(...findArtwork(path.join(directory,entry.name),name));
-    else if(entry.isFile()&&extensions.has(path.extname(name).toLowerCase()))result.push(name);
+    else if(entry.isFile()&&(extensions.has(path.extname(name).toLowerCase())||/\/(?:scene|warden)-raster\.json$/.test(name)))result.push(name);
   }
   return result.sort();
 }
@@ -117,7 +118,14 @@ async function main(){
     if(decision==='legacy')continue;
     if(decision==='missing'){errors.push(`${file}: new/modified image is not in assets/cutout-review.json`);continue;}
     const entry=registered.get(file);
-    if(entry.role!=='cutout')continue;
+    if(entry.role!=='cutout'){
+      if(/\/(?:scene|warden)-raster\.json$/.test(file))try{
+        const img=await loadCanvas().loadImage(readSceneRaster(path.join(root,file)));
+        const meta=JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));
+        if(img.width!==meta.width||img.height!==meta.height)throw Error('wrong scene dimensions');
+      }catch(e){errors.push(file+': invalid scene transport ('+e.message+')');}
+      continue;
+    }
     if(['.jpg','.jpeg'].includes(path.extname(file).toLowerCase())){errors.push(`${file}: JPEG cannot hold a transparent cutout`);continue;}
     try{
       const {createCanvas,loadImage}=loadCanvas();
@@ -126,6 +134,7 @@ async function main(){
       // but rasterize the data URI as all-transparent; inspect the embedded
       // actual image bytes instead so this gate cannot accidentally pass it.
       let imageInput=path.join(root,file);
+      if(/\/(?:scene|warden)-raster\.json$/.test(file))imageInput=readSceneRaster(imageInput);
       if(file.toLowerCase().endsWith('.svg')){
         const xml=fs.readFileSync(imageInput,'utf8');
         const embedded=xml.match(/<image\b[^>]*\bhref="data:image\/(?:png|webp);base64,([A-Za-z0-9+/=]+)"/);

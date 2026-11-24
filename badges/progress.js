@@ -1,0 +1,96 @@
+/* Monotonic, profile-local badge progress. Callers choose the current slot. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ root.WillowmereBadgeProgress=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const tables=[3,4,5,6,7,8,9];
+ const catalog=Object.freeze([
+  {id:'friend-of-moth',name:'Friend of Moth',kind:'Story',goal:1,description:'Free Moth in the Healer’s Cottage.'},
+  {id:'garden-cartographer',name:'Garden Cartographer',kind:'Story',goal:1,description:'Recover the survey sketch from the Alchemist’s Workshop.'},
+  {id:'sevens-scout',name:'Sevens Scout',kind:'Math',goal:5,description:'Answer five different facts in the sevens table.'},
+  {id:'table-explorer',name:'Table Explorer',kind:'Math',goal:7,description:'Answer a fact from each table, 3 through 9.'},
+  {id:'roadwarden',name:'Roadwarden',kind:'Battle',goal:3,description:'Defeat three different kinds of roaming creatures.'},
+  {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'}
+ ].map(Object.freeze));
+ const ids=new Set(catalog.map(x=>x.id)),storyIds=new Set(['friend-of-moth','garden-cartographer']);
+ const foes=new Set(['slime','rat','beetle','crow','hound','veilmoth','briar-revenant']);
+ const list=value=>Array.isArray(value)?value:[];
+ function clean(save){
+  const old=save.badgeBook||{};
+  const valid=list(old.facts).filter(x=>typeof x==='string'&&/^[3-9]x[3-9]$/.test(x));
+  return {facts:[...new Set(valid.map(x=>x.split('x').sort().join('x')))],foes:[...new Set(list(old.foes).filter(x=>foes.has(x)))],
+    blocks:Math.max(0,Math.min(3,Math.floor(Number(old.blocks)||0))),
+    earned:[...new Set(list(old.earned).filter(x=>ids.has(x)))],seen:[...new Set(list(old.seen).filter(x=>ids.has(x)))],
+    testStory:[...new Set(list(old.testStory).filter(x=>storyIds.has(x)))],
+    pinned:ids.has(old.pinned)?old.pinned:null};
+ }
+ const factPairs=state=>state.facts.map(x=>x.split('x').map(Number));
+ const foundSevens=state=>new Set(factPairs(state).filter(pair=>pair.includes(7)).map(([a,b])=>a===7?b:a));
+ const foundTables=state=>new Set(factPairs(state).flat());
+ function count(state, id){
+  if(storyIds.has(id))return Number(state.earned.includes(id));
+  if(id==='sevens-scout')return foundSevens(state).size;
+  if(id==='table-explorer')return foundTables(state).size;
+  if(id==='roadwarden')return state.foes.length;
+  if(id==='bellbreaker')return state.blocks;
+  return 0;
+ }
+ function earned(state){
+  for(const item of catalog)if(!state.earned.includes(item.id)&&count(state,item.id)>=item.goal)state.earned.push(item.id);
+ }
+ function migrate(s,state){
+  if(s.testKit)return;
+  const facts={'friend-of-moth':!!s.story?.healerCatFreed,'garden-cartographer':!!s.story?.alchemistWorkshopComplete&&!!s.inventory?.gardenSurveySketch};
+  for(const [id,yes] of Object.entries(facts))if(yes&&!state.testStory.includes(id)&&!state.earned.includes(id))state.earned.push(id);
+ }
+ function update(save,change){
+  const state=clean(save);migrate(save,state);
+  change(state);earned(state);
+  if(JSON.stringify(save.badgeBook)===JSON.stringify(state))return false;
+  save.badgeBook=state;return true;
+ }
+ const sync=save=>update(save,()=>{});
+ function story(save,id){
+  if(!storyIds.has(id))return false;
+  return update(save,state=>{
+   if(save.testKit){if(!state.earned.includes(id)&&!state.testStory.includes(id))state.testStory.push(id);return;}
+   state.testStory=state.testStory.filter(x=>x!==id);
+   if(!state.earned.includes(id))state.earned.push(id);
+  });
+ }
+ function math(save,a,b){
+  if(save.testKit||!tables.includes(a)||!tables.includes(b))return false;
+  return update(save,state=>{const key=[a,b].sort().join('x');if(!state.facts.includes(key))state.facts.push(key);});
+ }
+ function roamWin(save,foe,eligible){
+  if(save.testKit||!eligible||!foes.has(foe))return false;
+  return update(save,state=>{if(!state.foes.includes(foe))state.foes.push(foe);});
+ }
+ function shield(save){
+  return !save.testKit&&update(save,state=>{state.blocks=Math.min(3,state.blocks+1);});
+ }
+ function pin(save,id){
+  const state=clean(save);migrate(save,state);
+  if(id!==null&&!state.earned.includes(id))return false;
+  return update(save,st=>{st.pinned=id;});
+ }
+ function reveal(save,id){
+  if(save.testKit)return false;
+  return update(save,state=>{if(state.earned.includes(id)&&!state.seen.includes(id))state.seen.push(id);});
+ }
+ function describe(save){
+  const state=clean(save);migrate(save,state);earned(state);
+  return {nextReveal:save.testKit?null:state.earned.find(x=>!state.seen.includes(x))||null,
+    pinned:state.earned.includes(state.pinned)?state.pinned:null,
+    items:catalog.map(item=>({...item,count:Math.min(item.goal,count(state,item.id)),earned:state.earned.includes(item.id)}))};
+ }
+ function missing(save,id){
+  const state=clean(save);
+  if(id==='sevens-scout')return tables.filter(n=>!foundSevens(state).has(n)).map(n=>[7,n]);
+  if(id==='table-explorer')return tables.filter(n=>!foundTables(state).has(n)).map(n=>[n,n===3?4:3]);
+  return [];
+ }
+ return Object.freeze({catalog,sync,story,math,roamWin,shield,pin,reveal,describe,missing});
+});

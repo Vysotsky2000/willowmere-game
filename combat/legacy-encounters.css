@@ -1,0 +1,20 @@
+.legacy-rats,.legacy-shield{color:#fbe5bd;margin:0 auto;width:min(100%,535px);padding:5px 9px 7px;background:#09161dec;border:1px solid #a88657;border-radius:12px;text-align:center;box-shadow:0 5px 24px #04090dc7}
+.legacy-instructions,.legacy-settings{font:650 12px/1.35 system-ui,sans-serif}
+.legacy-instructions{min-height:2.7em;margin:2px 0 0;display:grid;place-items:center}
+.legacy-settings{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:2px 2px 0;color:#efd8b1}
+.legacy-settings button{min-height:44px;border:1px solid #957d5c;background:#263937;color:#f3dfba;border-radius:7px;padding:5px 9px;white-space:nowrap}
+.legacy-rat-lanes,.legacy-shield-answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.legacy-rat-lane{min-width:0;min-height:73px;display:grid;place-items:center;position:relative;overflow:hidden}
+.legacy-rat-lane button{position:relative;width:min(78px,calc(100% - 14px));height:58px;border:1px solid #b69b70;background:#1e2224;color:#fff6d9;border-radius:10px;touch-action:manipulation;animation:legacy-rat-wander 1.9s var(--rat-delay) ease-in-out infinite alternate}
+.legacy-rat-lane button.legacy-scurry{animation:legacy-rat-scurry .48s ease-in-out infinite alternate;border-color:#e9d3a0}
+.legacy-rat-lane button:disabled,.legacy-rat-lane button.legacy-nibbling,.legacy-rat-lane button:focus-visible,.legacy-rats-still .legacy-rat-lane button{animation:none}
+.legacy-rat-lane button.legacy-nibbling{opacity:.6}
+.legacy-rat-body{position:absolute;width:66px;max-width:100%;aspect-ratio:465/310;left:50%;bottom:2px;transform:translateX(-50%);pointer-events:none;background-image:url('/assets/asset-bfaaf01d04c7676e.webp');background-size:269.677% 404.516%;background-position:48.7959% 26.4831%;clip-path:polygon(0 0,100% 0,100% 100%,10% 100%,10% 76%,0 76%)}
+.legacy-rat-lane strong{position:absolute;left:57%;top:42%;transform:translate(-50%,-50%);padding:0 5px;min-width:25px;background:#211914ea;color:#fff1c7;border:1px solid #d5b380;border-radius:12px;font:800 22px/1.25 system-ui,sans-serif;pointer-events:none}
+.legacy-rat-lane button:focus-visible,.legacy-shield button:focus-visible,.legacy-settings button:focus-visible{outline:3px solid #ffe6a9;outline-offset:1px}
+@keyframes legacy-rat-wander{from{transform:translate(-6px,3px)}to{transform:translate(6px,-3px)}}
+@keyframes legacy-rat-scurry{from{transform:translate(12px,-5px)}to{transform:translate(-12px,5px)}}
+.legacy-shield-frame{background:linear-gradient(135deg,#637e80,#243b43 75%);border:3px double #e4c48a;border-radius:14px 14px 26px 26px;padding:6px 9px 8px;width:min(260px,95%);margin:auto;color:#fff0c6;box-shadow:inset 0 0 13px #08171f}
+.legacy-shield-frame strong{font:700 13px system-ui}
+.legacy-shield-frame p{margin:1px 0;font:800 clamp(28px,8vw,42px)/1.1 Georgia,serif;color:#fff1c5;text-shadow:0 2px 3px #141818}
+.legacy-shield-answers button{border:1px solid #bfa27a;border-radius:9px;background:#293f41;color:#ffebbf;min-height:48px;font:800 22px system-ui;touch-action:manipulation}

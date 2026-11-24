@@ -47,9 +47,9 @@ test('one-hit sword is discoverable on the regular Bag screen, even without the 
 });
 
 test('all live interiors and overworld request the new inventory assets instead of cached copies',()=>{
- for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat']){
+ for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat','alchemist-workshop','garden-roots']){
    const html=file(page+'/index.html');
-   assert.ok(html.includes('/assets/willowmere-inventory.js?v=campaign1'),page+' updated inventory model');
+   assert.ok(html.includes('/assets/willowmere-inventory.js?v=sluice1'),page+' updated inventory model');
    for(const name of ['willowmere-inventory-ui.js','willowmere-inventory.css'])
      assert.ok(html.includes('/assets/'+name+'?v=21'),page+' '+name);
  }

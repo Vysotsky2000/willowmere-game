@@ -1,0 +1,24 @@
+{
+  "mime": "image/webp",
+  "width": 1024,
+  "height": 1536,
+  "bytes": 2392538,
+  "sha256": "eb2bb27b52810beadf4a51d7a8385efd3033a5687f71c2d6f088c2ccb8096076",
+  "chunks": [
+    "scene-raster/00.b64",
+    "scene-raster/01.b64",
+    "scene-raster/02.b64",
+    "scene-raster/03.b64",
+    "scene-raster/04.b64",
+    "scene-raster/05.b64",
+    "scene-raster/06.b64",
+    "scene-raster/07.b64",
+    "scene-raster/08.b64",
+    "scene-raster/09.b64",
+    "scene-raster/10.b64",
+    "scene-raster/11.b64",
+    "scene-raster/12.b64",
+    "scene-raster/13.b64",
+    "scene-raster/14.b64"
+  ]
+}

@@ -10,20 +10,25 @@
     {id:'tavern',name:'Lantern Tavern',complete:'tavernQuestComplete',lead:'Help Mara save the Last Candle. She sends you to the House of Books.',gate:'Rescue Alden in the Healer’s Cottage first.'},
     {id:'library',name:'House of Books',complete:'libraryQuestComplete',lead:'Recover the Root Map from the Inkbound Librarian. The trail leads to Torren.',gate:'Finish the Last Candle and report back to Mara.'},
     {id:'shop',name:'Worn Shield',complete:'outfitterQuestComplete',lead:'Help Torren repair the Missing Buckles. He points you to the Bellkeeper.',gate:'Recover the Root Map in the House of Books first.'},
-    {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Investigate Ilya’s stolen name in the southern woods.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'}
+    {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Investigate Ilya’s stolen name in the southern woods.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'},
+    {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Measure an ingredient to uncover a clue beneath Garrick’s garden.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
+    {id:'gardenRoots',name:'Beneath Garrick’s Garden',complete:'gardenRootsComplete',lead:'Use the survey sketch to inspect the root markings beneath the stone wall.',gate:'Recover the Garden Survey Sketch from the Alchemist’s Workshop.'}
   ].map(Object.freeze));
   const savedAccess={
     healer:['healerDoorOpen','healerRescued'],
     tavern:['tavernDoorOpen','tavernVisited','tavernRatScoutsDefeated','tavernRatsCleared','tavernClueRead','tavernShadeCleared','tavernQuestComplete'],
     library:['libraryVisited','libraryPageRead','libraryShadeDefeated','libraryCabinetOpen','libraryWraithDefeated','libraryQuestComplete'],
     shop:['shopDoorOpen','outfitterQuest','outfitterQuestComplete'],
-    forestCottage:['cottageVisited','cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated','cottageComplete']
+    forestCottage:['cottageVisited','cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated','cottageComplete'],
+    alchemistWorkshop:['alchemistWorkshopComplete'],
+    gardenRoots:['gardenRootsComplete']
   };
   const chapter=id=>chapters.find(c=>c.id===id);
   const grandfathered=(story,id)=>savedAccess[id].some(flag=>!!story[flag]);
   function chapterReady(save,id){
     const i=chapters.findIndex(c=>c.id===id);if(i<0)return false;
     const story=save?.story||{};
+    if(id==='gardenRoots')return !!(save?.testKit||grandfathered(story,id)||(story.alchemistWorkshopComplete&&save?.inventory?.gardenSurveySketch));
     return !!(save?.testKit||i===0||story[chapters[i-1].complete]||grandfathered(story,id));
   }
   function canEnter(save,id){
@@ -31,7 +36,7 @@
     if(save?.testKit)return true;
     const story=save?.story||{};
     if(grandfathered(story,id))return true;
-    return (id==='library'||id==='forestCottage')&&chapterReady(save,id);
+    return (id==='library'||id==='forestCottage'||id==='alchemistWorkshop'||id==='gardenRoots')&&chapterReady(save,id);
   }
   function healerLock(save){
     if(canEnter(save,'healer'))return 'open';

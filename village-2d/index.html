@@ -92,6 +92,7 @@
     .cottage-map-legend span:first-child{color:#ffd884}.cottage-map-legend span:last-child{color:#a8e9ff}
     #horror-preview-stop[hidden]{display:none}
   </style>
+<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge1">
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
@@ -111,8 +112,8 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=campaign1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
-  <script src="/skill-challenge.js"></script><script src="/village-campaign.js?v=campaign1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=sluice1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
+  <script src="/skill-challenge.js"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge1"></script><script src="/badges/art.js?v=badge1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/book.js?v=badge1"></script><script src="/village-campaign.js?v=gardenRoots1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-swim.js?v=river1"></script>
@@ -203,6 +204,9 @@
     const tavernVillageReturnKey='willowmere-tavern-village-return';
     const shopVillageReturnKey='willowmere-shop-village-return';
     const libraryVillageReturnKey='willowmere-library-village-return';
+    const workshopVillageReturnKey='willowmere-workshop-return';
+    const rootsVillageReturnKey='willowmere-garden-roots-return';
+    const sluiceVillageReturnKey='willowmere-sluice-return';
     let encounterResult='';
     try{
       const saved=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
@@ -235,6 +239,15 @@
       if(fromLibrary&&Date.now()-fromLibrary.at<20*60*1000&&Number.isFinite(fromLibrary.x)&&Number.isFinite(fromLibrary.y)){
         hero.x=fromLibrary.x;hero.y=fromLibrary.y;hero.face='down';
       }
+      const fromWorkshop=JSON.parse(sessionStorage.getItem(workshopVillageReturnKey)||'null');
+      sessionStorage.removeItem(workshopVillageReturnKey);
+      if(fromWorkshop&&Date.now()-fromWorkshop.at<3600000){hero.x=fromWorkshop.x;hero.y=fromWorkshop.y;hero.face='down';}
+      const fromRoots=JSON.parse(sessionStorage.getItem(rootsVillageReturnKey)||'null');
+      sessionStorage.removeItem(rootsVillageReturnKey);
+      if(fromRoots&&Date.now()-fromRoots.at<3600000){hero.x=fromRoots.x;hero.y=fromRoots.y;hero.face='down';}
+      const fromSluice=JSON.parse(sessionStorage.getItem(sluiceVillageReturnKey)||'null');
+      sessionStorage.removeItem(sluiceVillageReturnKey);
+      if(fromSluice&&Date.now()-fromSluice.at<3600000){hero.x=fromSluice.x;hero.y=fromSluice.y;hero.face='down';}
       if(sessionStorage.getItem(witnessAltarReturnKey)==='1'){
         sessionStorage.removeItem(witnessAltarReturnKey);
         hero.x=260;hero.y=216;hero.face='down';
@@ -376,16 +389,17 @@
         x:hero.x,y:hero.y,face:hero.face,at:Date.now()
       }));}catch(e){}
     }
-    let questTypingTimer=0;
+    let questTypingTimer=0,badgeView=null;
+    function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
-      clearInterval(questTypingTimer);
+      closeBadgeView();clearInterval(questTypingTimer);
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
       sheetClose.hidden=false;
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
-      clearInterval(questTypingTimer);
+      closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
     }
@@ -432,13 +446,14 @@
       const className=knownClasses.includes(s.className)?s.className:'Fighter';
       const feats=Array.isArray(s.feats)?s.feats:[];
       let html='<div class="rune">✦</div><h2>'+escapeText(profiles.displayName(profiles.activeSlot()))+
-        '</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
+        (window.WillowmereBadgeBook?.pinnedMarkup(s)||'')+'</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
+      html+='<button type="button" data-sheet-action="show-badge-book">Badge Book'+(window.WillowmereBadgeProgress?.describe(s).nextReveal?' · New':'')+'</button>';
       html+='<p>HP '+statNumber(s.hp,4)+' / '+statNumber(s.maxHp,4)+
         ' quarter-heart units · '+statNumber(s.gold,12)+' gold</p>';
       html+='<div class="progress-track"><i style="width:'+Math.min(100,100*xp/target)+'%"></i></div>';
       html+='<p>Experience: <b>'+xp+' / '+target+' XP</b></p>';
       const guide=campaign.describe(s),nextHouse=guide.houses.find(h=>h.current);
-      html+='<h3>What to do next</h3><p>'+(nextHouse?nextHouse.name+': '+nextHouse.detail:'All five house quests are complete. Revisit them or explore the village.')+'</p>'+
+      html+='<h3>What to do next</h3><p>'+(nextHouse?nextHouse.name+': '+nextHouse.detail:'All seven chapters to date are complete. The roots point toward the Old Mill.')+'</p>'+
         '<button data-sheet-action="show-village-map">⌖ Open Village Map</button>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
       else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
@@ -577,6 +592,11 @@
       html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
       openSheet(html);
     }
+    function showBadgeBook(){
+      openSheet('<h2>Badge Book</h2>');
+      badgeView=window.WillowmereBadgeBook.mount({root:sheetContent,read:readProgress,write:saveProgress,
+        onExit:showCharacter,name:()=>profiles.displayName(profiles.activeSlot())});
+    }
     heroButton.onclick=()=>{stopHorrorPreview(false);showCharacter();};
     villageMapButton.onclick=()=>{stopHorrorPreview(false);showVillageMap();};
     savesButton.onclick=()=>{stopHorrorPreview(false);saveVillagePosition();openCharacters();};
@@ -587,6 +607,7 @@
       const action=button.dataset.sheetAction;
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
+      if(action==='show-badge-book'){showBadgeBook();return;}
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='find-battles'){followHuntingLane();return;}
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true);return;}
@@ -607,13 +628,16 @@
       if(action==='alchemist-accept-bloom'||action==='alchemist-accept-root'){
         const s=readProgress();if(action==='alchemist-accept-bloom'&&(s.story.alchemistErrand||0)===0)s.story.alchemistErrand=1;
         if(action==='alchemist-accept-root'&&s.story.alchemistErrand===2)s.story.alchemistErrand=3;
-        saveProgress(s);inspectAlchemist();
+        saveProgress(s);inspectAlchemist(true);
       }
       if(action==='alchemist-deliver')deliverAlchemistSample();
       if(action==='alchemist-evasion')questPanel('The Alchemist · An uneasy silence',
         'He grips the door. “There are mistakes one cannot mend merely by telling the truth.” He looks toward the old mill. “I will explain when I know how to undo mine. For now—please be careful near the roots.”',
         '/assets/portrait-alchemist-quest-v1.webp',[{label:'Leave him alone',action:'close'},{label:'Ask about work',action:'alchemist-return'}]);
-      if(action==='alchemist-return')inspectAlchemist();
+      if(action==='alchemist-return')inspectAlchemist(true);
+      if(action==='alchemist-visit-workshop')enterAlchemistWorkshop();
+      if(action==='alchemist-optional-errand')inspectAlchemist(true);
+      if(action==='mill-sluice-warden'){enterSluiceWarden();return;}
       if(action==='mill-listen')startMillCheck();
       if(action==='mill-encounter')showCandlegrinReveal(true);
       if(action==='forest-hollow-try'){attemptForestHollow();return;}
@@ -642,6 +666,7 @@
           '/assets/portrait-gardener-quest-v1.webp',[{label:'Leave the flowers alone',action:'close'},{label:'Back to the garden',action:'garden-return'}]);
       }
       if(action==='garden-return')inspectGarden();
+      if(action==='garden-enter-roots')enterGardenRoots();
       if(action==='villager-accept'){
         const s=readProgress();s.story.villagerFlowerAsked=true;saveProgress(s);inspectFlowerVillager();
       }
@@ -938,10 +963,25 @@
             '/assets/creature-dusk-crow-v1.webp',[{label:'Thank the crow',action:'close',primary:true}]);
         }});
     }
-    function inspectAlchemist(){
+    function enterAlchemistWorkshop(){
+      if(!campaign.canEnter(readProgress(),'alchemistWorkshop'))return;
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      saveVillagePosition();
+      try{sessionStorage.setItem(workshopVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/alchemist-workshop/');
+    }
+    function inspectAlchemist(errandOnly=false){
       const s=readProgress(),stage=s.story.alchemistErrand||0;
+      if(!errandOnly&&campaign.canEnter(s,'alchemistWorkshop')){
+        questPanel('Alchemist’s Workshop',s.story.alchemistWorkshopComplete?
+          'The workshop stays open. You can read the survey sketch again, or ask about the optional garden errands.':
+          'At the mention of Ilya, the alchemist pulls back the bolt. “Come inside. If my measurements are right, the roots lead somewhere beneath Garrick’s garden.”',
+          alchemistArt,[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},
+            {label:'Ask about the garden errands',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+        return;
+      }
       if(stage===0){questPanel('The Alchemist · A small favour',
-        'A shutter opens a hand’s width above the bolted door. An anxious man whispers, “The gardener by the river grows a pale flower that survives without sunlight. Bring me one unbroken petal. No roots. I will pay fairly.” He never unbolts the entrance.',
+        'A shutter opens a hand’s width above the bolted door. An anxious man whispers, “The gardener by the river grows a pale flower that survives without sunlight. Bring me one unbroken petal. No roots. I will pay fairly.” He waits for your reply.',
         alchemistArt,[{label:'I’ll bring a petal',action:'alchemist-accept-bloom',primary:true},{label:'Not yet',action:'close'}]);return;}
       if(stage===1){questPanel('The Alchemist · Moonwhite petal',s.inventory.gardenPetal?
         '“You found one.” He takes a step forward before catching himself. “May I have it? The glass must be ready before its glow fades.”':
@@ -968,12 +1008,20 @@
         message='The alchemist places the pale petal inside a glass vessel. The liquid turns dark for an instant. He pays you hurriedly. “This is only botanical research,” he says, too quickly.';}
       else if(stage===3&&s.inventory.gardenRoot){s.inventory.gardenRoot=false;s.story.alchemistErrand=4;gainXP=5;gainGold=9;
         message='He drops the black root into a stoppered jar. It taps once against the glass from the inside. The alchemist turns white and pays you without counting the coins.';}
-      else{inspectAlchemist();return;}
+      else{inspectAlchemist(true);return;}
       s.xp=(Number(s.xp)||0)+gainXP;s.gold=(Number(s.gold)||0)+gainGold;saveProgress(s);
       questPanel('The Alchemist · Reward',message+' You earn '+gainXP+' XP and '+gainGold+' gold.',alchemistArt,[{label:'Leave him to his work',action:'close',primary:true}]);
     }
+    function enterGardenRoots(){
+      if(!campaign.canEnter(readProgress(),'gardenRoots'))return;
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      saveVillagePosition();
+      try{sessionStorage.setItem(rootsVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/garden-roots/');
+    }
     function inspectGarden(){
       const s=readProgress(),stage=s.story.alchemistErrand||0,choices=[];
+      if(campaign.canEnter(s,'gardenRoots'))choices.push({label:'Enter beneath the garden',action:'garden-enter-roots',primary:true});
       if(stage===1&&!s.inventory.gardenPetal)choices.push({label:'Take one loose petal for the alchemist',action:'garden-gather-petal',primary:true});
       if(stage===3&&!s.inventory.gardenRoot)choices.push({label:'Gather a fallen black root-thread',action:'garden-gather-root',primary:true});
       if(s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone&&!s.inventory.villagerFlower)
@@ -981,6 +1029,7 @@
       if(!s.story.gardenerWarningHeard)choices.push({label:'Why are the flowers so strange?',action:'garden-warning'});
       choices.push({label:'Leave the garden',action:'close'});
       let line='The gardener stands beside flowers pale as bone. Their petals shine faintly in the night. “They used to close at dusk,” he whispers. “Now there is no dusk to close against.”';
+      if(campaign.canEnter(s,'gardenRoots'))line+=' Garrick lifts the ivy at the survey mark. A low stair descends beneath the old border wall.';
       if(s.inventory.gardenPetal)line+=' You have a moonwhite petal in your pouch.';
       if(s.inventory.gardenRoot)line+=' The loose root-thread in your pouch feels strangely warm.';
       if(s.inventory.villagerFlower)line+=' You carry a whole pale flower for the woman at West Cottage.';
@@ -1028,19 +1077,28 @@
         'She presses four coins into your palm and hides the flower beneath her cloak. “You have helped me more than you know.” Somewhere behind her smile, something feels wrong.',
         villagerArt,[{label:'Go back into the night',action:'close',primary:true}]);
     }
+    function enterSluiceWarden(){
+      if(!window.WillowmereSluice?.canEnter(readProgress()))return;
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();saveVillagePosition();
+      try{sessionStorage.setItem(sluiceVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      location.assign('/sluice-warden/');
+    }
     function inspectMill(){
-      const s=readProgress();
+      const s=readProgress(),hasSluice=window.WillowmereSluice?.canEnter(s);
+      const sluice=hasSluice?'<button data-sheet-action="mill-sluice-warden">'+
+        (s.story.sluiceWardenDefeated?'Revisit the sluice · Sluice Warden':'Follow the rubbing · Face the Sluice Warden')+'</button>':'';
+      const sluiceHint=hasSluice?'<p>The rubbing marks a separate stair under the waterwheel.</p>':'';
       if(s.story.candlegrinDefeated){
         openSheet('<div class="rune">◇</div><h2>The old mill · After the bells</h2><p>'+
           (s.story.millBellFound?'The little bell rests in your pouch. The mill itself is silent. Perhaps someone at the House of Books recognizes its root-shaped crack.':
           'The Candlegrin has vanished. The mill is silent except for something scratching deep beneath the boards. One cracked little bell lies on the doorstep.')+
-          '</p><div class="skill-actions">'+(s.story.millBellFound?'':'<button class="primary" data-sheet-action="mill-collect-bell">Examine the fallen bell</button>')+
+          '</p>'+sluiceHint+'<div class="skill-actions">'+sluice+(s.story.millBellFound?'':'<button class="primary" data-sheet-action="mill-collect-bell">Examine the fallen bell</button>')+
           '<button data-sheet-action="close">Leave the mill</button></div>');return;
       }
       const line=s.story.candlegrinDefeated?'The old mill is still. A little tarnished bell lies on the doorstep, although you never saw it fall. Something scratches beneath the boards.':
         s.story.candlegrinSeen?'A solitary bell rings from inside the mill. You recognize the sound. Someone has been following you.':
         'The mill has stood silent for years. Tonight a little bell rings behind the boarded shutters. You hear a laugh that stops whenever you listen.';
-      openSheet('<div class="rune">☾</div><h2>The old mill</h2><p>'+line+'</p><p>Do you dare listen at the shutters?</p><div class="skill-actions">'+
+      openSheet('<div class="rune">☾</div><h2>The old mill</h2><p>'+line+'</p><p>Do you dare listen at the shutters?</p>'+sluiceHint+'<div class="skill-actions">'+sluice+
         '<button class="primary" data-sheet-action="mill-listen">Listen carefully · Spot check</button>'+
         (s.story.candlegrinSeen&&!s.story.candlegrinDefeated?'<button data-sheet-action="mill-encounter">Call to the stranger</button>':'')+
         '<button data-sheet-action="close">Keep walking</button></div>');
@@ -1490,21 +1548,34 @@
       route=exact.points;destination=exact.end;
       message.textContent=building?`Following the road to ${building.name}…`:'Following exact road centre · thumbstick for free movement';
     }
+    const campaignBuilding=id=>buildings.find(b=>b.id===(id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id));
     // Numbered map destinations and Inspect share the same real door entries.
     function planVillageMapRoute(id){
-      const building=buildings.find(b=>b.id===id);
+      const building=campaignBuilding(id);
       if(!building)return null;
       const [x,y]=building.entry,target={x,y};
       if(free(x,y)&&lineFree(hero,target))return [target];
       const road=exactRoadRoute(hero,target,true);
       if(road&&free(x,y)&&lineFree(road.end,target))return [...road.points,target];
-      if(id!=='forestCottage')return null;
       // The southern forest spur has an older broken survey segment around
-      // roots and props. This short, audited detour is only for the map.
-      const spur=[{x:483.3,y:949.1},{x:458,y:936},{x:422.1,y:960},{x:409.8,y:964},target];
-      const approach=exactRoadRoute(hero,spur[0],true);
-      if(!approach||!spur.every((p,i)=>free(p.x,p.y)&&lineFree(i?spur[i-1]:approach.end,p)))return null;
-      return [...approach.points,...spur];
+      // roots and props. Validate the short detour in both directions, so
+      // Ilya’s door can lead to the next chapter as well as be reached.
+      const bellkeeper={x:397,y:970};
+      const spur=[{x:483.3,y:949.1},{x:458,y:936},{x:422.1,y:960},{x:409.8,y:964},bellkeeper];
+      const valid=(from,points)=>points.every((p,i)=>free(p.x,p.y)&&lineFree(i?points[i-1]:from,p));
+      if(id==='forestCottage'){
+        const approach=exactRoadRoute(hero,spur[0],true);
+        if(approach&&valid(approach.end,spur))return [...approach.points,...spur];
+      }else if(Math.hypot(hero.x-bellkeeper.x,hero.y-bellkeeper.y)<100){
+        const returnPath=spur.slice(0,-1).reverse();
+        for(let i=0;i<returnPath.length;i++){
+          const legs=returnPath.slice(i);
+          if(!valid(hero,legs))continue;
+          const next=exactRoadRoute(spur[0],target,true);
+          if(next?.points.length&&lineFree(next.end,target))return [...legs,...next.points,target];
+        }
+      }
+      return null;
     }
     // The short western lane is mapped from the certified existing roads.
     // A patrol heads farther west/south on repeat trips, not around the plaza.
@@ -1544,7 +1615,7 @@
       const pathPoints=(selected.enter||selected.ready)?planVillageMapRoute(selected.id):null;
       const path=pathPoints?'<polyline points="'+[hero,...pathPoints].map(p=>Math.round(p.x)+','+Math.round(p.y)).join(' ')+'" fill="none" stroke="#f5d27b" stroke-width="8" stroke-dasharray="18 10" stroke-linecap="round"/>':'';
       const pins=guide.houses.map(h=>{
-        const [x,y]=buildings.find(b=>b.id===h.id).entry;
+        const [x,y]=campaignBuilding(h.id).entry;
         const fill=h.status==='Locked'?'#685e64':h.current?'#ffdc85':'#a9ddbd';
         return '<g data-campaign-pin="'+h.id+'" transform="translate('+x+' '+y+')" fill="'+fill+'">'+
           '<path d="M0 0C-11-19-31-37-31-56a31 31 0 0 1 62 0C31-37 11-19 0 0Z" stroke="'+(selected.id===h.id?'#fff3cb':'#1b272d')+'" stroke-width="7"/>'+
@@ -1554,14 +1625,14 @@
         '<span>'+h.number+'. '+h.name+'</span><span class="campaign-status '+h.status.toLowerCase()+'">'+({Open:'○ ',Next:'→ ',Locked:'▣ ',Barred:'▣ ',Completed:'✓ '})[h.status]+h.status+'</span></button>'+
         (selected.id===h.id?'<small>'+h.detail+'</small>':'')+'</li>').join('');
       const routeAction=pathPoints?'<button class="primary" data-sheet-action="village-map-follow-'+selected.id+'">Follow road to '+selected.name+'</button>':(selected.enter||selected.ready?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
-      const objective=active?'<strong>Next: '+active.number+'. '+active.name+'</strong><br>'+active.detail:'<strong>All five house quests complete.</strong><br>Revisit any house or keep exploring Willowmere.';
+      const objective=active?'<strong>Next: '+active.number+'. '+active.name+'</strong><br>'+active.detail:'<strong>All seven chapters to date complete.</strong><br>The roots point to the Old Mill’s sluice. Follow the rubbing at the mill to face an optional challenge.';
       openSheet('<h2>Village Map</h2><p class="campaign-objective">'+objective+'</p>'+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+
         (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg></div>'+
-        '<div class="cottage-map-legend"><span>Numbered pins · house order</span><span>● Blue dot · You</span></div>'+
+        '<div class="cottage-map-legend"><span>Numbered pins · chapter order</span><span>● Blue dot · You</span></div>'+
         (hunt?'<p>Looking for a battle? Leave the safe square and patrol the western lane beyond the healer’s cottage.</p><button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>':'')+
         '<ol class="campaign-rows">'+rows+'</ol><div class="skill-actions">'+routeAction+'<button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
