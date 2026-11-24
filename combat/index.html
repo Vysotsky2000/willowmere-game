@@ -578,7 +578,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
-<script src="/assets/willowmere-loot.js?v=first-loot1"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
+<script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=first-loot1"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/progress.js?v=badge1"></script>
 <script>
@@ -1151,6 +1151,7 @@ M.combatQuestion();
 M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
 M.clearDukeSpeech();
+if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
 M.battleDone=true;M.animateBattle("victory");M.$("monster").classList.add("dead");
 var reward=b.questVictory?34:(b.source==="roam"?10:b.enemy.gold);
 M.s.gold+=reward;M.s.winCount++;
@@ -1160,7 +1161,7 @@ try{
  var encounterParams=new URLSearchParams(location.search);
  var adventure=encounterParams.get('adventure');
  var origin=JSON.parse(sessionStorage.getItem('willowmere-first-battle-origin')||'null');
- firstBattleEligible=!!adventure&&encounterParams.get('villageEncounter')===b.id&&
+ firstBattleEligible=b.source!=='healer-ambush'&&!!adventure&&encounterParams.get('villageEncounter')===b.id&&
   !encounterParams.has('debug')&&encounterParams.get('qa')!=='1'&&
   Array.isArray(origin)&&origin[0]===M.KEY&&origin[1]===b.id&&origin[2]===adventure;
 }catch(e){}
@@ -1213,7 +1214,7 @@ if(b.source==='roam'){
  if(dropped)itemNotice+='<div class="feature"><strong>Recovered: '+M.esc(dropped.name)+'</strong><small>The creature left behind a piece of old equipment. Open Bag to inspect or equip it.</small></div>';
 }
 var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,eligible:firstBattleEligible});
-if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. The cottage door still requires level 2 and one rank of Open Lock.</small></div>';
+if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. You can try the cottage lock now. Open Lock training helps, but is not required.</small></div>';
 if(firstBattleLoot?.map)itemNotice+='<div class="feature"><strong>Found: Map to the Healer’s Cottage</strong><small>It marks the front path west of the village square. Open Village Map when you return to Willowmere.</small></div>';
 M.save();M.hud();M.battleHearts();
 var line=tavernFoe==='tavern-rat-scouts'?"The last cellar rat falls, hissing, ‘You will never defeat our master—Duke Gnaw!’ Two smaller rats break from a crack in the floor and race toward the grain sacks at the bottom right of the tavern. Follow them!":tavernFoe==='tavern-rat-duke'?"Duke Gnaw's crooked coronet clatters to the boards. ‘You haven't beaten her,’ he rasps. ‘The Queen heard your footsteps through the roots.’ He flees beneath the pantry, and his little court scatters. You can finally examine the cellar latch.":tavernFoe==='tavern-rat'?"The enormous rat flees between the floorboards. The pantry sacks are quiet; now you can search the cellar latch.":tavernFoe==='tavern-shade'?"The Moon Shade dissolves into silver smoke. The last candle straightens, its flame bright and steady. Mara must hear of this.":healerFoe==='shadecat'?"The last Moon Shade tears free of the cat and streaks out into the night. The cat collapses, breathing. You saved him.":healerFoe.startsWith('shade-')?"The Moon Shade unravels into silver smoke. For a moment, the room feels warmer.":cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.";
@@ -1233,6 +1234,7 @@ M.defeat=function(){
 var b=M.battle;if(!b||M.battleDone)return;
 try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
 M.clearDukeSpeech();
+if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
 M.battleDone=true;M.animateBattle("defeat");
 var witness=b.id==='night-witness';
 var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&M.WEAPONS[M.s.weapon].damage<=b.enemy.armor;
@@ -1245,7 +1247,7 @@ if(witness){
  M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-face-v1.webp" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
 }else if(healerSafe){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>A familiar voice in the dark</h2><img class="reward-art reward-portrait" src="/healer/healer-portrait-v1.webp" alt="Alden the healer" width="126" height="112"><p>"Easy now, my friend. I found you near the road. You are safe here."</p><p>The healer carries you home and restores your health.</p><div class="warning">You lost '+loss+' gold, but kept all your XP and woke fully healed.</div></div>'+M.options([{text:"Wake at the healer’s house",action:"end-battle"}]),false);
-}else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
+}else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":b.source==='healer-ambush'?"You stumble back from the step. The rat disappears into the weeds.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
 };
 M.endBattle=function(){
 window.WillowmereBattleMusic?.stop();
@@ -1592,6 +1594,12 @@ if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.ca
 // then return to the walkable map without resetting the overworld position.
 var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
 if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(villageEncounter))villageEncounter=null;
+const healerAmbush=new URLSearchParams(location.search).get('healerAmbush')==='1';
+const ambushCampaign=window.WillowmereCampaign;
+if(healerAmbush&&(villageEncounter!==ambushCampaign.HEALER_AMBUSH_FOE||
+ ambushCampaign.healerLock(M.s)!=='check'||ambushCampaign.healerLockProgress(M.s).ambush!=='pending')){
+ location.replace('/village-2d/');return;
+}
 // A copied combat URL must not bypass the iron-sword gate in the overworld.
 if(villageEncounter==='night-witness'&&Number(M.s.weapon)<2){
  try{sessionStorage.setItem('willowmere-altar-wake','1');}catch(e){}
@@ -1631,7 +1639,13 @@ if(villageEncounter||villageLevel){
    sessionStorage.removeItem('willowmere-cottage-combat');
    sessionStorage.removeItem('willowmere-cottage-foe');
   }catch(e){}
-  if(encounterOutcome==='defeat'&&villageEncounter==='night-witness'&&!(M.s.story&&M.s.story.healerRescued)){
+  if(healerAmbush){
+   try{
+    sessionStorage.setItem('willowmere-2d-encounter-return',JSON.stringify({x:438,y:563,face:'up',at:Date.now()}));
+    sessionStorage.setItem('willowmere-2d-encounter-result','healer-ambush');
+   }catch(e){}
+   location.replace('/village-2d/');
+  }else if(encounterOutcome==='defeat'&&villageEncounter==='night-witness'&&!(M.s.story&&M.s.story.healerRescued)){
    try{sessionStorage.setItem('willowmere-altar-wake','1');}catch(e){}
    location.replace('/village-2d/');
   }else if(encounterOutcome==='defeat'&&M.s.story&&M.s.story.healerRescued){
@@ -1666,10 +1680,10 @@ if(villageEncounter){
   finally{M.illustratedVillageTransition=false;}
   if(!M.levelling)returnToIllustratedVillage();
  };
- if(M.s.pendingLevel)M.maybeLevel();
+ if(M.s.pendingLevel&&!healerAmbush)M.maybeLevel();
  else {
   var fromHealer=false,fromTavern=false,fromLibrary=false,fromCottage=false;try{fromHealer=sessionStorage.getItem('willowmere-healer-combat')==='1';fromTavern=sessionStorage.getItem('willowmere-tavern-combat')==='1';fromLibrary=sessionStorage.getItem('willowmere-library-combat')==='1';fromCottage=sessionStorage.getItem('willowmere-cottage-combat')==='1';}catch(e){}
-  M.startBattle(villageEncounter,fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam');
+  M.startBattle(villageEncounter,healerAmbush?'healer-ambush':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam');
  }
  document.documentElement.classList.add('encounter-ready');
 }else if(villageLevel){
