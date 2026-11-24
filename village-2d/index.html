@@ -84,6 +84,7 @@
     .campaign-status.open,.campaign-status.completed{color:#b9eacb}
     .campaign-status.locked{color:#d0c2b3}
     .campaign-test{color:#ffdea2}
+    #western-hunt-status:empty{display:none}
     .cottage-chart{position:relative;margin:10px 0;overflow:hidden;border:1px solid #886c4c;border-radius:10px;background:#15211d}
     .cottage-chart img,.cottage-chart svg{display:block;width:100%;height:auto}
     .cottage-chart svg{position:absolute;inset:0}
@@ -115,7 +116,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-swim.js?v=river1"></script>
-  <script src="./forest-exploration.js?v=forest2"></script>
+  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -240,7 +241,12 @@
         encounterResult='witness-altar';
       }
     }catch(e){}
-    const encounter={walked:0,next:280+Math.random()*160,pending:false,count:0};
+    const pacing=window.WillowmereEncounterPacing;
+    const encounter={walked:0,next:Infinity,readyAt:0,pending:false,count:0};
+    function resetEncounters(state=readProgress(),result=''){
+      encounter.walked=0;encounter.next=pacing.nextDistance(state);
+      encounter.readyAt=performance.now()+pacing.openingGrace(state,result);
+    }
     let encounterTimer=0;
     let witnessTransition=false;
     let zoom=1.12,camera={x:hero.x,y:hero.y},view={w:innerWidth,h:innerHeight,dpr:1},last=0,ready=false;
@@ -307,7 +313,7 @@
           if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
           else{
             const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify([saveKey,foe,token]));
+            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify([saveKey,foe,token,typeof forcedFoe!=='string']));
             adventure='&adventure='+encodeURIComponent(token);
           }
         }catch(e){}
@@ -318,7 +324,7 @@
       if(!encounter.pending||!encounterTimer)return false;
       clearTimeout(encounterTimer);encounterTimer=0;encounter.pending=false;
       document.body.classList.remove('encountering');
-      encounter.walked=0;encounter.next=280+Math.random()*160;
+      resetEncounters();
       try{sessionStorage.removeItem(encounterReturnKey);}catch{}
       return true;
     }
@@ -582,6 +588,7 @@
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
       if(action==='show-village-map'){showVillageMap();return;}
+      if(action==='find-battles'){followHuntingLane();return;}
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true);return;}
       if(action.startsWith('village-map-follow-')){closeSheet();followVillageMap(action.slice('village-map-follow-'.length));return;}
       if(action==='show-healer-map'){showHealerMap();return;}
@@ -1499,8 +1506,38 @@
       if(!approach||!spur.every((p,i)=>free(p.x,p.y)&&lineFree(i?spur[i-1]:approach.end,p)))return null;
       return [...approach.points,...spur];
     }
+    // The short western lane is mapped from the certified existing roads.
+    // A patrol heads farther west/south on repeat trips, not around the plaza.
+    const westernHunt={x:303,y:578},westernTurn={x:356,y:766};
+    function planHuntingLane(state){
+      if(!pacing.isEarly(state))return null;
+      const opening=!state.story?.firstBattleLootClaimed&&!state.inventory?.healerCottageMap;
+      const ends=opening&&Math.hypot(hero.x-westernHunt.x,hero.y-westernHunt.y)>105?
+        [westernHunt,westernTurn]:Math.hypot(hero.x-westernTurn.x,hero.y-westernTurn.y)<125?[westernHunt,westernTurn]:[westernTurn,westernHunt];
+      for(const target of ends){
+        if(Math.hypot(hero.x-target.x,hero.y-target.y)<45)continue;
+        const main=exactRoadRoute(hero,target,true);
+        if(main&&free(target.x,target.y)&&lineFree(main.end,target))return [...main.points,target];
+      }
+      return null;
+    }
+    function followHuntingLane(){
+      const state=readProgress();
+      if(encounter.pending||!pacing.isEarly(state))return;
+      const remaining=Math.ceil((encounter.readyAt-performance.now())/1000);
+      if(remaining>0){
+        const hint=document.querySelector('#western-hunt-status');
+        if(hint)hint.textContent='The creatures have scattered. Try again in '+remaining+'s.';
+        return;
+      }
+      const planned=planHuntingLane(state);
+      closeSheet();
+      if(!planned){toast('Move onto a cobbled path first. Look for the western lane beyond the healer’s cottage.',4300);return;}
+      route=planned;destination=planned.at(-1);
+      message.textContent='Following the western lane to look for creatures…';
+    }
     function showVillageMap(focusId,keepScroll=false){
-      const guide=campaign.describe(readProgress());
+      const state=readProgress(),guide=campaign.describe(state),hunt=pacing.isEarly(state);
       const active=guide.houses.find(h=>h.current);
       const selected=guide.houses.find(h=>h.id===focusId)||active||guide.houses[0];
       const scroll=keepScroll?sheetContent.parentElement?.scrollTop:0;
@@ -1522,8 +1559,10 @@
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+
+        (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg></div>'+
         '<div class="cottage-map-legend"><span>Numbered pins · house order</span><span>● Blue dot · You</span></div>'+
+        (hunt?'<p>Looking for a battle? Leave the safe square and patrol the western lane beyond the healer’s cottage.</p><button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>':'')+
         '<ol class="campaign-rows">'+rows+'</ol><div class="skill-actions">'+routeAction+'<button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
       if(keepScroll)sheetContent.querySelector('[aria-pressed=true]')?.focus?.({preventScroll:true});
@@ -2260,7 +2299,7 @@
           location.replace('/healer/');
         }else{
           hero.x=260;hero.y=216;hero.face='down';camera.x=hero.x;camera.y=hero.y;
-          encounter.walked=0;encounter.next=280+Math.random()*160;
+          resetEncounters(readProgress(),'witness-altar');
           lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();
           witnessVeil.classList.remove('is-blackout');witnessVeil.hidden=true;
           encounter.pending=false;witnessTransition=false;
@@ -2301,6 +2340,7 @@
     const villageLife=window.WillowmereVillageLife.create({windows:watchingWindows.windows,
       sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
     let livedState=readProgress(),livedStory=livedState.story,readLivedStoryAt=0,firstNightWalk=0;
+    resetEncounters(livedState,encounterResult);
 
     function drawBoardedDoors(){
       if(!boardingArt.complete||!boardingArt.naturalWidth)return;
@@ -2326,7 +2366,7 @@
       stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},
       wake:resolve=>{
         const result=resolve(readProgress());saveProgress(result.state);
-        encounter.walked=0;encounter.next=280+Math.random()*160;
+        resetEncounters(result.state,'witness-altar');
         if(result.healer){witnessTransition=true;try{sessionStorage.setItem('willowmere-healer-wake','1');}catch{}location.replace('/healer/');}
         else{hero.x=260;hero.y=216;hero.face='down';camera.x=hero.x;camera.y=hero.y;lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();toast('You wake at the altar. The river took '+result.lost+' XP.');}
       }});
@@ -2459,12 +2499,18 @@
       if(!millWhispered&&moved>.01&&Math.hypot(hero.x-978,hero.y-554)<172){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
-      if(!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&!pilgrim.actor()&&!roadFollower.isActive()&&moved>.01){
-        if(canEncounterAt(hero.x,hero.y))encounter.walked+=moved*(forestCanopy ? (livedState?.inventory?.mothglassCharm ? .48 : .72) : 1);
-        else encounter.walked=Math.max(0,encounter.walked-moved*2);
-        if(encounter.walked>=encounter.next)launchEncounter();
+      const earlyEncounters=pacing.isEarly(livedState);
+      if(!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
+        !pilgrim.actor()&&!roadFollower.isActive()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&
+        sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&moved>.01){
+        if(canEncounterAt(hero.x,hero.y)){
+          encounter.walked+=moved*(forestCanopy ? (livedState?.inventory?.mothglassCharm ? .48 : .72) : 1);
+          if(encounter.walked>=encounter.next&&now>=encounter.readyAt)launchEncounter();
+        }else encounter.walked=Math.max(0,encounter.walked-moved*2);
       }
-      if(roadFollower.isActive())encounter.walked=0;
+      // A scripted pursuit pauses starter practice rather than erasing the
+      // distance already walked. Post-healer encounter behavior is unchanged.
+      if(roadFollower.isActive()&&!earlyEncounters)encounter.walked=0;
       roadFollower.tick(dt,moved,swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
@@ -2616,7 +2662,7 @@
         encounterResult==='victory'&&readProgress().inventory.healerCottageMap&&!readProgress().story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='defeat'?'You escape safely to the village square.':
-        'Welcome to Willowmere!');
+        pacing.isEarly(readProgress())?'Village Map points to creatures on the western lane. The square is safe.':'Welcome to Willowmere!');
       requestAnimationFrame(frame);
     };
     const retryMap=document.querySelector('#retry-map');

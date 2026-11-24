@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
+import pacing from '../village-2d/encounter-pacing.js';
 const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const files={healer:'healer',tavern:'tavern',library:'house-books',shop:'shop',forestCottage:'forest-cottage'};
 const ids=Object.keys(files);
@@ -40,7 +41,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
  assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970]});
  let state={story:{}}, rendered='';
- const context={hero:{x:787,y:544},W:1536,H:1024,campaign,
+ const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,
   buildings:Object.entries(placements).map(([id,entry])=>({id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:()=>null},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
@@ -48,6 +49,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  assert.match(html,/<button id="village-map" type="button">/);
  context.showVillageMap();
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
+ assert.match(rendered,/data-sheet-action="find-battles"/);
  assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
  for(const [id,[x,y]] of Object.entries(placements))assert(rendered.includes(`data-campaign-pin="${id}" transform="translate(${x} ${y})"`));
  context.showVillageMap('shop');assert.doesNotMatch(rendered,/village-map-follow-shop/);
