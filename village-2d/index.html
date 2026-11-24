@@ -30,6 +30,7 @@
     .tools button { -webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;color:#ffebbd;background:linear-gradient(160deg,#264149dc,#0d2028e8);border:1px solid #ad9469b8;border-radius:13px;box-shadow:0 4px 14px #000a,inset 0 1px 1px #ffffff20;font:700 13px system-ui,sans-serif; }
     .tools {pointer-events:auto;display:grid;gap:8px;justify-items:end;}
     .tools button {min-width:48px;min-height:45px;padding:8px 11px;font:650 13px system-ui,sans-serif;}
+    #fish-button{border-color:#a2bdab;color:#ebf6df}
     .tools .zooms {display:flex;gap:7px;}
     .tools button[aria-pressed="true"] {background:#66522edc;border-color:#edcd91}
     .note {position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:85vw;background:#081c22df;border:1px solid #ba9e66;border-radius:12px;padding:9px 14px;text-align:center;font:13px system-ui,sans-serif;color:#f7e2b8;opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 5px 22px #0008}
@@ -110,7 +111,7 @@
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -122,11 +123,11 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=stable-gear1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=river-perch1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=stable-gear1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -399,9 +400,10 @@
         x:hero.x,y:hero.y,face:hero.face,at:Date.now()
       }));}catch(e){}
     }
-    let questTypingTimer=0,badgeView=null;
+    let questTypingTimer=0,badgeView=null,fishingCheck=null;
     function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
+      fishingCheck=null;
       closeBadgeView();clearInterval(questTypingTimer);
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
@@ -409,6 +411,7 @@
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
+      fishingCheck=null;
       closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
@@ -691,6 +694,7 @@
     sheetContent.addEventListener('click',e=>{
       const button=e.target.closest('button[data-sheet-action]');if(!button)return;
       const action=button.dataset.sheetAction;
+      if(action.startsWith('fish-answer-')){answerFishing(Number(action.slice(12)));return;}
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
       if(action==='show-badge-book'){showBadgeBook();return;}
@@ -2438,6 +2442,41 @@
         g.restore();
       }
     }
+    const fishing=window.WillowmereFishing;
+    const fishButton=document.querySelector('#fish-button');
+    function fishHere(state=readProgress()){
+      return fishing?.at(hero,state,p=>free(hero.x,hero.y)&&lineFree(hero,p));
+    }
+    function refreshFishButton(){fishButton.hidden=!searchAvailable()||!fishHere();}
+    function startFishing(){
+      if(!searchAvailable()||!fishHere())return;
+      const question=fishing.problems[Math.floor(Math.random()*fishing.problems.length)];
+      const answers=question.choices.map(n=>'<button class="quiz-answer" data-sheet-action="fish-answer-'+n+'">'+n+'</button>').join('');
+      openSheet('<h2>Fishing at the riverbank</h2><p>The float dips. Solve the problem to reel in your catch.</p>'+
+        '<p class="rune"><strong>'+question.prompt+'</strong></p><div class="skill-actions">'+answers+
+        '</div><div class="skill-actions"><button data-sheet-action="close">Put down the rod</button></div>');
+      fishingCheck={question,key:profiles.saveKey()};
+      fishButton.hidden=true;
+    }
+    function answerFishing(answer){
+      const token=fishingCheck;
+      if(!token||sheetShade.hidden||!token.question.choices.includes(answer))return;
+      closeSheet();
+      if(token.key!==profiles.saveKey()||!searchAvailable())return;
+      const state=readProgress();
+      if(!fishHere(state))return;
+      if(!fishing.catchFish(state,token.question,answer)){
+        openSheet('<h2>It got away</h2><p>The fish slips off the hook. You can fish here again.</p>'+
+          '<div class="skill-actions"><button class="primary" data-sheet-action="close">Back to the bank</button></div>');
+        return;
+      }
+      saveProgress(state);
+      refreshFishButton();
+      openSheet('<div class="rune" aria-hidden="true">◁</div><h2>You caught a river perch!</h2>'+
+        '<p>It’s in your Pack. Bring it to Moth at the Healer’s Cottage once he’s himself again.</p>'+
+        '<div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+    }
+    fishButton.onclick=startFishing;
     function currentSearchSite(state=readProgress()){
       return window.WillowmereHiddenSearch?.at(hero,state,site=>free(hero.x,hero.y)&&lineFree(hero,site))||null;
     }
@@ -2489,6 +2528,7 @@
     }
     function updateNearby(){
       refreshSearchButton();
+      refreshFishButton();
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);
       swimButton.hidden=!swimNear;
