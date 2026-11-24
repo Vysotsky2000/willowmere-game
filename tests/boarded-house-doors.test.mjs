@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
+import campaign from '../village-campaign.js';
 
 const html=fs.readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const start=html.indexOf('const boardedDoors=');
@@ -14,7 +15,7 @@ function fixture(overrides={}){
     story:{healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false},completed:{},...overrides};
   let panel=null,check=null,saves=0;
   const context={
-    readProgress:()=>state,saveProgress:s=>{state=s;saves++;},closeSheet:()=>{},
+    campaign,readProgress:()=>state,saveProgress:s=>{state=s;saves++;},closeSheet:()=>{},
     questPanel:(...args)=>{panel=args;},
     window:{WillowmereSkillChallenge:{open:c=>{check=c;}}},
     skillBonus:()=>3,statNumber:(n,fallback=0)=>Number.isFinite(Number(n))?Math.floor(Number(n)):fallback
@@ -131,11 +132,8 @@ test('direct interior URLs cannot bypass locked doors, but prior quest saves sti
   const shop=fs.readFileSync(new URL('../shop/index.html',import.meta.url),'utf8');
   const library=fs.readFileSync(new URL('../house-books/index.html',import.meta.url),'utf8');
   const cottage=fs.readFileSync(new URL('../forest-cottage/index.html',import.meta.url),'utf8');
-  assert.match(tavern,/!entryStory\.tavernDoorOpen&&!entryStory\.tavernVisited/);
-  assert.match(shop,/!entryStory\.shopDoorOpen&&!entryStory\.outfitterQuest/);
-  assert.match(library,/!entry\.testKit&&!entry\.story\.tavernQuestComplete/);
-  assert.match(cottage,/!entry\.testKit&&!entry\.story\.outfitterQuestComplete/);
-  for(const page of [tavern,shop,library,cottage]){
+  for(const [id,page] of Object.entries({tavern,shop,library,forestCottage:cottage})){
+    assert.ok(page.includes(`window.WillowmereCampaign.canEnter(read(),'${id}')`));
     assert.match(page,/location\.replace\('\/village-2d\/'\);return;/);
     const scripts=[...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
       .map(x=>x[1]).filter(Boolean);

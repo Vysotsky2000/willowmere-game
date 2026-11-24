@@ -8,13 +8,16 @@ const require=createRequire(import.meta.url);
 const html=readFileSync(new URL('../forest-cottage/index.html',import.meta.url),'utf8');
 const village=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
+const campaign=require('../village-campaign.js');
 const layout=require('../forest-cottage/cottage-geometry.js');
 
 test('interior HTML parses and requires the outfitter chapter while preserving old visitors',()=>{
  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match=>match[1]).filter(Boolean);
  for(const script of scripts)assert.doesNotThrow(()=>new vm.Script(script));
- assert.match(html,/!entry\.testKit&&!entry\.story\.outfitterQuestComplete/);
- assert.match(html,/cottageVisited','cottageJournalRead','cottageClockSet/);
+ assert.match(html,/!window\.WillowmereCampaign\.canEnter\(read\(\),'forestCottage'\)/);
+ assert.equal(campaign.canEnter({story:{outfitterQuestComplete:true}},'forestCottage'),true);
+ assert.equal(campaign.canEnter({story:{cottageClockSet:true}},'forestCottage'),true);
+ assert.equal(campaign.canEnter({story:{}},'forestCottage'),false);
  assert.match(html,/location\.replace\('\/village-2d\/'\)/);
  assert.match(html,/window\.WillowmereProfiles\.saveKey\(\)/);
  assert.match(html,/cottageShadeDefeated/);
@@ -24,7 +27,7 @@ test('interior HTML parses and requires the outfitter chapter while preserving o
 test('forest cottage exists in the existing overworld and is gated by chapter completion',()=>{
  assert.match(village,/\{id:'forestCottage',name:'The Bellkeeper’s Cottage'/);
  assert.match(village,/if\(b\.id==='forestCottage'\)\{enterForestCottage\(\);return;\}/);
- assert.match(village,/if\(!houseChapterReady\(s,'forestCottage'\)\)/);
+ assert.match(village,/if\(!campaign\.canEnter\(s,'forestCottage'\)\)/);
  assert.match(village,/location\.assign\('\/forest-cottage\/'\)/);
  assert.match(village,/site\.id==='spot'&&s\.inventory\.bellkeeperCharm\?1:0/);
  assert.match(village,/frame,height:49\.6/,'overworld character must stay exactly 49.6 units');

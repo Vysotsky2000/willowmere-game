@@ -576,7 +576,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="toast hidden" id="toast" role="status"></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=first-loot1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/assets/willowmere-inventory.js?v=campaign1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
 <script src="/assets/willowmere-loot.js?v=first-loot1"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script src="/crow-nest.js"></script>
@@ -1195,7 +1195,7 @@ try{
 if(firstBattleEligible)try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
 var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,eligible:firstBattleEligible});
 if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. The cottage door still requires level 2 and one rank of Open Lock.</small></div>';
-if(firstBattleLoot?.map)itemNotice+='<div class="feature"><strong>Found: Map to the Healer’s Cottage</strong><small>It marks the front path west of the village square. Use Cottage map when you return to Willowmere.</small></div>';
+if(firstBattleLoot?.map)itemNotice+='<div class="feature"><strong>Found: Map to the Healer’s Cottage</strong><small>It marks the front path west of the village square. Open Village Map when you return to Willowmere.</small></div>';
 M.save();M.hud();M.battleHearts();
 var line=tavernFoe==='tavern-rat-scouts'?"The last cellar rat falls, hissing, ‘You will never defeat our master—Duke Gnaw!’ Two smaller rats break from a crack in the floor and race toward the grain sacks at the bottom right of the tavern. Follow them!":tavernFoe==='tavern-rat-duke'?"Duke Gnaw's crooked coronet clatters to the boards. ‘You haven't beaten her,’ he rasps. ‘The Queen heard your footsteps through the roots.’ He flees beneath the pantry, and his little court scatters. You can finally examine the cellar latch.":tavernFoe==='tavern-rat'?"The enormous rat flees between the floorboards. The pantry sacks are quiet; now you can search the cellar latch.":tavernFoe==='tavern-shade'?"The Moon Shade dissolves into silver smoke. The last candle straightens, its flame bright and steady. Mara must hear of this.":healerFoe==='shadecat'?"The last Moon Shade tears free of the cat and streaks out into the night. The cat collapses, breathing. You saved him.":healerFoe.startsWith('shade-')?"The Moon Shade unravels into silver smoke. For a moment, the room feels warmer.":cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.";
 var storyPortrait=tavernFoe==='tavern-rat-duke'?'<img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="Duke Gnaw, the defeated rat lord" width="150" height="100">':healerFoe==='shadecat'?'<img class="reward-art reward-portrait" src="/healer/moth-freed-portrait-v1.webp" alt="Moth the cat, finally free from the shade" width="126" height="112">':'';

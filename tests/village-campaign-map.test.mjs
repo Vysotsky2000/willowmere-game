@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import campaign from '../village-campaign.js';
+const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
+const files={healer:'healer',tavern:'tavern',library:'house-books',shop:'shop',forestCottage:'forest-cottage'};
+const ids=Object.keys(files);
+const values=story=>campaign.describe({story}).houses.map(h=>h.status);
+test('The five houses advance one real objective at a time, with physical barricades still closed',()=>{
+ const story={};
+ assert.deepEqual(values(story),['Next','Locked','Locked','Locked','Locked']);
+ story.healerDoorOpen=true;assert.deepEqual(values(story),['Open','Locked','Locked','Locked','Locked']);
+ story.healerRescued=true;assert.deepEqual(values(story),['Completed','Next','Locked','Locked','Locked']);
+ story.tavernDoorOpen=true;story.tavernShadeCleared=true;
+ assert.deepEqual(values(story),['Completed','Open','Locked','Locked','Locked']);
+ story.tavernQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Open','Locked','Locked']);
+ story.libraryQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Next','Locked']);
+ story.shopDoorOpen=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Open','Locked']);
+ story.outfitterQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Open']);
+ story.cottageComplete=true;
+ assert.deepEqual(values(story),ids.map(()=> 'Completed'));
+ assert.equal(campaign.describe({story}).next,null);
+ assert(ids.every(id=>campaign.canEnter({story},id)));
+});
+test('Grandfathered revisits and Test Kit never fake other chapter completions',()=>{
+ const save={story:{libraryVisited:true,outfitterQuest:'active',cottageJournalRead:true}};
+ assert.deepEqual(values(save.story),['Next','Locked','Open','Open','Open']);
+ assert.equal(campaign.describe(save).next,'healer');
+ assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked']);
+ assert.deepEqual(campaign.describe({...save,testKit:true}).houses.map(h=>h.status),ids.map(()=> 'Open'));
+ assert.deepEqual(campaign.describe(save).houses.map(h=>h.completed),ids.map(()=>false));
+ assert.equal(campaign.healerLock({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}),'level');
+ assert.match(campaign.describe({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}).houses[0].detail,/already have the lockpicks and Open Lock training/);
+ assert.equal(campaign.healerLock({level:2,skills:{'Open Lock':1},inventory:{lockpickTools:true}}),'check');
+});
+test('Map UI always opens, pins share real door coordinates, selected routes respect shared gates',()=>{
+ const start=html.indexOf('    function planVillageMapRoute(');
+ const end=html.indexOf('    function within(',start);
+ const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
+ assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970]});
+ let state={story:{}}, rendered='';
+ const context={hero:{x:787,y:544},W:1536,H:1024,campaign,
+  buildings:Object.entries(placements).map(([id,entry])=>({id,entry})),
+  mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
+  exactRoadRoute:()=>null,sheetContent:{querySelector:()=>null},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
+ vm.runInNewContext(html.slice(start,end),context);
+ assert.match(html,/<button id="village-map" type="button">/);
+ context.showVillageMap();
+ assert.match(rendered,/Next: 1\. Healer’s Cottage/);
+ assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
+ for(const [id,[x,y]] of Object.entries(placements))assert(rendered.includes(`data-campaign-pin="${id}" transform="translate(${x} ${y})"`));
+ context.showVillageMap('shop');assert.doesNotMatch(rendered,/village-map-follow-shop/);
+ context.followVillageMap('shop');assert.equal(context.destination,null);
+ context.followVillageMap('healer');assert.equal(JSON.stringify(context.destination),'{"x":438,"y":563}');
+ state={story:{healerRescued:true},inventory:{healerCottageMap:true}};
+ context.showHealerMap();assert.match(rendered,/Next: 2\. Lantern Tavern/);
+ assert.match(rendered,/village-map-select-healer" aria-pressed="true"/);
+ // The forest route may need a short, collision-checked spur after the main graph.
+ context.lineFree=(a,b)=>a!==context.hero;
+ context.exactRoadRoute=(start,end,approach)=>end.x===483.3&&approach?{end:{x:484,y:949},points:[{x:484,y:949}]}:null;
+ assert.equal(JSON.stringify(context.planVillageMapRoute('forestCottage').at(-1)),'{"x":397,"y":970}');
+ context.lineFree=(a,b)=>a!==context.hero&&b.x!==422.1;
+ assert.equal(context.planVillageMapRoute('forestCottage'),null);
+ state={testKit:true};context.showVillageMap('forestCottage');
+ assert.match(rendered,/No clear route from here/);
+ assert.doesNotMatch(rendered,/village-map-follow-forestCottage/);
+
+ for(const file of Object.values(files)){
+  const page=readFileSync(new URL('../'+file+'/index.html',import.meta.url),'utf8');
+  assert.match(page,/\/village-campaign\.js\?v=campaign1/);
+  assert.match(page,/WillowmereCampaign\.canEnter\(/);
+ }
+});
