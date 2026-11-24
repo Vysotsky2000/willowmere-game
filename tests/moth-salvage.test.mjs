@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import salvage from '../healer/moth-salvage.js';
+import riverFishing from '../assets/river-fishing.js';
 import haunting from '../healer/haunting.js';
 const html=readFileSync(new URL('../healer/index.html',import.meta.url),'utf8');
 
@@ -32,7 +33,7 @@ test('Moth’s keepsakes are gated by his cure, per hero, persistent, and reward
 
 test('Cottage handlers preserve original journal and chest alongside optional pickups',()=>{
  let hero={xp:13,story:{healerCatFreed:true,healerChestSearched:true}},dialog,reads=0,chests=0;
- const ctx={read:()=>hero,save:s=>{hero=structuredClone(s);},mothSalvage:salvage,toast(){},
+ const ctx={read:()=>hero,save:s=>{hero=structuredClone(s);},mothSalvage:salvage,riverFishing,toast(){},
   openDialog:(title,text,choices)=>{dialog={title,text,choices};}};
  const start=html.indexOf(' function curedMoth('),end=html.indexOf(' function speakCat(',start);
  vm.runInNewContext(html.slice(start,end),ctx);
