@@ -7,6 +7,7 @@
  'use strict';
  const tables=[3,4,5,6,7,8,9];
  const catalog=Object.freeze([
+  {id:'riddlekeeper',name:'Riddlekeeper',kind:'Story',goal:3,description:'Solve three different riddles with possessed Moth in the Healer’s Cottage.'},
   {id:'friend-of-moth',name:'Friend of Moth',kind:'Story',goal:1,description:'Free Moth in the Healer’s Cottage.'},
   {id:'garden-cartographer',name:'Garden Cartographer',kind:'Story',goal:1,description:'Recover the survey sketch from the Alchemist’s Workshop.'},
   {id:'sevens-scout',name:'Sevens Scout',kind:'Math',goal:5,description:'Answer five different facts in the sevens table.'},
@@ -15,8 +16,10 @@
   {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'}
  ].map(Object.freeze));
  const ids=new Set(catalog.map(x=>x.id)),storyIds=new Set(['friend-of-moth','garden-cartographer']);
+ const riddleIds=new Set(['bell','whiskers','candle','comb','footprints']);
  const foes=new Set(['slime','rat','beetle','crow','hound','veilmoth','briar-revenant']);
  const list=value=>Array.isArray(value)?value:[];
+ const solvedRiddles=save=>[...new Set(list(save.story?.mothRiddlesSolved).filter(x=>riddleIds.has(x)))];
  function clean(save){
   const old=save.badgeBook||{};
   const valid=list(old.facts).filter(x=>typeof x==='string'&&/^[3-9]x[3-9]$/.test(x));
@@ -29,7 +32,8 @@
  const factPairs=state=>state.facts.map(x=>x.split('x').map(Number));
  const foundSevens=state=>new Set(factPairs(state).filter(pair=>pair.includes(7)).map(([a,b])=>a===7?b:a));
  const foundTables=state=>new Set(factPairs(state).flat());
- function count(state, id){
+ function count(state,id,save){
+  if(id==='riddlekeeper')return solvedRiddles(save).length;
   if(storyIds.has(id))return Number(state.earned.includes(id));
   if(id==='sevens-scout')return foundSevens(state).size;
   if(id==='table-explorer')return foundTables(state).size;
@@ -37,8 +41,8 @@
   if(id==='bellbreaker')return state.blocks;
   return 0;
  }
- function earned(state){
-  for(const item of catalog)if(!state.earned.includes(item.id)&&count(state,item.id)>=item.goal)state.earned.push(item.id);
+ function earned(state,save){
+  for(const item of catalog)if(!state.earned.includes(item.id)&&count(state,item.id,save)>=item.goal)state.earned.push(item.id);
  }
  function migrate(s,state){
   if(s.testKit)return;
@@ -47,7 +51,7 @@
  }
  function update(save,change){
   const state=clean(save);migrate(save,state);
-  change(state);earned(state);
+  change(state);earned(state,save);
   if(JSON.stringify(save.badgeBook)===JSON.stringify(state))return false;
   save.badgeBook=state;return true;
  }
@@ -59,6 +63,13 @@
    state.testStory=state.testStory.filter(x=>x!==id);
    if(!state.earned.includes(id))state.earned.push(id);
   });
+ }
+ function riddle(save,id){
+  if(save.testKit||!riddleIds.has(id))return false;
+  const solved=solvedRiddles(save);
+  if(solved.includes(id))return false;
+  (save.story||(save.story={})).mothRiddlesSolved=[...solved,id];
+  sync(save);return true;
  }
  function math(save,a,b){
   if(save.testKit||!tables.includes(a)||!tables.includes(b))return false;
@@ -81,10 +92,10 @@
   return update(save,state=>{if(state.earned.includes(id)&&!state.seen.includes(id))state.seen.push(id);});
  }
  function describe(save){
-  const state=clean(save);migrate(save,state);earned(state);
+  const state=clean(save);migrate(save,state);earned(state,save);
   return {nextReveal:save.testKit?null:state.earned.find(x=>!state.seen.includes(x))||null,
     pinned:state.earned.includes(state.pinned)?state.pinned:null,
-    items:catalog.map(item=>({...item,count:Math.min(item.goal,count(state,item.id)),earned:state.earned.includes(item.id)}))};
+    items:catalog.map(item=>({...item,count:Math.min(item.goal,count(state,item.id,save)),earned:state.earned.includes(item.id)}))};
  }
  function missing(save,id){
   const state=clean(save);
@@ -92,5 +103,5 @@
   if(id==='table-explorer')return tables.filter(n=>!foundTables(state).has(n)).map(n=>[n,n===3?4:3]);
   return [];
  }
- return Object.freeze({catalog,sync,story,math,roamWin,shield,pin,reveal,describe,missing});
+ return Object.freeze({catalog,sync,story,riddle,math,roamWin,shield,pin,reveal,describe,missing});
 });

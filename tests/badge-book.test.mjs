@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import badges from '../badges/progress.js';
+import art from '../badges/art.js';
 const source=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const state=(s,id)=>badges.describe(s).items.find(b=>b.id===id);
-test('Six badges are split evenly with unique thresholds and only earned badges pin and reveal',()=>{
+test('Seven badges with unique thresholds; only earned badges pin and reveal',()=>{
  const s={story:{healerCatFreed:true,alchemistWorkshopComplete:true},inventory:{gardenSurveySketch:true}};
- assert.equal(badges.catalog.length,6);
- for(const type of ['Story','Math','Battle'])assert.equal(badges.catalog.filter(x=>x.kind===type).length,2);
+ assert.equal(badges.catalog.length,7);
+ for(const type of ['Story','Math','Battle'])assert.equal(badges.catalog.filter(x=>x.kind===type).length,type==='Story'?3:2);
  assert.equal(badges.sync(s),true);assert.equal(badges.sync(s),false);
  assert(state(s,'friend-of-moth').earned);assert(state(s,'garden-cartographer').earned);
  assert.equal(badges.pin(s,'sevens-scout'),false);
@@ -52,7 +53,23 @@ test('Hero routes into the reusable book, live combat/shopwork hooks are explici
  assert.match(combat,/if\(b.badgeFact\)window.WillowmereBadgeProgress\?\.math/);
  assert.match(combat,/shield==='blocked'&&window.WillowmereBadgeProgress\?\.shield/);
  assert.match(combat,/roamWin\(M.s,b.id,b.source==='roam'&&firstBattleEligible&&origin\?\.\[3\]===true\)/);
- assert.match(workshop,/src="\/badges\/progress\.js\?v=badge1"/);
+ assert.match(workshop,/src="\/badges\/progress\.js\?v=badge2"/);
  assert.match(workshop,/story\(s,'garden-cartographer'\)/);
  for(const file of ['progress','book','art'])new vm.Script(source('badges/'+file+'.js'));
+});
+
+test('Three distinct riddles earn the Riddlekeeper badge once and survive reload',()=>{
+ const hero={},other={testKit:true};
+ assert.equal(badges.riddle(hero,'bell'),true);
+ assert.equal(badges.riddle(hero,'bell'),false);
+ assert.equal(state(hero,'riddlekeeper').count,1);
+ assert.equal(badges.riddle(hero,'injected'),false);
+ badges.riddle(hero,'whiskers');assert.equal(state(hero,'riddlekeeper').earned,false);
+ const restored=JSON.parse(JSON.stringify(hero));badges.riddle(restored,'candle');
+ assert.equal(state(restored,'riddlekeeper').earned,true);
+ assert.equal(badges.describe(restored).nextReveal,'riddlekeeper');
+ assert.equal(badges.pin(restored,'riddlekeeper'),true);
+ assert.equal(badges.reveal(restored,'riddlekeeper'),true);assert.equal(badges.reveal(restored,'riddlekeeper'),false);
+ assert.equal(badges.riddle(other,'bell'),false);assert.equal(state(other,'riddlekeeper').count,0);
+ assert.match(art.url('riddlekeeper'),/^data:image\/svg\+xml,/);
 });
