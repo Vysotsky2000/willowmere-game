@@ -32,7 +32,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .gold{color:#f3d090}.dialog .choice{background:linear-gradient(140deg,#685330,#2d3538)}
 .dialog.moth-shadowed{background:radial-gradient(ellipse at 15% 14%,#40406193,transparent 51%),linear-gradient(155deg,#383653,#211d31);border-color:#b490b8}
 .dialog.moth-shadowed .portrait{border-color:#9672b0;box-shadow:0 0 0 3px #692d713e,0 0 27px #aa6bdc65,0 4px 15px #0009;filter:contrast(1.08) brightness(1.03)}
-.dialog.moth-shadowed .dialog-top{padding:9px;border:1px solid #775582;border-radius:12px;background:radial-gradient(ellipse at 14% 36%,#54376e,transparent 71%),linear-gradient(140deg,#303350,#1d1b31)}
+.dialog.moth-shadowed .dialog-top{position:relative;padding:9px;border:1px solid #775582;border-radius:12px;background:radial-gradient(ellipse at 14% 36%,#54376e,transparent 71%),linear-gradient(140deg,#303350,#1d1b31)}
 .dialog.moth-shadowed h2{color:#fae0a9;text-shadow:0 2px 12px #ad70b75c}
 .dialog.moth-shadowed .dialog-top p{color:#e9dbe6;min-height:0}
 .moth-eyeline{color:#d8a9e7;font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;margin:1px 0 3px}
@@ -56,6 +56,16 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .dialog.moth-dodge .dialog-actions.many-choices{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dialog.moth-dodge .dialog-actions button{min-width:0;min-height:48px;text-align:center;font-size:20px;color:#ffedcf;border-color:#9475bb;background:#392d58}
 .dialog.moth-dodge .dialog-actions button:last-child{grid-column:1/-1;font-size:13px;background:#272139}
+.moth-swat-over{display:none;position:absolute;top:9px;left:9px;width:103px;height:116px;pointer-events:none}
+.dialog.moth-swat .moth-swat-over{display:block}
+.moth-swat-paw,.moth-swat-claws{opacity:0;transform-origin:center}
+.moth-swat .moth-swat-paw{animation:moth-paw-lunge .62s cubic-bezier(.18,.75,.3,1) both}
+.moth-swat .moth-swat-claws{animation:moth-claw-trail .62s linear both}
+@keyframes moth-paw-lunge{0%{opacity:0;transform:translate(-35px,-55px) rotate(-18deg) scale(.73)}32%{opacity:.96;transform:translate(0,-6px) rotate(0) scale(1.02)}56%{opacity:.58;transform:translate(20px,32px) rotate(8deg) scale(1.12)}100%{opacity:0;transform:translate(35px,65px) rotate(14deg) scale(1.16)}}
+@keyframes moth-claw-trail{0%,18%{opacity:0;transform:translate(-15px,-18px)}42%{opacity:.95;transform:translate(0,0)}72%{opacity:.52;transform:translate(3px,4px)}100%{opacity:0;transform:translate(6px,8px)}}
+@media(max-width:420px){.moth-swat-over{width:88px;height:98px}}
+@media(prefers-reduced-motion:reduce){.moth-swat .moth-swat-paw{display:none;animation:none}.moth-swat .moth-swat-claws{animation:none;opacity:.85}}
+
 
 @media(max-width:420px){.dialog{padding:14px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 </style>
@@ -69,7 +79,16 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
   <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
   <div class="actions"><button id="interact" aria-label="Interact with nearby object" hidden>Investigate</button><button id="character">✦ Hero</button></div>
 </div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><div class="moth-eyeline" id="moth-eyeline" hidden>Two voices, one cat</div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div id="moth-talk" hidden>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><svg class="moth-swat-over" viewBox="0 0 104 116" aria-hidden="true" focusable="false">
+  <g class="moth-swat-paw">
+    <path d="M15 9c9 8 17 10 23 21-1-13 5-19 10-12l10 16c-3-10 3-16 9-10l11 20c-2-10 4-12 9-7l9 19c6 12-4 27-15 29-14 4-28-3-38-14C27 56 28 44 15 31 9 26 4 13 15 9Z" fill="#180f21" stroke="#b389ba" stroke-width="1.7"/>
+    <path d="M52 39 66 54M66 41 81 58M80 46 91 63" fill="none" stroke="#f0ccd9" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+  <g class="moth-swat-claws" fill="none" stroke-linecap="round">
+    <path d="M18 50Q38 73 70 96M32 44Q52 64 83 90M46 39Q65 56 95 81" stroke="#e8a5d2" stroke-opacity=".42" stroke-width="8"/>
+    <path d="M19 51Q38 73 69 95M33 45Q52 64 82 89M47 40Q65 56 94 80" stroke="#ffe2f0" stroke-width="2.4"/>
+  </g>
+</svg><div><div class="moth-eyeline" id="moth-eyeline" hidden>Two voices, one cat</div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div id="moth-talk" hidden>
   <span class="moth-lane" id="moth-talk-heading">Say something</span>
   <div id="moth-prompts" role="group" aria-labelledby="moth-talk-heading"></div>
   <p id="moth-reply" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -93,6 +112,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./foreground-alpha.js"></script>
 <script src="./moth-dialogue.js?v=2"></script>
 <script src="./moth-salvage.js?v=1"></script>
+<script src="./haunt-foes.js?v=1"></script>
 <script src="./haunting.js?v=1"></script>
 <script src="/moon-scare.js"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
@@ -184,11 +204,12 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  let alertTimer=0,dialogTimer=0,typing=false,completeText='',advance=null;
  function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(alertTimer);alertTimer=setTimeout(()=>note.classList.remove('show'),2800);}
- function openDialog(title,text,choices,portraitSource=null){
+ function openDialog(title,text,choices,portraitSource=null,effect=null){
    route=[];joystick?.reset();keys.clear();dialogShade.hidden=false;
    const source=portraitSource===true?'./healer-portrait-v1.webp':portraitSource;
    dialogPanel.classList.toggle('moth-shadowed',source===shadowedMothPortrait);
    dialogPanel.classList.toggle('moth-dodge',source===shadowedMothPortrait&&title==='Dodge the shadow!');
+   dialogPanel.classList.toggle('moth-swat',source===shadowedMothPortrait&&effect==='moth-swat');
    mothEyeline.hidden=source!==shadowedMothPortrait;
    portrait.hidden=!source;
    if(source){portrait.src=source;portrait.alt=title+' · illustrated portrait';}
@@ -208,7 +229,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  function closeDialog(){
    clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';
    mothTalk.hidden=true;mothReply.textContent='';mothConversation=null;
-   dialogPanel.classList.remove('moth-shadowed','moth-dodge');
+   dialogPanel.classList.remove('moth-shadowed','moth-dodge','moth-swat');
  }
  let mothConversation=null;
  const mothPromptButtons=Array.from({length:5},(_,i)=>{
@@ -251,7 +272,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      const line=dodged?'You duck just in time. A paw swishes through the air. Moth blinks as if nothing happened.':
        'The answer was '+q.correct+'. The shadow catches the edge of your sleeve.'+(hurt?' You lose 1 HP.':' You jump back before it can do any more.');
      openDialog(dodged?'Clean dodge!':'A lightning swat',line,
-       [{label:'Back to the conversation',primary:true,act:startMothTalk},{label:'Step away',act:()=>interact.focus()}],shadowedMothPortrait);
+       [{label:'Back to the conversation',primary:true,act:startMothTalk},{label:'Step away',act:()=>interact.focus()}],shadowedMothPortrait,dodged?null:'moth-swat');
    };
    closeDialog();
    openDialog('Dodge the shadow!',action.windup+'\n\n'+q.equation,
@@ -527,7 +548,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
       [{label:'Continue exploring',primary:true,act:()=>{}},
        {label:'Scare settings',act:scareSettings},
        {label:s.testKit?'Turn off Test Kit':'Enable Test Kit',act:()=>{s.testKit=!s.testKit;save(s);toast(s.testKit?'Test Kit enabled for this character.':'Normal equipment restored.');}}]);};
- let walkedSinceRat=0;
+ let walkedSinceHaunt=0;
  function hit(x,y){const n=Math.max(1,Math.ceil(Math.hypot(x,y)/7));let moved=false,startX=hero.x,startY=hero.y;
    for(let i=0;i<n;i++){const dx=x/n,dy=y/n;
      if(walkable(hero.x+dx,hero.y+dy)){hero.x+=dx;hero.y+=dy;moved=true;}
@@ -535,9 +556,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      else if(walkable(hero.x,hero.y+dy)){hero.y+=dy;moved=true;}
    }
    if(moved&&!read().story.healerRescued&&!fighting){
-     walkedSinceRat+=Math.hypot(hero.x-startX,hero.y-startY);
-     if(walkedSinceRat>570){walkedSinceRat=0;
-       if(Math.random()<.48&&dialogShade.hidden){toast('Scratching claws sound from beneath the floorboards…');encounter({id:'rat-wander',foe:'rat'});}
+     walkedSinceHaunt+=Math.hypot(hero.x-startX,hero.y-startY);
+     if(walkedSinceHaunt>570){walkedSinceHaunt=0;
+       const foe=dialogShade.hidden?window.WillowmereHauntFoes?.pick(Math.random()):null;
+       if(foe){toast(foe.omen);encounter({id:foe.id,foe:foe.id});}
      }
    }
    return moved;}

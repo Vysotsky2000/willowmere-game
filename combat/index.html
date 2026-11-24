@@ -7,22 +7,23 @@
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
 <script src="/battle-music.js?v=score1"></script>
+<script src="/healer/haunt-foes.js?v=1"></script>
 <script>
 // Keep the illustrated battle route visually separate from the old overworld
 // while its lightweight combat code and images initialize.
 var entryParams=new URLSearchParams(location.search);
 // This retained page supplies only the shared battle/level engine. The
 // obsolete overworld is no longer an entry point to the game.
-if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
  location.replace('/village-2d/');
-if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(entryParams.get('villageEncounter')))
+if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(entryParams.get('villageEncounter')))
  document.documentElement.classList.add('encounter-route');
 else if(entryParams.get('villageLevel')==='1')
  document.documentElement.classList.add('village-level-route');
 if(entryParams.get('villageBiome')==='forest'||['veilmoth','briar-revenant'].includes(entryParams.get('villageEncounter')))
  document.documentElement.classList.add('forest-encounter');
 // The battle engine is shared, but its illustrated backdrop follows the
-// scene that began the encounter. An indoor rat is still an indoor fight.
+// scene that began the encounter, including the Healer’s Cottage spirits.
 try{if(sessionStorage.getItem('willowmere-healer-combat')==='1')document.documentElement.classList.add('indoor-encounter');}catch(e){}
 try{if(sessionStorage.getItem('willowmere-tavern-combat')==='1')document.documentElement.classList.add('tavern-encounter');}catch(e){}
 try{if(sessionStorage.getItem('willowmere-library-combat')==='1')document.documentElement.classList.add('library-encounter');}catch(e){}
@@ -927,6 +928,8 @@ candlegrin:{name:"The Candlegrin",icon:"🎭",hp:6,attack:1,armor:0,xp:17,gold:6
 listener:{name:"The Listener",icon:"👁",hp:7,attack:2,armor:0,xp:17,gold:4,taunt:"I heard you counting. I have been counting your footsteps."},
 'night-witness':{name:"The Night Witness",icon:"🌑",hp:12,attack:2,armor:1,xp:30,gold:0,taunt:"You have named me. Now I know your name."},
 moonshade:{name:"Moon Shade",icon:"🌘",hp:5,attack:1,armor:0,xp:13,gold:3,taunt:"From the cracks between the boards, the night watches you."},
+'cottage-wisp':{name:"Floorboard Wisp",icon:"✧",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"The wisp watches through tiny holes in the night."},
+'cursed-hairball':{name:"Cursed Hairball",icon:"🧶",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"It rolls toward you, gathering lint and confidence."},
 shadecat:{name:"The Shadebound Cat",icon:"🐈",hp:6,attack:1,armor:0,xp:17,gold:0,taunt:"The thing in the cat's eyes hisses. 'He belongs to the darkness.'"},
 goblin:{name:"Bridge goblin",icon:"👺",hp:8,attack:1,armor:0,xp:14,gold:10,taunt:"Ha! Your little sword is made of twigs!"},
 bandit:{name:"Highway bandit",icon:"🥷",hp:12,attack:3,armor:1,xp:20,gold:13,taunt:"Come back when you have a real blade."},
@@ -981,6 +984,10 @@ M.creatureQuestion=function(id){
  }
  if(id==='candlegrin'){
   a=M.dice(5)+4;b=M.dice(7)+2;answer=b;
+  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
+ }
+ if(id==='cottage-wisp'){
+  a=M.dice(4)+2;b=M.dice(4)+2;answer=b;
   return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
  }
  if(id==='moonshade'||id==='shadecat'||id==='listener'||id==='night-witness'){
@@ -1217,7 +1224,7 @@ var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,
 if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. You can try the cottage lock now. Open Lock training helps, but is not required.</small></div>';
 if(firstBattleLoot?.map)itemNotice+='<div class="feature"><strong>Found: Map to the Healer’s Cottage</strong><small>It marks the front path west of the village square. Open Village Map when you return to Willowmere.</small></div>';
 M.save();M.hud();M.battleHearts();
-var line=tavernFoe==='tavern-rat-scouts'?"The last cellar rat falls, hissing, ‘You will never defeat our master—Duke Gnaw!’ Two smaller rats break from a crack in the floor and race toward the grain sacks at the bottom right of the tavern. Follow them!":tavernFoe==='tavern-rat-duke'?"Duke Gnaw's crooked coronet clatters to the boards. ‘You haven't beaten her,’ he rasps. ‘The Queen heard your footsteps through the roots.’ He flees beneath the pantry, and his little court scatters. You can finally examine the cellar latch.":tavernFoe==='tavern-rat'?"The enormous rat flees between the floorboards. The pantry sacks are quiet; now you can search the cellar latch.":tavernFoe==='tavern-shade'?"The Moon Shade dissolves into silver smoke. The last candle straightens, its flame bright and steady. Mara must hear of this.":healerFoe==='shadecat'?"The last Moon Shade tears free of the cat and streaks out into the night. The cat collapses, breathing. You saved him.":healerFoe.startsWith('shade-')?"The Moon Shade unravels into silver smoke. For a moment, the room feels warmer.":cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.";
+var line=tavernFoe==='tavern-rat-scouts'?"The last cellar rat falls, hissing, ‘You will never defeat our master—Duke Gnaw!’ Two smaller rats break from a crack in the floor and race toward the grain sacks at the bottom right of the tavern. Follow them!":tavernFoe==='tavern-rat-duke'?"Duke Gnaw's crooked coronet clatters to the boards. ‘You haven't beaten her,’ he rasps. ‘The Queen heard your footsteps through the roots.’ He flees beneath the pantry, and his little court scatters. You can finally examine the cellar latch.":tavernFoe==='tavern-rat'?"The enormous rat flees between the floorboards. The pantry sacks are quiet; now you can search the cellar latch.":tavernFoe==='tavern-shade'?"The Moon Shade dissolves into silver smoke. The last candle straightens, its flame bright and steady. Mara must hear of this.":healerFoe==='shadecat'?"The last Moon Shade tears free of the cat and streaks out into the night. The cat collapses, breathing. You saved him.":healerFoe.startsWith('shade-')?"The Moon Shade unravels into silver smoke. For a moment, the room feels warmer.":(window.WillowmereHauntFoes?.known(healerFoe)?.victory||null)??(cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.");
 var storyPortrait=tavernFoe==='tavern-rat-duke'?'<img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="Duke Gnaw, the defeated rat lord" width="150" height="100">':healerFoe==='shadecat'?'<img class="reward-art reward-portrait" src="/healer/moth-freed-portrait-v1.webp" alt="Moth the cat, finally free from the shade" width="126" height="112">':'';
 if(libraryFoe==='library-shade')line='The whispering page folds itself shut. In its last breath, the Moon Shade murmurs, “The page was torn before the first sunrise failed.” Something scratches at the locked archive cabinet.';
 if(libraryFoe==='library-inkbound'){
@@ -1493,6 +1500,18 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
  else if(b.id==='listener'){
   var stalker=B.images.listener;if(stalker?.naturalWidth)draw(stalker,[0,0,stalker.naturalWidth,stalker.naturalHeight],0,0,ew*1.23,dead?.19:1,false,dead?-.2:0);
  }
+ else if(b.id==='cottage-wisp'||b.id==='cursed-hairball'){
+  var haunt=B.images[b.id]||(B.images[b.id]=window.WillowmereHauntFoes?.createSprite(b.id));
+  if(haunt){
+   var quiet=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   var floatY=b.id==='cottage-wisp'?-ew*.16:0;
+   c.save();c.globalAlpha=dead?.18:1;
+   c.translate(0,floatY+(quiet||dead?0:Math.sin(t/(b.id==='cottage-wisp'?460:230))*ew*.027));
+   if(b.id==='cursed-hairball'&&anim==='enemy-attack'&&!quiet)c.rotate(-approach*.34);
+   var size=ew*(b.id==='cottage-wisp'?1.02:.92);
+   c.drawImage(haunt,-size/2,-size,size,size);c.restore();
+  }
+ }
  else if(b.id==='moonshade'||b.id==='shadecat'){
   var creature=B.images[b.id];if(creature?.naturalWidth)draw(creature,[0,0,creature.naturalWidth,creature.naturalHeight],0,0,b.id==='shadecat'?ew*.84:ew,dead?.20:1,false,dead?-.22:0);
  }else if(b.id==='rat-duke'){
@@ -1593,7 +1612,12 @@ if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.ca
 // system. Use its same character save, rewards, learning XP and defeat rules,
 // then return to the walkable map without resetting the overworld position.
 var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
-if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(villageEncounter))villageEncounter=null;
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(villageEncounter))villageEncounter=null;
+if(window.WillowmereHauntFoes?.known(villageEncounter)){
+ let inHut=false;
+ try{inHut=sessionStorage.getItem('willowmere-healer-combat')==='1'&&sessionStorage.getItem('willowmere-healer-monster')===villageEncounter;}catch(e){}
+ if(!inHut){location.replace('/village-2d/');return;}
+}
 const healerAmbush=new URLSearchParams(location.search).get('healerAmbush')==='1';
 const ambushCampaign=window.WillowmereCampaign;
 if(healerAmbush&&(villageEncounter!==ambushCampaign.HEALER_AMBUSH_FOE||

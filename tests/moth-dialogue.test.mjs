@@ -26,7 +26,7 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
  const hero={story,hp:3,xp:7};let saves=0;
  const ctx={dialogShade,mothTalk,mothActions,mothReply,mothPrompts,mothDialogue:{...moth,dodgeQuestion:()=>moth.dodgeQuestion(()=>0)},
   shadowedMothPortrait:'shadow',dialogActions:node(),interact:node(),document:{createElement:node},
-  openDialog:(title,text,choices,portrait)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait};},read:()=>hero,save:()=>{saves++;},
+  openDialog:(title,text,choices,portrait,effect)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait,effect};},read:()=>hero,save:()=>{saves++;},
   closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
  vm.runInNewContext(take(' let mothConversation=', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
@@ -43,13 +43,13 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
  assert.deepEqual(Array.from(mothActions.children,button=>button.textContent),['Pet him','Scratch behind his ears','Pull his tail']);
  for(const action of mothActions.children){
   action.listeners.click();assert.equal(dialog.title,'Dodge the shadow!');assert.match(dialog.text,/2 × 2 = \?/);
-  dialog.choices.find(c=>c.label==='4').act();assert.equal(dialog.title,'Clean dodge!');
+  dialog.choices.find(c=>c.label==='4').act();assert.equal(dialog.title,'Clean dodge!');assert.equal(dialog.effect,null);
   dialog.choices[0].act();assert.equal(mothTalk.hidden,false);
  }
  assert.equal(hero.hp,3);assert.equal(saves,0);
  mothActions.children[0].listeners.click();
  const miss=dialog.choices.find(c=>c.label==='2').act;miss();miss();
- assert.equal(dialog.title,'A lightning swat');assert.equal(hero.hp,2);assert.equal(saves,1);
+ assert.equal(dialog.title,'A lightning swat');assert.equal(dialog.effect,'moth-swat');assert.equal(hero.hp,2);assert.equal(saves,1);
  dialog.choices[0].act();hero.hp=1;
  mothActions.children[1].listeners.click();dialog.choices.find(c=>c.label==='2').act();
  assert.equal(hero.hp,1);assert.equal(saves,1);assert.equal(hero.xp,7);
@@ -104,4 +104,11 @@ test('Cottage torch follows the hero and does not wash out far shadows',()=>{
  assert.match(glow[0].stops.at(-1)[1],/,0\)$/);
  assert.match(html,/darkness:\.39/);
  assert.match(html,/atmosphere\(g,now\);\s+paintTorchBounce\(g,hero,now,calm\)/);
+});
+
+test('The swat is a localized paw trail with a reduced-motion still',()=>{
+ assert.match(html,/<svg class="moth-swat-over"[^>]+aria-hidden="true"/);
+ assert.match(html,/@keyframes moth-paw-lunge/);
+ assert.match(html,/prefers-reduced-motion:reduce\)\{\.moth-swat \.moth-swat-paw\{display:none;animation:none/);
+ assert.match(html,/classList.toggle\('moth-swat',source===shadowedMothPortrait&&effect==='moth-swat'\)/);
 });
