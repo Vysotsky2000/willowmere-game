@@ -1,0 +1,62 @@
+/* Canonical campaign order and access checks shared by overworld and interiors. */
+(function(root,factory){
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  if(root)root.WillowmereCampaign=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+  'use strict';
+  const chapters=Object.freeze([
+    {id:'healer',name:'Healer’s Cottage',complete:'healerRescued',lead:'Free Alden and Moth. Alden points you toward the tavern.',gate:''},
+    {id:'tavern',name:'Lantern Tavern',complete:'tavernQuestComplete',lead:'Help Mara save the Last Candle. She sends you to the House of Books.',gate:'Rescue Alden in the Healer’s Cottage first.'},
+    {id:'library',name:'House of Books',complete:'libraryQuestComplete',lead:'Recover the Root Map from the Inkbound Librarian. The trail leads to Torren.',gate:'Finish the Last Candle and report back to Mara.'},
+    {id:'shop',name:'Worn Shield',complete:'outfitterQuestComplete',lead:'Help Torren repair the Missing Buckles. He points you to the Bellkeeper.',gate:'Recover the Root Map in the House of Books first.'},
+    {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Investigate Ilya’s stolen name in the southern woods.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'}
+  ].map(Object.freeze));
+  const savedAccess={
+    healer:['healerDoorOpen','healerRescued'],
+    tavern:['tavernDoorOpen','tavernVisited','tavernRatScoutsDefeated','tavernRatsCleared','tavernClueRead','tavernShadeCleared','tavernQuestComplete'],
+    library:['libraryVisited','libraryPageRead','libraryShadeDefeated','libraryCabinetOpen','libraryWraithDefeated','libraryQuestComplete'],
+    shop:['shopDoorOpen','outfitterQuest','outfitterQuestComplete'],
+    forestCottage:['cottageVisited','cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated','cottageComplete']
+  };
+  const chapter=id=>chapters.find(c=>c.id===id);
+  const grandfathered=(story,id)=>savedAccess[id].some(flag=>!!story[flag]);
+  function chapterReady(save,id){
+    const i=chapters.findIndex(c=>c.id===id);if(i<0)return false;
+    const story=save?.story||{};
+    return !!(save?.testKit||i===0||story[chapters[i-1].complete]||grandfathered(story,id));
+  }
+  function canEnter(save,id){
+    if(!chapter(id))return false;
+    if(save?.testKit)return true;
+    const story=save?.story||{};
+    if(grandfathered(story,id))return true;
+    return (id==='library'||id==='forestCottage')&&chapterReady(save,id);
+  }
+  function healerLock(save){
+    if(canEnter(save,'healer'))return 'open';
+    if(Number(save?.level||1)<2)return 'level';
+    if(!save?.inventory?.lockpickTools)return 'tools';
+    if(Number(save?.skills?.['Open Lock']||0)<1)return 'training';
+    return 'check';
+  }
+  function describe(save){
+    const story=save?.story||{};
+    const next=chapters.find(c=>!story[c.complete])?.id||null;
+    const details={
+      healer: !save?.inventory?.lockpickTools?'Win an outdoor battle to find the lockpicks and cottage map. Then reach level 2 and train Open Lock.':
+        healerLock(save)==='level'?(Number(save?.skills?.['Open Lock']||0)>0?'Reach level 2. You already have the lockpicks and Open Lock training.':'Reach level 2, then train one rank of Open Lock. You already have the lockpicks.'):
+        healerLock(save)==='training'?'Train one rank of Open Lock before trying the cottage door.':
+        'Use the lockpicks at the cottage door and pass the Open Lock check.',
+      tavern:'At the door, pick the iron lock or break the boards with a Strength check.',
+      shop:'At the door, pick the iron lock or break the boards with a Strength check.'
+    };
+    return {next,testKit:!!save?.testKit,houses:chapters.map((c,i)=>{
+      const enter=canEnter(save,c.id),ready=chapterReady(save,c.id),completed=!!story[c.complete],current=next===c.id;
+      const status=completed?'Completed':enter?'Open':ready?(current?'Next':'Barred'):'Locked';
+      const detail=completed?'Quest complete. You can revisit.':enter?c.lead:ready?details[c.id]:c.gate;
+      return {...c,number:i+1,enter,ready,completed,current,status,detail};
+    })};
+  }
+  return Object.freeze({chapters,chapterReady,canEnter,healerLock,describe});
+});

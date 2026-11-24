@@ -45,7 +45,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=first-loot1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/assets/willowmere-inventory.js?v=campaign1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
 <script src="/skill-challenge.js"></script>
@@ -56,6 +56,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
 <script src="/moon-scare.js"></script>
+<script src="/village-campaign.js?v=campaign1"></script>
 <script>
 (()=>{'use strict';
  const W=1122,H=1402;
@@ -69,7 +70,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  // snapshot after an equipment swap so a later quest save cannot undo it.
  addEventListener('willowmere:inventory-change',()=>{cachedProgress=null;});
  const current=read();
- if(!current.story.healerDoorOpen&&!current.story.healerRescued&&!current.testKit){location.replace('/village-2d/');return;}
+ if(!window.WillowmereCampaign.canEnter(current,'healer')){location.replace('/village-2d/');return;}
  const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false});
  const hint=document.querySelector('#hint'),interact=document.querySelector('#interact');
  const note=document.querySelector('#note'),dialogShade=document.querySelector('#dialog-shade');

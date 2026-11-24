@@ -58,7 +58,7 @@
   ];
   const KEEPSAKES={
     lockpickTools:{name:'Leather roll of lockpicks',symbol:'⚿',detail:'Tools for opening barred doors. Needed to reach the healer.'},
-    healerCottageMap:{name:'Map to the Healer’s Cottage',symbol:'⌖',detail:'Marks the cottage on the west side of Willowmere. Open Cottage map in the village to see your position and follow the road.'},
+    healerCottageMap:{name:'Map to the Healer’s Cottage',symbol:'⌖',detail:'Marks the cottage on the west side of Willowmere. Open Village Map and choose the Healer’s Cottage to see the front path and follow the road.'},
     crackedMillBell:{name:'Cracked mill bell',symbol:'♧',detail:'A strange bell found near the old mill.'},
     gardenPetal:{name:'Moonwhite petal',symbol:'❀',detail:'A fragile petal for the alchemist.'},
     gardenRoot:{name:'Black root-thread',symbol:'❧',detail:'An unsettling root-thread for the alchemist.'},

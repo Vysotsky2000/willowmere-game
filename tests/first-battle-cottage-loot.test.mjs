@@ -39,7 +39,7 @@ test('Real village launch authorizes only matching combat/character, and victory
  assert.match(combat,/M\.defeat=function\(\)\{[\s\S]{1,120}removeItem\('willowmere-first-battle-origin'\)/);
  assert.match(village,/developerMode\|\|readProgress\(\)\.testKit/);
  assert.match(village,/JSON\.stringify\(\[saveKey,foe,token\]\)/);
- assert.match(village,/const \[x,y\]=healerDoorCheck\.entry,target=\{x,y\}/);
+ assert.match(village,/const \[x,y\]=building\.entry,target=\{x,y\}/);
  assert.match(village,/id:'healerDoor'[\s\S]{1,100}entry:\[438,563\][\s\S]{1,45}dc:10/);
- assert.match(village,/inventory\.healerCottageMap\)return[\s\S]+route=planned;destination=planned\.at\(-1\)/);
+ assert.match(village,/inventory\.healerCottageMap\)showVillageMap\('healer'\)/);
 });
