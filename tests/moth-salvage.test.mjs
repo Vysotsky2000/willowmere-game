@@ -47,7 +47,9 @@ test('Cottage handlers preserve original journal and chest alongside optional pi
  assert.equal(dialog.title,'Brass bell');assert.match(dialog.text,/both keepsakes/);
  ctx.curedMoth(); const give=dialog.choices[0].act;give();give();
  assert.equal(hero.xp,16);assert.equal(hero.story.healerChestSearched,true);
- ctx.curedMoth();assert.equal(dialog.choices.length,1);
+ ctx.curedMoth();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['Pet him','Scratch behind his ears','Pull his tail']);
+ dialog.choices[2].act();assert.equal(dialog.title,'A very clear no');assert.match(dialog.text,/out of reach/);
+ assert.equal(hero.xp,16);
 });
 
 test('Moving shadows travel on the floor below the hero, respect accessibility, and end at the rescue',()=>{

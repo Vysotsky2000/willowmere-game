@@ -5,7 +5,7 @@
  const limit=120;
  const main=Object.freeze(['Where are the shadows?','Is Alden safe?']);
  const play=Object.freeze(['Tell me a riddle','Offer an imaginary fish','Can you meow?','Tell me a joke','Can I pet you?','Are you really Moth?']);
- const prompts=Object.freeze([...main,...play.slice(0,2)]);
+ const prompts=Object.freeze([...main,...play.slice(0,3)]);
  const voices=(shadow,cat)=>'Shadow: “'+shadow+'”\nMoth: “'+cat+'”';
  const riddles=[
   {question:'What has a tongue, wears a little coat of brass, and rings when I run?',hint:'It used to hang from my collar.',patterns:/^(?:a |the |your |moth's )?bell$|\bbrass bell\b/,options:['A bell','A spoon'],win:voices('It has no business making so much noise.','Exactly. It announces me.')},
@@ -55,7 +55,7 @@
  function createSession(){
   const seen=Object.create(null);
   let pending=null,next=0,playAt=0;
-  const suggested=()=>pending===null?[...main,play[playAt%play.length],play[(playAt+1)%play.length]]:
+  const suggested=()=>pending===null?[...main,play[playAt%play.length],play[(playAt+1)%play.length],play[(playAt+2)%play.length]]:
     [...main,...riddles[pending].options,'Riddle hint'];
   function ask(input,shades=0){
    const message=normalize(input);if(!message)return null;
@@ -84,8 +84,14 @@
   }
   return Object.freeze({ask,prompts:suggested});
  }
+ function dodgeQuestion(random=Math.random){
+  const choose=n=>Math.max(0,Math.min(n-1,Math.floor(random()*n)||0));
+  const a=2+choose(8),b=2+choose(8),correct=a*b,wrong=[correct-a,correct+b];
+  wrong.splice(choose(3),0,correct);
+  return Object.freeze({equation:a+' × '+b+' = ?',choices:Object.freeze(wrong),correct});
+ }
  const answer=(input,shades=0)=>createSession().ask(input,shades)?.text??null;
- const api=Object.freeze({limit,prompts,answer,createSession});
+ const api=Object.freeze({limit,prompts,answer,createSession,dodgeQuestion});
  if(typeof module==='object'&&module.exports)module.exports=api;
  root.WillowmereMothDialogue=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

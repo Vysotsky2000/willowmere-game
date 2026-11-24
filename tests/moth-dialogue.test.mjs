@@ -15,29 +15,46 @@ test('Moth answers optional story topics without parroting or storing any typed 
  assert.match(moth.answer('Can I help?',7),/shadow you have to fight/);
  assert.doesNotMatch(moth.answer('<img src=x onerror=test()>'),/onerror|<img/);
  assert.ok(moth.prompts.every(p=>moth.answer(p)));
- assert.match(html,/<input id="moth-question" type="text" maxlength="120" spellcheck="false" autocomplete="off"/);
+ assert.doesNotMatch(html,/id="moth-question"/);
+ assert.match(html,/#moth-prompts button,#moth-actions button[^}]+min-height:44px/);
  assert.match(html,/id="moth-reply" role="status" aria-live="polite"/);
 });
 test('Real room handlers offer talk before rescue but keep Shadecat fight independent, then return to normal',()=>{
  let story={healerShades:0},fighting=false,dialog=null,foe=null,curedVisits=0;
  const node=()=>({hidden:false,value:'',textContent:'',listeners:{},addEventListener(k,f){this.listeners[k]=f;},append(b){(this.children??=[]).push(b);},focus(){}});
- const dialogShade=node(),mothTalk=node(),mothQuestion=node(),mothReply=node(),mothPrompts=node();
- const ctx={dialogShade,mothTalk,mothQuestion,mothReply,mothPrompts,mothDialogue:moth,
+ const dialogShade=node(),mothTalk=node(),mothActions=node(),mothReply=node(),mothPrompts=node();
+ const hero={story,hp:3,xp:7};let saves=0;
+ const ctx={dialogShade,mothTalk,mothActions,mothReply,mothPrompts,mothDialogue:{...moth,dodgeQuestion:()=>moth.dodgeQuestion(()=>0)},
   shadowedMothPortrait:'shadow',dialogActions:node(),interact:node(),document:{createElement:node},
-  openDialog:(title,text,choices,portrait)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait};},read:()=>({story}),
+  openDialog:(title,text,choices,portrait)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait};},read:()=>hero,save:()=>{saves++;},
   closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
  vm.runInNewContext(take(' let mothConversation=', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
  ctx.speakCat();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['I’ll find him','Talk to Moth']);
  dialog.choices[1].act();assert.equal(mothTalk.hidden,false);
- mothQuestion.value='Where are the shadows?';let prevented=false;
- mothTalk.listeners.submit({preventDefault(){prevented=true;}});assert.equal(prevented,true);assert.equal(mothQuestion.value,'');assert.match(mothReply.textContent,/sickbed/);
+ mothPrompts.children.find(button=>button.textContent==='Where are the shadows?').listeners.click();
+ assert.match(mothReply.textContent,/sickbed/);
  assert.match(mothReply.textContent,/Moth:/);
  const riddle=mothPrompts.children.find(button=>button.textContent==='Tell me a riddle');
  riddle.listeners.click();assert.match(mothReply.textContent,/tongue/);
  const bell=mothPrompts.children.find(button=>button.textContent==='A bell');
  bell.listeners.click();assert.match(mothReply.textContent,/announces me/);
- assert.equal(mothPrompts.children.filter(button=>!button.hidden).length,4);
+ assert.equal(mothPrompts.children.filter(button=>!button.hidden).length,5);
+ assert.deepEqual(Array.from(mothActions.children,button=>button.textContent),['Pet him','Scratch behind his ears','Pull his tail']);
+ for(const action of mothActions.children){
+  action.listeners.click();assert.equal(dialog.title,'Dodge the shadow!');assert.match(dialog.text,/2 × 2 = \?/);
+  dialog.choices.find(c=>c.label==='4').act();assert.equal(dialog.title,'Clean dodge!');
+  dialog.choices[0].act();assert.equal(mothTalk.hidden,false);
+ }
+ assert.equal(hero.hp,3);assert.equal(saves,0);
+ mothActions.children[0].listeners.click();
+ const miss=dialog.choices.find(c=>c.label==='2').act;miss();miss();
+ assert.equal(dialog.title,'A lightning swat');assert.equal(hero.hp,2);assert.equal(saves,1);
+ dialog.choices[0].act();hero.hp=1;
+ mothActions.children[1].listeners.click();dialog.choices.find(c=>c.label==='2').act();
+ assert.equal(hero.hp,1);assert.equal(saves,1);assert.equal(hero.xp,7);
+ dialog.choices[0].act();mothActions.children[2].listeners.click();dialog.choices.find(c=>c.label==='Step back').act();
+ assert.equal(mothTalk.hidden,false);assert.equal(saves,1);
  ctx.closeDialog();story.healerShades=7;ctx.speakCat();assert.equal(dialog.choices[0].label,'Fight the possessing shade');
  dialog.choices[0].act();assert.equal(foe.id,'shadecat');assert.equal(foe.foe,'shadecat');
  fighting=true;const old=dialog;ctx.startMothTalk();assert.equal(dialog,old);
@@ -59,4 +76,14 @@ test('Riddles and playful replies vary, preserve quest clues and discard the inp
  assert.match(chat.ask('Whiskers').text,/boxes are the wrong size/);
  assert.ok(!chat.ask('xyzzy-raw-input').text.includes('xyzzy-raw-input'));
  assert.deepEqual(moth.createSession().prompts(),[...moth.prompts]);
+});
+
+test('Moth’s no-timer dodge has one valid answer and no duplicates',()=>{
+ for(let a=0;a<8;a++)for(let b=0;b<8;b++)for(let pos=0;pos<3;pos++){
+   const input=[(a+.5)/8,(b+.5)/8,(pos+.5)/3], question=moth.dodgeQuestion(()=>input.shift());
+   assert.equal(question.correct,(a+2)*(b+2));
+   assert.equal(question.choices[pos],question.correct);
+   assert.equal(new Set(question.choices).size,3);
+   assert.ok(question.choices.every(n=>n>0));
+ }
 });
