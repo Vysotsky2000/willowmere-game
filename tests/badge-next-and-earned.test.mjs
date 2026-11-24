@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import P from '../badges/progress.js';
+import moth from '../healer/moth-dialogue.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+function show(hero){
+ const listeners={};
+ const host={innerHTML:'',querySelector:()=>null,addEventListener(k,v){listeners[k]=v;},removeEventListener(){}};
+ const win={WillowmereBadgeProgress:P,WillowmereMothDialogue:moth};
+ vm.runInNewContext(read('badges/book.js'),{window:win});
+ win.WillowmereBadgeBook.mount({root:host,read:()=>structuredClone(hero),write:s=>Object.assign(hero,s)});
+ return {host,press:a=>listeners.click({target:{closest:()=>({dataset:{badgeAction:a}})}}),
+  card:()=>host.innerHTML.match(/<section class="badge-next"[\s\S]+?<\/section>/)?.[0]};
+}
+test('Suggestion starts reachable, then follows genuine progress and does not expose the later story',()=>{
+ const s={};
+ assert.match(show(s).card(),/Roadwarden.*Find battles.*0 \/ 3/);
+ P.roamWin(s,'slime',true);P.roamWin(s,'rat',true);
+ assert.match(show(s).card(),/one more kind.*2 \/ 3/);
+ assert.doesNotMatch(show({...s,story:{healerRescued:true}}).card(),/Find battles/);
+ P.roamWin(s,'crow',true);
+ P.math(s,7,3);P.math(s,7,4);P.math(s,7,5);
+ assert.match(show(s).card(),/Sevens Scout.*7 × 6.*3 \/ 5/);
+ assert.match(show(s).card(),/data-badge-action="practice-sevens-scout"/);
+ assert.doesNotMatch(show(s).card(),/Garden Cartographer|Bellwraith/);
+ assert.equal(show({...s,testKit:true}).card(),undefined);
+});
+test('Earned reveal is seen once only after acknowledgement, survives reopening, and leaves earlier saves intact',()=>{
+ const s={story:{healerCatFreed:true},hp:3,xp:9};
+ const a=show(s);assert.match(a.host.innerHTML,/Badge unlocked.*Friend of Moth/);
+ assert.equal(P.describe(s).nextReveal,'friend-of-moth');
+ const b=show(s);assert.match(b.host.innerHTML,/Badge unlocked.*Friend of Moth/);
+ b.press('dismiss-earned');assert.doesNotMatch(b.host.innerHTML,/Badge unlocked/);
+ assert.equal(P.describe(s).nextReveal,null);
+ assert.doesNotMatch(show(s).host.innerHTML,/Badge unlocked/);
+ assert.equal(s.hp,3);assert.equal(s.xp,9);
+});
+test('Practice completes into an earned moment without XP, rerolls, or a daily reset',()=>{
+ const s={xp:11};
+ for(const n of [3,4,5,6])P.math(s,7,n);
+ const {host,press,card}=show(s);
+ assert.match(card(),/Sevens Scout.*4 \/ 5/);
+ press('practice-sevens-scout');
+ assert.match(host.innerHTML,/7 × 7 = \?/);
+ press('answer-49');
+ assert.match(host.innerHTML,/Badge unlocked.*Sevens Scout/);
+ press('dismiss-earned');assert.doesNotMatch(host.innerHTML,/Badge unlocked/);
+ assert.equal(s.xp,11);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=badge4/);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge4/);
+});
