@@ -17,15 +17,15 @@ test('Moth answers optional story topics without parroting or storing any typed 
  assert.ok(moth.prompts.every(p=>moth.answer(p)));
  assert.doesNotMatch(html,/id="moth-question"/);
  assert.match(html,/#moth-prompts button,#moth-actions button[^}]+min-height:44px/);
- assert.match(html,/id="moth-reply" role="status" aria-live="polite"/);
+ assert.match(html,/id="moth-reply-live"[^>]+role="status" aria-live="polite"/);
 });
 test('Real room handlers offer talk before rescue but keep Shadecat fight independent, then return to normal',()=>{
  let story={healerShades:0},fighting=false,dialog=null,foe=null,curedVisits=0;
- const node=()=>({hidden:false,value:'',textContent:'',listeners:{},addEventListener(k,f){this.listeners[k]=f;},append(b){(this.children??=[]).push(b);},focus(){}});
- const dialogShade=node(),mothTalk=node(),mothActions=node(),mothReply=node(),mothPrompts=node();
+ const node=()=>({hidden:false,value:'',textContent:'',listeners:{},addEventListener(k,f){this.listeners[k]=f;},append(...b){(this.children??=[]).push(...b);},replaceChildren(){this.children=[];},focus(){}});
+ const dialogShade=node(),mothTalk=node(),mothActions=node(),mothReply=node(),mothReplyLive=node(),mothPrompts=node();
  const hero={story,hp:3,xp:7};let saves=0;
- const ctx={dialogShade,mothTalk,mothActions,mothReply,mothPrompts,mothDialogue:{...moth,dodgeQuestion:()=>moth.dodgeQuestion(()=>0)},
-  shadowedMothPortrait:'shadow',dialogActions:node(),interact:node(),document:{createElement:node},
+ const ctx={dialogShade,mothTalk,mothActions,mothReply,mothReplyLive,mothPrompts,reducedMotion:{matches:true},clearTimeout(){},mothDialogue:{...moth,dodgeQuestion:()=>moth.dodgeQuestion(()=>0)},
+  shadowedMothPortrait:'shadow',primeMothDodge(){},dialogActions:node(),interact:node(),document:{createElement:node},
   openDialog:(title,text,choices,portrait,effect)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait,effect};},read:()=>hero,save:()=>{saves++;},
   closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
@@ -33,12 +33,12 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
  ctx.speakCat();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['I’ll find him','Talk to Moth']);
  dialog.choices[1].act();assert.equal(mothTalk.hidden,false);
  mothPrompts.children.find(button=>button.textContent==='Where are the shadows?').listeners.click();
- assert.match(mothReply.textContent,/sickbed/);
- assert.match(mothReply.textContent,/Moth:/);
+ assert.match(mothReplyLive.textContent,/sickbed/);
+ assert.match(mothReplyLive.textContent,/Moth:/);
  const riddle=mothPrompts.children.find(button=>button.textContent==='Tell me a riddle');
- riddle.listeners.click();assert.match(mothReply.textContent,/tongue/);
+ riddle.listeners.click();assert.match(mothReplyLive.textContent,/tongue/);
  const bell=mothPrompts.children.find(button=>button.textContent==='A bell');
- bell.listeners.click();assert.match(mothReply.textContent,/announces me/);
+ bell.listeners.click();assert.match(mothReplyLive.textContent,/announces me/);
  assert.equal(mothPrompts.children.filter(button=>!button.hidden).length,5);
  assert.deepEqual(Array.from(mothActions.children,button=>button.textContent),['Pet him','Scratch behind his ears','Pull his tail']);
  for(const action of mothActions.children){
@@ -115,4 +115,36 @@ test('The scratch result has two sprite reactions, shared claw motion, and reduc
  assert.match(html,/data-result="hit"\] \.moth-action-hero\{animation:moth-hero-recoil/);
  assert.match(html,/prefers-reduced-motion:reduce\)\{\s+\.moth-action-stage\[data-result\] \*\{animation:none!important/);
  assert.match(html,/mothActionStage.dataset.result=mothAction;paintMothActionHero\(\)/);
+});
+
+test('The stronger dodge uses an actual kneeling frame between the slip and recovery',()=>{
+ assert.match(html,/moth-action-duck/);
+ assert.match(html,/moth-dodge-dust/);
+ assert.match(html,/data-result="dodge"\]\[data-duck-ready\] \.moth-action-duck/);
+ assert.match(html,/drawImage\(mothDodgeSheet,1180,0,356,490,20,7,80,110\)/);
+ assert.match(html,/@keyframes moth-dodge-stand[\s\S]+82%\{opacity:1/);
+ assert.match(html,/prefers-reduced-motion:reduce[\s\S]+moth-action-duck\{opacity:1/);
+});
+
+test('Moth and the Shadow type in distinct bubbles without letter-by-letter screen reader chatter',()=>{
+ const start=html.indexOf(' let mothConversation='),end=html.indexOf(' const mothPromptButtons=',start);
+ const make=()=>({textContent:'',children:[],append(...x){this.children.push(...x);},replaceChildren(){this.children=[];}});
+ const reply=make(),live=make(),jobs=new Map();let id=0;
+ const ctx={mothReply:reply,mothReplyLive:live,document:{createElement:make},reducedMotion:{matches:false},
+  setTimeout(fn){jobs.set(++id,fn);return id;},clearTimeout(i){jobs.delete(i);}};
+ vm.runInNewContext(html.slice(start,end),ctx);
+ function drain(){while(jobs.size){const [i,fn]=jobs.entries().next().value;jobs.delete(i);fn();}}
+ ctx.showMothReply('Shadow: Hush.\nMoth: Fish.');
+ assert.equal(reply.children.length,1);
+ assert.equal(reply.children[0].className,'moth-speech moth-speech--shadow');
+ assert.equal(reply.children[0].children[1].textContent,'H');
+ assert.equal(live.textContent,'Shadow: Hush.\nMoth: Fish.');
+ drain();
+ assert.equal(reply.children[1].className,'moth-speech moth-speech--moth');
+ assert.equal(reply.children[1].children[1].textContent,'Fish.');
+ ctx.showMothReply('Shadow: One thing.');
+ ctx.showMothReply('Moth: New line.');
+ drain();assert.equal(reply.children.length,1);assert.equal(reply.children[0].children[1].textContent,'New line.');
+ ctx.reducedMotion.matches=true;ctx.showMothReply('Shadow: Hush.\nMoth: Fish.');assert.equal(reply.children.length,2);assert.equal(jobs.size,0);
+ ctx.clearMothReply();assert.equal(reply.children.length,0);assert.equal(live.textContent,'');
 });
