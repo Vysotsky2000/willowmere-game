@@ -45,24 +45,41 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  const end=html.indexOf('    function within(',start);
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
  assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
- let state={story:{}}, rendered='';
+ let state={story:{}}, rendered='', focusSelector='';
  const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,
   buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
-  exactRoadRoute:()=>null,sheetContent:{querySelector:()=>null},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
+  exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
  vm.runInNewContext(html.slice(start,end),context);
  assert.match(html,/<button id="village-map" type="button">/);
  context.showVillageMap();
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);
  assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
- for(const [id,[x,y]] of Object.entries(placements))assert(rendered.includes(`data-campaign-pin="${id}" transform="translate(${x} ${y})"`));
+ assert.match(rendered,/data-campaign-pin="healer" transform="translate\(438 563\)"/);
+ assert.match(rendered,/data-map-marker="healer"[^>]+aria-label="Current quest: Healer’s Cottage"/);
+ for(const id of ids.slice(1))assert.ok(!rendered.includes(`data-campaign-pin="${id}"`));
+ assert.match(rendered,/6 more locations unlock/);
+ assert.doesNotMatch(rendered,/Lantern Tavern|House of Books|Worn Shield|Bellkeeper/);
  context.showVillageMap('shop');assert.doesNotMatch(rendered,/village-map-follow-shop/);
  context.followVillageMap('shop');assert.equal(context.destination,null);
  context.followVillageMap('healer');assert.equal(JSON.stringify(context.destination),'{"x":438,"y":563}');
  state={story:{healerRescued:true},inventory:{healerCottageMap:true}};
  context.showHealerMap();assert.match(rendered,/Next: 2\. Lantern Tavern/);
  assert.match(rendered,/village-map-select-healer" aria-pressed="true"/);
+ assert.match(rendered,/use a Strength check on the planks, or return with lockpicks/);
+ assert.doesNotMatch(rendered,/House of Books|Worn Shield|Bellkeeper/);
+ state.inventory.lockpickTools=true;context.showVillageMap('tavern',true,true);
+ assert.match(rendered,/pick the lock or use a Strength check/);
+ assert.match(rendered,/Follow road to Lantern Tavern/);
+ assert.equal(focusSelector,'[data-map-marker][aria-pressed=true]');
+ assert.equal(JSON.stringify(state),JSON.stringify({story:{healerRescued:true},inventory:{healerCottageMap:true,lockpickTools:true}}));
+ state={story:{libraryVisited:true}};context.showVillageMap('library');
+ assert.match(rendered,/House of Books/);assert.doesNotMatch(rendered,/Lantern Tavern|Worn Shield/);
+ state={story:{libraryQuestComplete:true}};context.destination=null;
+ context.followVillageMap('shop');assert.equal(context.destination,null);
+ state={story:{healerDoorOpen:true,healerShades:7,healerCatFreed:true,healerBarricadeRemoved:true,healerInnerLockOpened:false}};
+ context.showVillageMap();assert.match(rendered,/Use your lockpicks on Alden’s inner door/);
  // The forest route may need a short, collision-checked spur after the main graph.
  context.lineFree=(a,b)=>a!==context.hero;
  context.exactRoadRoute=(start,end,approach)=>end.x===483.3&&approach?{end:{x:484,y:949},points:[{x:484,y:949}]}:null;
@@ -70,6 +87,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  context.lineFree=(a,b)=>a!==context.hero&&b.x!==422.1;
  assert.equal(context.planVillageMapRoute('forestCottage'),null);
  state={testKit:true};context.showVillageMap('forestCottage');
+ for(const [id,[x,y]] of Object.entries(placements))assert(rendered.includes(`data-campaign-pin="${id}" transform="translate(${x} ${y})"`));
  assert.match(rendered,/No clear route from here/);
  assert.doesNotMatch(rendered,/village-map-follow-forestCottage/);
 

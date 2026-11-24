@@ -23,15 +23,15 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 #interact{border-color:#e1c58f;background:linear-gradient(145deg,#725a36,#2e2b28);box-shadow:0 0 20px #e4b85e4a}
 .note{position:fixed;top:84px;left:50%;transform:translateX(-50%);max-width:85%;min-width:170px;text-align:center;background:#081923eb;border:1px solid #b49a6d;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}
 .note.show{opacity:1}
-#dialog-shade{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;background:#030911cb;backdrop-filter:blur(4px)}
+#dialog-shade{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;background:#030911ab;backdrop-filter:blur(2px)}
 .dialog{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(155deg,#1b303b,#0d1b28);color:#f1dbb5;border:1px solid #b79a6c;outline:2px solid #10151c;border-radius:15px;padding:16px;box-shadow:0 26px 65px #000d}
 .dialog-top{display:flex;gap:13px;align-items:flex-start}.portrait{width:103px;height:116px;object-fit:cover;object-position:50% 32%;border:1px solid #967856;border-radius:9px;flex:none;box-shadow:0 4px 15px #0009}.portrait[hidden]{display:none}
 .dialog h2{font-size:20px;margin:3px 0 9px;color:#f3deb4}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e0ddcd;margin:0;min-height:82px;white-space:pre-line}.dialog-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:17px}.dialog-actions button{flex:1;min-width:110px}
 .dialog-actions.many-choices{display:grid;grid-template-columns:1fr;gap:8px}.dialog-actions.many-choices button{width:100%;min-height:44px;text-align:left}
 .portrait{background:#101923;image-rendering:auto}.portrait[src*="moon-shade"]{object-fit:contain;background:radial-gradient(ellipse at center,#273344,#080e1b)}.portrait[src*="lockpicks"]{object-position:center}.portrait[src*="healer-house"]{object-position:44% 20%}
 .gold{color:#f3d090}.dialog .choice{background:linear-gradient(140deg,#685330,#2d3538)}
-.dialog.moth-shadowed{background:radial-gradient(ellipse at 15% 14%,#40406193,transparent 51%),linear-gradient(155deg,#25263f,#11131f);border-color:#aa95ae}
-.dialog.moth-shadowed .portrait{border-color:#9672b0;box-shadow:0 0 0 3px #692d713e,0 0 27px #aa6bdc65,0 4px 15px #0009;filter:contrast(1.08) brightness(.94)}
+.dialog.moth-shadowed{background:radial-gradient(ellipse at 15% 14%,#40406193,transparent 51%),linear-gradient(155deg,#383653,#211d31);border-color:#b490b8}
+.dialog.moth-shadowed .portrait{border-color:#9672b0;box-shadow:0 0 0 3px #692d713e,0 0 27px #aa6bdc65,0 4px 15px #0009;filter:contrast(1.08) brightness(1.03)}
 .dialog.moth-shadowed .dialog-top{padding:9px;border:1px solid #775582;border-radius:12px;background:radial-gradient(ellipse at 14% 36%,#54376e,transparent 71%),linear-gradient(140deg,#303350,#1d1b31)}
 .dialog.moth-shadowed h2{color:#fae0a9;text-shadow:0 2px 12px #ad70b75c}
 .dialog.moth-shadowed .dialog-top p{color:#e9dbe6;min-height:0}
@@ -160,10 +160,22 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  const keys=new Set();let joystick=null;
  let route=[],last=performance.now(),lastPaint=0,near=null,cam={x:hero.x,y:hero.y},zoom=innerWidth<620?.84:Math.min(1.2,Math.max(.66,innerHeight/1450));
- const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.61,
-   lights:[{x:240,y:211,r:222,strength:.86},{x:174,y:705,r:258,strength:.96},{x:706,y:165,r:188,strength:.72},
-     {x:810,y:466,r:240,strength:.91},{x:939,y:620,r:195,strength:.80},{x:555,y:1260,r:155,strength:.46}],
+ const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.39,
+   lights:[{x:240,y:211,r:250,strength:.92},{x:174,y:705,r:276,strength:.98},{x:706,y:165,r:209,strength:.80},
+     {x:810,y:466,r:258,strength:.95},{x:939,y:620,r:218,strength:.88},{x:555,y:1260,r:174,strength:.53}],
    fog:[{x:510,y:930,rx:340,ry:113,alpha:.11,drift:82},{x:790,y:600,rx:260,ry:86,alpha:.07,drift:65},{x:340,y:1040,rx:270,ry:115,alpha:.09,drift:74}]});
+ // Local torch bounce, not a brightness filter. The cold corners remain
+ // untouched. The pool is cast down and forward from the carried flame.
+ function paintTorchBounce(g,hero,now,calm){
+   const swing=calm?0:Math.sin(now*.0075)*.028+Math.sin(now*.016)*.014;
+   const x=hero.x+(hero.face==='left'?-26:35),y=hero.y-99,r=188;
+   g.save();g.globalCompositeOperation='screen';
+   const warmth=g.createRadialGradient(x,y,0,x,y,r);
+   warmth.addColorStop(0,'rgba(223,123,53,'+(.25+swing)+')');
+   warmth.addColorStop(.34,'rgba(197,94,38,'+(.14+swing*.6)+')');
+   warmth.addColorStop(.74,'rgba(155,68,27,.035)');warmth.addColorStop(1,'rgba(133,57,23,0)');
+   g.fillStyle=warmth;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.restore();
+ }
  function paintForeground(g){
    // Draw real alpha fragments, assembled once from the unchanged painting.
    // Never replay rectangular chunks of the room: both stone alcove walls
@@ -645,6 +657,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    fog.addColorStop(0,'rgba(104,132,156,.07)');fog.addColorStop(1,'rgba(39,49,66,0)');
    g.fillStyle=fog;g.fillRect(0,0,W,H);
    atmosphere(g,now);
+   paintTorchBounce(g,hero,now,calm);
    near=nearestThing();interact.hidden=!near;
    if(near){interact.textContent=near.id==='exit'?'Leave':near.id==='cot'?'Rest':near.id==='healer'?(progress.healerRescued?'Talk to Alden':'Inspect door'):near.id==='cat'?'Speak to Moth':near.id==='journal'?'Read journal':`Search ${near.name}`;}
    const accessibleHint=read().story.healerRescued?'Sanctuary · Your wounds can be treated here':

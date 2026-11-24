@@ -87,3 +87,21 @@ test('Moth’s no-timer dodge has one valid answer and no duplicates',()=>{
    assert.ok(question.choices.every(n=>n>0));
  }
 });
+
+test('Cottage torch follows the hero and does not wash out far shadows',()=>{
+ const body=html.slice(html.indexOf(' function paintTorchBounce('),html.indexOf(' function paintForeground('));
+ const sandbox={Math};
+ vm.runInNewContext(body,sandbox);
+ const glow=[];
+ const g={save(){},restore(){},beginPath(){},arc(){},fill(){},createRadialGradient(...args){
+  const result={args,stops:[]};glow.push(result);return {addColorStop:(...v)=>result.stops.push(v)};
+ }};
+ sandbox.paintTorchBounce(g,{x:400,y:800,face:'right'},0,true);
+ sandbox.paintTorchBounce(g,{x:500,y:820,face:'left'},900,true);
+ assert.deepEqual(glow[0].args,[435,701,0,435,701,188]);
+ assert.deepEqual(glow[1].args,[474,721,0,474,721,188]);
+ assert.deepEqual(glow[0].stops,glow[1].stops);
+ assert.match(glow[0].stops.at(-1)[1],/,0\)$/);
+ assert.match(html,/darkness:\.39/);
+ assert.match(html,/atmosphere\(g,now\);\s+paintTorchBounce\(g,hero,now,calm\)/);
+});

@@ -75,6 +75,12 @@
     #horror-preview-stop{position:fixed;left:50%;bottom:143px;transform:translateX(-50%);z-index:35;min-height:46px;padding:10px 17px;border:1px solid #c9aa79;border-radius:10px;background:#192429f2;color:#f5dfb8;font:650 14px Georgia;box-shadow:0 8px 26px #0009}
     .campaign-objective{border-left:3px solid #dbb565;padding:7px 10px;background:#b99a5624;border-radius:5px}
     .campaign-objective strong{color:#ffe3a4}
+    .campaign-objective p{margin:4px 0 7px;line-height:1.4}
+    .campaign-objective button{min-height:44px;font-size:13px}
+    .campaign-pin-targets{position:absolute;inset:0;pointer-events:none}
+    .campaign-pin-targets .campaign-map-pin{position:absolute;transform:translate(-50%,-78%);pointer-events:auto;width:44px;height:44px;min-width:44px;min-height:44px;background:transparent;border:0;padding:0;box-shadow:none;border-radius:50%;touch-action:manipulation}
+    .campaign-pin-targets .campaign-map-pin:focus-visible{outline:2px solid #fff0ad;outline-offset:-2px}
+    .campaign-unknown{color:#c7bbac;font:13px system-ui;line-height:1.45;margin:4px 0 10px}
     .campaign-rows{list-style:none;margin:9px 0;padding:0}
     .campaign-rows li{padding:5px 0;border-bottom:1px solid #baa98342}
     .campaign-rows button{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;text-align:left;min-height:42px;padding:8px 9px}
@@ -663,7 +669,7 @@
       if(action==='show-badge-book'){showBadgeBook();return;}
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='find-battles'){followHuntingLane();return;}
-      if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true);return;}
+      if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
       if(action.startsWith('village-map-follow-')){closeSheet();followVillageMap(action.slice('village-map-follow-'.length));return;}
       if(action==='show-healer-map'){showHealerMap();return;}
       if(action==='follow-healer-map'){closeSheet();followHealerMap();return;}
@@ -1666,40 +1672,79 @@
       route=planned;destination=planned.at(-1);
       message.textContent='Following the western lane to look for creatures…';
     }
-    function showVillageMap(focusId,keepScroll=false){
+    function mapQuestHint(state,active){
+      if(!active)return 'All seven chapters are complete. The rubbing points to an optional challenge at the Old Mill.';
+      const story=state.story||{},tools=!!state.inventory?.lockpickTools;
+      if(active.id==='healer'){
+        if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Win an outdoor battle for the lockpicks and cottage map. Then bring the lockpicks to the cottage door.';
+        if((Number(story.healerShades)&7)!==7)return 'Inside the cottage, search the sickbed, treatment table, and dark corner to find the Moon Shades.';
+        if(!story.healerCatFreed)return 'Return to Moth and drive out his last shade.';
+        if(!story.healerBarricadeRemoved)return 'At Alden’s door, use a Strength check to pull away the boards.';
+        if(!story.healerInnerLockOpened)return 'Use your lockpicks on Alden’s inner door.';
+        return 'Open the treatment-room door and speak to Alden.';
+      }
+      if(active.id==='tavern')return active.enter?'Speak to Mara and finish the Last Candle. Return to her when the work is done.':
+        (tools?'At the tavern door, pick the lock or use a Strength check to tear off the planks.':'At the tavern door, use a Strength check on the planks, or return with lockpicks.');
+      if(active.id==='library')return 'Enter the House of Books and recover the Root Map.';
+      if(active.id==='shop')return active.enter?'Speak to Torren about the Missing Buckles.':
+        (tools?'At the shop door, pick the lock or use a Strength check on the planks.':'At the shop door, use a Strength check on the planks, or return with lockpicks.');
+      if(active.id==='forestCottage')return 'Enter the Bellkeeper’s Cottage in the southern woods and investigate Ilya’s stolen name.';
+      if(active.id==='alchemistWorkshop')return 'Visit the Alchemist’s Workshop and measure the ingredient to recover the Garden Survey Sketch.';
+      if(active.id==='gardenRoots')return active.enter?'Use the survey sketch at Garrick’s garden wall to find the way beneath it.':'Return to the Alchemist’s Workshop for the Garden Survey Sketch.';
+      return active.detail||'Open the village map for directions.';
+    }
+    function showVillageMap(focusId,keepScroll=false,fromPin=false){
       const state=readProgress(),guide=campaign.describe(state),hunt=pacing.isEarly(state);
       const active=guide.houses.find(h=>h.current);
-      const selected=guide.houses.find(h=>h.id===focusId)||active||guide.houses[0];
+      // Do not reveal undiscovered chapters. Older saves can still see and
+      // revisit buildings that were independently opened in their playthrough.
+      const visible=guide.houses.filter(h=>guide.testKit||h.current||h.enter||h.completed);
+      const hiddenCount=guide.houses.length-visible.length;
+      const selected=visible.find(h=>h.id===focusId)||active||visible[0];
       const scroll=keepScroll?sheetContent.parentElement?.scrollTop:0;
-      const pathPoints=(selected.enter||selected.ready)?planVillageMapRoute(selected.id):null;
+      const pathPoints=selected&&(selected.enter||selected.ready)?planVillageMapRoute(selected.id):null;
+      const routeButton=(house,priority=false)=>'<button type="button" '+(priority?'class="primary" ':'')+'data-sheet-action="village-map-follow-'+house.id+'">Follow road to '+house.name+'</button>';
       const path=pathPoints?'<polyline points="'+[hero,...pathPoints].map(p=>Math.round(p.x)+','+Math.round(p.y)).join(' ')+'" fill="none" stroke="#f5d27b" stroke-width="8" stroke-dasharray="18 10" stroke-linecap="round"/>':'';
-      const pins=guide.houses.map(h=>{
+      const pins=visible.map(h=>{
         const [x,y]=campaignBuilding(h.id).entry;
-        const fill=h.status==='Locked'?'#685e64':h.current?'#ffdc85':'#a9ddbd';
+        const fill=h.current?'#ffdc85':h.completed?'#a9ddbd':'#e5dcc6';
         return '<g data-campaign-pin="'+h.id+'" transform="translate('+x+' '+y+')" fill="'+fill+'">'+
-          '<path d="M0 0C-11-19-31-37-31-56a31 31 0 0 1 62 0C31-37 11-19 0 0Z" stroke="'+(selected.id===h.id?'#fff3cb':'#1b272d')+'" stroke-width="7"/>'+
-          '<text y="-44" text-anchor="middle" font-family="system-ui,sans-serif" font-size="38" font-weight="900" fill="'+(h.status==='Locked'?'#fff8e5':'#192629')+'">'+h.number+'</text></g>';
+          (h.current?'<circle cy="-53" r="43" fill="#e9b75433" stroke="#f5ce72" stroke-width="5"/>':'')+
+          '<path d="M0 0C-11-19-31-37-31-56a31 31 0 0 1 62 0C31-37 11-19 0 0Z" stroke="'+(selected?.id===h.id?'#fff3cb':'#1b272d')+'" stroke-width="7"/>'+
+          '<text y="-44" text-anchor="middle" font-family="system-ui,sans-serif" font-size="38" font-weight="900" fill="#192629">'+(h.current?'!':h.completed?'✓':h.number)+'</text></g>';
       }).join('');
-      const rows=guide.houses.map(h=>'<li data-campaign-house="'+h.id+'"><button type="button" data-sheet-action="village-map-select-'+h.id+'" aria-pressed="'+(selected.id===h.id)+'">'+
-        '<span>'+h.number+'. '+h.name+'</span><span class="campaign-status '+h.status.toLowerCase()+'">'+({Open:'○ ',Next:'→ ',Locked:'▣ ',Barred:'▣ ',Completed:'✓ '})[h.status]+h.status+'</span></button>'+
-        (selected.id===h.id?'<small>'+h.detail+'</small>':'')+'</li>').join('');
-      const routeAction=pathPoints?'<button class="primary" data-sheet-action="village-map-follow-'+selected.id+'">Follow road to '+selected.name+'</button>':(selected.enter||selected.ready?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
-      const objective=active?'<strong>Next: '+active.number+'. '+active.name+'</strong><br>'+active.detail:'<strong>All seven chapters to date complete.</strong><br>The roots point to the Old Mill’s sluice. Follow the rubbing at the mill to face an optional challenge.';
-      openSheet('<h2>Village Map</h2><p class="campaign-objective">'+objective+'</p>'+
+      const targets=visible.map(h=>{
+        const [x,y]=campaignBuilding(h.id).entry;
+        return '<button class="campaign-map-pin" type="button" data-map-marker="'+h.id+'" data-sheet-action="village-map-select-'+h.id+'" aria-label="'+(h.current?'Current quest: ':'')+h.name+'" aria-pressed="'+(selected?.id===h.id)+'" style="left:'+100*x/W+'%;top:'+100*y/H+'%"></button>';
+      }).join('');
+      const status=h=>h.current?(h.enter?'Open':h.ready?'Next':'Locked'):h.status;
+      const rows=visible.map(h=>'<li data-campaign-house="'+h.id+'"><button type="button" data-map-row="'+h.id+'" data-sheet-action="village-map-select-'+h.id+'" aria-pressed="'+(selected?.id===h.id)+'">'+
+        '<span>'+h.number+'. '+h.name+'</span><span class="campaign-status '+status(h).toLowerCase()+'">'+({Open:'○ ',Next:'→ ',Locked:'▣ ',Barred:'▣ ',Completed:'✓ '})[status(h)]+status(h)+'</span></button>'+
+        (selected?.id===h.id&&!h.current?'<small>'+(h.completed?'Quest complete. You can revisit.':'This location is open. You can revisit.')+'</small>':'')+'</li>').join('');
+      const battleFirst=active?.id==='healer'&&!active.enter&&!state.inventory?.lockpickTools&&hunt;
+      const battleButton='<button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
+      const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
+      const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
+        (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
+      const objective=active?'Next: '+active.number+'. '+active.name:'Village quests complete';
+      openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong><p>'+mapQuestHint(state,active)+'</p>'+
+        (battleFirst?battleButton:topRoute?routeButton(active,true):'')+'</section>'+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+
         (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
-        '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg></div>'+
-        '<div class="cottage-map-legend"><span>Numbered pins · chapter order</span><span>● Blue dot · You</span></div>'+
-        (hunt?'<p>Looking for a battle? Leave the safe square and patrol the western lane beyond the healer’s cottage.</p><button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>':'')+
-        '<ol class="campaign-rows">'+rows+'</ol><div class="skill-actions">'+routeAction+'<button data-sheet-action="close">Back to the village</button></div>');
+        '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
+        '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+
+        (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
+        (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
+        '<ol class="campaign-rows">'+rows+'</ol>'+(hiddenCount?'<p class="campaign-unknown">'+hiddenCount+' more '+(hiddenCount===1?'location unlocks':'locations unlock')+' as the story continues.</p>':'')+
+        '<div class="skill-actions"><button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
-      if(keepScroll)sheetContent.querySelector('[aria-pressed=true]')?.focus?.({preventScroll:true});
+      if(keepScroll)sheetContent.querySelector((fromPin?'[data-map-marker]':'[data-map-row]')+'[aria-pressed=true]')?.focus?.({preventScroll:true});
     }
     function followVillageMap(id){
-      const house=campaign.describe(readProgress()).houses.find(h=>h.id===id);
-      if(!house||(!house.enter&&!house.ready))return;
+      const guide=campaign.describe(readProgress()),house=guide.houses.find(h=>h.id===id);
+      if(!house||(!house.enter&&!house.ready)||(!guide.testKit&&!house.current&&!house.enter&&!house.completed))return;
       const planned=planVillageMapRoute(id);
       if(!planned){toast('Use the thumbstick to reach the cobbled road, then reopen Village Map to follow it.',4400);return;}
       route=planned;destination=planned.at(-1);
