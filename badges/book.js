@@ -14,7 +14,7 @@
   return '<span class="badge-favorite" role="img" aria-label="'+label+'" title="'+label+'">'+icon(id,'badge-pin-image')+'</span>';
  }
  function mount({root:host,read,write,onExit,onChange=()=>{},name='Hero'}){
-  let alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='',revealTimer=null;
+  let alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='';
   const item=id=>P.catalog.find(x=>x.id===id);
   function commit(change){
    const s=read();
@@ -23,12 +23,38 @@
   }
   function closeEcho(){if(echo){echoUntimed=echo.battle?.legacyUntimed;echo.battle=null;}echo=null;}
   function button(label,act,attrs=''){return '<button type="button" data-badge-action="'+act+'" '+attrs+'>'+label+'</button>';}
+  function recommendation(save,items){
+   if(save.testKit)return null;
+   const story=save.story||{};
+   const enable={
+    'roadwarden':true,'table-explorer':true,'sevens-scout':true,
+    'friend-of-moth':story.healerDoorOpen&&!story.healerCatFreed,
+    'riddlekeeper':(story.healerDoorOpen||story.healerCatFreed)&&root.WillowmereMothDialogue,
+    'garden-cartographer':story.cottageComplete&&!story.alchemistWorkshopComplete,
+    'bellbreaker':story.cottageBellTuned||story.cottageShadeDefeated
+   };
+   const priority=['roadwarden','table-explorer','sevens-scout','riddlekeeper','friend-of-moth','bellbreaker','garden-cartographer'];
+   return items.filter(x=>!x.earned&&enable[x.id]).sort((a,b)=>b.count/b.goal-a.count/a.goal||priority.indexOf(a.id)-priority.indexOf(b.id))[0]||null;
+  }
+  function suggestion(save,x){
+   const story=save.story||{},remaining=x.goal-x.count;
+   const clues={
+    'roadwarden':'Defeat '+(remaining===1?'one more kind':remaining+' different kinds')+' of roaming creatures. '+(story.healerRescued?'Patrol the western outskirts.':'Try Find battles on the Village Map.'),
+    'friend-of-moth':'Drive out the shades in the Healer’s Cottage, then return to Moth.',
+    'riddlekeeper':story.healerCatFreed?'Try a fresh riddle from Alden’s notes below.':'Choose Talk to Moth, then ask for a riddle.',
+    'garden-cartographer':'Measure the extract at the Alchemist’s Workshop bench.',
+    'bellbreaker':story.cottageShadeDefeated?'Practise blocking another heavy strike with the echo below.':'Block the Bellwraith’s heavy strikes during the fight.'
+   };
+   const fact=P.missing(save,x.id)[0];
+   return clues[x.id]||(fact?'Try '+fact[0]+' × '+fact[1]+' next. Practise now, or answer in a battle.':x.description);
+  }
   function render(){
-   if(!alive)return;closeEcho();root.clearTimeout?.(revealTimer);revealTimer=null;
+   if(!alive)return;closeEcho();
    const save=commit(P.sync),state=P.describe(save);
-   const id=state.nextReveal,chosen=id?item(id):null;
-   const reveal=chosen?'<div class="badge-reveal" role="status">'+icon(id)+'<span>Badge unlocked <strong>'+escape(chosen.name)+'</strong></span></div>':'';
-   if(id&&!practice&&!riddlePractice)commit(s=>P.reveal(s,id));
+   const fresh=state.nextReveal?state.items.filter(x=>x.earned&&!save.badgeBook?.seen?.includes(x.id)):[];
+   const reveal=fresh.length?'<section class="badge-reveal"><div class="badge-unlock-message" role="status"><span>'+
+    (fresh.length===1?'Badge unlocked':'Badges unlocked')+'</span>'+fresh.map(x=>'<strong>'+icon(x.id)+escape(x.name)+'</strong>').join('')+
+    '</div>'+button('Keep exploring','dismiss-earned')+'</section>':'';
    const title='<header class="badge-book-title"><h2>Badge Book</h2><p>'+escape(typeof name==='function'?name():name)+pinnedMarkup(save)+' · '+state.items.filter(x=>x.earned).length+' / '+state.items.length+' earned</p></header>';
    let body;
    if(riddlePractice){
@@ -47,6 +73,13 @@
       '<div class="badge-fact">'+a+' × '+b+' = ?</div><div class="badge-answers">'+values.map(x=>button(x,'answer-'+x)).join('')+'</div>'+
       '<p role="status">'+escape(notice)+'</p>'+button('Back to badges','back')+'</section>';
    }else{
+    const recommended=recommendation(save,state.items);
+    const tryNow=recommended?.kind==='Math'?button('Practise now','practice-'+recommended.id):
+     recommended?.id==='riddlekeeper'&&save.story?.healerCatFreed?button('Practise now','riddle-start'):
+     recommended?.id==='bellbreaker'&&save.story?.cottageShadeDefeated?button('Practise now','echo'):'';
+    const next=recommended?'<section class="badge-next" aria-label="Suggested next badge"><small>Next badge to try</small><strong tabindex="-1">'+escape(recommended.name)+
+     '</strong><p>'+escape(suggestion(save,recommended))+'</p><div><progress value="'+recommended.count+'" max="'+recommended.goal+
+     '" aria-label="'+escape(recommended.name)+' progress"></progress><span>'+recommended.count+' / '+recommended.goal+'</span></div>'+tryNow+'</section>':'';
     const rows=state.items.map(x=>{
       const practiceable=(x.kind==='Math'&&!x.earned&&!save.testKit);
       const riddleReplay=x.id==='riddlekeeper'&&!x.earned&&!save.testKit&&save.story?.healerCatFreed&&root.WillowmereMothDialogue;
@@ -61,13 +94,9 @@
     }).join('');
     body=reveal+(notice?'<p class="badge-notice" role="status">'+escape(notice)+'</p>':'')+
       (save.testKit?'<p>Test Kit is on. Badges can be viewed and pinned, but no new progress is recorded.</p>':'')+
-      '<ul class="badge-list">'+rows+'</ul>'+button('Back to hero','exit');
+      next+'<ul class="badge-list">'+rows+'</ul>'+button('Back to hero','exit');
    }
    host.innerHTML=title+body;
-   if(chosen&&!practice&&!riddlePractice){
-    const element=host.querySelector('.badge-reveal');
-    revealTimer=root.setTimeout?.(()=>{if(alive&&element?.parentNode===host)element.hidden=true;},1800);
-   }
   }
   async function startEcho(){
    const s=read();
@@ -89,6 +118,16 @@
    const action=e.target.closest?.('[data-badge-action]')?.dataset.badgeAction;
    if(!alive||!action)return;
    if(action==='exit'){destroy();onExit?.();return;}
+   if(action==='dismiss-earned'){
+    commit(s=>{
+     const state=P.describe(s);
+     if(!state.nextReveal)return false;
+     let changed=false;
+     for(const badge of state.items)if(badge.earned)changed=P.reveal(s,badge.id)||changed;
+     return changed;
+    });
+    notice='';render();host.querySelector('.badge-next strong')?.focus?.();return;
+   }
    if(action==='back'){practice=null;riddlePractice=null;notice='';render();return;}
    if(action==='riddle-start'){
     const s=read(),kit=root.WillowmereMothDialogue,milestone=P.describe(s).items.find(x=>x.id==='riddlekeeper');
@@ -132,7 +171,7 @@
     render();
    }
   }
-  function destroy(){if(!alive)return;alive=false;root.clearTimeout?.(revealTimer);closeEcho();host.removeEventListener('click',action);}
+  function destroy(){if(!alive)return;alive=false;closeEcho();host.removeEventListener('click',action);}
   host.addEventListener('click',action);render();
   return {destroy};
  }

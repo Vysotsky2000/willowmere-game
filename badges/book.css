@@ -22,3 +22,17 @@
 
 .badge-riddle-answers{display:flex;flex-wrap:wrap;gap:8px}
 .badge-riddle-answers button{flex:1 1 auto;min-height:44px}
+
+
+.badge-next{padding:10px 12px;margin:10px 0;border:1px solid #a68a5b;border-radius:10px;background:#202d30;color:#f2ddb7}
+.badge-next small{display:block;font:700 11px system-ui;letter-spacing:.035em;color:#e6c68f}
+.badge-next strong{display:block;margin-top:3px}
+.badge-next p{margin:5px 0 8px;font:14px/1.4 system-ui}
+.badge-next div{display:flex;align-items:center;gap:10px;font:700 12px system-ui}
+.badge-next progress{width:min(180px,66%);height:9px;accent-color:#e1b76b}
+.badge-reveal{justify-content:space-between;flex-wrap:wrap}
+.badge-reveal button{min-height:44px}
+.badge-unlock-message{display:grid;gap:4px}
+.badge-unlock-message strong{display:flex;align-items:center;gap:5px}
+.badge-unlock-message img{width:34px;height:34px}
+.badge-next button{min-height:44px;margin-top:8px}
