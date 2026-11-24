@@ -77,6 +77,10 @@
     .campaign-objective strong{color:#ffe3a4}
     .campaign-objective p{margin:4px 0 7px;line-height:1.4}
     .campaign-objective button{min-height:44px;font-size:13px}
+    .village-letters{padding:0;list-style:none;display:grid;gap:8px}
+    .village-letters li{padding:8px;border:1px solid #9a805777;border-radius:8px;background:#222a2b}
+    .village-letters small{display:block;color:#dfc59b;margin:4px 0}
+    .village-letters button{min-height:44px}
     .campaign-pin-targets{position:absolute;inset:0;pointer-events:none}
     .campaign-pin-targets .campaign-map-pin{position:absolute;transform:translate(-50%,-78%);pointer-events:auto;width:44px;height:44px;min-width:44px;min-height:44px;background:transparent;border:0;padding:0;box-shadow:none;border-radius:50%;touch-action:manipulation}
     .campaign-pin-targets .campaign-map-pin:focus-visible{outline:2px solid #fff0ad;outline-offset:-2px}
@@ -122,7 +126,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script>
+  <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -454,6 +458,7 @@
       let html='<div class="rune">✦</div><h2>'+escapeText(profiles.displayName(profiles.activeSlot()))+
         (window.WillowmereBadgeBook?.pinnedMarkup(s)||'')+'</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
       html+='<button type="button" data-sheet-action="show-badge-book">Badge Book'+(window.WillowmereBadgeProgress?.describe(s).nextReveal?' · New':'')+'</button>';
+      html+=' <button type="button" data-sheet-action="show-letters">Willowmere Letters</button>';
       html+='<p>HP '+statNumber(s.hp,4)+' / '+statNumber(s.maxHp,4)+
         ' quarter-heart units · '+statNumber(s.gold,12)+' gold</p>';
       html+='<div class="progress-track"><i style="width:'+Math.min(100,100*xp/target)+'%"></i></div>';
@@ -651,6 +656,28 @@
       html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
       openSheet(html);
     }
+    function showLetters(noteId='',guess=''){
+      const save=readProgress(),letters=window.WillowmereLetters,items=window.WillowmereInventory.KEEPSAKES;
+      const notes=letters.describe(save,items),found=notes.filter(note=>note.filed);
+      const back='<div class="skill-actions"><button data-sheet-action="show-letters">Back to letters</button></div>';
+      const note=found.find(entry=>entry.id===noteId);
+      if(note){
+        openSheet('<div class="rune">✉</div><h2>'+escapeText(note.name)+'</h2><p>'+escapeText(note.text)+
+          '</p><p><b>In the margin:</b> '+escapeText(note.margin)+'</p>'+back);
+        return;
+      }
+      const rows=notes.map(entry=>'<li>'+(entry.filed?
+        '<button type="button" data-sheet-action="letter-read-'+entry.id+'">'+escapeText(entry.name)+'</button>'+
+        '<small>'+escapeText(entry.where)+(entry.original?'':' · Field copy')+'</small>':
+        '<strong>Not found</strong><small>Look for Search at '+escapeText(entry.where)+'.</small>')+'</li>').join('');
+      const mystery=letters.mystery(save,items,guess);
+      const optional=mystery?'<section class="campaign-objective"><strong>Optional mystery: The Third Step</strong><p role="status">'+escapeText(mystery)+'</p>'+
+        (guess==='step'?'':'<div class="skill-actions"><button data-sheet-action="letter-guess-cottage">A cottage door</button><button data-sheet-action="letter-guess-step">The third river step</button><button data-sheet-action="letter-guess-boat">The ferryman’s boat</button></div>')+
+        '</section>':'';
+      openSheet('<div class="rune">✉</div><h2>Willowmere Letters</h2><p>'+found.length+' / '+notes.length+
+        ' filed.'+(found.length<notes.length?' Find the others with Search.':'')+'</p><ul class="village-letters">'+rows+'</ul>'+optional+
+        '<div class="skill-actions"><button data-sheet-action="return-hero-letters">Back to hero</button><button data-sheet-action="close">Keep exploring</button></div>');
+    }
     function showBadgeBook(){
       openSheet('<h2>Badge Book</h2>');
       badgeView=window.WillowmereBadgeBook.mount({root:sheetContent,read:readProgress,write:saveProgress,
@@ -667,6 +694,10 @@
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
       if(action==='show-badge-book'){showBadgeBook();return;}
+      if(action==='show-letters'){showLetters();return;}
+      if(action.startsWith('letter-read-')){showLetters(action.slice(12));return;}
+      if(action.startsWith('letter-guess-')){showLetters('',action.slice(13));return;}
+      if(action==='return-hero-letters'){showCharacter();return;}
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='find-battles'){followHuntingLane();return;}
       if(action==='village-map-optional-mill'){
@@ -2447,8 +2478,8 @@
         const item=window.WillowmereInventory.KEEPSAKES[reward.itemId];
         openSheet('<div class="rune">'+escapeText(item.symbol)+'</div><h2>'+escapeText(item.name)+'</h2>'+
           '<p>'+escapeText(site.found)+'</p><p>'+escapeText(item.detail)+'</p>'+
-          '<p><b>+'+reward.xp+' XP · +'+reward.gold+' gold</b></p><p>Saved in <b>Pack → Finds</b>.</p>'+
-          '<div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+          '<p><b>+'+reward.xp+' XP · +'+reward.gold+' gold</b></p><p>Loot in <b>Pack → Finds</b>. Letter filed in <b>Willowmere Letters</b>.</p>'+
+          '<div class="skill-actions"><button class="primary" data-sheet-action="show-letters">Read your letters</button><button data-sheet-action="close">Keep exploring</button></div>');
       };
       window.WillowmereSkillChallenge.openQuick({
         title:'Search · '+site.name,description:site.hint+' Answer one multiplication question, then roll a d20 Spot check.',
