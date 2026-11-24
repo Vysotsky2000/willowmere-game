@@ -19,13 +19,13 @@ test('Moth answers optional story topics without parroting or storing any typed 
  assert.match(html,/id="moth-reply" role="status" aria-live="polite"/);
 });
 test('Real room handlers offer talk before rescue but keep Shadecat fight independent, then return to normal',()=>{
- let story={healerShades:0},fighting=false,dialog=null,foe=null;
+ let story={healerShades:0},fighting=false,dialog=null,foe=null,curedVisits=0;
  const node=()=>({hidden:false,value:'',textContent:'',listeners:{},addEventListener(k,f){this.listeners[k]=f;},append(b){(this.children??=[]).push(b);},focus(){}});
  const dialogShade=node(),mothTalk=node(),mothQuestion=node(),mothReply=node(),mothPrompts=node();
  const ctx={dialogShade,mothTalk,mothQuestion,mothReply,mothPrompts,mothDialogue:moth,
   shadowedMothPortrait:'shadow',dialogActions:node(),interact:node(),document:{createElement:node},
   openDialog:(title,text,choices,portrait)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait};},read:()=>({story}),
-  closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
+  closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
  vm.runInNewContext(take(' function askMoth(', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
  ctx.speakCat();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['I’ll find him','Talk to Moth']);
@@ -35,7 +35,6 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
  ctx.closeDialog();story.healerShades=7;ctx.speakCat();assert.equal(dialog.choices[0].label,'Fight the possessing shade');
  dialog.choices[0].act();assert.equal(foe.id,'shadecat');assert.equal(foe.foe,'shadecat');
  fighting=true;const old=dialog;ctx.startMothTalk();assert.equal(dialog,old);
- fighting=false;story.healerCatFreed=true;ctx.speakCat();assert.equal(dialog.portrait,'./moth-freed-portrait-v1.webp');
- assert.deepEqual(Array.from(dialog.choices,c=>c.label),['Stroke his head']);
- ctx.startMothTalk();assert.equal(dialog.portrait,'./moth-freed-portrait-v1.webp');
+ fighting=false;story.healerCatFreed=true;ctx.speakCat();assert.equal(curedVisits,1);
+ ctx.startMothTalk();assert.equal(curedVisits,1);assert.equal(dialog,old);
 });
