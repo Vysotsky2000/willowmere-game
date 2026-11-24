@@ -2,6 +2,32 @@
   "version": 1,
   "assets": [
     {
+      "path": "sluice-warden/scene-raster.json",
+      "role": "scene",
+      "usage": "Old Mill lower sluice chamber; backdrop only",
+      "reason": "No painted actors. Background stone, waterwheel and pipework stay behind the animated duel."
+    },
+    {
+      "path": "sluice-warden/warden-raster.json",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "Animated independent Sluice Warden in the optional Old Mill boss duel",
+      "reason": "A lossless transparent character cutout; opaque pixels are Warden stone, roots, iron and its light only.",
+      "review": {"checkerboard": true,"noTerrain": true,"notes":"Native silhouette displays no floor, prop scenery, cast shadow, water or painted backdrop."}
+    },
+    {
+      "path": "garden-roots/scene-raster.json",
+      "role": "scene",
+      "usage": "1024×1536 painted subterranean chamber, rendered once behind the hero",
+      "reason": "The chamber's stone floor is base-only; separate native transparent root, ledge and stairs-side layers provide depth."
+    },
+    {
+      "path": "alchemist-workshop/scene-raster.json",
+      "role": "scene",
+      "usage": "native 1024×1536 painted workshop base, rendered once behind the hero",
+      "reason": "Complete interior background. Independently traced native alpha layers alone may cover the hero; the walkable floor is never foreground."
+    },
+    {
       "path": "house-books/inkbound-librarian-cutout-v2.svg",
       "role": "cutout",
       "kind": "character",

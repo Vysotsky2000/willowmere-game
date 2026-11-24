@@ -522,6 +522,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 .dialog .weapon-row .badge{width:auto}
 
 </style>
+<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1">
 </head>
 <body>
 <div class="app">
@@ -576,10 +577,10 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="toast hidden" id="toast" role="status"></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=campaign1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/assets/willowmere-inventory.js?v=sluice1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
 <script src="/assets/willowmere-loot.js?v=first-loot1"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
 <script src="/assets/hero-appearance-v2.js"></script>
-<script src="/crow-nest.js"></script>
+<script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/progress.js?v=badge1"></script>
 <script>
 
 (function () {
@@ -968,23 +969,23 @@ M.creatureQuestion=function(id){
  var a,b,answer;
  if(id==='crow'){
   a=M.dice(7)+2;b=M.dice(7)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor'};
+  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
  }
  if(id==='veilmoth'){
   a=M.dice(6)+3;b=M.dice(7)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor'};
+  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
  }
  if(id==='briar-revenant'){
   a=M.dice(6)+3;b=M.dice(6)+3;answer=a*b;
-  return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication'};
+  return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication',fact:[a,b]};
  }
  if(id==='candlegrin'){
   a=M.dice(5)+4;b=M.dice(7)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor'};
+  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
  }
  if(id==='moonshade'||id==='shadecat'||id==='listener'||id==='night-witness'){
   a=M.dice(4)+5;b=M.dice(4)+5;answer=a;
-  return {question:'? × '+b+' = '+(a*b),answer:answer,kind:'Missing factor'};
+  return {question:'? × '+b+' = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
  }
  if(id==='hound'){
   var leftTens=M.dice(5)+2,leftUnits=M.dice(3)+3;
@@ -995,18 +996,20 @@ M.creatureQuestion=function(id){
   return {question:a+' − '+b+' = ?',answer:answer,kind:'Subtraction'};
  }
  a=M.dice(7)+2;b=M.dice(7)+2;answer=a*b;
- return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication'};
+ return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication',fact:[a,b]};
 };
 M.combatQuestion=function(){
 if(!M.battle||M.battleDone)return;
 var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
-M.battle.answer=answer;M.battle.busy=false;M.animateBattle("idle");
+M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.busy=false;M.animateBattle("idle");
 var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
 M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.s.testKit?'Tester’s One-Hit Sword':M.equippedWeaponName(M.s))+combo+'</div>'+
 '<div class="question">'+M.esc(exercise.question)+'</div>';
 var panel=M.$("combat-question");
 if(M.battle.id==="crow" && window.WillowmereCrowNest){
  window.WillowmereCrowNest(M, panel, exercise);
+}else if(window.WillowmereLegacyEncounters?.applies(M.battle.id,M.battle.source,M.s.testKit)==='mice'){
+ window.WillowmereLegacyEncounters.mountRats(M,panel,exercise);
 }else{
  panel.insertAdjacentHTML("beforeend",M.answerButtons(answer,"data-combat-answer"));
 }
@@ -1058,15 +1061,16 @@ M.candleSpeak=function(b){
  el.classList.remove('is-visible');void el.offsetWidth;el.classList.add('is-visible');
  M._dukeSpeechTimer=setTimeout(function(){if(M.battle===b)el.classList.remove('is-visible');},4000);
 };
-M.answerCombat=function(value){
+M.answerCombat=function(value,interaction){
 var b=M.battle;if(!b||b.busy||M.battleDone)return;
-b.responseMs=Math.max(0,performance.now()-(b.questionAt||performance.now()));
+b.responseMs=Number.isFinite(interaction?.responseMs)?interaction.responseMs:Math.max(0,performance.now()-(b.questionAt||performance.now()));
 b.busy=true;
 M.$("combat-question").querySelectorAll("button").forEach(function(button){button.disabled=true;});
 if(Number(value)===b.answer){
 b.streak++;b.chain++;b.lastAnswerCorrect=true;
 // Tempo affects presentation and defense, not weapon damage or unlocked feats.
 b.impactForce=Math.min(4,1+(b.responseMs<=3900?1:0)+(b.responseMs<=2200?1:0)+(b.chain>=3?1:0));
+if(b.badgeFact)window.WillowmereBadgeProgress?.math(M.s,...b.badgeFact);
 M.gainXP(1);M.fightMessage(b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
 }else{
 b.streak=0;b.chain=0;b.comboActive=false;b.lastAnswerCorrect=false;b.impactForce=1;
@@ -1117,14 +1121,23 @@ if(b.id==='rat-duke')M.dukeSpeak(b);
 if(b.id==='candlegrin')M.candleSpeak(b);
 M.animateBattle("enemy-attack");
 await M.wait(230);if(M.battle!==b||M.battleDone)return;
-if(Math.random()<M.guardChance(b)){
- var blocked=M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4;
+var shield=null;
+if(window.WillowmereLegacyEncounters?.applies(b.id,b.source,M.s.testKit)==='shield'&&window.WillowmereLegacyEncounters.ringAttack(b)){
+ M.fightMessage("The Bellwraith raises its bell. Raise your shield!",1400);
+ shield=await window.WillowmereLegacyEncounters.askShield(M,b);
+ if(M.battle!==b||M.battleDone||shield==='stale')return;
+}
+if(shield==='blocked'&&window.WillowmereBadgeProgress?.shield(M.s))M.save();
+if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
+ var blocked=shield==='blocked'||M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4;
  M.animateBattle(blocked?"hero-block":"hero-dodge");
  M.popDamage(blocked?"BLOCK!":"DODGE!","hero");
- M.fightMessage(blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!");
+ M.fightMessage(shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!");
  await M.wait(450);if(M.battle!==b||M.battleDone)return;
  M.combatQuestion();return;
 }
+if(shield==='expired')M.fightMessage("Time ran out. The strike lands.");
+if(shield==='wrong')M.fightMessage("The shield falters. The strike lands.");
 M.animateBattle("hero-hit");
 var damage=Math.max(1,b.enemy.attack-M.ARMOR[M.s.armor||0].guard-M.accessoryGuard(M.s));
 M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
@@ -1152,6 +1165,7 @@ try{
   Array.isArray(origin)&&origin[0]===M.KEY&&origin[1]===b.id&&origin[2]===adventure;
 }catch(e){}
 if(firstBattleEligible)try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
+window.WillowmereBadgeProgress?.roamWin(M.s,b.id,b.source==='roam'&&firstBattleEligible&&origin?.[3]===true);
 var starterBonus=window.WillowmereEncounterPacing.starterVictoryBonus(M.s,b.id,b.source,firstBattleEligible&&origin?.[3]===true);
 var battleXP=b.enemy.xp+starterBonus;
 M.gainXP(battleXP);
@@ -1162,7 +1176,10 @@ var healerFoe='';try{healerFoe=sessionStorage.getItem('willowmere-healer-monster
 if(healerFoe==='shade-bed')M.s.story.healerShades|=1;
 if(healerFoe==='shade-table')M.s.story.healerShades|=2;
 if(healerFoe==='shade-corner')M.s.story.healerShades|=4;
-if(healerFoe==='shadecat')M.s.story.healerCatFreed=true;
+if(healerFoe==='shadecat'){
+ if(!M.s.story.healerCatFreed)window.WillowmereBadgeProgress?.story(M.s,'friend-of-moth');
+ M.s.story.healerCatFreed=true;
+}
 var tavernFoe='';try{tavernFoe=sessionStorage.getItem('willowmere-tavern-foe')||'';}catch(e){}
 if(tavernFoe==='tavern-rat')M.s.story.tavernRatsCleared=true; // legacy battle in progress
 if(tavernFoe==='tavern-rat-scouts'){

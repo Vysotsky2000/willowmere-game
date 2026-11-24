@@ -1,0 +1,109 @@
+/* Reusable badge book. Its practice panels change only badge progress. */
+(function(root){
+ 'use strict';
+ const P=root.WillowmereBadgeProgress;
+ const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function icon(id,cls='badge-medal'){
+  const src=root.WillowmereBadgeArt?.url(id);
+  return src?'<img class="'+cls+'" src="'+escape(src)+'" alt="" width="44" height="44">':'';
+ }
+ function pinnedMarkup(save){
+  const id=P.describe(save).pinned;
+  if(!id)return '';
+  const label='Favorite badge: '+escape(P.catalog.find(b=>b.id===id).name);
+  return '<span class="badge-favorite" role="img" aria-label="'+label+'" title="'+label+'">'+icon(id,'badge-pin-image')+'</span>';
+ }
+ function mount({root:host,read,write,onExit,onChange=()=>{},name='Hero'}){
+  let alive=true,practice=null,echo=null,echoIndex=0,echoUntimed,notice='',revealTimer=null;
+  const item=id=>P.catalog.find(x=>x.id===id);
+  function commit(change){
+   const s=read();
+   if(change(s)){write(s);onChange(s);}
+   return s;
+  }
+  function closeEcho(){if(echo){echoUntimed=echo.battle?.legacyUntimed;echo.battle=null;}echo=null;}
+  function button(label,act,attrs=''){return '<button type="button" data-badge-action="'+act+'" '+attrs+'>'+label+'</button>';}
+  function render(){
+   if(!alive)return;closeEcho();root.clearTimeout?.(revealTimer);revealTimer=null;
+   const save=commit(P.sync),state=P.describe(save);
+   const id=state.nextReveal,chosen=id?item(id):null;
+   const reveal=chosen?'<div class="badge-reveal" role="status">'+icon(id)+'<span>Badge unlocked <strong>'+escape(chosen.name)+'</strong></span></div>':'';
+   if(id&&!practice)commit(s=>P.reveal(s,id));
+   const title='<header class="badge-book-title"><h2>Badge Book</h2><p>'+escape(typeof name==='function'?name():name)+pinnedMarkup(save)+' · '+state.items.filter(x=>x.earned).length+' / 6 earned</p></header>';
+   let body;
+   if(practice){
+    const data=item(practice),fact=P.missing(save,practice)[0];
+    if(!fact||state.items.find(x=>x.id===practice).earned){practice=null;render();return;}
+    const [a,b]=fact,n=a*b,values=[n,n+a,n-b].sort((x,y)=>x-y);
+    body='<section class="badge-practice"><h3>'+escape(data.name)+' practice</h3><p>No XP or streak to lose. Try one of the facts you haven’t collected.</p>'+
+      '<div class="badge-fact">'+a+' × '+b+' = ?</div><div class="badge-answers">'+values.map(x=>button(x,'answer-'+x)).join('')+'</div>'+
+      '<p role="status">'+escape(notice)+'</p>'+button('Back to badges','back')+'</section>';
+   }else{
+    const rows=state.items.map(x=>{
+      const practiceable=(x.kind==='Math'&&!x.earned&&!save.testKit);
+      const replay=x.id==='bellbreaker'&&!x.earned&&!save.testKit&&save.story?.cottageShadeDefeated;
+      return '<li data-badge-id="'+x.id+'" class="'+(x.earned?'earned':'locked')+'">'+icon(x.id)+
+       '<div><strong>'+escape(x.name)+'</strong><small>'+escape(x.kind)+' · '+(x.earned?'Earned':x.count+' / '+x.goal)+'</small><p>'+escape(x.description)+'</p>'+
+       (x.id==='sevens-scout'&&!x.earned?'<p>Try next: '+P.missing(save,x.id).slice(0,5-x.count).map(([a,b])=>a+' × '+b).join(', ')+'</p>':'')+
+       (practiceable?button('Practise missing facts','practice-'+x.id):'')+
+       (replay?button('Practise with Bellwraith’s echo','echo'):'')+
+       (x.earned?button(state.pinned===x.id?'Unpin':'Pin as favorite','pin-'+x.id,'aria-pressed="'+(state.pinned===x.id)+'"'):'')+'</div></li>';
+    }).join('');
+    body=reveal+(notice?'<p class="badge-notice" role="status">'+escape(notice)+'</p>':'')+
+      (save.testKit?'<p>Test Kit is on. Badges can be viewed and pinned, but no new progress is recorded.</p>':'')+
+      '<ul class="badge-list">'+rows+'</ul>'+button('Back to hero','exit');
+   }
+   host.innerHTML=title+body;
+   if(chosen&&!practice){
+    const element=host.querySelector('.badge-reveal');
+    revealTimer=root.setTimeout?.(()=>{if(alive&&element?.parentNode===host)element.hidden=true;},1800);
+   }
+  }
+  async function startEcho(){
+   const s=read();
+   if(s.testKit||!s.story?.cottageShadeDefeated||!root.WillowmereLegacyEncounters)return;
+   host.innerHTML='<div class="badge-practice"><h2>Bellwraith’s echo</h2><p>Practise one real bell-strike. Badge progress only. No XP, loot, quest changes or damage.</p>'+
+     '<div data-badge-echo-prompt></div>'+button('Back to badges','back')+'</div>';
+   const panel=host.querySelector('[data-badge-echo-prompt]'),battle={id:'bellwraith',legacyUntimed:echoUntimed};
+   const facts=[[6,4],[8,3],[7,5],[9,4]], [a,b]=facts[echoIndex++%facts.length];
+   echo={battle,battleDone:false,$:()=>panel,creatureQuestion:()=>({question:a+' × '+b+' = ?',answer:a*b}),esc:escape,numberChoices:n=>[n+a,n,n-b].sort((x,y)=>x-y)};
+   const run=echo,result=await root.WillowmereLegacyEncounters.askShield(run,battle);
+   if(!alive||echo!==run||result==='stale')return;
+   if(result==='blocked'){
+    commit(P.shield);
+    notice='Shield holds. One block recorded for Bellbreaker.';
+   }else notice=result==='expired'?'Time ran out. Practise again whenever you like.':'The echo passes through. Nothing was lost.';
+   render();
+  }
+  function action(e){
+   const action=e.target.closest?.('[data-badge-action]')?.dataset.badgeAction;
+   if(!alive||!action)return;
+   if(action==='exit'){destroy();onExit?.();return;}
+   if(action==='back'){practice=null;notice='';render();return;}
+   if(action==='echo'){startEcho();return;}
+   if(action.startsWith('pin-')){
+    const id=action.slice(4);
+    commit(s=>P.pin(s,P.describe(s).pinned===id?null:id));
+    notice='';render();return;
+   }
+   if(action.startsWith('practice-')&&!read().testKit){
+    const id=action.slice(9);if(item(id)?.kind!=='Math')return;
+    practice=id;notice='';render();return;
+   }
+   if(action.startsWith('answer-')&&practice){
+    const save=read(),fact=P.missing(save,practice)[0];
+    if(save.testKit||!fact)return;
+    const [a,b]=fact;
+    if(Number(action.slice(7))!==a*b){notice='Not quite. Try the same fact again.';render();return;}
+    const id=practice,result=commit(s=>P.math(s,a,b));
+    notice='Correct: '+a+' × '+b+' = '+a*b+'.';
+    if(P.describe(result).items.find(x=>x.id===id).earned)practice=null;
+    render();
+   }
+  }
+  function destroy(){if(!alive)return;alive=false;root.clearTimeout?.(revealTimer);closeEcho();host.removeEventListener('click',action);}
+  host.addEventListener('click',action);render();
+  return {destroy};
+ }
+ root.WillowmereBadgeBook=Object.freeze({mount,pinnedMarkup});
+})(window);

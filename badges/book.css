@@ -1,0 +1,21 @@
+.badge-book-title p{display:flex;align-items:center;gap:5px;color:#dec39b}
+.badge-favorite{display:inline-flex;vertical-align:middle;margin:0 0 0 5px;align-items:center}
+.badge-pin-image{display:block;width:26px;height:26px}
+.badge-list{display:grid;gap:7px;list-style:none;padding:0;margin:10px 0}
+.badge-list li{display:grid;grid-template-columns:45px minmax(0,1fr);gap:9px;padding:8px;border:1px solid #a68a5b66;border-radius:10px;background:#152128}
+.badge-list li.earned{border-color:#bd985f;background:#23342e}
+.badge-list li.locked img{opacity:.57}
+.badge-list p{font-size:12px;margin:2px 0 5px;line-height:1.35}
+.badge-list small{display:block;font:600 11px system-ui;color:#d9bd8d}
+.badge-medal{width:44px;height:44px}
+.badge-list button,.badge-practice>button,[data-badge-action="exit"]{min-height:44px;padding:7px 10px}
+.badge-reveal{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #dfb972;border-radius:9px;background:linear-gradient(135deg,#5f4a2c,#25302e);margin:8px 0;font:700 13px system-ui;color:#ffe1a1;animation:badge-bloom .45s ease-out}
+.badge-reveal strong{display:block}
+.badge-reveal[hidden]{display:none}
+@keyframes badge-bloom{from{transform:translateY(-4px);opacity:.25}to{transform:none;opacity:1}}
+.badge-fact{font:800 36px Georgia;color:#ffdba0;margin:12px 0}
+.badge-answers{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.badge-answers button{min-height:48px;font:800 18px system-ui}
+.badge-practice .legacy-shield{position:static}
+.badge-practice .legacy-shield-frame p{font:800 clamp(28px,8vw,42px)/1.1 Georgia,serif}
+@media(prefers-reduced-motion:reduce){.badge-reveal{animation:none}}
