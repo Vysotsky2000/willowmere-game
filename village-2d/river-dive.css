@@ -1,0 +1,9 @@
+#dive-button{border-color:#93bfd0;color:#d3f3fb}
+.dive-scene{position:relative;margin:10px 0 7px;border:1px solid #698c92;border-radius:11px;overflow:hidden;background:#071e2e}
+.dive-scene svg{display:block;width:100%;height:clamp(105px,22dvh,178px)}
+.dive-scene .dive-walker{transition:transform .26s ease-out}
+@media(prefers-reduced-motion:reduce){.dive-scene .dive-walker{transition:none}}
+.sheet .dive-breath{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:9px 0}
+.dive-breath meter{width:min(130px,45%);height:14px;accent-color:#88d1dc}
+.sheet .dive-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:11px}
+.sheet .dive-actions .primary{grid-column:1/-1}

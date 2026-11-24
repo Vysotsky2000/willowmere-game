@@ -103,7 +103,7 @@
     .cottage-map-legend span:first-child{color:#ffd884}.cottage-map-legend span:last-child{color:#a8e9ff}
     #horror-preview-stop[hidden]{display:none}
   </style>
-<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge4">
+<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge4"><link rel="stylesheet" href="./river-dive.css?v=1">
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
@@ -111,7 +111,7 @@
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -127,7 +127,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="./river-dive.js?v=1"></script><script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -400,10 +400,10 @@
         x:hero.x,y:hero.y,face:hero.face,at:Date.now()
       }));}catch(e){}
     }
-    let questTypingTimer=0,badgeView=null,fishingCheck=null;
+    let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null;
     function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
-      fishingCheck=null;
+      fishingCheck=null;diveRun=null;
       closeBadgeView();clearInterval(questTypingTimer);
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
@@ -411,7 +411,7 @@
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
-      fishingCheck=null;
+      fishingCheck=null;diveRun=null;
       closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
@@ -472,6 +472,7 @@
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
       else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
       html+='<h3>Skills · d20 + bonus</h3>';
+      if(window.WillowmereDive?.learned(s))html+='<div class="stat-row"><span>Dive</span><b>Learned</b></div>';
       for(const name of Object.keys(skillAbility)){
         const rank=statNumber(s.skills[name]);
         const label=name==='Open Lock'?'Open Lock':name;
@@ -694,6 +695,7 @@
     sheetContent.addEventListener('click',e=>{
       const button=e.target.closest('button[data-sheet-action]');if(!button)return;
       const action=button.dataset.sheetAction;
+      if(action.startsWith('dive-')){actDive(action.slice(5));return;}
       if(action.startsWith('fish-answer-')){answerFishing(Number(action.slice(12)));return;}
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
@@ -2442,6 +2444,57 @@
         g.restore();
       }
     }
+    const dive=window.WillowmereDive;
+    const diveButton=document.querySelector('#dive-button');
+    function diveHere(){return dive?.at(hero,p=>free(hero.x,hero.y)&&lineFree(hero,p));}
+    function startDive(){
+      if(!searchAvailable()||!diveHere())return;
+      saveVillagePosition(); // Reload or a closed tab returns to this dry bank.
+      showDive({key:profiles.saveKey(),level:dive.begin()});
+    }
+    function diveScene(depth){
+      return '<div class="dive-scene" aria-hidden="true"><svg viewBox="0 0 310 160" preserveAspectRatio="xMidYMid slice">'+
+        '<defs><linearGradient id="dive-water" x2="0" y2="1"><stop stop-color="#438e9c"/><stop offset=".24" stop-color="#196074"/><stop offset="1" stop-color="#071929"/></linearGradient>'+
+        '<radialGradient id="dive-glint"><stop stop-color="#ffebad"/><stop offset="1" stop-color="#998054" stop-opacity="0"/></radialGradient></defs>'+
+        '<rect width="310" height="160" fill="url(#dive-water)"/><path d="M0 18Q35 8 74 17T155 18T230 17T310 16" fill="none" stroke="#abdbd2" opacity=".57"/>'+
+        '<path d="m48 14 -18 110 104 6L83 15m101 0 12 102 65-10-49-95" fill="#bfe0c2" opacity=".08"/>'+
+        '<path d="M0 141Q36 119 79 133T154 142T219 134T310 140V160H0Z" fill="#152c37"/>'+
+        '<path d="M0 137Q38 121 16 85M23 140Q54 129 53 95M293 144Q254 120 265 88M309 141Q274 131 290 106" fill="none" stroke="#65845d" stroke-width="3" opacity=".55"/>'+
+        '<path d="M10 151Q32 126 51 147L93 160H0m234 0 27-16 28 9 21-4v11z" fill="#263c45"/>'+
+        '<ellipse cx="167" cy="138" rx="15" ry="12" fill="url(#dive-glint)"/><path d="M164 138h6m-3-3v6" stroke="#f0d89a"/>'+
+        '<g class="dive-walker" style="transform:translate(0,'+(23+depth*40)+'px)"><circle cx="145" cy="11" r="4" fill="#aacbe5" opacity=".65"/><circle cx="136" cy="3" r="2.2" fill="#b7e0dc" opacity=".48"/>'+
+        '<path d="M154 22q10-5 20-1l9 6-7 0-9-3-10 6-12 4-7-2 10-5z" fill="#c79365" stroke="#111e2a" stroke-width="1.5"/><circle cx="181" cy="22" r="4.2" fill="#ead0a6" stroke="#122631"/></g></svg></div>';
+    }
+    function showDive(token){
+      const {depth,breath,reachedBed}=token.level;
+      const direction=reachedBed?'You reached the riverbed. Surface to finish.':'Swim deeper to the glint, then surface.';
+      openSheet('<h2>Under the river</h2><p>'+direction+'</p>'+diveScene(depth)+
+        '<p><strong>'+dive.names[depth]+'</strong></p><p class="dive-breath"><label for="dive-breath">Breath: '+breath+' / '+dive.maxBreath+'</label><meter id="dive-breath" min="0" max="'+dive.maxBreath+'" value="'+breath+'"></meter></p>'+
+        '<div class="dive-actions">'+
+        '<button data-sheet-action="dive-deeper"'+(depth>=dive.names.length-1?' disabled':'')+'>Swim deeper</button>'+
+        '<button data-sheet-action="dive-shallower"'+(depth<=0?' disabled':'')+'>Swim up</button>'+
+        '<button class="primary" data-sheet-action="dive-surface">Surface now</button></div>');
+      diveRun=token;
+      diveButton.hidden=true;
+      const focus=sheetContent.querySelector(reachedBed?'[data-sheet-action="dive-surface"]':'[data-sheet-action="dive-deeper"]');
+      focus?.focus();
+    }
+    function actDive(action){
+      const token=diveRun;
+      if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!diveHere())return;
+      const level=dive.move(token.level,action);
+      if(level===token.level)return;
+      if(!level.end){showDive({...token,level});return;}
+      const state=readProgress();
+      const learned=dive.finish(state,level);
+      if(learned)saveProgress(state);
+      const title=learned?'Dive learned!':'Back on the bank';
+      const line=learned?'You reached the riverbed and surfaced safely. You can practice here again.':
+        level.end==='air'?'You float back to the bank safely. Try fewer strokes next time.':'You climb out on the same bank.';
+      openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+      sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+    }
+    diveButton.onclick=startDive;
     const fishing=window.WillowmereFishing;
     const fishButton=document.querySelector('#fish-button');
     function fishHere(state=readProgress()){
@@ -2529,6 +2582,7 @@
     function updateNearby(){
       refreshSearchButton();
       refreshFishButton();
+      diveButton.hidden=!searchAvailable()||!diveHere();
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);
       swimButton.hidden=!swimNear;
