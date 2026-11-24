@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import letters from '../village-2d/letters.js';
+import search from '../village-2d/hidden-search.js';
+import inventory from '../assets/willowmere-inventory.js';
+const items=inventory.KEEPSAKES;
+const filed=s=>letters.describe(s,items).filter(x=>x.filed);
+test('Saved original notes and field copies stay readable with no save or reward changes',()=>{
+ const old={inventory:{searchAldenNote:true,searchBookClasp:true},searchFinds:{'library-lane':true},xp:3,gold:8};
+ const before=structuredClone(old);
+ assert.deepEqual(filed(old).map(x=>[x.id,x.original]),[['searchAldenNote',true],['searchLibraryNote',false]]);
+ assert.equal(filed(old)[0].text,items.searchAldenNote.detail);
+ assert.equal(letters.mystery(old,items,'step'),null);
+ assert.deepEqual(old,before);
+ assert.equal(filed({}).length,0);
+});
+test('Every successful Search can reveal the optional mystery without repeat loot',()=>{
+ const s={inventory:{},xp:0,gold:0};
+ assert.equal(search.award(s,search.sites[0].id,false),null);
+ for(const place of search.sites)search.award(s,place.id,true,()=>.99);
+ assert.equal(filed(JSON.parse(JSON.stringify(s))).length,3);
+ assert(filed(s).every(n=>!n.original));
+ const before=structuredClone(s);
+ assert.match(letters.mystery(s,items,'boat'),/Look at the margins/);
+ assert.match(letters.mystery(s,items,'step'),/A bell rang below it/);
+ assert.deepEqual(s,before);
+ assert.equal(search.award(s,search.sites[0].id,true),null);
+ assert.equal(s.xp,6);assert.equal(s.gold,9);
+});
+test('Real album handler shows unlocked contents, keeps the ending optional, and cannot read locked text',()=>{
+ const v=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
+ const s={inventory:{searchAldenNote:true},searchFinds:{}};
+ let markup='';
+ const scope={window:{WillowmereLetters:letters,WillowmereInventory:inventory},readProgress:()=>s,escapeText:x=>x,openSheet:x=>markup=x};
+ vm.runInNewContext(v.slice(v.indexOf('    function showLetters('),v.indexOf('    function showBadgeBook(')),scope);
+ scope.showLetters('searchLibraryNote');assert.doesNotMatch(markup,/flood register|optional mystery/i);
+ scope.showLetters('searchAldenNote');assert.match(markup,/In the margin:.*third river step/);
+ Object.assign(s.searchFinds,{'library-lane':true,'riverside-reeds':true});
+ scope.showLetters();assert.match(markup,/3 \/ 3 filed/);assert.match(markup,/Field copy/);assert.match(markup,/letter-guess-step/);
+ scope.showLetters('','step');assert.match(markup,/What sort of bell rings underwater/);assert.doesNotMatch(markup,/letter-guess-step/);
+ assert.match(v,/data-sheet-action="show-letters">Read your letters/);
+ assert.match(v,/letter-read-.*showLetters\(action.slice\(12\)/);
+ assert.match(v,/letter-guess-.*showLetters\('',action.slice\(13\)/);
+ assert.match(v,/letters\.js\?v=letters1/);
+});
