@@ -4,12 +4,16 @@
  'use strict';
  const limit=120;
  const main=Object.freeze(['Where are the shadows?','Is Alden safe?']);
- const play=Object.freeze(['Tell me a riddle','Offer an imaginary fish','Can you meow?','Tell me a joke','Can I pet you?','Are you really Moth?']);
- const prompts=Object.freeze([...main,...play.slice(0,3)]);
+ const riddlePrompt='Tell me a riddle';
+ const play=Object.freeze(['Offer an imaginary fish','Can you meow?','Tell me a joke','Can I pet you?','Are you really Moth?']);
+ const prompts=Object.freeze([...main,riddlePrompt,...play.slice(0,2)]);
  const voices=(shadow,cat)=>'Shadow: “'+shadow+'”\nMoth: “'+cat+'”';
  const riddles=[
-  {question:'What has a tongue, wears a little coat of brass, and rings when I run?',hint:'It used to hang from my collar.',patterns:/^(?:a |the |your |moth's )?bell$|\bbrass bell\b/,options:['A bell','A spoon'],win:voices('It has no business making so much noise.','Exactly. It announces me.')},
-  {question:'What grows on my face and tells me whether I can squeeze into a box?',hint:'I have some on both sides of my nose.',patterns:/^(?:(?:your|the|moth's|cat) )?whiskers?$/,options:['Whiskers','Paws'],win:voices('His measurements are not always correct.','The boxes are the wrong size.')}
+  {id:'bell',question:'What has a tongue, wears a little coat of brass, and rings when I run?',hint:'It used to hang from my collar.',patterns:/^(?:a |the |your |moth's )?bell$|\bbrass bell\b/,options:['A bell','A spoon'],win:voices('It has no business making so much noise.','Exactly. It announces me.')},
+  {id:'whiskers',question:'What grows on my face and tells me whether I can squeeze into a box?',hint:'I have some on both sides of my nose.',patterns:/^(?:(?:your|the|moth's|cat) )?whiskers?$/,options:['Whiskers','Paws'],win:voices('His measurements are not always correct.','The boxes are the wrong size.')},
+  {id:'candle',question:'I stand taller when I’m new, and grow shorter while I light a room. What am I?',hint:'Alden melts wax to make me.',patterns:/^(?:a |the |wax )?candle$/,options:['A broom','A candle'],win:voices('It works so hard just to disappear.','And the best part is that it makes a warm place to sit.')},
+  {id:'comb',question:'I have teeth in a row, but I can’t bite. I pull knots out of fur. What am I?',hint:'Alden keeps one in his grooming drawer.',patterns:/^(?:a |the |your )?comb$/,options:['A comb','A button'],win:voices('Unpleasant rows of little teeth.','Yes. Do not try it on my tail.')},
+  {id:'footprints',question:'The more steps you take in fresh mud, the more of me you leave behind. What am I?',hint:'Look down behind you after a walk.',patterns:/^(?:(?:your|my|the) )?(?:pawprints|footprints|tracks)$/,options:['Buttons','Footprints'],win:voices('Even the quietest visitor leaves a trail.','Not me. I walk where the mud isn’t.')}
  ];
  const lines={
   alden:[voices('He is behind the boards. I can hear his heart.','Please hurry. He’s my person.'),voices('He is still behind the boards.','He always saves me the warm chair. I’d like him back.')],
@@ -52,27 +56,31 @@
   const choices=lines[topic]||lines.unknown;
   return choices[index%choices.length];
  }
- function createSession(){
-  const seen=Object.create(null);
+ function createSession(solved=[]){
+  const seen=Object.create(null),visited=new Set(Array.isArray(solved)?solved:[]);
   let pending=null,next=0,playAt=0;
-  const suggested=()=>pending===null?[...main,play[playAt%play.length],play[(playAt+1)%play.length],play[(playAt+2)%play.length]]:
+  const suggested=()=>pending===null?[...main,riddlePrompt,play[playAt%play.length],play[(playAt+1)%play.length]]:
     [...main,...riddles[pending].options,'Riddle hint'];
   function ask(input,shades=0){
    const message=normalize(input);if(!message)return null;
    const topic=classify(message);
-   let text;
+   let text,riddleSolved=null,wrongRiddle=false;
    if(pending!==null&&/\b(?:hint|clue)\b/.test(message)&&!(/\b(?:shadow|alden|healer)\b/.test(message))){
     text='Moth: “'+riddles[pending].hint+'”';
    }else if(topic==='riddle'){
-    if(pending===null){pending=next;next=(next+1)%riddles.length;}
+    if(pending===null){
+     const fresh=riddles.findIndex(r=>!visited.has(r.id));
+     pending=fresh<0?next:fresh;next=(pending+1)%riddles.length;
+    }
     text='Moth: “'+riddles[pending].question+'”';
    }else if(pending!==null&&(riddles[pending].patterns.test(message.replace(/[.!?]+$/,''))||
            topic==='unknown'||/^i guess\b|^my answer\b/.test(message))){
     const riddle=riddles[pending],guess=message.replace(/^(?:i guess(?: it's)?|my answer is|it's|it is)\s+/,'').replace(/[.!?]+$/,'');
     if(riddle.patterns.test(guess)){
-     text=riddle.win;pending=null;playAt=(playAt+1)%play.length;
+     text=riddle.win;riddleSolved=riddle.id;visited.add(riddle.id);pending=null;playAt=(playAt+1)%play.length;
     }else if(guess.split(/\s+/).length<=4&&!/[<>@]/.test(guess)){
      text='Moth shakes his head. “Not quite. Try again, or ask for a riddle hint.”';
+     wrongRiddle=riddle.options.some(option=>normalize(option)===message);
     }
    }
    if(!text){
@@ -80,7 +88,7 @@
     seen[topic]=visit+1;text=line(topic,shades,visit);
     if(pending===null&&play.includes(input)&&!main.includes(input))playAt=(playAt+1)%play.length;
    }
-   return {text,prompts:suggested()};
+   return {text,prompts:suggested(),riddleSolved,wrongRiddle};
   }
   return Object.freeze({ask,prompts:suggested});
  }

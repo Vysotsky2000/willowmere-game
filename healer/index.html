@@ -41,6 +41,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 #moth-talk[hidden]{display:none}
 #moth-talk{margin-top:12px;font:14px/1.45 system-ui,sans-serif}
 #moth-talk p{min-height:0;margin:0 0 6px}
+#moth-riddle-progress{display:block;margin:0 0 5px;color:#e5c598;font:12px/1.3 system-ui,sans-serif}
 .moth-lane{display:block;color:#f0c98e;font-weight:750;margin:6px 0 5px}
 #moth-prompts,#moth-actions{display:flex;flex-wrap:wrap;gap:6px}
 #moth-prompts button,#moth-actions button{font-size:13px;min-height:44px;flex:1 1 auto}
@@ -66,63 +67,54 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .dialog.moth-dodge .dialog-actions button{min-width:0;min-height:48px;text-align:center;font-size:20px;color:#ffedcf;border-color:#9475bb;background:#392d58}
 .dialog.moth-dodge .dialog-actions button:last-child{grid-column:1/-1;font-size:13px;background:#272139}
 .moth-action-stage[hidden]{display:none}
-.moth-action-stage{height:clamp(110px,35vw,152px);position:relative;overflow:hidden;isolation:isolate;margin:10px 0 2px;border:1px solid #876c93;border-radius:11px;background:#201928 radial-gradient(ellipse at 61% 37%,#c07c4c38,transparent 66%);pointer-events:none}
-.moth-action-stage::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#16112118,#28182d56),url('./healer-battle-room-v1.webp') center 59%/cover no-repeat}
-.moth-action-hero,.moth-action-duck,.moth-action-cat{position:absolute;bottom:5%;height:88%;width:auto;transform-origin:center bottom;will-change:transform}
-.moth-action-hero,.moth-action-duck{left:13%;filter:drop-shadow(0 4px 3px #160b17b0)}
-.moth-action-duck,.moth-dodge-dust{opacity:0}
-.moth-dodge-dust{position:absolute;left:10%;bottom:7%;width:35%;height:29%;z-index:2;transform-origin:25% 75%}
-.moth-action-stage[data-result="dodge"]{--moth-dodge-duration:.96s}
-.moth-action-cat{right:10%;height:69%;transform:scaleX(-1);filter:drop-shadow(0 2px 8px #a9a0d079)}
-.moth-action-claws{position:absolute;z-index:2;left:37%;top:12%;width:42%;height:67%;overflow:visible;opacity:0;transform-origin:center}
-.moth-action-impact{position:absolute;z-index:3;left:14%;top:33%;width:21%;height:55%;opacity:0;transform-origin:center}
-.moth-action-stage[data-result] .moth-action-cat{animation:moth-action-pounce .76s cubic-bezier(.22,.5,.26,1) both}
-.moth-action-stage[data-result] .moth-action-claws{animation:moth-action-swipe .76s cubic-bezier(.16,.72,.33,1) both}
-.moth-action-stage[data-result="dodge"] .moth-action-hero{animation:moth-hero-duck var(--moth-dodge-duration) cubic-bezier(.19,.71,.28,1) both}
-.moth-action-stage[data-result="dodge"] .moth-action-cat,.moth-action-stage[data-result="dodge"] .moth-action-claws{animation-duration:var(--moth-dodge-duration)}
-.moth-action-stage[data-result="dodge"][data-duck-ready] .moth-action-hero{animation:moth-dodge-stand var(--moth-dodge-duration) cubic-bezier(.18,.74,.21,1) both}
-.moth-action-stage[data-result="dodge"][data-duck-ready] .moth-action-duck{animation:moth-dodge-kneel var(--moth-dodge-duration) cubic-bezier(.16,.77,.27,1) both}
-.moth-action-stage[data-result="dodge"] .moth-dodge-dust{animation:moth-dodge-skid var(--moth-dodge-duration) ease-out both}
-.moth-action-stage[data-result="hit"] .moth-action-hero{animation:moth-hero-recoil .76s cubic-bezier(.19,.71,.28,1) both}
-.moth-action-stage[data-result="hit"] .moth-action-impact{animation:moth-action-impact .76s ease-out both}
-@keyframes moth-action-pounce{0%,100%{transform:translate(0,0) scaleX(-1)}15%{transform:translate(6%,0) scale(-1.09,.83)}35%{transform:translate(-47%,-18%) rotate(-12deg) scale(-1.16,1.08)}57%{transform:translate(-19%,0) scale(-1.03,.92)}78%{transform:translate(1%,0) scaleX(-1)}}
-@keyframes moth-action-swipe{0%,17%,100%{opacity:0}21%{opacity:.35;transform:translate(26%,-41%) scale(.64)}37%{opacity:1;transform:translate(-43%,-9%) scale(1.04)}61%{opacity:.32;transform:translate(-68%,9%) scale(1.12)}83%{opacity:0;transform:translate(-75%,12%) scale(1.13)}}
-@keyframes moth-hero-duck{0%,100%{transform:translate(0,0)}12%{transform:translate(1%,0) rotate(5deg)}34%,52%{transform:translate(-34%,1%) rotate(-23deg) scaleY(.52)}75%{transform:translate(-13%,0) rotate(-7deg) scaleY(.96)}}
-@keyframes moth-dodge-stand{
- 0%{opacity:1;transform:translate(0,0)}
- 14%{opacity:1;transform:translate(5%,0) rotate(8deg)}
- 25%{opacity:1;transform:translate(-13%,0) rotate(-9deg) scaleY(.84)}
- 27%,59%{opacity:0;transform:translate(-29%,0) scaleY(.71)}
- 62%{opacity:1;transform:translate(-30%,0) rotate(-8deg) scaleY(.84)}
- 82%{opacity:1;transform:translate(-9%,0) rotate(3deg) scaleY(1.035)}
- 100%{opacity:1;transform:translate(0,0)}
+.moth-action-stage{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.moth-pov-claws{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform-origin:center;overflow:visible}
+.dialog.moth-firstperson .moth-full-art img{top:calc(var(--moth-art-top) - 12dvh);height:calc(var(--moth-art-height) + 20dvh)}
+.dialog.moth-firstperson .dialog-top{z-index:2;margin:8px auto 0;width:min(100%,590px);padding:calc(9px + env(safe-area-inset-top)) 14px 11px;background:linear-gradient(180deg,#211629e8,#2116299c 85%,#21162900)}
+.dialog.moth-firstperson .dialog-top p{font-size:clamp(14px,3.9vw,18px);line-height:1.36;text-wrap:balance}
+.dialog.moth-firstperson .dialog-actions button{background:#362543e8}
+.dialog[data-moth-view="windup"] .moth-full-art img{animation:moth-pov-ready .45s ease-out both}
+.dialog[data-moth-view="dodge"] .moth-full-art img{animation:moth-pov-duck .90s cubic-bezier(.18,.7,.2,1) both}
+.dialog[data-moth-view="dodge"] .moth-pov-claws{animation:moth-pov-overhead .90s ease-out both}
+.dialog[data-moth-view="hit"] .moth-full-art img{animation:moth-pov-recoil .78s cubic-bezier(.16,.68,.22,1) both}
+.dialog[data-moth-view="hit"] .moth-pov-claws{animation:moth-pov-contact .78s ease-out both}
+@keyframes moth-pov-ready{0%{transform:scale(1)}100%{transform:scale(1.035)}}
+@keyframes moth-pov-duck{
+ 0%,100%{transform:translate(0,0) rotate(0) scale(1)}
+ 16%{transform:translate(1%,1%) rotate(1deg) scale(1.03)}
+ 31%{transform:translate(4%,-8%) rotate(-5deg) scale(1.18)}
+ 48%{transform:translate(3%,-9%) rotate(-4deg) scale(1.19)}
+ 78%{transform:translate(0,1%) rotate(1deg) scale(1.03)}
 }
-@keyframes moth-dodge-kneel{
- 0%,24%{opacity:0;transform:translate(-10%,-5%)}
- 27%{opacity:1;transform:translate(-21%,0) rotate(-7deg)}
- 42%,52%{opacity:1;transform:translate(-36%,0) rotate(-3deg)}
- 58%{opacity:1;transform:translate(-30%,0) rotate(0)}
- 62%,100%{opacity:0;transform:translate(-27%,0)}
+@keyframes moth-pov-overhead{
+ 0%,18%,100%{opacity:0}
+ 23%{opacity:.28;transform:translate(31%,-39%) rotate(-14deg) scale(.61)}
+ 37%{opacity:.94;transform:translate(0,-39%) rotate(-10deg) scale(.97)}
+ 53%{opacity:.33;transform:translate(-28%,-35%) rotate(-13deg) scale(1.12)}
+ 71%{opacity:0;transform:translate(-38%,-31%) rotate(-14deg) scale(1.17)}
 }
-@keyframes moth-dodge-skid{
- 0%,24%{opacity:0;transform:translate(0,0) scale(.4,.6)}
- 34%{opacity:.7;transform:translate(-12%,0) scale(.88,1)}
- 58%{opacity:.43;transform:translate(-21%,-13%) scale(1.13,1.12)}
- 85%,100%{opacity:0;transform:translate(-25%,-22%) scale(1.32,1.31)}
+@keyframes moth-pov-recoil{
+ 0%,100%{transform:translate(0,0) rotate(0) scale(1)}
+ 23%{transform:translate(-1%,0) rotate(-1deg) scale(1.12)}
+ 38%{transform:translate(9%,1%) rotate(6deg) scale(1.16)}
+ 51%{transform:translate(-3%,1%) rotate(-2deg) scale(1.05)}
+ 69%{transform:translate(1%,0) rotate(1deg) scale(1.03)}
 }
-@keyframes moth-hero-recoil{0%,27%,100%{transform:translate(0,0)}38%{transform:translate(-35%,-2%) rotate(-23deg) scale(.96,1.02);filter:drop-shadow(0 0 8px #f198b6b0)}55%{transform:translate(-27%,0) rotate(-13deg) scaleY(.85)}74%{transform:translate(-11%,0) rotate(-5deg)}}
-@keyframes moth-action-impact{0%,27%,100%{opacity:0;transform:scale(.3)}39%{opacity:.9;transform:scale(1)}65%{opacity:.08;transform:scale(1.18)}}
+@keyframes moth-pov-contact{
+ 0%,15%,100%{opacity:0}
+ 22%{opacity:.37;transform:translate(26%,-12%) rotate(-9deg) scale(.68)}
+ 36%{opacity:.96;transform:translate(0,0) rotate(0) scale(1.07)}
+ 58%{opacity:.57;transform:translate(-9%,5%) rotate(6deg) scale(1.12)}
+ 80%{opacity:0;transform:translate(-13%,8%) rotate(7deg) scale(1.16)}
+}
 @media(prefers-reduced-motion:reduce){
-  .moth-action-stage[data-result] *{animation:none!important;will-change:auto}
-  .moth-action-stage[data-result] .moth-action-claws{opacity:.85;transform:translate(-38%,-14%)}
-  .moth-action-stage[data-result="dodge"] .moth-action-hero{transform:translate(-34%,1%) rotate(-23deg) scaleY(.52)}
-  .moth-action-stage[data-result="dodge"][data-duck-ready] .moth-action-hero{opacity:0}
-  .moth-action-stage[data-result="dodge"][data-duck-ready] .moth-action-duck{opacity:1;transform:translate(-30%,0)}
-  .moth-action-stage[data-result="hit"] .moth-action-hero{transform:translate(-29%,0) rotate(-17deg)}
-  .moth-action-stage[data-result="hit"] .moth-action-impact{opacity:.72}
+ .dialog.moth-firstperson .moth-full-art img,.dialog.moth-firstperson .moth-pov-claws{animation:none!important}
+ .dialog[data-moth-view="dodge"] .moth-full-art img{transform:translate(2%,-5%) scale(1.08)}
+ .dialog[data-moth-view="dodge"] .moth-pov-claws{opacity:.56;transform:translate(0,-34%) rotate(-9deg) scale(.90)}
+ .dialog[data-moth-view="hit"] .moth-pov-claws{opacity:.63;transform:rotate(4deg)}
 }
 
-/* This scene is scoped to Talk to Moth, never the math dodge or other dialogs. */
+/* Both dialogue and the scratch use this immersive portrait; other rooms and dialogues do not. */
 #dialog-shade.moth-talk-scene{padding:0;backdrop-filter:none}
 .dialog.moth-fullscreen{
  --moth-mouth-x:54.5%;--moth-mouth-y:60%;--moth-shadow-x:88%;--moth-shadow-y:58%;
@@ -176,27 +168,26 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
   <path id="moth-shadow-tail" fill="#303553" stroke="#a59acb" stroke-width="1" stroke-linejoin="round"></path>
 </svg>
 <div id="moth-action-stage" class="moth-action-stage" aria-hidden="true" hidden>
-  <canvas id="moth-action-hero" class="moth-action-hero" width="120" height="122"></canvas>
-  <canvas id="moth-action-duck" class="moth-action-duck" width="120" height="122"></canvas>
-  <svg class="moth-dodge-dust" viewBox="0 0 112 31" focusable="false">
-    <path d="M14 25q11-9 29-5 17 3 33-5M5 28q26-4 37-2 22 2 48-6M35 19l-4-4m33 10 9-4m-25-7-2-4" fill="none" stroke="#dbbc8a" stroke-opacity=".6" stroke-width="1.7" stroke-linecap="round"/>
-    <g fill="#efcb97" fill-opacity=".7"><circle cx="26" cy="14" r="1.3"/><circle cx="62" cy="8" r="1.35"/><circle cx="85" cy="17" r="1.15"/></g>
-  </svg>
-  <img class="moth-action-cat" src="./shadecat-v1.webp" alt="">
-  <svg class="moth-action-claws" viewBox="0 0 148 88" focusable="false">
+  <svg class="moth-pov-claws" viewBox="0 0 360 720" preserveAspectRatio="none" focusable="false">
+    <defs>
+      <linearGradient id="moth-claw-light" x1="0" x2="1" y1="1" y2="0">
+        <stop offset="0" stop-color="#74439e" stop-opacity="0"/>
+        <stop offset=".19" stop-color="#af76d7" stop-opacity=".62"/>
+        <stop offset=".63" stop-color="#e5c8ff"/>
+        <stop offset=".88" stop-color="#fff4eb"/>
+        <stop offset="1" stop-color="#dbc1f3" stop-opacity=".2"/>
+      </linearGradient>
+    </defs>
     <g fill="none" stroke-linecap="round">
-      <path d="M133 11Q93 13 24 41M139 21Q94 30 16 58M133 34Q94 49 31 74" stroke="#a988e7" stroke-opacity=".38" stroke-width="11"/>
-      <path d="M133 11Q93 13 24 41M139 21Q94 30 16 58M133 34Q94 49 31 74" stroke="#ecd5ff" stroke-width="3"/>
+      <path d="M345 192Q250 226 48 389M351 232Q245 272 23 449M339 277Q236 324 32 502" stroke="#8f56be" stroke-opacity=".31" stroke-width="22"/>
+      <path d="M345 192Q250 226 48 389M351 232Q245 272 23 449M339 277Q236 324 32 502" stroke="url(#moth-claw-light)" stroke-width="7"/>
+      <path d="M318 214 306 229M227 301 219 318M126 426 113 444" stroke="#f7d9d3" stroke-opacity=".65" stroke-width="2.8"/>
     </g>
-  </svg>
-  <svg class="moth-action-impact" viewBox="0 0 60 58" focusable="false">
-    <path fill="none" stroke="#ffd3b3" stroke-width="2.3" stroke-linecap="round" d="M30 28 12 21m21 1L24 8m14 18 10-15m-9 22 14 7m-20-3-6 14m-1-17L12 43"/>
-    <circle fill="#fff0d4" cx="33" cy="29" r="3"/>
   </svg>
 </div><div id="moth-talk" hidden>
   <div id="moth-reply" aria-hidden="true"></div>
   <p id="moth-reply-live" class="screen-reader-only" role="status" aria-live="polite" aria-atomic="true"></p>
-  <div class="moth-talk-controls"><span class="moth-lane" id="moth-talk-heading">Say something</span>
+  <div class="moth-talk-controls"><span class="moth-lane" id="moth-talk-heading">Say something</span><small id="moth-riddle-progress"></small>
   <div id="moth-prompts" role="group" aria-labelledby="moth-talk-heading"></div>
   <section class="moth-actions-card" aria-labelledby="moth-actions-title">
     <span class="moth-lane" id="moth-actions-title">Reach out</span>
@@ -216,7 +207,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/indoor-layouts.js?v=23"></script>
 <script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
-<script src="./moth-dialogue.js?v=2"></script>
+<script src="./moth-dialogue.js?v=3"></script>
+<script src="/badges/progress.js?v=badge2"></script>
 <script src="./moth-salvage.js?v=1"></script>
 <script src="./haunt-foes.js?v=2"></script>
 <script src="./haunting.js?v=1"></script>
@@ -242,15 +234,15 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const portrait=document.querySelector('#portrait'),dialogTitle=document.querySelector('#dialog-title');
  const dialogText=document.querySelector('#dialog-text'),dialogActions=document.querySelector('#dialog-actions');
  const mothTalk=document.querySelector('#moth-talk'),mothActions=document.querySelector('#moth-actions'),mothEyeline=document.querySelector('#moth-eyeline');
+ const mothRiddleProgress=document.querySelector('#moth-riddle-progress'),badgeProgress=window.WillowmereBadgeProgress;
  const mothPrompts=document.querySelector('#moth-prompts'),mothReply=document.querySelector('#moth-reply'),mothReplyLive=document.querySelector('#moth-reply-live');
  const dialogPanel=dialogShade.querySelector('.dialog');
- const mothActionStage=document.querySelector('#moth-action-stage'),mothActionHero=document.querySelector('#moth-action-hero');
+ const mothActionStage=document.querySelector('#moth-action-stage');
  const mothFullArt=document.querySelector('#moth-full-art'),mothFullAnchors=document.querySelector('#moth-full-anchors'),mothFullTails=document.querySelector('#moth-full-tails');
  const mothTethers=[
    {speaker:'moth',anchor:document.querySelector('#moth-mouth-anchor'),path:document.querySelector('#moth-mouth-tail')},
    {speaker:'shadow',anchor:document.querySelector('#moth-shadow-anchor'),path:document.querySelector('#moth-shadow-tail')}
  ];
- const mothActionDuck=document.querySelector('#moth-action-duck'),mothDodgeSheet=new Image();
  const mothDialogue=window.WillowmereMothDialogue,mothSalvage=window.WillowmereMothSalvage;
  const haunting=window.WillowmereHealerHaunting,reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let hauntStart=null;
@@ -317,27 +309,6 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  let alertTimer=0,dialogTimer=0,typing=false,completeText='',advance=null;
  function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(alertTimer);alertTimer=setTimeout(()=>note.classList.remove('show'),2800);}
- function paintMothActionHero(){
-   if(mothActionStage.hidden)return false;
-   const ctx=mothActionHero.getContext('2d');if(!ctx)return false;
-   ctx.clearRect(0,0,mothActionHero.width,mothActionHero.height);
-   return window.WillowmereAppearance.draw(ctx,{x:60,y:117,face:'right',row:1,frame:1,height:108,fallback:heroAtlas,shadow:true});
- }
- heroAtlas.addEventListener('load',paintMothActionHero);
- function paintMothDodgePose(){
-   if(!mothDodgeSheet.naturalWidth)return false;
-   const ctx=mothActionDuck.getContext('2d');if(!ctx)return false;
-   ctx.clearRect(0,0,mothActionDuck.width,mothActionDuck.height);
-   // Existing transparent kneeling frame, used only in the low dodge beat.
-   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
-   ctx.drawImage(mothDodgeSheet,1180,0,356,490,20,7,80,110);
-   mothActionStage.dataset.duckReady='';
-   return true;
- }
- mothDodgeSheet.addEventListener('load',paintMothDodgePose,{once:true});
- function primeMothDodge(){
-   if(!mothDodgeSheet.hasAttribute('src'))mothDodgeSheet.src='/assets/asset-7e8e866e56555c1b.webp';
- }
  function mothTetherPath(box,tip,scene){
    const x=tip.left-scene.left,y=tip.top-scene.top;
    // Use the nearest edge so the leader never runs across its own words.
@@ -383,12 +354,12 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      }
    });
  }
- function setMothTalkScene(enabled){
+ function setMothTalkScene(enabled,speaking=enabled){
    dialogShade.classList.toggle('moth-talk-scene',enabled);
    dialogPanel.classList.toggle('moth-fullscreen',enabled);
    mothFullArt.hidden=mothFullAnchors.hidden=!enabled;
-   mothFullTails.toggleAttribute('hidden',!enabled);
-   if(!enabled)for(const {path} of mothTethers)path.setAttribute('d','');
+   mothFullTails.toggleAttribute('hidden',!speaking);
+   if(!speaking)for(const {path} of mothTethers)path.setAttribute('d','');
  }
  window.addEventListener('resize',syncMothTethers);
  mothReply.addEventListener('scroll',syncMothTethers,{passive:true});
@@ -396,12 +367,14 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    route=[];joystick?.reset();keys.clear();dialogShade.hidden=false;
    const source=portraitSource===true?'./healer-portrait-v1.webp':portraitSource;
    dialogPanel.classList.toggle('moth-shadowed',source===shadowedMothPortrait);
-   setMothTalkScene(source===shadowedMothPortrait&&effect==='talk');
-   dialogPanel.classList.toggle('moth-dodge',source===shadowedMothPortrait&&title==='Dodge the shadow!');
-   const mothAction=source===shadowedMothPortrait&&(effect==='dodge'||effect==='hit')?effect:'';
-   mothActionStage.hidden=!mothAction;
-   if(mothAction){mothActionStage.dataset.result=mothAction;paintMothActionHero();}
-   else delete mothActionStage.dataset.result;
+   const speaking=source===shadowedMothPortrait&&effect==='talk';
+   const firstPerson=source===shadowedMothPortrait&&['windup','dodge','hit'].includes(effect);
+   setMothTalkScene(speaking||firstPerson,speaking);
+   dialogPanel.classList.toggle('moth-dodge',firstPerson&&effect==='windup');
+   dialogPanel.classList.toggle('moth-firstperson',firstPerson);
+   mothActionStage.hidden=!(firstPerson&&effect!=='windup');
+   if(firstPerson)dialogPanel.dataset.mothView=effect;
+   else delete dialogPanel.dataset.mothView;
    mothEyeline.hidden=source!==shadowedMothPortrait;
    portrait.hidden=!source;
    if(source){portrait.src=source;portrait.alt=title+' · illustrated portrait';}
@@ -421,8 +394,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  function closeDialog(){
    clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';
    setMothTalkScene(false);mothTalk.hidden=true;clearMothReply();mothConversation=null;
-   mothActionStage.hidden=true;delete mothActionStage.dataset.result;
-   dialogPanel.classList.remove('moth-shadowed','moth-dodge');
+   mothActionStage.hidden=true;delete dialogPanel.dataset.mothView;
+   dialogPanel.classList.remove('moth-shadowed','moth-dodge','moth-firstperson');
  }
  let mothConversation=null,mothVoiceTimer=0,mothVoiceRun=0;
  function clearMothReply(){
@@ -470,10 +443,32 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      button.textContent=options[i]||'';
    }
  }
+ function mothRiddleBadge(save=read()){
+   return badgeProgress?.describe(save).items.find(item=>item.id==='riddlekeeper');
+ }
+ function showMothRiddleProgress(){
+   const save=read(),badge=mothRiddleBadge(save);
+   mothRiddleProgress.textContent=save.testKit?'Riddles · practice only':badge?.earned?'✦ Riddlekeeper badge earned':
+     'Riddlekeeper · '+(badge?.count||0)+' / 3 different riddles';
+ }
  function askMoth(phrase){
    if(mothTalk.hidden||dialogShade.hidden||fighting||read().story.healerCatFreed||!mothConversation)return;
    const response=mothConversation.ask(phrase,read().story.healerShades);
-   if(response){showMothReply(response.text);updateMothPrompts(response.prompts);}
+   if(!response)return;
+   if(response.wrongRiddle){
+     const current=mothConversation;
+     showMothScratch(false,'That wasn’t the answer. The shadow darts at you.',()=>startMothTalk(current,true),true);
+     return;
+   }
+   let answer=response.text;
+   if(response.riddleSolved&&badgeProgress){
+     const saveData=read(),previous=mothRiddleBadge(saveData)?.earned;
+     if(badgeProgress.riddle(saveData,response.riddleSolved)){
+       save(saveData);showMothRiddleProgress();
+       if(!previous&&mothRiddleBadge(saveData)?.earned)answer+='\nMoth: “You solved three! The Riddlekeeper badge is yours.”';
+     }
+   }
+   showMothReply(answer);updateMothPrompts(response.prompts);
  }
  const mothTouches=Object.freeze([
    {id:'pet',label:'Pet him',windup:'You reach for his head. His shadow leaps first.'},
@@ -484,6 +479,15 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    const button=document.createElement('button');button.type='button';button.textContent=action.label;
    button.addEventListener('click',()=>tryMothTouch(action));mothActions.append(button);return button;
  });
+ function showMothScratch(dodged,missLine,resume=startMothTalk,retryRiddle=false){
+   const s=read(),hp=Number(s.hp),hurt=!dodged&&Number.isFinite(hp)&&hp>1;
+   if(hurt){s.hp=Math.max(1,hp-1);save(s);}
+   const line=dodged?'You duck just in time. Claws sweep overhead.':
+     missLine+(hurt?' You lose 1 HP.':' You jump back before it can do any more.');
+   closeDialog();
+   openDialog(dodged?'Clean dodge!':'A lightning swat',line,
+     [{label:retryRiddle?'Try the riddle again':'Back to the conversation',primary:true,act:resume},{label:'Step away',act:()=>interact.focus()}],shadowedMothPortrait,dodged?'dodge':'hit');
+ }
  function tryMothTouch(action){
    if(fighting||read().story.healerCatFreed||mothTalk.hidden||dialogShade.hidden||!mothTouches.includes(action))return;
    const q=mothDialogue.dodgeQuestion();
@@ -492,25 +496,22 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    const pick=n=>{
      if(resolved||fighting||read().story.healerCatFreed)return;
      resolved=true;
-     const dodged=n===q.correct;
-     const s=read(),hp=Number(s.hp),hurt=!dodged&&Number.isFinite(hp)&&hp>1;
-     if(hurt){s.hp=Math.max(1,hp-1);save(s);}
-     const line=dodged?'You duck just in time. A paw swishes through the air. Moth blinks as if nothing happened.':
-       'The answer was '+q.correct+'. The shadow catches the edge of your sleeve.'+(hurt?' You lose 1 HP.':' You jump back before it can do any more.');
-     openDialog(dodged?'Clean dodge!':'A lightning swat',line,
-       [{label:'Back to the conversation',primary:true,act:startMothTalk},{label:'Step away',act:()=>interact.focus()}],shadowedMothPortrait,dodged?'dodge':'hit');
+     showMothScratch(n===q.correct,'The answer was '+q.correct+'. The shadow catches the edge of your sleeve.');
    };
    closeDialog();
    openDialog('Dodge the shadow!',action.windup+'\n\n'+q.equation,
-     [...q.choices.map(n=>({label:String(n),act:()=>pick(n)})),{label:'Step back',act:reset}],shadowedMothPortrait);
+     [...q.choices.map(n=>({label:String(n),act:()=>pick(n)})),{label:'Step back',act:reset}],shadowedMothPortrait,'windup');
  }
- function startMothTalk(){
+ function startMothTalk(retrySession=null,retryRiddle=false){
    if(fighting||read().story.healerCatFreed)return;
-   primeMothDodge();
    openDialog('Talk to Moth','',
      [{label:'Back to Moth',act:returnToMoth},{label:'Leave',act:()=>interact.focus()}],shadowedMothPortrait,'talk');
-   mothConversation=mothDialogue.createSession();
-   updateMothPrompts(mothConversation.prompts());mothTalk.hidden=false;syncMothTethers();
+   mothConversation=retrySession||mothDialogue.createSession(read().story.mothRiddlesSolved);
+   updateMothPrompts(mothConversation.prompts());mothTalk.hidden=false;showMothRiddleProgress();syncMothTethers();
+   if(retryRiddle){
+     const prompt=mothConversation.ask('Tell me a riddle',read().story.healerShades);
+     if(prompt)showMothReply(prompt.text);
+   }
    // Focus an immediately usable question without opening the keyboard.
    mothPromptButtons[0]?.focus();
  }
