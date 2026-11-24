@@ -75,6 +75,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
 <script src="./moth-dialogue.js?v=1"></script>
+<script src="./moth-salvage.js?v=1"></script>
+<script src="./haunting.js?v=1"></script>
 <script src="/moon-scare.js"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
 <script>
@@ -99,7 +101,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const mothTalk=document.querySelector('#moth-talk'),mothQuestion=document.querySelector('#moth-question');
  const mothPrompts=document.querySelector('#moth-prompts'),mothReply=document.querySelector('#moth-reply');
  const dialogPanel=dialogShade.querySelector('.dialog');
- const mothDialogue=window.WillowmereMothDialogue;
+ const mothDialogue=window.WillowmereMothDialogue,mothSalvage=window.WillowmereMothSalvage;
+ const haunting=window.WillowmereHealerHaunting,reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let hauntStart=null;
  const shadowedMothPortrait='./moth-possessed-portrait-v1.webp';
  const map=new Image();map.src='./healer-house-v1.webp';
  const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
@@ -243,11 +247,44 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
        '“I barred the treatment room with timber, then locked it from within. The shadows are under the sickbed and medicine table now. If Moth is still alive, remember: the creature wearing him is not the cat.”',
        [{label:'Close the journal',act:()=>{}}],'./healer-house-v1.webp')}],'./healer-house-v1.webp');
  }
+ function curedMoth(){
+   const stage=mothSalvage.stage(read().story),portrait='./moth-freed-portrait-v1.webp';
+   const pet={label:'Stroke his head',act:()=>toast('Moth purrs.')};
+   if(stage==='offer'){
+     openDialog('Moth’s missing treasures','“Mrrp.” Moth paws at the blue thread on his collar, then bats at the empty loop where his bell used to hang. He glances from Alden’s journal to the old medicine chest. Perhaps he wants his things back.',
+       [{label:'I’ll look for them',primary:true,act:()=>{const s=read();if(mothSalvage.accept(s.story))save(s);curedMoth();}},pet],portrait);
+   }else if(stage==='collect'){
+     const missing=mothSalvage.missing(read().story);
+     const reminder=missing.map(item=>item.name+' '+item.clue).join(' · ');
+     openDialog('Moth’s missing treasures','Moth nudges your hand and gives a hopeful chirp. Still to find: '+reminder+'.',
+       [{label:'Keep looking',primary:true},pet],portrait);
+   }else if(stage==='ready'){
+     openDialog('Moth’s missing treasures','At the old bell’s first faint ring, Moth’s whole tail stands up.',
+       [{label:'Give Moth his ribbon and bell',primary:true,act:()=>{
+         const s=read();if(!mothSalvage.turnIn(s))return;save(s);
+         openDialog('A small, ordinary purr','You set his treasures down. Moth noses his ribbon into a little nest, curls around the bell, and purrs. This time, the sound is entirely his. +'+mothSalvage.rewardXP+' XP.',
+           [{label:'Leave him to it',primary:true},pet],portrait);
+       }},pet],portrait);
+   }else{
+     openDialog('Moth, the rescued cat',stage==='done'?'Moth dozes beside his ribbon. His bell gives a tiny ring when he stretches.':'“Mrrp.” The cat rubs his head against your boot, decidedly ordinary again.',
+       [pet],portrait);
+   }
+ }
+ function checkMothKeepsake(place,original){
+   const item=mothSalvage.at(read().story,place);
+   if(!item){original();return;}
+   const alternate=place==='journal'?'Read Alden’s journal':'Inspect the medicine chest';
+   openDialog(place==='journal'?'A strip of blue cloth':'A faint metallic glint',
+     place==='journal'?'Something blue sticks out from the bottom of the journal.':'Something small glints underneath the medicine chest.',
+     [{label:'Pick up Moth’s '+item.name.toLowerCase(),primary:true,act:()=>{
+       const s=read(),found=mothSalvage.collect(s.story,place);if(!found)return;save(s);
+       const line=mothSalvage.stage(s.story)==='ready'?' You have both keepsakes. Bring them back to Moth.':' Moth is still waiting for the other keepsake.';
+       openDialog(found.name,found.find+line,[{label:'Keep exploring',primary:true}]);
+     }},{label:alternate,act:original}]);
+ }
  function speakCat(){
    if(fighting)return;
-   const s=read();if(s.story.healerCatFreed){
-     openDialog('Moth, the rescued cat','“Mrrp.” The cat rubs his head against your boot, decidedly ordinary again. The silver glimmer has left his eyes.',[{label:'Stroke his head',act:()=>toast('Moth purrs.') }],'./moth-freed-portrait-v1.webp');return;
-   }
+   const s=read();if(s.story.healerCatFreed){curedMoth();return;}
    if((s.story.healerShades&7)!==7){
      openDialog('Moth speaks in a stranger’s voice','“My master hides beyond the boarded treatment-room door. Yes, I know how to speak. The shadows whisper into me. Search beneath the bed, beneath the table, and in the dark corner.” His mouth closes. The voice goes on: “Then come back, little hero.”',
        [{label:'I’ll find him',act:()=>{}},{label:'Talk to Moth',act:startMothTalk}],shadowedMothPortrait);return;
@@ -397,8 +434,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(near.id==='exit'){leave();return;}
    if(near.id==='cot'){heal();return;}
    if(near.id==='healer'){talkHealer();return;}
-   if(near.id==='journal'){readJournal();return;}
-   if(near.id==='medicineChest'){examineMedicineChest();return;}
+   if(near.id==='journal'){checkMothKeepsake('journal',readJournal);return;}
+   if(near.id==='medicineChest'){checkMothKeepsake('medicineChest',examineMedicineChest);return;}
    if(near.id==='cat'){speakCat();return;}
    examineShade(near);
  }
@@ -494,17 +531,21 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);
    g.drawImage(map,0,0,W,H);
    const progress=read().story,cleared=Number(progress.healerShades)||0;
+   const calm=reducedMotion.matches,scareMode=window.WillowmereMoonScare.getMode();
+   hauntStart??=now;
+   // Atmosphere only: paint after the floor, before actors and real alpha.
+   haunting.draw(g,now-hauntStart,{enabled:!progress.healerRescued&&scareMode!=='off',reduced:calm,subtle:scareMode==='gentle'});
    // The threats remain concealed until furniture is searched. Their small,
    // restless patches of darkness are clues, not visible enemy figures.
-   for(const sh of shades){if(cleared&sh.bit)continue;
-     const drift=18*Math.sin(now*.0006+sh.bit),x=sh.x+drift,y=sh.y+10*Math.cos(now*.00043+sh.bit);
-     const gloom=g.createRadialGradient(x,y,4,x,y,74+12*Math.sin(now*.0009+sh.bit));
+   for(const sh of shades){if(progress.healerRescued||(cleared&sh.bit))continue;
+     const still=calm||scareMode==='off';
+     const drift=still?0:18*Math.sin(now*.0006+sh.bit),x=sh.x+drift,y=sh.y+(still?0:10*Math.cos(now*.00043+sh.bit));
+     const gloom=g.createRadialGradient(x,y,4,x,y,74+(still?0:12*Math.sin(now*.0009+sh.bit)));
      gloom.addColorStop(0,'rgba(4,6,17,.36)');gloom.addColorStop(1,'rgba(5,8,19,0)');
      g.fillStyle=gloom;g.fillRect(x-100,y-100,200,200);
    }
    const possessed=!progress.healerCatFreed,catSprite=possessed?catArt:freedCatArt;
    if(catSprite.complete&&catSprite.naturalWidth){
-     const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
      const nudge=calm?0:possessed?3*Math.sin(now*.0031):1.2*Math.sin(now*.0018);
      const cw=possessed?111:95,ch=cw*catSprite.naturalHeight/catSprite.naturalWidth;
      g.save();
