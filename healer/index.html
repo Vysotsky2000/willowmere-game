@@ -40,7 +40,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 #moth-question{flex:1 1 140px;min-width:0;min-height:44px;font:16px system-ui;color:#fff1e6;background:#0f1320;border:1px solid #bba8bb;border-radius:9px;padding:9px}
 #moth-question:focus-visible{outline:3px solid #d7ba77;outline-offset:2px}
 #moth-prompts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-#moth-prompts button{font-size:12px}
+#moth-prompts button{font-size:13px;min-height:44px}
+#moth-prompts button[hidden]{display:none}
+#moth-prompts button.moth-play{background:#312945;border-color:#a98ab2}
+#moth-reply{white-space:pre-line}
 #moth-reply:not(:empty){margin:12px 0 0;padding:10px 12px;background:#101325;border-left:2px solid #ad97bf;border-radius:4px}
 
 @media(max-width:420px){.dialog{padding:14px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
@@ -56,7 +59,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
   <div class="actions"><button id="interact" aria-label="Interact with nearby object" hidden>Investigate</button><button id="character">✦ Hero</button></div>
 </div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><form id="moth-talk" hidden autocomplete="off">
-  <p>A short story conversation. Questions stay on this device and aren’t saved.</p>
+  <p>Ask about the cottage, or see what makes a very haunted cat laugh. Questions stay on this device and aren’t saved.</p>
   <label for="moth-question">What do you say to Moth?</label>
   <div class="moth-question-row"><input id="moth-question" type="text" maxlength="120" spellcheck="false" autocomplete="off" autocapitalize="sentences" enterkeyhint="send"><button type="submit">Ask Moth</button></div>
   <div id="moth-prompts" role="group" aria-label="Suggested questions"></div>
@@ -74,7 +77,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/indoor-layouts.js?v=23"></script>
 <script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
-<script src="./moth-dialogue.js?v=1"></script>
+<script src="./moth-dialogue.js?v=2"></script>
 <script src="./moth-salvage.js?v=1"></script>
 <script src="./haunting.js?v=1"></script>
 <script src="/moon-scare.js"></script>
@@ -176,27 +179,37 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  function closeDialog(){
    clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';
-   mothTalk.hidden=true;mothQuestion.value='';mothReply.textContent='';
+   mothTalk.hidden=true;mothQuestion.value='';mothReply.textContent='';mothConversation=null;
    dialogPanel.classList.remove('moth-shadowed');
  }
+ let mothConversation=null;
+ const mothPromptButtons=Array.from({length:5},(_,i)=>{
+   const button=document.createElement('button');button.type='button';button.hidden=true;
+   if(i>1)button.className='moth-play';
+   button.addEventListener('click',()=>askMoth(button.textContent));
+   mothPrompts.append(button);return button;
+ });
+ function updateMothPrompts(options){
+   for(const [i,button] of mothPromptButtons.entries()){
+     button.hidden=!options[i];
+     button.textContent=options[i]||'';
+   }
+ }
  function askMoth(phrase){
-   if(mothTalk.hidden||dialogShade.hidden||fighting||read().story.healerCatFreed)return;
-   const response=mothDialogue.answer(phrase,read().story.healerShades);
+   if(mothTalk.hidden||dialogShade.hidden||fighting||read().story.healerCatFreed||!mothConversation)return;
+   const response=mothConversation.ask(phrase,read().story.healerShades);
    mothQuestion.value='';
-   if(response)mothReply.textContent=response;
+   if(response){mothReply.textContent=response.text;updateMothPrompts(response.prompts);}
  }
  mothTalk.addEventListener('submit',event=>{event.preventDefault();askMoth(mothQuestion.value);});
- for(const prompt of mothDialogue.prompts){
-   const button=document.createElement('button');button.type='button';button.textContent=prompt;
-   button.addEventListener('click',()=>askMoth(prompt));mothPrompts.append(button);
- }
  function startMothTalk(){
    if(fighting||read().story.healerCatFreed)return;
-   openDialog('Talk to Moth','His ears turn toward you. His shadow turns a moment later.',
+   openDialog('Talk to Moth','Moth: “You can ask me anything.”\nShadow: “Within reason.”\nMoth: “Within fish.”',
      [{label:'Back to Moth',act:returnToMoth},{label:'Leave',act:()=>interact.focus()}],shadowedMothPortrait);
-   mothTalk.hidden=false;
-   // Focus the first physical option; tapping the input summons the keyboard.
-   mothPrompts.firstElementChild?.focus();
+   mothConversation=mothDialogue.createSession();
+   updateMothPrompts(mothConversation.prompts());mothTalk.hidden=false;
+   // Focus the first question; tapping the input summons the keyboard.
+   mothPromptButtons[0]?.focus();
  }
  function returnToMoth(){
    speakCat();
@@ -210,7 +223,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      if(talking)returnToMoth();else interact.focus();
    }else if(event.key==='Tab'){
      const buttons=[...dialogActions.children];
-     const options=mothTalk.hidden?buttons:[mothQuestion,mothTalk.querySelector('[type="submit"]'),...mothPrompts.children,...buttons];
+     const options=mothTalk.hidden?buttons:[mothQuestion,mothTalk.querySelector('[type="submit"]'),...mothPromptButtons.filter(button=>!button.hidden),...buttons];
      if(!options.length)return;
      const i=options.indexOf(document.activeElement),end=options.length-1;
      if(i===-1||(event.shiftKey?i===0:i===end)){

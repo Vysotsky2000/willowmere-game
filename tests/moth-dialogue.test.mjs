@@ -27,14 +27,36 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
   openDialog:(title,text,choices,portrait)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait};},read:()=>({story}),
   closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
- vm.runInNewContext(take(' function askMoth(', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
+ vm.runInNewContext(take(' let mothConversation=', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
  ctx.speakCat();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['I’ll find him','Talk to Moth']);
  dialog.choices[1].act();assert.equal(mothTalk.hidden,false);
  mothQuestion.value='Where are the shadows?';let prevented=false;
  mothTalk.listeners.submit({preventDefault(){prevented=true;}});assert.equal(prevented,true);assert.equal(mothQuestion.value,'');assert.match(mothReply.textContent,/sickbed/);
+ assert.match(mothReply.textContent,/Moth:/);
+ const riddle=mothPrompts.children.find(button=>button.textContent==='Tell me a riddle');
+ riddle.listeners.click();assert.match(mothReply.textContent,/tongue/);
+ const bell=mothPrompts.children.find(button=>button.textContent==='A bell');
+ bell.listeners.click();assert.match(mothReply.textContent,/announces me/);
+ assert.equal(mothPrompts.children.filter(button=>!button.hidden).length,4);
  ctx.closeDialog();story.healerShades=7;ctx.speakCat();assert.equal(dialog.choices[0].label,'Fight the possessing shade');
  dialog.choices[0].act();assert.equal(foe.id,'shadecat');assert.equal(foe.foe,'shadecat');
  fighting=true;const old=dialog;ctx.startMothTalk();assert.equal(dialog,old);
  fighting=false;story.healerCatFreed=true;ctx.speakCat();assert.equal(curedVisits,1);
  ctx.startMothTalk();assert.equal(curedVisits,1);assert.equal(dialog,old);
+});
+
+test('Riddles and playful replies vary, preserve quest clues and discard the input',()=>{
+ const chat=moth.createSession();
+ const first=chat.ask('Offer an imaginary fish');assert.match(first.text,/fish/i);
+ const second=chat.ask('Offer an imaginary fish');assert.notEqual(first.text,second.text);
+ const riddle=chat.ask('Tell me a riddle');assert.ok(riddle.prompts.includes('A bell'));
+ assert.match(chat.ask('A spoon').text,/Not quite/);
+ assert.match(chat.ask('Riddle hint').text,/collar/);
+ assert.match(chat.ask('Where are the shadows?',5).text,/treatment table/);
+ assert.match(chat.ask("I guess it's a bell.").text,/announces me/);
+ assert.match(chat.ask('Tell me a riddle').text,/box/);
+ assert.match(chat.ask('This is too scary').text,/keep it quiet/);
+ assert.match(chat.ask('Whiskers').text,/boxes are the wrong size/);
+ assert.ok(!chat.ask('xyzzy-raw-input').text.includes('xyzzy-raw-input'));
+ assert.deepEqual(moth.createSession().prompts(),[...moth.prompts]);
 });

@@ -1,31 +1,91 @@
-/* Local story responses. Typed text is classified and discarded, never echoed. */
+/* Local story responses. Only topic counters and a riddle index live for
+ * this conversation. Questions are classified, discarded, and never echoed. */
 (function(root){
  'use strict';
  const limit=120;
- const prompts=Object.freeze(['Are you really Moth?','Where are the shadows?','Is Alden safe?']);
- function answer(input,shades=0){
-  const message=String(input??'').slice(0,limit).trim().toLowerCase().replace(/[’‘]/g,"'");
-  if(!message)return null;
-  const last=(shades&7)===7;
-  if(/\b(?:alden|healer|barricade|boards|door)\b/.test(message))
-   return '“He is behind the boards. I can hear his heart.” Moth’s own voice adds, very softly, “Please hurry.”';
-  if(/\b(?:shadow\w*|sisters?|bed|table|corner|where|clue|hint)\b/.test(message)){
-   if(last)return '“You put the others out. Look at my shadow, little hero. It is the only one still standing.”';
+ const main=Object.freeze(['Where are the shadows?','Is Alden safe?']);
+ const play=Object.freeze(['Tell me a riddle','Offer an imaginary fish','Can you meow?','Tell me a joke','Can I pet you?','Are you really Moth?']);
+ const prompts=Object.freeze([...main,...play.slice(0,2)]);
+ const voices=(shadow,cat)=>'Shadow: “'+shadow+'”\nMoth: “'+cat+'”';
+ const riddles=[
+  {question:'What has a tongue, wears a little coat of brass, and rings when I run?',hint:'It used to hang from my collar.',patterns:/^(?:a |the |your |moth's )?bell$|\bbrass bell\b/,options:['A bell','A spoon'],win:voices('It has no business making so much noise.','Exactly. It announces me.')},
+  {question:'What grows on my face and tells me whether I can squeeze into a box?',hint:'I have some on both sides of my nose.',patterns:/^(?:(?:your|the|moth's|cat) )?whiskers?$/,options:['Whiskers','Paws'],win:voices('His measurements are not always correct.','The boxes are the wrong size.')}
+ ];
+ const lines={
+  alden:[voices('He is behind the boards. I can hear his heart.','Please hurry. He’s my person.'),voices('He is still behind the boards.','He always saves me the warm chair. I’d like him back.')],
+  identity:[voices('I know his name. That is not the same as being him.','Then why do you answer when he shakes the dinner tin?'),voices('We share a body. Its name is Moth.','We do not share the sunny end of the blanket.')],
+  fish:[voices('We hunger for the light of dying stars.','Fish. You mean fish.'),voices('I accept this offering.','That was imaginary. Your half can be imaginary too.')],
+  meow:[voices('I could speak in thunder.','Mrrp.'),voices('Behold my ancient voice: mraaaow.','Not bad. Needs more squeak.')],
+  joke:[voices('What do you call a ghost who can’t scare a cat?','Furniture.'),voices('Nothing escapes my notice.','Then where did I hide the second sock?')],
+  pet:[voices('No mortal hand shall touch me.','Behind the left ear, please.'),voices('This is a temporary truce.','You may continue scratching.')],
+  gentle:['Moth sits a little nearer. “We can keep it quiet. You don’t have to be brave all at once.”','Moth tucks his paws underneath himself. The shadow sits down too. “Look, we’re both just loafing.”'],
+  dawn:[voices('I remember windows being warm.','Best place for a nap. I miss it.'),voices('Dawn is a faint and foolish hope.','So is opening a pantry. I still try every morning.')],
+  greeting:[voices('Enter, little wanderer.','That means hello.'),voices('You have our undivided attention.','Except for one bit of string.')],
+  unknown:[voices('Your words have slipped through a crack in the world.','Try Alden, shadows, or fish. I know all three.'),voices('A riddle, surely.','If it’s about a mouse, I didn’t see anything.'),voices('Say it in words an ancient thing can understand.','He means words a cat can understand.')]
+ };
+ function normalize(input){return String(input??'').slice(0,limit).trim().toLowerCase().replace(/[’‘]/g,"'");}
+ function classify(m){
+  if(/\b(?:less scary|too scary|don't scare|do not scare|i am scared|i'm scared|not so scary|be gentle)\b/.test(m))return 'gentle';
+  if(/\b(?:alden|healer|barricade|boards|door)\b/.test(m))return 'alden';
+  if(/\b(?:shadow\w*|sisters?|bed|table|corner)\b/.test(m)||/\bwhere\b.*\bhide\b|\b(?:clue|hint)\b/.test(m))return 'shadow';
+  if(/\b(?:riddle|quiz|puzzle|guessing game)\b/.test(m))return 'riddle';
+  if(/\b(?:fish|tuna|salmon|milk|food|treat\w*)\b/.test(m))return 'fish';
+  if(/\b(?:meow\w*|mew\w*|mrrp|miaow\w*)\b/.test(m))return 'meow';
+  if(/\b(?:joke\w*|funny|laugh)\b/.test(m))return 'joke';
+  if(/\b(?:pet|scratch|stroke|purr|pat)\b/.test(m))return 'pet';
+  if(/\b(?:help|save|free|fight|hurt|rescue|afraid|scared|okay)\b/.test(m))return 'help';
+  if(/\b(?:dark|night|sun|dawn|morning|light|lantern)\b/.test(m))return 'dawn';
+  if(/\b(?:moth|cat|name|who|really|possess\w*|real)\b/.test(m))return 'identity';
+  if(/\b(?:hello|hi|hey|friend|goodbye|bye)\b/.test(m))return 'greeting';
+  return 'unknown';
+ }
+ function line(topic,shades,index){
+  const last=(shades&7)===7,alt=index%2===1;
+  if(topic==='shadow'){
+   if(last)return alt?voices('The other shadows are gone. Mine remains.','Look behind me, not at my whiskers.'):voices('Look at my shadow. It is the only one still standing.','Please. It’s the shadow you have to fight.');
    const hiding=[[1,'beneath the sickbed'],[2,'under the treatment table'],[4,'in the dark corner']].filter(([bit])=>!(shades&bit)).map(([,spot])=>spot);
    const spots=hiding.length===1?hiding[0]:hiding.slice(0,-1).join(', ')+' and '+hiding.at(-1);
-   return '“Listen '+spots+'. The quietest one is the one you should be afraid of.”';
+   return alt?voices('The others are '+spots+'.','Mind the floorboards. They like to tattle.'):voices('Listen '+spots+'.','Quiet feet. Like mine.');
   }
-  if(/\b(?:moth|cat|name|who|really|possess\w*|real)\b/.test(message))
-   return '“I know his name. That is not the same as being him.” His tail curls protectively around his paws.';
-  if(/\b(?:help|save|free|fight|hurt|rescue|afraid|scared|okay)\b/.test(message))
-   return last?'For just a breath, the cat’s own voice slips through. “Please. It’s the shadow you have to fight. Not me.”':'A tiny, ordinary mew interrupts the voice. Then it returns: “Find the others first. Then come back for me.”';
-  if(/\b(?:dark|night|sun|dawn|morning|light|lantern)\b/.test(message))
-   return '“I remember windows being warm.” For a moment the words sound like Moth’s. Then the shadow says, “That was a long time ago.”';
-  if(/\b(?:hello|hi|hey|friend|goodbye|bye|purr|pet|milk|food)\b/.test(message))
-   return 'He gives one small, ordinary chirrup. A second voice, much lower, says “Hello” a heartbeat late.';
-  return 'Moth blinks. The shadow behind him doesn’t. “Ask me about Alden, the shadows, or who is speaking.”';
+  if(topic==='help')return last?voices('Only I remain.','It’s the shadow you have to fight. Not me.'):
+    voices('Find the others first. Then come back for me.','I’ll be here. I’ve claimed this floorboard.');
+  const choices=lines[topic]||lines.unknown;
+  return choices[index%choices.length];
  }
- const api=Object.freeze({limit,prompts,answer});
+ function createSession(){
+  const seen=Object.create(null);
+  let pending=null,next=0,playAt=0;
+  const suggested=()=>pending===null?[...main,play[playAt%play.length],play[(playAt+1)%play.length]]:
+    [...main,...riddles[pending].options,'Riddle hint'];
+  function ask(input,shades=0){
+   const message=normalize(input);if(!message)return null;
+   const topic=classify(message);
+   let text;
+   if(pending!==null&&/\b(?:hint|clue)\b/.test(message)&&!(/\b(?:shadow|alden|healer)\b/.test(message))){
+    text='Moth: “'+riddles[pending].hint+'”';
+   }else if(topic==='riddle'){
+    if(pending===null){pending=next;next=(next+1)%riddles.length;}
+    text='Moth: “'+riddles[pending].question+'”';
+   }else if(pending!==null&&(riddles[pending].patterns.test(message.replace(/[.!?]+$/,''))||
+           topic==='unknown'||/^i guess\b|^my answer\b/.test(message))){
+    const riddle=riddles[pending],guess=message.replace(/^(?:i guess(?: it's)?|my answer is|it's|it is)\s+/,'').replace(/[.!?]+$/,'');
+    if(riddle.patterns.test(guess)){
+     text=riddle.win;pending=null;playAt=(playAt+1)%play.length;
+    }else if(guess.split(/\s+/).length<=4&&!/[<>@]/.test(guess)){
+     text='Moth shakes his head. “Not quite. Try again, or ask for a riddle hint.”';
+    }
+   }
+   if(!text){
+    const visit=seen[topic]??0;
+    seen[topic]=visit+1;text=line(topic,shades,visit);
+    if(pending===null&&play.includes(input)&&!main.includes(input))playAt=(playAt+1)%play.length;
+   }
+   return {text,prompts:suggested()};
+  }
+  return Object.freeze({ask,prompts:suggested});
+ }
+ const answer=(input,shades=0)=>createSession().ask(input,shades)?.text??null;
+ const api=Object.freeze({limit,prompts,answer,createSession});
  if(typeof module==='object'&&module.exports)module.exports=api;
  root.WillowmereMothDialogue=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
