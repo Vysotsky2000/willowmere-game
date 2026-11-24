@@ -31,6 +31,7 @@ try{if(sessionStorage.getItem('willowmere-cottage-combat')==='1')document.docume
 </script>
 <style>
 html.encounter-route #world,html.village-level-route #world{display:none!important}
+.battle-math-hint{margin:0 0 8px;color:#e0c592;font:600 13px/1.4 system-ui,sans-serif;text-align:center}
 html.encounter-route .top-actions,html.village-level-route .top-actions{display:none!important}
 html.encounter-route .bottom-controls,html.village-level-route .bottom-controls{display:none!important}
 html.encounter-route:not(.encounter-ready) body:after{
@@ -990,6 +991,20 @@ M.creatureQuestion=function(id){
   a=M.dice(4)+2;b=M.dice(4)+2;answer=b;
   return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
  }
+ // Named cottage fights add one arithmetic step without changing normal
+ // walks, the tavern shade, or the special boss mechanics in other rooms.
+ if((id==='moonshade'||id==='shadecat')&&M.battle?.source==='healer'){
+  var opening=!M.battle.healerTwoStepCount;
+  M.battle.healerTwoStepCount=(M.battle.healerTwoStepCount||0)+1;
+  var sickbed=false;
+  if(opening&&id==='moonshade')try{sickbed=sessionStorage.getItem('willowmere-healer-monster')==='shade-bed';}catch(e){}
+  a=sickbed?4:M.dice(id==='shadecat'?5:4)+2;
+  b=sickbed?6:M.dice(id==='shadecat'?5:4)+3;
+  var minus=sickbed||M.dice(2)===1,extra=sickbed?5:M.dice(id==='shadecat'?9:7);
+  answer=a*b+(minus?-extra:extra);
+  return {question:a+' × '+b+(minus?' − ':' + ')+extra+' = ?',answer:answer,
+   kind:'Two-step',fact:[a,b],hint:'Multiply first.'};
+ }
  if(id==='moonshade'||id==='shadecat'||id==='listener'||id==='night-witness'){
   a=M.dice(4)+5;b=M.dice(4)+5;answer=a;
   return {question:'? × '+b+' = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
@@ -1011,7 +1026,8 @@ var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
 M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.busy=false;M.animateBattle("idle");
 var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
 M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.s.testKit?'Tester’s One-Hit Sword':M.equippedWeaponName(M.s))+combo+'</div>'+
-'<div class="question">'+M.esc(exercise.question)+'</div>';
+'<div class="question">'+M.esc(exercise.question)+'</div>'+
+(exercise.hint?'<p class="battle-math-hint">'+M.esc(exercise.hint)+'</p>':'');
 var panel=M.$("combat-question");
 if(M.battle.id==="crow" && window.WillowmereCrowNest){
  window.WillowmereCrowNest(M, panel, exercise);
