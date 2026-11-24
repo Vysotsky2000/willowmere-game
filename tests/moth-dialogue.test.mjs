@@ -24,14 +24,14 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
  const node=()=>({hidden:false,value:'',textContent:'',listeners:{},addEventListener(k,f){this.listeners[k]=f;},append(...b){(this.children??=[]).push(...b);},replaceChildren(){this.children=[];},focus(){}});
  const dialogShade=node(),mothTalk=node(),mothActions=node(),mothReply=node(),mothReplyLive=node(),mothPrompts=node();
  const hero={story,hp:3,xp:7};let saves=0;
- const ctx={dialogShade,mothTalk,mothActions,mothReply,mothReplyLive,mothPrompts,reducedMotion:{matches:true},clearTimeout(){},mothDialogue:{...moth,dodgeQuestion:()=>moth.dodgeQuestion(()=>0)},
+ const ctx={dialogShade,mothTalk,mothActions,mothReply,mothReplyLive,mothPrompts,reducedMotion:{matches:true},syncMothTethers(){},clearTimeout(){},mothDialogue:{...moth,dodgeQuestion:()=>moth.dodgeQuestion(()=>0)},
   shadowedMothPortrait:'shadow',primeMothDodge(){},dialogActions:node(),interact:node(),document:{createElement:node},
   openDialog:(title,text,choices,portrait,effect)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait,effect};},read:()=>hero,save:()=>{saves++;},
   closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
  vm.runInNewContext(take(' let mothConversation=', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
  ctx.speakCat();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['I’ll find him','Talk to Moth']);
- dialog.choices[1].act();assert.equal(mothTalk.hidden,false);
+ dialog.choices[1].act();assert.equal(mothTalk.hidden,false);assert.equal(dialog.effect,'talk');
  mothPrompts.children.find(button=>button.textContent==='Where are the shadows?').listeners.click();
  assert.match(mothReplyLive.textContent,/sickbed/);
  assert.match(mothReplyLive.textContent,/Moth:/);
@@ -130,7 +130,7 @@ test('Moth and the Shadow type in distinct bubbles without letter-by-letter scre
  const start=html.indexOf(' let mothConversation='),end=html.indexOf(' const mothPromptButtons=',start);
  const make=()=>({textContent:'',children:[],append(...x){this.children.push(...x);},replaceChildren(){this.children=[];}});
  const reply=make(),live=make(),jobs=new Map();let id=0;
- const ctx={mothReply:reply,mothReplyLive:live,document:{createElement:make},reducedMotion:{matches:false},
+ const ctx={mothReply:reply,mothReplyLive:live,syncMothTethers(){},document:{createElement:make},reducedMotion:{matches:false},
   setTimeout(fn){jobs.set(++id,fn);return id;},clearTimeout(i){jobs.delete(i);}};
  vm.runInNewContext(html.slice(start,end),ctx);
  function drain(){while(jobs.size){const [i,fn]=jobs.entries().next().value;jobs.delete(i);fn();}}
@@ -147,4 +147,35 @@ test('Moth and the Shadow type in distinct bubbles without letter-by-letter scre
  drain();assert.equal(reply.children.length,1);assert.equal(reply.children[0].children[1].textContent,'New line.');
  ctx.reducedMotion.matches=true;ctx.showMothReply('Shadow: Hush.\nMoth: Fish.');assert.equal(reply.children.length,2);assert.equal(jobs.size,0);
  ctx.clearMothReply();assert.equal(reply.children.length,0);assert.equal(live.textContent,'');
+});
+
+test('Talk uses the full-bleed portrait and the two speech tails attach to distinct art anchors',()=>{
+ const sceneSetup=html.slice(html.indexOf(' function mothTetherPath('),html.indexOf(" window.addEventListener('resize',syncMothTethers);"));
+ const classList=()=>{const active=new Set();return {contains:k=>active.has(k),toggle(k,v){if(v)active.add(k);else active.delete(k);}};};
+ const node=(rect)=>({hidden:true,classList:classList(),getBoundingClientRect:()=>rect,
+   attrs:new Map([['hidden','']]),hasAttribute(k){return this.attrs.has(k);},toggleAttribute(k,v){if(v)this.attrs.set(k,'');else this.attrs.delete(k);},setAttribute(k,v){this.attrs.set(k,v);}});
+ const rect=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
+ const scene=rect(0,0,393,852),mouth=node(rect(214.185,559.764,0,0)),shadow=node(rect(345.84,545.28,0,0));
+ const mothFullTails=node(scene),mothFullArt=node(),mothFullAnchors=node(),dialogShade=node(),dialogPanel=node();
+ const mothReply=node(rect(0,250,393,306)),mouthPath=node(),shadowPath=node();
+ let replies={moth:[node(rect(18,382,240,70))],shadow:[node(rect(127,280,248,70))]}, raf;
+ mothReply.querySelectorAll=selector=>replies[selector.split('--')[1]]||[];
+ const ctx={dialogShade,dialogPanel,mothFullArt,mothFullAnchors,mothFullTails,mothReply,
+   mothTethers:[{speaker:'moth',anchor:mouth,path:mouthPath},{speaker:'shadow',anchor:shadow,path:shadowPath}],
+   requestAnimationFrame(fn){raf=fn;return 1;}};
+ vm.runInNewContext(sceneSetup,ctx);
+ ctx.setMothTalkScene(true);
+ assert.equal(dialogPanel.classList.contains('moth-fullscreen'),true);assert.equal(mothFullArt.hidden,false);
+ assert.equal(mothFullTails.hasAttribute('hidden'),false);
+ ctx.syncMothTethers();raf();
+ assert.match(mouthPath.attrs.get('d'),/L214\.185 559\.764/);
+ assert.match(shadowPath.attrs.get('d'),/L345\.84 545\.28/);
+ // Replacing an answer should remove the previous voice's leader immediately.
+ replies={moth:replies.moth};ctx.syncMothTethers();raf();assert.equal(shadowPath.attrs.get('d'),'');
+ ctx.setMothTalkScene(false);
+ assert.equal(dialogPanel.classList.contains('moth-fullscreen'),false);assert.equal(mothFullTails.hasAttribute('hidden'),true);
+ assert.equal(mouthPath.attrs.get('d'),'');
+ assert.match(html,/id="moth-full-art"[^>]*><img src="\.\/moth-possessed-portrait-v1\.webp"/);
+ assert.match(html,/bottom:calc\(100% - var\(--moth-mouth-y\) \+ 21px\)/);
+ assert.match(html,/setMothTalkScene\(source===shadowedMothPortrait&&effect==='talk'\)/);
 });
