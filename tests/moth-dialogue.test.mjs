@@ -157,6 +157,7 @@ test('Talk uses the full-bleed portrait and the two speech tails attach to disti
  const rect=(left,top,width,height)=>({left,top,width,height,right:left+width,bottom:top+height});
  const scene=rect(0,0,393,852),mouth=node(rect(214.185,559.764,0,0)),shadow=node(rect(345.84,545.28,0,0));
  const mothFullTails=node(scene),mothFullArt=node(),mothFullAnchors=node(),dialogShade=node(),dialogPanel=node();
+ const style=new Map();dialogPanel.style={getPropertyValue:k=>style.get(k),setProperty:(k,v)=>style.set(k,v)};
  const mothReply=node(rect(0,250,393,306)),mouthPath=node(),shadowPath=node();
  let replies={moth:[node(rect(18,382,240,70))],shadow:[node(rect(127,280,248,70))]}, raf;
  mothReply.querySelectorAll=selector=>replies[selector.split('--')[1]]||[];
@@ -176,6 +177,13 @@ test('Talk uses the full-bleed portrait and the two speech tails attach to disti
  assert.equal(dialogPanel.classList.contains('moth-fullscreen'),false);assert.equal(mothFullTails.hasAttribute('hidden'),true);
  assert.equal(mouthPath.attrs.get('d'),'');
  assert.match(html,/id="moth-full-art"[^>]*><img src="\.\/moth-possessed-portrait-v1\.webp"/);
- assert.match(html,/bottom:calc\(100% - var\(--moth-mouth-y\) \+ 21px\)/);
+ assert.match(html,/\.moth-fullscreen #moth-reply\{grid-row:2;position:relative/);
+ assert.match(html,/\.moth-fullscreen \.moth-talk-controls\{grid-row:3;[^}]+max-height:min\(36dvh,300px\);overflow:auto/);
+ assert.equal(style.get('--moth-mouth-y'),'548px');
+ for(const [h,controlsTop] of [[852,568],[740,366],[500,291],[393,225]]){
+   const layout=ctx.mothMouthLayout({top:0,height:h},{bottom:controlsTop});
+   assert.ok(layout.mouth<=controlsTop-8);assert.ok(layout.shadow<layout.mouth);
+   assert.ok(Math.abs(layout.artTop+.74*layout.artHeight-layout.mouth)<=.5);
+ }
  assert.match(html,/setMothTalkScene\(source===shadowedMothPortrait&&effect==='talk'\)/);
 });
