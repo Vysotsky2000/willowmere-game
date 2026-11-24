@@ -129,7 +129,7 @@ document.querySelector('#leave').onclick=leave;
 function mara(){const s=read();
  if(s.story.tavernShadeCleared&&!s.story.tavernQuestComplete){
   s.story.tavernQuestComplete=true;s.xp=(Number(s.xp)||0)+14;s.gold=(Number(s.gold)||0)+12;save(s);
-  openDialog('Mara Vell · The Last Candle','The thing that strangled the light is gone. You did not merely save a candle, child. You gave us one place where the night does not own every corner. Take these coins; you earned them. In the House of Books, ask about the page torn from the Bellkeeper’s chronicle.',
+  openDialog('Mara Vell · The Last Candle','Go to the House of Books and read the open chronicle. The Village Map will show you the way.',
     [{label:'I will find the missing page',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')}],maraPortrait);return;
  }
  if(s.story.tavernQuestComplete){openDialog('Mara Vell','The flame still burns. I have put a bowl of soup by the fire for you. The House of Books may know why the sun has vanished.',

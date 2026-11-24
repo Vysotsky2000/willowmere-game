@@ -109,7 +109,7 @@
  }
  function answerTrial(place,correct){if(!correct){say('Torren Ash','One of the fittings is still loose. Count again; the armour cannot hold until every ring is accounted for.',[{text:'Try again',primary:true,do:()=>trial(place)}],'Failed check');return;}
   const s=read(),f=story(s);if(place==='racks'){f.outfitterStage=1;write(s);say('The Sword Stand','You sort the rivets correctly. Torren nods toward the rusted chain hanging by the boots.',[{text:'Inspect the armour shelf',primary:true,do:close}],'First check passed');}
-  else{f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);say('Torren Ash','That will hold for a little longer. Here are twenty coins and ten XP for your care. You may now purchase the repaired iron and mail.',[{text:'Browse repaired gear',primary:true,do:trade}],'Quest complete · +20 gold · +10 XP');}
+  else{f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);say('Torren Ash','Find Ilya at the Bellkeeper’s Cottage in the southern woods. I’ve marked the way on your Village Map.',[{text:'Browse repaired gear',primary:true,do:trade}],'Quest complete · +20 gold · +10 XP');}
  }
  function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'exit':leave();break;}}
  function nearest(){return room.nearest(hero);}
