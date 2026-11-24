@@ -7,3 +7,9 @@
 .dive-breath meter{width:min(130px,45%);height:14px;accent-color:#88d1dc}
 .sheet .dive-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:11px}
 .sheet .dive-actions .primary{grid-column:1/-1}
+.dive-wraith{margin:9px 0;border:1px solid #567b81;border-radius:11px;overflow:hidden;background:radial-gradient(ellipse at 47% 4%,#307181,#142b3b 55%,#0b1627 94%)}
+.dive-wraith img{width:100%;height:clamp(90px,19dvh,154px);object-fit:contain;display:block}
+.sheet .wraith-answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:7px 0}
+.sheet .wraith-answers button{min-width:0}
+.sheet .wraith-surface{width:100%}
+.sheet .wraith-prompt{margin:7px 0;color:#ffe7b0;font-size:22px}
