@@ -30,14 +30,14 @@
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div id="joystick" class="wm-joystick" role="group" tabindex="0" aria-label="Walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="inspect">Talk to Torren</button><button id="trade">🛡 Browse gear</button></div></div>
 <div id="veil" class="veil" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Shop conversation"><button id="close" class="close" aria-label="Close dialogue">✕</button><header><img class="portrait" src="./torren-blacksmith-v1.webp" alt="Torren Ash, the village blacksmith"><div><small id="speaker-label">The blacksmith</small><h2 id="speaker">Torren Ash</h2></div></header><p id="speech" aria-live="polite"></p><div id="extra"></div><div id="choices" class="choices"></div></section></div>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=stable-gear1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="/shop/stock-icons.js?v=stock1"></script>
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=stable-gear1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=stock1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
 <script>
 (()=>{'use strict';
  const W=1024,H=1024,canvas=document.querySelector('#world'),g=canvas.getContext('2d'),bg=new Image(),atlas=new Image(),smith=new Image();
  bg.src='./village-outfitter-v1.webp';atlas.src='/assets/hero-walk-painterly-v1.webp';smith.src='./torren-world-painterly-v2.webp';
  const hero={x:513,y:570,face:'up'},camera={x:hero.x,y:hero.y-70},keys=new Set();
- const room=window.WillowmereShopRoom,fore=window.WillowmereShopForeground;
+ const room=window.WillowmereShopRoom,fore=window.WillowmereShopForeground,ledger=window.WillowmereStockLedger;
  const racks=room.racks.map(rack=>{const image=new Image();image.src='./'+rack.file;return {...rack,image};});
  // The shop and the inventory share one canonical catalogue and equip rule.
  const stock=window.WillowmereInventory.STOCK;
@@ -53,7 +53,8 @@
  if(!window.WillowmereCampaign.canEnter(read(),'shop')){
    location.replace('/village-2d/');return;
  }
- function updateHUD(){const s=read(),v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`Torren Ash · ${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
+ let ledgerStage=ledger.stage(read());
+ function updateHUD(){const s=read();ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`Torren Ash · ${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>note.classList.remove('show'),2900);}
  function close(){veil.hidden=true;if(typing)clearInterval(typing);typing=null;}
  function say(title,text,actions=[],detail=''){
@@ -66,9 +67,35 @@
  }
  function owned(s,id){return !!(s.shopOwned&&s.shopOwned[id]);}
  function equipped(s,item){return !!(s.shopEquip&&s.shopEquip[item.slot]===item.id);}
- function brokenShelves(){say('Torren Ash','This shop used to fill the room. Creatures smashed the shelves and took most of the stock.',[{text:'Back',do:speak}],'The Worn Shield');}
+ function brokenShelves(){say('Torren Ash','This shop used to fill the room. Creatures smashed the shelves and took most of the stock.',[...ledgerOptions(),{text:'Back',do:speak}],'The Worn Shield');}
+ function ledgerOptions(){
+  if(ledgerStage==='unstarted')return [{text:'Find the old stock ledger · Optional',do:acceptLedger}];
+  if(ledgerStage==='looking')return [{text:'Where is the old ledger?',do:ledgerClue}];
+  if(ledgerStage==='found')return [{text:'Give Torren the ledger',do:returnLedger}];
+  return [];
+ }
+ function acceptLedger(){
+  const s=read();if(ledger.advance(s,'accept'))write(s);
+  ledgerClue();
+ }
+ function ledgerClue(){
+  say('Torren Ash','Find my old stock ledger beneath the wide broken shelf on the left. Bring it back to me.',
+    [{text:'Walk to the broken shelf',primary:true,do:()=>{close();route=room.findPath(hero,ledger.point);if(!route?.length)toast('Look by the wide shelf on the left.');}}],'Optional · Lost stock');
+ }
+ function inspectLedger(){
+  const s=read();if(!ledger.advance(s,'find'))return;
+  write(s);
+  say('The stock ledger','Under a splintered board is Torren’s old ledger. Take it back to him.',
+    [{text:'Walk back to Torren',primary:true,do:()=>{close();route=room.findPath(hero,room.points.find(p=>p.id==='merchant'));}}],'Optional · Lost stock');
+ }
+ function returnLedger(){
+  const s=read();if(!ledger.advance(s,'return')){speak();return;}
+  write(s);say('Torren Ash','Thank you. I can count what they took now. The shelves will have to wait.',
+   [{text:'Talk to Torren',primary:true,do:speak}],'Ledger returned · +'+ledger.reward+' gold');
+ }
  function speak(){const f=story(read()),actions=[{text:'Show me what you have salvaged',primary:true,do:trade},{text:'What happened to the shelves?',do:brokenShelves}];
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',do:f.outfitterQuest?questHint:acceptQuest});
+  actions.push(...ledgerOptions());
   say('Torren Ash',f.outfitterQuestComplete?'That old chain has another life now. It still will not withstand a knight’s sword, but it will help you survive the road.':f.outfitterQuest?'Count the sword rivets first, then the rings missing from the chain shirt. I cannot fix it by guesswork.':'There is no great forge here. I mend whatever the village can spare: cracked leather, old mail, boots and chipped blades. Strong steel is for richer towns.',actions,'Village secondhand outfitter');
  }
  function acceptQuest(){const s=read(),f=story(s);f.outfitterQuest='active';f.outfitterStage=0;write(s);say('Torren Ash','Help me count the missing fittings. First inspect the sword stand to sort the loose rivets. Then examine the old armour shelf to repair the torn chain shirt. I will pay you and let you buy the repaired iron.',[{text:'I will count them',primary:true,do:()=>{close();toast('Find the old swords on the left wall.');}}],'Quest · The Missing Buckles');}
@@ -111,8 +138,8 @@
   const s=read(),f=story(s);if(place==='racks'){f.outfitterStage=1;write(s);say('The Sword Stand','You sort the rivets correctly. Torren nods toward the rusted chain hanging by the boots.',[{text:'Inspect the armour shelf',primary:true,do:close}],'First check passed');}
   else{f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);say('Torren Ash','Find Ilya at the Bellkeeper’s Cottage in the southern woods. I’ve marked the way on your Village Map.',[{text:'Browse repaired gear',primary:true,do:trade}],'Quest complete · +20 gold · +10 XP');}
  }
- function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'exit':leave();break;}}
- function nearest(){return room.nearest(hero);}
+ function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'stock-ledger':inspectLedger();break;case'exit':leave();break;}}
+ function nearest(){const point=ledger.point;return ledgerStage==='looking'&&Math.hypot(hero.x-point.x,hero.y-point.y)<point.r?point:room.nearest(hero);}
  function leave(){if(leaving)return;leaving=true;try{sessionStorage.setItem('willowmere-shop-village-return',JSON.stringify({x:602,y:803,at:Date.now()}));}catch(e){}location.assign('/village-2d/');}
  document.querySelector('#leave').onclick=leave;document.querySelector('#trade').onclick=trade;document.querySelector('#close').onclick=close;
  veil.onclick=e=>{if(e.target===veil)close();};
