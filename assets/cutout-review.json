@@ -2,6 +2,20 @@
   "version": 1,
   "assets": [
     {
+      "path": "healer/floorboard-wisp-painterly-v2.svg",
+      "role": "cutout", "kind": "character",
+      "usage": "Translucent painterly Floorboard Wisp in the Healer’s Cottage wandering encounter",
+      "reason": "The lossless alpha envelope contains only dark gauze, the spirit’s eyes, and wisps attached to its body.",
+      "review": {"checkerboard": true, "noTerrain": true, "notes": "No floor, contact shadow, background or framing; surrounding smoke feathers into transparency."}
+    },
+    {
+      "path": "healer/cursed-hairball-painterly-v2.svg",
+      "role": "cutout", "kind": "character",
+      "usage": "Grounded painterly Cursed Hairball in the Healer’s Cottage wandering encounter",
+      "reason": "Only strands of fur, lint and pinpoint eyes in a separately drawn sprite with true alpha.",
+      "review": {"checkerboard": true, "noTerrain": true, "notes": "No floor, backdrop, border, or contact shadows; individual fibers retain alpha."}
+    },
+    {
       "path": "sluice-warden/scene-raster.json",
       "role": "scene",
       "usage": "Old Mill lower sluice chamber; backdrop only",

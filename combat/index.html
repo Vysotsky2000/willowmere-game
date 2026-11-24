@@ -7,7 +7,7 @@
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
 <script src="/battle-music.js?v=score1"></script>
-<script src="/healer/haunt-foes.js?v=1"></script>
+<script src="/healer/haunt-foes.js?v=2"></script>
 <script>
 // Keep the illustrated battle route visually separate from the old overworld
 // while its lightweight combat code and images initialize.
@@ -1426,7 +1426,7 @@ var foes={slime:[0,190,420,370],rat:[385,250,465,310],goblin:[855,40,399,520],ba
 function image(name,path){var im=new Image();B.images[name]=im;im.src=path;im.onerror=function(){M.toast('Combat artwork could not load. Please reload.',3000);};}
 B.pixelRatio=function(){var mobile=window.innerWidth<700||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);return Math.min(window.devicePixelRatio||1,mobile?1.5:2);};
 B.resize=function(){if(!B.canvas)return;var box=B.canvas.getBoundingClientRect(),d=B.pixelRatio();B.w=Math.round(box.width*d);B.h=Math.round(box.height*d);B.canvas.width=B.w;B.canvas.height=B.h;};
-B.init=function(){B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;B.ctx=B.canvas.getContext('2d');image('combat','/assets/asset-7e8e866e56555c1b.webp');image('foes','/assets/asset-bfaaf01d04c7676e.webp');var roam=new URLSearchParams(location.search).get('villageEncounter');if(['moonshade','shadecat'].includes(roam)){image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');image('shadecat','/healer/shadecat-v1.webp');}if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);};
+B.init=function(){B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;B.ctx=B.canvas.getContext('2d');image('combat','/assets/asset-7e8e866e56555c1b.webp');image('foes','/assets/asset-bfaaf01d04c7676e.webp');var roam=new URLSearchParams(location.search).get('villageEncounter');var hauntKit=window.WillowmereHauntFoes;if(hauntKit?.known(roam)){var hauntImage=new Image();B.images[roam]=hauntImage;hauntImage.onerror=()=>M.toast('Creature artwork could not load. Please reload.',3000);hauntKit.loadArt(hauntImage,roam).then(ok=>{if(!ok)hauntImage.onerror();});}if(['moonshade','shadecat'].includes(roam)){image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');image('shadecat','/healer/shadecat-v1.webp');}if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);};
 function draw(im,r,x,y,width,alpha,flip,rotation){if(!im||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
 B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||document.hidden||M.$('battle').classList.contains('hidden'))return;
  // startBattle and resize events size the canvas; avoid a layout read and
@@ -1517,15 +1517,12 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   var stalker=B.images.listener;if(stalker?.naturalWidth)draw(stalker,[0,0,stalker.naturalWidth,stalker.naturalHeight],0,0,ew*1.23,dead?.19:1,false,dead?-.2:0);
  }
  else if(b.id==='cottage-wisp'||b.id==='cursed-hairball'){
-  var haunt=B.images[b.id]||(B.images[b.id]=window.WillowmereHauntFoes?.createSprite(b.id));
-  if(haunt){
+  var haunt=B.images[b.id],floating=b.id==='cottage-wisp';
+  if(haunt?.naturalWidth){
    var quiet=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-   var floatY=b.id==='cottage-wisp'?-ew*.16:0;
-   c.save();c.globalAlpha=dead?.18:1;
-   c.translate(0,floatY+(quiet||dead?0:Math.sin(t/(b.id==='cottage-wisp'?460:230))*ew*.027));
-   if(b.id==='cursed-hairball'&&anim==='enemy-attack'&&!quiet)c.rotate(-approach*.34);
-   var size=ew*(b.id==='cottage-wisp'?1.02:.92);
-   c.drawImage(haunt,-size/2,-size,size,size);c.restore();
+   var floatY=(floating?-ew*.17:0)+(quiet||dead?0:Math.sin(t/(floating?460:230))*ew*.027);
+   var tumble=!floating&&anim==='enemy-attack'&&!quiet?-approach*.34:0;
+   draw(haunt,[0,0,haunt.naturalWidth,haunt.naturalHeight],0,floatY,ew*(floating?1.12:1.40),dead?.18:1,false,tumble);
   }
  }
  else if(b.id==='moonshade'||b.id==='shadecat'){

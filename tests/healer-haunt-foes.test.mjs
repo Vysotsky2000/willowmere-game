@@ -29,13 +29,21 @@ test('Cottage wandering slots replace the rat without changing encounter odds or
  assert.match(fight,/'cellar-rats':\{name:"Cellar Rats"/);
  assert.match(fight,/rat:\{name:"Forest rat"/);
 });
-test('Both indoor foes have a battle definition, art path, cottage guard, and no quest completion flag',()=>{
+test('Both indoor foes have a battle definition, art path, cottage guard, and no quest completion flag',async()=>{
  for(const foe of haunt.foes){
   assert.match(fight,new RegExp("'"+foe.id+"':\\{name:\""+foe.name+"\""));
   assert.equal((fight.match(new RegExp("'"+foe.id+"'","g"))||[]).length>=5,true);
   assert.doesNotMatch(fight,new RegExp("healerFoe==='"+foe.id+"'"));
  }
  assert.match(fight,/sessionStorage.getItem\('willowmere-healer-monster'\)===villageEncounter/);
- assert.match(fight,/createSprite\(b.id\)/);
+ assert.match(fight,/hauntKit.loadArt\(hauntImage,roam\)/);
+ for(const foe of haunt.foes){
+  const asset=read(foe.art.replace(/^\//,''));
+  assert.match(asset,/data:image\/png;base64,/);
+  const im={};assert.equal(await haunt.loadArt(im,foe.id,async request=>{
+    assert.equal(request,foe.art);return {ok:true,text:async()=>asset};
+  }),true);
+  assert.match(im.src,/^data:image\/png;base64,iVBORw0KGgo/);
+ }
  assert.match(fight,/known\(healerFoe\)\?\.victory/);
 });

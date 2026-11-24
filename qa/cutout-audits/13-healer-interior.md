@@ -120,3 +120,7 @@ collision rules permit movement there.
 unmodified source pixels and separate collision bases. No gameplay mechanics,
 quests, art, assets, music, saves, or character dimensions were changed.
 
+
+### Wandering cottage creature art
+- `healer/floorboard-wisp-painterly-v2.svg` — independent painted smoke and gauze silhouette; translucent tips, no terrain or framing.
+- `healer/cursed-hairball-painterly-v2.svg` — independent textured fur and lint, no floor shadow or backdrop. The image envelope preserves real alpha around fine strands.
