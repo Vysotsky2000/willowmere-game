@@ -43,13 +43,13 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
  assert.deepEqual(Array.from(mothActions.children,button=>button.textContent),['Pet him','Scratch behind his ears','Pull his tail']);
  for(const action of mothActions.children){
   action.listeners.click();assert.equal(dialog.title,'Dodge the shadow!');assert.match(dialog.text,/2 × 2 = \?/);
-  dialog.choices.find(c=>c.label==='4').act();assert.equal(dialog.title,'Clean dodge!');assert.equal(dialog.effect,null);
+  dialog.choices.find(c=>c.label==='4').act();assert.equal(dialog.title,'Clean dodge!');assert.equal(dialog.effect,'dodge');
   dialog.choices[0].act();assert.equal(mothTalk.hidden,false);
  }
  assert.equal(hero.hp,3);assert.equal(saves,0);
  mothActions.children[0].listeners.click();
  const miss=dialog.choices.find(c=>c.label==='2').act;miss();miss();
- assert.equal(dialog.title,'A lightning swat');assert.equal(dialog.effect,'moth-swat');assert.equal(hero.hp,2);assert.equal(saves,1);
+ assert.equal(dialog.title,'A lightning swat');assert.equal(dialog.effect,'hit');assert.equal(hero.hp,2);assert.equal(saves,1);
  dialog.choices[0].act();hero.hp=1;
  mothActions.children[1].listeners.click();dialog.choices.find(c=>c.label==='2').act();
  assert.equal(hero.hp,1);assert.equal(saves,1);assert.equal(hero.xp,7);
@@ -106,9 +106,13 @@ test('Cottage torch follows the hero and does not wash out far shadows',()=>{
  assert.match(html,/atmosphere\(g,now\);\s+paintTorchBounce\(g,hero,now,calm\)/);
 });
 
-test('The swat is a localized paw trail with a reduced-motion still',()=>{
- assert.match(html,/<svg class="moth-swat-over"[^>]+aria-hidden="true"/);
- assert.match(html,/@keyframes moth-paw-lunge/);
- assert.match(html,/prefers-reduced-motion:reduce\)\{\.moth-swat \.moth-swat-paw\{display:none;animation:none/);
- assert.match(html,/classList.toggle\('moth-swat',source===shadowedMothPortrait&&effect==='moth-swat'\)/);
+test('The scratch result has two sprite reactions, shared claw motion, and reduced-motion stills',()=>{
+ assert.match(html,/<div id="moth-action-stage"[^>]+aria-hidden="true" hidden>/);
+ assert.match(html,/id="moth-action-hero" class="moth-action-hero"/);
+ assert.match(html,/class="moth-action-cat" src="\.\/shadecat-v1\.webp"/);
+ for(const name of ['moth-action-pounce','moth-action-swipe','moth-hero-duck','moth-hero-recoil'])assert.match(html,new RegExp('@keyframes '+name));
+ assert.match(html,/data-result="dodge"\] \.moth-action-hero\{animation:moth-hero-duck/);
+ assert.match(html,/data-result="hit"\] \.moth-action-hero\{animation:moth-hero-recoil/);
+ assert.match(html,/prefers-reduced-motion:reduce\)\{\s+\.moth-action-stage\[data-result\] \*\{animation:none!important/);
+ assert.match(html,/mothActionStage.dataset.result=mothAction;paintMothActionHero\(\)/);
 });
