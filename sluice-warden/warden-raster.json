@@ -1,0 +1,21 @@
+{
+  "mime": "image/webp",
+  "width": 1254,
+  "height": 1254,
+  "bytes": 1824588,
+  "sha256": "1193ddaaae0118eb5ad2710bc08771a9e32523242bf024bcf1be7dd311e9e18d",
+  "chunks": [
+    "warden-raster/00.b64",
+    "warden-raster/01.b64",
+    "warden-raster/02.b64",
+    "warden-raster/03.b64",
+    "warden-raster/04.b64",
+    "warden-raster/05.b64",
+    "warden-raster/06.b64",
+    "warden-raster/07.b64",
+    "warden-raster/08.b64",
+    "warden-raster/09.b64",
+    "warden-raster/10.b64",
+    "warden-raster/11.b64"
+  ]
+}
