@@ -112,11 +112,11 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=sluice1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
   <script src="/skill-challenge.js"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge1"></script><script src="/badges/art.js?v=badge1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/book.js?v=badge1"></script><script src="/village-campaign.js?v=gardenRoots1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search1"></script>
+  <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -2304,7 +2304,11 @@
         const reward=window.WillowmereHiddenSearch.award(latest,site.id,true);
         if(!reward)return;
         saveProgress(latest);refreshSearchButton();
-        toast(site.found+' +'+reward.xp+' XP · +'+reward.gold+' gold.',4400);
+        const item=window.WillowmereInventory.KEEPSAKES[reward.itemId];
+        openSheet('<div class="rune">'+escapeText(item.symbol)+'</div><h2>'+escapeText(item.name)+'</h2>'+
+          '<p>'+escapeText(site.found)+'</p><p>'+escapeText(item.detail)+'</p>'+
+          '<p><b>+'+reward.xp+' XP · +'+reward.gold+' gold</b></p><p>Saved in <b>Pack → Finds</b>.</p>'+
+          '<div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
       };
       window.WillowmereSkillChallenge.openQuick({
         title:'Search · '+site.name,description:site.hint+' Answer one multiplication question, then roll a d20 Spot check.',
