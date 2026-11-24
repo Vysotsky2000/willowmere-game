@@ -36,8 +36,8 @@ test('Grandfathered revisits and Test Kit never fake other chapter completions',
  assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked','Locked','Locked']);
  assert.deepEqual(campaign.describe({...save,testKit:true}).houses.map(h=>h.status),ids.map(()=> 'Open'));
  assert.deepEqual(campaign.describe(save).houses.map(h=>h.completed),ids.map(()=>false));
- assert.equal(campaign.healerLock({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}),'level');
- assert.match(campaign.describe({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}).houses[0].detail,/already have the lockpicks and Open Lock training/);
+ assert.equal(campaign.healerLock({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}),'check');
+ assert.match(campaign.describe({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}).houses[0].detail,/No training required/);
  assert.equal(campaign.healerLock({level:2,skills:{'Open Lock':1},inventory:{lockpickTools:true}}),'check');
 });
 test('Map UI always opens, pins share real door coordinates, selected routes respect shared gates',()=>{
@@ -75,7 +75,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
 
  for(const file of Object.values(files)){
   const page=readFileSync(new URL('../'+file+'/index.html',import.meta.url),'utf8');
-  assert.match(page,/\/village-campaign\.js\?v=gardenRoots1/);
+  assert.match(page,/\/village-campaign\.js\?v=healerLock1/);
   assert.match(page,/(?:WillowmereCampaign|campaign)\.canEnter\(/);
  }
 });

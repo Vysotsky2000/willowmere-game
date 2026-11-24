@@ -38,7 +38,7 @@ test('Actual Search handler opens one Spot roll; failure and cancel retry, dupli
   window:{WillowmereHiddenSearch:search,WillowmereInventory:inventory,WillowmereSkillChallenge:{openQuick:q=>calls.push(q)}},
   hero:{x:p.x,y:p.y},ready:true,document:{hidden:false,querySelector:()=>null},searchButton,
   readProgress:()=>structuredClone(s),saveProgress:a=>{Object.assign(s,a);saved++;},
-  free:()=>true,lineFree:()=>true,searchCheck:null,swimChecking:false,riverSwim:movement,roadFollower:movement,pilgrim:movement,pilgrimHide:movement,bridgeHorror:movement,
+  free:()=>true,lineFree:()=>true,searchCheck:null,healerLockCheck:null,swimChecking:false,riverSwim:movement,roadFollower:movement,pilgrim:movement,pilgrimHide:movement,bridgeHorror:movement,
   profiles:{saveKey:()=>currentKey},witnessTransition:false,encounter:{pending:false},changingCharacter:false,
   horrorPreview:null,sheetShade:guard,horrorVeil:guard,witnessVeil:guard,route:[],destination:null,
   joystick:{reset(){}},pressed:new Set(),keyDirs:new Set(),toast:s=>notes.push(s),openSheet:s=>results.push(s),escapeText:String,skillBonus:()=>4

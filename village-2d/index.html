@@ -113,7 +113,7 @@
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
   <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
-  <script src="/skill-challenge.js"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge1"></script><script src="/badges/art.js?v=badge1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/book.js?v=badge1"></script><script src="/village-campaign.js?v=gardenRoots1"></script>
+  <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge1"></script><script src="/badges/art.js?v=badge1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/book.js?v=badge1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script>
@@ -472,9 +472,7 @@
         s.story.healerRescued?'Alden is free. His home is now a sanctuary where you awaken after defeat.':
         s.story.healerDoorOpen?'The door is open. Search the furniture for Moon Shades, rescue Moth the cat, and free Alden.':
         !s.inventory.lockpickTools?'Your first victory outside the village square yields lockpicks and a cottage map.':
-        level<2?'The lockpicks are ready. Reach level 2 and train one rank of Open Lock to try the door.':
-        !statNumber(s.skills['Open Lock'])?'You found lockpicks. Train Open Lock on your next level-up.':
-        'You have lockpicks and the training to try the healer’s door.')+'</p>';
+        'You can try the cottage lock now. Open Lock skill improves your odds, but training is optional.')+'</p>';
       if(s.inventory.healerCottageMap)html+='<button data-sheet-action="show-healer-map">⌖ Open cottage map</button>';
       if(s.inventory.lockpickTools||s.testKit)html+='<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><img src="/healer/lockpicks-discovery-v1.webp" width="82" height="82" alt="A leather roll of lockpicking tools" style="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #ab9368"><p>'+(s.inventory.lockpickTools?'Inventory: leather roll of lockpicks.':'Test Kit: temporary lockpicks (no permanent inventory change).')+'</p></div>';
       html+='<h3>The Lantern Tavern</h3><p>'+(!doorIsOpen(s,'tavern')?(s.story.healerRescued?'The warning boards can now be removed or the iron lock picked.':'Its door is nailed shut. Help Alden before attempting the barricade.'):
@@ -530,17 +528,62 @@
       openSheet(html);
       heroButton.textContent='✦ Lv '+level;
     }
-    function startSkillCheck(site){
-      if(searchCheck)return;
+    let healerLockCheck=null,healerAmbushLeaving=false;
+    window.addEventListener('pageshow',e=>{
+      // Back can restore the pre-combat document with a spent navigation timer.
+      if(e.persisted&&healerAmbushLeaving)location.reload();
+    });
+    function resumeHealerAmbush(s=readProgress()){
+      if(encounter.pending||campaign.healerLock(s)!=='check'||campaign.healerLockProgress(s).ambush!=='pending')return false;
+      encounter.pending=true;healerAmbushLeaving=true;
+      closeSheet();
+      hero.x=438;hero.y=563;hero.face='up';
+      saveVillagePosition();keepPlace();
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
-      const s=readProgress(),bellBonus=site.id==='spot'&&s.inventory.bellkeeperCharm?1:0;
-      window.WillowmereSkillChallenge.open({title:site.skill+' check',description:site.desc,
-        skillName:site.skill,skillBonus:skillBonus(s,site.skill)+bellBonus,dc:site.dc,
-        onComplete:result=>finishSkillCheck(site,result)});
+      document.body.classList.add('encountering');
+      toast('The noise draws a forest rat out from under the step!');
+      try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
+      // Separate from a roaming launch: no walking counter, starter loot, or Swim cancel.
+      const key=profiles.saveKey();
+      setTimeout(()=>{if(profiles.saveKey()===key)location.assign('/combat/?villageEncounter='+campaign.HEALER_AMBUSH_FOE+'&healerAmbush=1');},600);
+      return true;
+    }
+    function startSkillCheck(site){
+      if(searchCheck||healerLockCheck||encounter.pending)return;
+      const door=site.id==='healerDoor';
+      const s=readProgress();
+      if(door&&campaign.healerLock(s)!=='check')return;
+      if(door&&resumeHealerAmbush(s))return;
+      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      const bellBonus=site.id==='spot'&&s.inventory.bellkeeperCharm?1:0;
+      const familiarity=door?campaign.healerLockProgress(s).bonus:0;
+      const token=door?{key:profiles.saveKey()}:null;
+      if(token)healerLockCheck=token;
+      window.WillowmereSkillChallenge.open({title:site.skill+' check',description:site.desc+
+        (familiarity?' Familiarity with this lock adds +'+familiarity+' to your roll.':''),
+        skillName:site.skill,skillBonus:skillBonus(s,site.skill)+bellBonus+familiarity,dc:site.dc,
+        onRolled:token?result=>{
+          if(token!==healerLockCheck||token.key!==profiles.saveKey()||token.recorded)return;
+          token.recorded=recordSkillResult(site,result);
+        }:undefined,
+        onCancel:()=>{
+          if(token&&healerLockCheck===token){
+            healerLockCheck=null;
+            if(token.key===profiles.saveKey()&&token.recorded?.progress?.ambush==='pending')resumeHealerAmbush();
+          }
+        },
+        onComplete:result=>{
+          if(token){
+            if(token!==healerLockCheck)return;
+            healerLockCheck=null;
+            if(token.key!==profiles.saveKey())return;
+          }
+          finishSkillCheck(site,result,token?.recorded);
+        }});
     }
     let swimChecking=false,searchCheck=null;
     function startRiverSwim(){
-      if(searchCheck)return;
+      if(searchCheck||healerLockCheck)return;
       const place=riverSwim.entryAt(hero);
       if(!place){toast('Reach the edge of the stream to swim.');return;}
       // Even a just-triggered random encounter yields to an immediate attempt
@@ -570,23 +613,31 @@
           }else toast('The water pushes you back to the bank. You can try again.',3800);
         }});
     }
-    function finishSkillCheck(site,q){
-      const s=readProgress(),passed=q.success;
+    function recordSkillResult(site,q){
+      const s=readProgress(),passed=q.success,door=site.id==='healerDoor';
+      const progress=door?campaign.healerLockResult(s,passed):null;
+      if(door&&!progress)return;
       let earnedXP=0,earnedGold=0;
       if(!s.answeredSkills[site.id]){s.answeredSkills[site.id]=true;earnedXP++;}
       if(passed&&!s.completed[site.id]){
         s.completed[site.id]=true;earnedXP+=site.xp;earnedGold+=site.gold;
       }
-      if(passed&&site.id==='healerDoor')s.story.healerDoorOpen=true;
       s.xp=Math.max(0,statNumber(s.xp))+earnedXP;
       s.gold=Math.max(0,statNumber(s.gold))+earnedGold;
       s.started=true;saveProgress(s);
+      return {s,progress,earnedXP,earnedGold};
+    }
+    function finishSkillCheck(site,q,recorded){
+      const saved=recorded||recordSkillResult(site,q);
+      if(!saved)return;
+      const {s,progress,earnedXP,earnedGold}=saved,passed=q.success;
+      if(progress?.ambush==='pending'){resumeHealerAmbush();return;}
       let html='<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+
         (passed?'Skill check passed!':'The check failed')+'</h2><p>'+
         q.roll+' (d20) '+(q.skillBonus<0?'− ':'+ ')+Math.abs(q.skillBonus)+
         ' (skill) + '+q.mathBonus+' (math) = '+q.total+' against difficulty '+site.dc+'.</p>'+
         '<p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'.</p>';
-      html+='<p>'+(passed?site.success:site.id==='healerDoor'?'The stubborn pin catches. You can safely try again.':'You may try again later after improving your skill rank.')+'</p>';
+      html+='<p>'+(passed?site.success:site.id==='healerDoor'?'The stubborn pin catches. You learn a little more about how the lock works.':'You may try again later after improving your skill rank.')+'</p>';
       if(earnedXP||earnedGold)html+='<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>';
       if(passed&&site.id==='healerDoor')html+='<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>';
       if(!passed&&site.id==='healerDoor')html+='<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>';
@@ -617,7 +668,8 @@
       if(action==='show-healer-map'){showHealerMap();return;}
       if(action==='follow-healer-map'){closeSheet();followHealerMap();return;}
       if(action==='enter-healer')enterHealer();
-      if(action==='retry-healer')startSkillCheck(healerDoorCheck);
+      if(action==='retry-healer')inspectBuilding({id:'healer'});
+      if(action==='pick-healer'){closeSheet();startSkillCheck(healerDoorCheck);}
       if(action.startsWith('inspect-boarded-')){inspectBoardedDoor(action.slice('inspect-boarded-'.length));return;}
       if(action.startsWith('door-pick-')){startBoardedDoorCheck(action.slice('door-pick-'.length),'pick');return;}
       if(action.startsWith('door-force-')){startBoardedDoorCheck(action.slice('door-force-'.length),'force');return;}
@@ -1168,13 +1220,18 @@
       const s=readProgress();
       const access=campaign.healerLock(s);
       if(access==='open'){enterHealer();return;}
-      if(access==='level'){
-        openSheet('<div class="rune">☾</div><h2>The Healer’s Cottage</h2><p>A faded healer’s emblem hangs beside the door. Someone or something moves inside, but the iron lock holds fast.</p><p>Reach level 2 and train <b>Open Lock</b> to attempt this door.</p><div class="skill-actions"><button data-sheet-action="close">Return to the road</button></div>');
-      }else if(access==='tools'){
+      if(access==='tools'){
         openSheet('<div class="rune">◇</div><h2>A narrow iron lock</h2><p>Someone tried to force this door. You will need proper lockpicks. Win a battle in the outskirts and look for tools among the spoils.</p><div class="skill-actions"><button data-sheet-action="close">Search the village</button></div>');
-      }else if(access==='training'){
-        openSheet('<div class="rune">◇</div><h2>The lockpicks fit</h2><p>You have the tools, but not the training. Spend a skill rank on <b>Open Lock</b> at your next level-up.</p><div class="skill-actions"><button data-sheet-action="close">Not yet</button></div>');
-      }else startSkillCheck(healerDoorCheck);
+        return;
+      }
+      if(resumeHealerAmbush(s))return;
+      const lock=campaign.healerLockProgress(s);
+      openSheet('<div class="rune">◇</div><h2>Pick the healer’s lock</h2>'+
+        '<p>No training is required. Your Open Lock skill and the math check improve your roll. Failed attempts teach you the lock, adding up to +4.</p>'+
+        (lock.bonus?'<p>Lock familiarity: <b>+'+lock.bonus+'</b></p>':'')+
+        (lock.ambush==='spent'?'<p>The rat is gone. You can keep trying without another ambush.</p>':
+          '<p><b>Careful:</b> '+(lock.failures===1?'One more failure':'Two failures')+' will draw out a forest rat. It only happens once.</p>')+
+        '<div class="skill-actions"><button class="primary" data-sheet-action="pick-healer">Try the lock</button><button data-sheet-action="close">Step away</button></div>');
     }
     // Only the narrow stone foundations are physical obstacles. The player
     // may move BEHIND the houses; their painted roofs mask the upper body.
@@ -2271,7 +2328,7 @@
       return window.WillowmereHiddenSearch?.at(hero,state,site=>free(hero.x,hero.y)&&lineFree(hero,site))||null;
     }
     function searchAvailable(){
-      return ready&&!document.hidden&&!searchCheck&&!swimChecking&&!riverSwim.isActive()&&!horrorPreview&&
+      return ready&&!document.hidden&&!searchCheck&&!healerLockCheck&&!swimChecking&&!riverSwim.isActive()&&!horrorPreview&&
         !encounter.pending&&!witnessTransition&&!roadFollower.isActive()&&!roadFollower.isChecking()&&
         !pilgrim.actor()&&!pilgrimHide.checking()&&!bridgeHorror.isActive()&&!bridgeHorror.locked()&&
         sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&!changingCharacter&&
@@ -2547,7 +2604,7 @@
       horrorFrameState.moved=horrorPreview?0:moved;
       horrorFrameState.preview=!!horrorPreview;
       const bounds=horrorFrameState.view;bounds.x=camera.x;bounds.y=camera.y;bounds.halfX=view.w/(2*zoom);bounds.halfY=view.h/(2*zoom);
-      horrorFrameState.blocked=!!searchCheck||document.hidden||!ready||encounter.pending||witnessTransition||
+      horrorFrameState.blocked=!!searchCheck||!!healerLockCheck||document.hidden||!ready||encounter.pending||witnessTransition||
         !horrorVeil.hidden||!witnessVeil.hidden||!sheetShade.hidden||changingCharacter||
         roadFollower.isActive()||roadFollower.isChecking()||riverSwim.isActive()||(horrorQuiet&&!horrorPreview)||
         !!document.querySelector('.wm-scare')||(!pilgrimHide.checking()&&!!document.querySelector('.wm-check-overlay'));
@@ -2589,10 +2646,10 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
       }
-      else if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+      else if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
@@ -2624,7 +2681,7 @@
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
       const earlyEncounters=pacing.isEarly(livedState);
-      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
+      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
         !pilgrim.actor()&&!roadFollower.isActive()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&
         sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&moved>.01){
         if(canEncounterAt(hero.x,hero.y)){
@@ -2635,7 +2692,7 @@
       // A scripted pursuit pauses starter practice rather than erasing the
       // distance already walked. Post-healer encounter behavior is unchanged.
       if(roadFollower.isActive()&&!earlyEncounters)encounter.walked=0;
-      roadFollower.tick(dt,moved,!!searchCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
@@ -2650,7 +2707,7 @@
       window.WillowmereMusic?.horrorDuck(bridgeHorror.silence()*.6);
       window.WillowmereMusic?.tick(dt);
       // Persist a meaningful change in position at most once every 5s.
-      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
+      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
         saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
       }
       if(now-lastNearbyUpdate>180){updateNearby();lastNearbyUpdate=now;}
@@ -2785,9 +2842,10 @@
       toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&readProgress().inventory.healerCottageMap&&!readProgress().story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
+        encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':
         encounterResult==='defeat'?'You escape safely to the village square.':
         pacing.isEarly(readProgress())?'Village Map points to creatures on the western lane. The square is safe.':'Welcome to Willowmere!');
-      requestAnimationFrame(frame);
+      if(!resumeHealerAmbush())requestAnimationFrame(frame);
     };
     const retryMap=document.querySelector('#retry-map');
     let mapAttempt=0;

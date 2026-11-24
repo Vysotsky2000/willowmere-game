@@ -40,19 +40,40 @@
   }
   function healerLock(save){
     if(canEnter(save,'healer'))return 'open';
-    if(Number(save?.level||1)<2)return 'level';
     if(!save?.inventory?.lockpickTools)return 'tools';
-    if(Number(save?.skills?.['Open Lock']||0)<1)return 'training';
     return 'check';
+  }
+  const HEALER_AMBUSH_FOE='rat';
+  function healerLockProgress(save){
+    const story=save?.story||{};
+    const count=Number(story.healerLockFailures);
+    const failures=Number.isFinite(count)?Math.min(4,Math.max(0,Math.floor(count))):0;
+    const ambush=story.healerLockAmbush==='spent'?'spent':story.healerLockAmbush==='pending'?'pending':null;
+    return {failures,bonus:failures,ambush};
+  }
+  function healerLockResult(save,success){
+    if(healerLock(save)!=='check'||healerLockProgress(save).ambush==='pending')return null;
+    const story=save.story||(save.story={}),progress=healerLockProgress(save);
+    if(success===true){
+      story.healerDoorOpen=true;
+      delete story.healerLockFailures;
+    }else if(success===false){
+      story.healerLockFailures=Math.min(4,progress.failures+1);
+      if(!progress.ambush&&story.healerLockFailures===2)story.healerLockAmbush='pending';
+    }else return null;
+    return healerLockProgress(save);
+  }
+  function settleHealerAmbush(save){
+    if(healerLock(save)!=='check'||healerLockProgress(save).ambush!=='pending')return false;
+    save.story.healerLockAmbush='spent';
+    return true;
   }
   function describe(save){
     const story=save?.story||{};
     const next=chapters.find(c=>!story[c.complete])?.id||null;
     const details={
-      healer: !save?.inventory?.lockpickTools?'Win an outdoor battle to find the lockpicks and cottage map. Then reach level 2 and train Open Lock.':
-        healerLock(save)==='level'?(Number(save?.skills?.['Open Lock']||0)>0?'Reach level 2. You already have the lockpicks and Open Lock training.':'Reach level 2, then train one rank of Open Lock. You already have the lockpicks.'):
-        healerLock(save)==='training'?'Train one rank of Open Lock before trying the cottage door.':
-        'Use the lockpicks at the cottage door and pass the Open Lock check.',
+      healer: !save?.inventory?.lockpickTools?'Win an outdoor battle to find the lockpicks and cottage map.':
+        'Use the lockpicks at the cottage door. No training required; Open Lock skill helps.',
       tavern:'At the door, pick the iron lock or break the boards with a Strength check.',
       shop:'At the door, pick the iron lock or break the boards with a Strength check.'
     };
@@ -63,5 +84,5 @@
       return {...c,number:i+1,enter,ready,completed,current,status,detail};
     })};
   }
-  return Object.freeze({chapters,chapterReady,canEnter,healerLock,describe});
+  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,describe});
 });
