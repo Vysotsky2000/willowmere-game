@@ -125,27 +125,28 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 /* This scene is scoped to Talk to Moth, never the math dodge or other dialogs. */
 #dialog-shade.moth-talk-scene{padding:0;backdrop-filter:none}
 .dialog.moth-fullscreen{
- --moth-mouth-x:54.5%;--moth-mouth-y:65.7%;--moth-shadow-x:88%;--moth-shadow-y:64%;
+ --moth-mouth-x:54.5%;--moth-mouth-y:60%;--moth-shadow-x:88%;--moth-shadow-y:58%;
+ --moth-art-top:-39%;--moth-art-height:132%;
  position:relative;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
  width:100%;height:100%;max-height:none;padding:0;overflow:hidden;border:0;border-radius:0;outline:0;
  background:#12101b;color:#f1dfc1;
 }
 .moth-full-art[hidden]{display:none}
 .moth-full-art{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-2}
-.moth-full-art img{position:absolute;left:0;top:-32%;width:100%;height:132%;object-fit:cover;object-position:54.5% 74%;display:block}
+.moth-full-art img{position:absolute;left:0;top:var(--moth-art-top);width:100%;height:var(--moth-art-height);object-fit:cover;object-position:54.5% 74%;display:block}
 .moth-full-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#120d22bb,transparent 19%,transparent 59%,#140e1cc2 79%,#140e1c 100%),radial-gradient(ellipse at 95% 52%,#3022495c,transparent 32%)}
-.moth-fullscreen .dialog-top{grid-row:1;position:relative;justify-content:center;text-align:center;padding:calc(12px + env(safe-area-inset-top)) 16px 0;border:0;border-radius:0;background:none;pointer-events:none}
+.dialog.moth-fullscreen .dialog-top{grid-row:1;position:relative;justify-content:center;text-align:center;padding:calc(12px + env(safe-area-inset-top)) 16px 0;border:0;border-radius:0;background:none;pointer-events:none}
 .moth-fullscreen .dialog-top .portrait{display:none}
 .moth-fullscreen .dialog-top h2{margin:4px 0;font:600 clamp(22px,5.5vw,30px)/1.1 Georgia,serif;text-shadow:0 2px 12px #100b1d}
 .moth-fullscreen #moth-talk:not([hidden]){display:contents}
-.moth-fullscreen #moth-reply{position:absolute;left:50%;transform:translateX(-50%);top:clamp(54px,16dvh,122px);bottom:calc(100% - var(--moth-mouth-y) + 21px);width:min(100%,680px);margin:0;padding:8px 16px;overflow:auto;scrollbar-width:thin;z-index:2}
+.moth-fullscreen #moth-reply{grid-row:2;position:relative;align-self:stretch;justify-self:center;min-height:0;width:min(100%,680px);margin:0;padding:8px 16px 29px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;z-index:2}
 .moth-fullscreen #moth-reply>.moth-speech:first-child{margin-top:auto}
 .moth-fullscreen .moth-speech{flex:none;max-width:min(86%,460px);margin-left:0;box-shadow:0 5px 15px #100a208f}
 .moth-fullscreen .moth-speech::before{display:none}
 .moth-fullscreen .moth-speech--shadow{margin-right:0}
-.moth-fullscreen .moth-talk-controls{grid-row:3;width:min(100%,680px);justify-self:center;padding:2px 12px 0;z-index:2}
+.moth-fullscreen .moth-talk-controls{grid-row:3;width:min(100%,680px);max-height:min(36dvh,300px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;justify-self:center;padding:3px 12px 7px;background:#1b1328e8;z-index:2}
 .moth-fullscreen .moth-actions-card{margin-top:7px;background:#301d33df}
-.moth-fullscreen .dialog-actions{grid-row:4;align-self:end;justify-self:center;width:min(100%,680px);margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:2}
+.moth-fullscreen .dialog-actions{grid-row:4;align-self:end;justify-self:center;width:min(100%,680px);margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#1b1328f2;z-index:2}
 .moth-full-tails[hidden],.moth-full-anchors[hidden]{display:none}
 .moth-full-tails{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
 .moth-full-anchors{position:absolute;inset:0;pointer-events:none}
@@ -153,7 +154,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 #moth-mouth-anchor{left:var(--moth-mouth-x);top:var(--moth-mouth-y)}
 #moth-shadow-anchor{left:var(--moth-shadow-x);top:var(--moth-shadow-y)}
 @media(max-width:480px){.moth-fullscreen #moth-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.moth-fullscreen #moth-actions button{padding-inline:5px}}
-@media(max-height:580px){.moth-fullscreen{--moth-mouth-y:54%;--moth-shadow-y:52%}.moth-full-art img{top:-77%;height:177%}.moth-fullscreen .dialog-top{padding-top:env(safe-area-inset-top)}.moth-fullscreen .moth-eyeline,.moth-fullscreen .moth-actions-card p,.moth-fullscreen .moth-actions-card .moth-lane{display:none}.moth-fullscreen .moth-actions-card{margin-top:4px;padding:5px}.moth-fullscreen .dialog-actions{padding-top:4px}}
+@media(max-height:580px){.dialog.moth-fullscreen .dialog-top{padding-top:env(safe-area-inset-top)}.moth-fullscreen .moth-eyeline,.moth-fullscreen .moth-actions-card p,.moth-fullscreen .moth-actions-card .moth-lane{display:none}.moth-fullscreen .moth-actions-card{margin-top:4px;padding:5px}.moth-fullscreen .dialog-actions{padding-top:4px}}
 
 @media(max-width:420px){.dialog{padding:14px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 </style>
@@ -355,6 +356,14 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(tip.left>box.left&&tip.left<box.right&&tip.top>box.top&&tip.top<box.bottom)return '';
    return `M${ax} ${ay} L${x} ${y} L${bx} ${by} Z`;
  }
+ // The art and the tail endpoints follow the speech row, not a fixed
+ // proportion of the phone. Large text and extra button rows cannot cover them.
+ function mothMouthLayout(scene,clip){
+   const artHeight=Math.round(scene.height*(scene.height<580?1.58:1.32));
+   const clearBottom=Math.max(0,clip.bottom-scene.top-8);
+   const mouth=Math.floor(Math.min(scene.height*.66,clearBottom));
+   return {mouth,shadow:Math.max(0,mouth-14),artHeight,artTop:Math.round(mouth-.74*artHeight)};
+ }
  let mothTetherFrame=0;
  function syncMothTethers(){
    if(mothFullTails.hasAttribute('hidden')||mothTetherFrame)return;
@@ -362,6 +371,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      mothTetherFrame=0;
      if(mothFullTails.hasAttribute('hidden'))return;
      const scene=mothFullTails.getBoundingClientRect(),clip=mothReply.getBoundingClientRect();
+     const geometry=mothMouthLayout(scene,clip);
+     const apply=(name,v)=>{const value=v+'px';if(dialogPanel.style.getPropertyValue(name)!==value)dialogPanel.style.setProperty(name,value);};
+     apply('--moth-mouth-y',geometry.mouth);apply('--moth-shadow-y',geometry.shadow);
+     apply('--moth-art-height',geometry.artHeight);apply('--moth-art-top',geometry.artTop);
      for(const {speaker,anchor,path} of mothTethers){
        const bubbles=mothReply.querySelectorAll('.moth-speech--'+speaker),bubble=bubbles[bubbles.length-1];
        const box=bubble?.getBoundingClientRect();
@@ -497,7 +510,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    openDialog('Talk to Moth','',
      [{label:'Back to Moth',act:returnToMoth},{label:'Leave',act:()=>interact.focus()}],shadowedMothPortrait,'talk');
    mothConversation=mothDialogue.createSession();
-   updateMothPrompts(mothConversation.prompts());mothTalk.hidden=false;
+   updateMothPrompts(mothConversation.prompts());mothTalk.hidden=false;syncMothTethers();
    // Focus an immediately usable question without opening the keyboard.
    mothPromptButtons[0]?.focus();
  }
