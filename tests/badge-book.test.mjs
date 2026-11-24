@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import badges from '../badges/progress.js';
+const source=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
+const state=(s,id)=>badges.describe(s).items.find(b=>b.id===id);
+test('Six badges are split evenly with unique thresholds and only earned badges pin and reveal',()=>{
+ const s={story:{healerCatFreed:true,alchemistWorkshopComplete:true},inventory:{gardenSurveySketch:true}};
+ assert.equal(badges.catalog.length,6);
+ for(const type of ['Story','Math','Battle'])assert.equal(badges.catalog.filter(x=>x.kind===type).length,2);
+ assert.equal(badges.sync(s),true);assert.equal(badges.sync(s),false);
+ assert(state(s,'friend-of-moth').earned);assert(state(s,'garden-cartographer').earned);
+ assert.equal(badges.pin(s,'sevens-scout'),false);
+ assert.equal(badges.pin(s,'friend-of-moth'),true);assert.equal(badges.describe(s).pinned,'friend-of-moth');
+ assert.equal(badges.describe(s).nextReveal,'friend-of-moth');
+ assert.equal(badges.reveal(s,'friend-of-moth'),true);
+ assert.equal(badges.reveal(s,'friend-of-moth'),false);
+ assert.equal(badges.describe(s).nextReveal,'garden-cartographer');
+ const loaded=JSON.parse(JSON.stringify(s));assert.equal(badges.describe(loaded).pinned,'friend-of-moth');
+ const other={story:{}};assert.equal(badges.describe(other).pinned,null);assert.equal(other.badgeBook,undefined);
+});
+test('Sevens count commutative facts one time, unrelated or missed facts do not reset; practice can finish both math badges',()=>{
+ const s={};
+ for(const [a,b] of [[7,3],[3,7],[7,4],[7,4],[6,7],[5,2]])badges.math(s,a,b);
+ assert.equal(state(s,'sevens-scout').count,3);
+ assert.deepEqual(badges.missing(s,'sevens-scout'),[[7,5],[7,7],[7,8],[7,9]]);
+ badges.math(s,7,5);badges.math(s,7,7);
+ assert(state(s,'sevens-scout').earned);assert.equal(state(s,'table-explorer').count,5);
+ for(const [a,b] of badges.missing(s,'table-explorer'))badges.math(s,a,b);
+ assert(state(s,'table-explorer').earned);assert.equal(s.xp,undefined);
+});
+test('Only genuine observed events earn battle badges and kit-marked story cannot migrate later',()=>{
+ const tested={testKit:true,story:{}};
+ badges.story(tested,'friend-of-moth');tested.story.healerCatFreed=true;
+ badges.math(tested,7,8);badges.shield(tested);badges.roamWin(tested,'rat',true);
+ tested.testKit=false;badges.sync(tested);
+ assert(!state(tested,'friend-of-moth').earned);assert.equal(state(tested,'bellbreaker').count,0);
+ const legacy={testKit:true,story:{healerCatFreed:true}};
+ badges.sync(legacy);legacy.testKit=false;assert(state(legacy,'friend-of-moth').earned);
+ const s={story:{}};
+ for(const id of ['cellar-rats','rat','rat','crow','beetle'])badges.roamWin(s,id,true);
+ assert(state(s,'roadwarden').earned);
+ badges.roamWin(s,'hound',false);assert.equal(s.badgeBook.foes.length,3);
+ for(let n=0;n<5;n++)badges.shield(s);
+ assert(state(s,'bellbreaker').earned);assert.equal(s.badgeBook.blocks,3);
+ assert.equal(s.story.cottageShadeDefeated,undefined);assert.equal(s.xp,undefined);
+});
+test('Hero routes into the reusable book, live combat/shopwork hooks are explicit and scoped',()=>{
+ const village=source('village-2d/index.html'),combat=source('combat/index.html'),workshop=source('alchemist-workshop/index.html');
+ assert.match(village,/data-sheet-action="show-badge-book"/);assert.match(village,/pinnedMarkup\(s\)/);
+ assert.match(combat,/if\(b.badgeFact\)window.WillowmereBadgeProgress\?\.math/);
+ assert.match(combat,/shield==='blocked'&&window.WillowmereBadgeProgress\?\.shield/);
+ assert.match(combat,/roamWin\(M.s,b.id,b.source==='roam'&&firstBattleEligible&&origin\?\.\[3\]===true\)/);
+ assert.match(workshop,/src="\/badges\/progress\.js\?v=badge1"/);
+ assert.match(workshop,/story\(s,'garden-cartographer'\)/);
+ for(const file of ['progress','book','art'])new vm.Script(source('badges/'+file+'.js'));
+});

@@ -55,7 +55,7 @@ test('forest discovery, encounter routing and battle assets are wired to product
 
 test('Listening Stones grant their reward once, persist the charm and turn failed rolls into forest fights',()=>{
   const start=html.indexOf('function inspectForestHollow()');
-  const end=html.indexOf('function inspectAlchemist()',start);
+  const end=html.indexOf('function enterAlchemistWorkshop()',start);
   assert.ok(start>0&&end>start);
   const state={story:{},inventory:{},xp:3,gold:4,stats:{WIS:12},skills:{Spot:1}};
   let onComplete=null,lastPanel=null,lastEnemy=null,saves=0;

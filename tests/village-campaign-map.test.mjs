@@ -5,30 +5,35 @@ import vm from 'node:vm';
 import campaign from '../village-campaign.js';
 import pacing from '../village-2d/encounter-pacing.js';
 const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
-const files={healer:'healer',tavern:'tavern',library:'house-books',shop:'shop',forestCottage:'forest-cottage'};
+const files={healer:'healer',tavern:'tavern',library:'house-books',shop:'shop',forestCottage:'forest-cottage',alchemistWorkshop:'alchemist-workshop',gardenRoots:'garden-roots'};
 const ids=Object.keys(files);
-const values=story=>campaign.describe({story}).houses.map(h=>h.status);
-test('The five houses advance one real objective at a time, with physical barricades still closed',()=>{
+const values=(story,inventory={})=>campaign.describe({story,inventory}).houses.map(h=>h.status);
+test('The seven chapters advance one real objective at a time, with physical barricades still closed',()=>{
  const story={};
- assert.deepEqual(values(story),['Next','Locked','Locked','Locked','Locked']);
- story.healerDoorOpen=true;assert.deepEqual(values(story),['Open','Locked','Locked','Locked','Locked']);
- story.healerRescued=true;assert.deepEqual(values(story),['Completed','Next','Locked','Locked','Locked']);
+ assert.deepEqual(values(story),['Next','Locked','Locked','Locked','Locked','Locked','Locked']);
+ story.healerDoorOpen=true;assert.deepEqual(values(story),['Open','Locked','Locked','Locked','Locked','Locked','Locked']);
+ story.healerRescued=true;assert.deepEqual(values(story),['Completed','Next','Locked','Locked','Locked','Locked','Locked']);
  story.tavernDoorOpen=true;story.tavernShadeCleared=true;
- assert.deepEqual(values(story),['Completed','Open','Locked','Locked','Locked']);
- story.tavernQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Open','Locked','Locked']);
- story.libraryQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Next','Locked']);
- story.shopDoorOpen=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Open','Locked']);
- story.outfitterQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Open']);
+ assert.deepEqual(values(story),['Completed','Open','Locked','Locked','Locked','Locked','Locked']);
+ story.tavernQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Open','Locked','Locked','Locked','Locked']);
+ story.libraryQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Next','Locked','Locked','Locked']);
+ story.shopDoorOpen=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Open','Locked','Locked','Locked']);
+ story.outfitterQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Open','Locked','Locked']);
  story.cottageComplete=true;
+ assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Completed','Open','Locked']);
+ story.alchemistWorkshopComplete=true;
+ assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Completed','Completed','Locked']);
+ assert.deepEqual(values(story,{gardenSurveySketch:true}),['Completed','Completed','Completed','Completed','Completed','Completed','Open']);
+ story.gardenRootsComplete=true;
  assert.deepEqual(values(story),ids.map(()=> 'Completed'));
  assert.equal(campaign.describe({story}).next,null);
  assert(ids.every(id=>campaign.canEnter({story},id)));
 });
 test('Grandfathered revisits and Test Kit never fake other chapter completions',()=>{
  const save={story:{libraryVisited:true,outfitterQuest:'active',cottageJournalRead:true}};
- assert.deepEqual(values(save.story),['Next','Locked','Open','Open','Open']);
+ assert.deepEqual(values(save.story),['Next','Locked','Open','Open','Open','Locked','Locked']);
  assert.equal(campaign.describe(save).next,'healer');
- assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked']);
+ assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked','Locked','Locked']);
  assert.deepEqual(campaign.describe({...save,testKit:true}).houses.map(h=>h.status),ids.map(()=> 'Open'));
  assert.deepEqual(campaign.describe(save).houses.map(h=>h.completed),ids.map(()=>false));
  assert.equal(campaign.healerLock({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}),'level');
@@ -36,13 +41,13 @@ test('Grandfathered revisits and Test Kit never fake other chapter completions',
  assert.equal(campaign.healerLock({level:2,skills:{'Open Lock':1},inventory:{lockpickTools:true}}),'check');
 });
 test('Map UI always opens, pins share real door coordinates, selected routes respect shared gates',()=>{
- const start=html.indexOf('    function planVillageMapRoute(');
+ const start=html.indexOf('    const campaignBuilding=');
  const end=html.indexOf('    function within(',start);
- const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
- assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970]});
+ const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
+ assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
  let state={story:{}}, rendered='';
  const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,
-  buildings:Object.entries(placements).map(([id,entry])=>({id,entry})),
+  buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:()=>null},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
  vm.runInNewContext(html.slice(start,end),context);
@@ -70,7 +75,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
 
  for(const file of Object.values(files)){
   const page=readFileSync(new URL('../'+file+'/index.html',import.meta.url),'utf8');
-  assert.match(page,/\/village-campaign\.js\?v=campaign1/);
-  assert.match(page,/WillowmereCampaign\.canEnter\(/);
+  assert.match(page,/\/village-campaign\.js\?v=gardenRoots1/);
+  assert.match(page,/(?:WillowmereCampaign|campaign)\.canEnter\(/);
  }
 });

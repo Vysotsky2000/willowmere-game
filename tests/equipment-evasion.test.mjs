@@ -29,5 +29,5 @@ test('evasion helps quick correct answers but does not bypass math or damage bal
  assert.match(combat,/if\(!b\.lastAnswerCorrect\)return 0;/,'wrong answers never gain the evasion bonus');
  assert.match(combat,/window\.WillowmereInventory\.evasionBonus\(M\.s\)/);
  assert.match(combat,/Math\.min\(\.87,chance\+/,'defensive chance remains capped');
- assert.match(combat,/M\.answerCombat=function\(value\)/,'normal math-to-attack integration remains intact');
+ assert.match(combat,/M\.answerCombat=function\(value,interaction\)/,'normal math-to-attack integration remains intact');
 });

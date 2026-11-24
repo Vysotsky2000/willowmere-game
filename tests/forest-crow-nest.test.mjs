@@ -23,7 +23,7 @@ test('crow nest occupies a known passable thicket, with its own interact action'
 
 test('math-and-Spot bird encounter grants one owned cap, and failure starts a crow fight',()=>{
   const start=village.indexOf('function inspectForestNest()');
-  const end=village.indexOf('function inspectAlchemist()',start);
+  const end=village.indexOf('function enterAlchemistWorkshop()',start);
   assert(start>0&&end>start);
   const state={story:{},shopOwned:{},xp:5,gold:3};
   let onComplete,saveCount=0,enemy=null,panel=null;
