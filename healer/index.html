@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101820">
 <title>Willowmere · The Healer's Cottage</title>
 <link rel="preload" href="./healer-house-v1.webp" as="image">
@@ -30,6 +30,19 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .dialog-actions.many-choices{display:grid;grid-template-columns:1fr;gap:8px}.dialog-actions.many-choices button{width:100%;min-height:44px;text-align:left}
 .portrait{background:#101923;image-rendering:auto}.portrait[src*="moon-shade"]{object-fit:contain;background:radial-gradient(ellipse at center,#273344,#080e1b)}.portrait[src*="lockpicks"]{object-position:center}.portrait[src*="healer-house"]{object-position:44% 20%}
 .gold{color:#f3d090}.dialog .choice{background:linear-gradient(140deg,#685330,#2d3538)}
+.dialog.moth-shadowed{background:radial-gradient(ellipse at 15% 14%,#40406193,transparent 51%),linear-gradient(155deg,#25263f,#11131f);border-color:#aa95ae}
+.dialog.moth-shadowed .portrait{box-shadow:0 0 24px #a586cd45,0 4px 15px #0009;filter:contrast(1.08) brightness(.92)}
+#moth-talk[hidden]{display:none}
+#moth-talk{margin-top:14px;padding-top:13px;border-top:1px solid #70637d;font:14px/1.45 system-ui,sans-serif}
+#moth-talk p{min-height:0;margin:0 0 8px}
+#moth-talk label{display:block;font-weight:650;margin-bottom:5px}
+.moth-question-row{display:flex;gap:8px;flex-wrap:wrap}
+#moth-question{flex:1 1 140px;min-width:0;min-height:44px;font:16px system-ui;color:#fff1e6;background:#0f1320;border:1px solid #bba8bb;border-radius:9px;padding:9px}
+#moth-question:focus-visible{outline:3px solid #d7ba77;outline-offset:2px}
+#moth-prompts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#moth-prompts button{font-size:12px}
+#moth-reply:not(:empty){margin:12px 0 0;padding:10px 12px;background:#101325;border-left:2px solid #ad97bf;border-radius:4px}
+
 @media(max-width:420px){.dialog{padding:14px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 </style>
 </head>
@@ -42,7 +55,13 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
   <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
   <div class="actions"><button id="interact" aria-label="Interact with nearby object" hidden>Investigate</button><button id="character">✦ Hero</button></div>
 </div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><form id="moth-talk" hidden autocomplete="off">
+  <p>A short story conversation. Questions stay on this device and aren’t saved.</p>
+  <label for="moth-question">What do you say to Moth?</label>
+  <div class="moth-question-row"><input id="moth-question" type="text" maxlength="120" spellcheck="false" autocomplete="off" autocapitalize="sentences" enterkeyhint="send"><button type="submit">Ask Moth</button></div>
+  <div id="moth-prompts" role="group" aria-label="Suggested questions"></div>
+  <p id="moth-reply" role="status" aria-live="polite" aria-atomic="true"></p>
+</form><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js?v=search-finds1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
@@ -55,6 +74,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/indoor-layouts.js?v=23"></script>
 <script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
+<script src="./moth-dialogue.js?v=1"></script>
 <script src="/moon-scare.js"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
 <script>
@@ -76,6 +96,11 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const note=document.querySelector('#note'),dialogShade=document.querySelector('#dialog-shade');
  const portrait=document.querySelector('#portrait'),dialogTitle=document.querySelector('#dialog-title');
  const dialogText=document.querySelector('#dialog-text'),dialogActions=document.querySelector('#dialog-actions');
+ const mothTalk=document.querySelector('#moth-talk'),mothQuestion=document.querySelector('#moth-question');
+ const mothPrompts=document.querySelector('#moth-prompts'),mothReply=document.querySelector('#moth-reply');
+ const dialogPanel=dialogShade.querySelector('.dialog');
+ const mothDialogue=window.WillowmereMothDialogue;
+ const shadowedMothPortrait='./moth-possessed-portrait-v1.webp';
  const map=new Image();map.src='./healer-house-v1.webp';
  const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
  const moonShadeArt=new Image();moonShadeArt.src='./moon-shade-v1.webp';
@@ -129,6 +154,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  function openDialog(title,text,choices,portraitSource=null){
    route=[];joystick?.reset();keys.clear();dialogShade.hidden=false;
    const source=portraitSource===true?'./healer-portrait-v1.webp':portraitSource;
+   dialogPanel.classList.toggle('moth-shadowed',source===shadowedMothPortrait);
    portrait.hidden=!source;
    if(source){portrait.src=source;portrait.alt=title+' · illustrated portrait';}
    dialogTitle.textContent=title;dialogText.textContent='';dialogActions.innerHTML='';
@@ -136,14 +162,58 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    clearInterval(dialogTimer);typing=true;completeText=text;let i=0;
    // One character per beat makes the words feel spoken. A choice tap while
    // typing reveals the complete line first, so no player gets trapped waiting.
-   const instant=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const instant=source===shadowedMothPortrait||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
    if(instant){dialogText.textContent=text;typing=false;}
    else dialogTimer=setInterval(()=>{i=Math.min(text.length,i+1);dialogText.textContent=text.slice(0,i);if(i===text.length){clearInterval(dialogTimer);typing=false;}},26);
-   for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.className=c.primary?'choice':'';
+   for(const c of choices){const b=document.createElement('button');b.type='button';b.textContent=c.label;b.className=c.primary?'choice':'';
       b.addEventListener('click',()=>{if(typing){clearInterval(dialogTimer);typing=false;dialogText.textContent=completeText;return;}
         closeDialog();if((c.ask||c.label.trim().endsWith('?'))&&c.act!==askAldenToTrust)askAldenQuestion(c);else c.act?.();});dialogActions.append(b);}
+   if(source===shadowedMothPortrait)dialogActions.firstElementChild?.focus();
  }
- function closeDialog(){clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';}
+ function closeDialog(){
+   clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';
+   mothTalk.hidden=true;mothQuestion.value='';mothReply.textContent='';
+   dialogPanel.classList.remove('moth-shadowed');
+ }
+ function askMoth(phrase){
+   if(mothTalk.hidden||dialogShade.hidden||fighting||read().story.healerCatFreed)return;
+   const response=mothDialogue.answer(phrase,read().story.healerShades);
+   mothQuestion.value='';
+   if(response)mothReply.textContent=response;
+ }
+ mothTalk.addEventListener('submit',event=>{event.preventDefault();askMoth(mothQuestion.value);});
+ for(const prompt of mothDialogue.prompts){
+   const button=document.createElement('button');button.type='button';button.textContent=prompt;
+   button.addEventListener('click',()=>askMoth(prompt));mothPrompts.append(button);
+ }
+ function startMothTalk(){
+   if(fighting||read().story.healerCatFreed)return;
+   openDialog('Talk to Moth','His ears turn toward you. His shadow turns a moment later.',
+     [{label:'Back to Moth',act:returnToMoth},{label:'Leave',act:()=>interact.focus()}],shadowedMothPortrait);
+   mothTalk.hidden=false;
+   // Focus the first physical option; tapping the input summons the keyboard.
+   mothPrompts.firstElementChild?.focus();
+ }
+ function returnToMoth(){
+   speakCat();
+   [...dialogActions.children].find(button=>button.textContent==='Talk to Moth')?.focus();
+ }
+ dialogShade.addEventListener('keydown',event=>{
+   if(dialogShade.hidden||!dialogPanel.classList.contains('moth-shadowed'))return;
+   if(event.key==='Escape'){
+     event.preventDefault();event.stopPropagation();
+     const talking=!mothTalk.hidden;closeDialog();
+     if(talking)returnToMoth();else interact.focus();
+   }else if(event.key==='Tab'){
+     const buttons=[...dialogActions.children];
+     const options=mothTalk.hidden?buttons:[mothQuestion,mothTalk.querySelector('[type="submit"]'),...mothPrompts.children,...buttons];
+     if(!options.length)return;
+     const i=options.indexOf(document.activeElement),end=options.length-1;
+     if(i===-1||(event.shiftKey?i===0:i===end)){
+       event.preventDefault();options[event.shiftKey?end:0]?.focus();
+     }
+   }
+ });
  function askAldenQuestion(choice){
    const s=read(),charisma=Math.floor(((Number(s.stats?.CHA)||10)-10)/2),diplomacy=Number(s.skills?.Diplomacy)||0;
    window.WillowmereSkillChallenge.openQuick({title:'Charisma · Ask Alden',description:'“'+choice.label+'” Answer one math question to help him feel comfortable replying.',
@@ -174,15 +244,16 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
        [{label:'Close the journal',act:()=>{}}],'./healer-house-v1.webp')}],'./healer-house-v1.webp');
  }
  function speakCat(){
+   if(fighting)return;
    const s=read();if(s.story.healerCatFreed){
      openDialog('Moth, the rescued cat','“Mrrp.” The cat rubs his head against your boot, decidedly ordinary again. The silver glimmer has left his eyes.',[{label:'Stroke his head',act:()=>toast('Moth purrs.') }],'./moth-freed-portrait-v1.webp');return;
    }
    if((s.story.healerShades&7)!==7){
-     openDialog('Moth speaks in a stranger’s voice','“My master hides beyond the boarded treatment-room door. Yes, I know how to speak. The shadows whisper into me. Search beneath the bed, beneath the table, and in the dark corner. Then come back, little hero.”',
-       [{label:'I’ll find him',act:()=>{}}],'./moth-possessed-portrait-v1.webp');return;
+     openDialog('Moth speaks in a stranger’s voice','“My master hides beyond the boarded treatment-room door. Yes, I know how to speak. The shadows whisper into me. Search beneath the bed, beneath the table, and in the dark corner.” His mouth closes. The voice goes on: “Then come back, little hero.”',
+       [{label:'I’ll find him',act:()=>{}},{label:'Talk to Moth',act:startMothTalk}],shadowedMothPortrait);return;
    }
-   openDialog('Moth · The last shadow','“You have taken my sisters. Now I alone remain in this soft, living body. Do you dare to drive me out?” The cat bares his teeth, but something in his eyes begs for help.',
-     [{label:'Fight the possessing shade',primary:true,act:()=>encounter({id:'shadecat',foe:'shadecat'})},{label:'Not yet',act:()=>{}}],'./moth-possessed-portrait-v1.webp');
+   openDialog('Moth · The last shadow','“You have taken my sisters. Now I alone remain in this soft, living body. Do you dare to drive me out?” You see Moth shrink back. His shadow leans toward you.',
+     [{label:'Fight the possessing shade',primary:true,act:()=>encounter({id:'shadecat',foe:'shadecat'})},{label:'Talk to Moth',act:startMothTalk},{label:'Not yet',act:()=>{}}],shadowedMothPortrait);
  }
  function skillCheck(which){
    const s=read(),isStrength=which==='strength',label=isStrength?'Strength':'Open Lock';
@@ -433,14 +504,15 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    }
    const possessed=!progress.healerCatFreed,catSprite=possessed?catArt:freedCatArt;
    if(catSprite.complete&&catSprite.naturalWidth){
-     const nudge=possessed?3*Math.sin(now*.0031):1.2*Math.sin(now*.0018);
+     const calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+     const nudge=calm?0:possessed?3*Math.sin(now*.0031):1.2*Math.sin(now*.0018);
      const cw=possessed?111:95,ch=cw*catSprite.naturalHeight/catSprite.naturalWidth;
      g.save();
      if(possessed){
        const halo=g.createRadialGradient(cat.x,cat.y-42,10,cat.x,cat.y-42,104);
-       halo.addColorStop(0,'rgba(12,20,43,.72)');halo.addColorStop(.56,'rgba(9,16,31,.32)');halo.addColorStop(1,'rgba(8,13,25,0)');
+       halo.addColorStop(0,'rgba(22,15,49,.74)');halo.addColorStop(.56,'rgba(9,16,31,.32)');halo.addColorStop(1,'rgba(8,13,25,0)');
        g.fillStyle=halo;g.fillRect(cat.x-107,cat.y-150,214,190);
-       if(moonShadeArt.naturalWidth){g.globalAlpha=.22+.07*Math.sin(now*.002);g.drawImage(moonShadeArt,cat.x-63,cat.y-171+nudge,126,158);g.globalAlpha=1;}
+       if(moonShadeArt.naturalWidth){g.globalAlpha=.24+(calm?0:.06*Math.sin(now*.0016));g.drawImage(moonShadeArt,cat.x-63,cat.y-171-nudge*.7,126,158);g.globalAlpha=1;}
      }
      g.fillStyle='#05071099';g.beginPath();g.ellipse(cat.x,cat.y,possessed?29:25,7,0,0,6.284);g.fill();
      g.drawImage(catSprite,cat.x-cw/2,cat.y-ch+nudge,cw,ch);g.restore();
