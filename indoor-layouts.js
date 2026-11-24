@@ -6,34 +6,42 @@
  const polygon=(id,points,depth)=>({id,points,...(depth===undefined?{}:{depth})});
  const box=(id,a,b,c,d)=>polygon(id,[[a,b],[c,b],[c,d],[a,d]]);
  const tavern={
-  // The bottom timber and door are FOREGROUND, not an invisible floor edge.
-  // Feet may continue down the threshold and disappear behind that masonry.
-  bounds:{left:72,top:82,right:953,bottom:1519},feet:[19,10],
+  // The tavern's wall footings, tabletop projections, and collision traces
+  // are separate. Keep the near side of the recessed exit accessible but
+  // stop before crossing the closed timber door.
+  bounds:{left:43,top:82,right:981,bottom:1519},feet:[19,10],
   solids:[
-   // Only the LAST rows of pixels occupied by real feet/bases stop movement.
-   // Everything higher is handled by a separate full-object foreground mask.
-   polygon('fireplace-base',[[80,498],[124,518],[171,511],[205,495],[203,533],[168,549],[87,550]]),
+   polygon('north-wall-footing',[[43,82],[981,82],[981,224],[904,227],[864,239],[649,240],[610,226],[558,226],[528,215],[421,215],[384,227],[330,226],[179,224],[138,235],[43,240]]),
+   polygon('west-wall-footing',[[43,233],[55,233],[54,485],[53,691],[55,930],[53,1112],[51,1367],[43,1381]]),
+   polygon('east-wall-footing',[[977,222],[981,222],[981,1386],[970,1367],[973,1211],[969,1114],[972,928],[971,706],[975,488]]),
+   polygon('southwall-west-footing',[[43,1361],[109,1363],[222,1360],[364,1360],[404,1356],[426,1365],[426,1519],[43,1519]]),
+   polygon('southwall-east-footing',[[594,1367],[616,1359],[737,1360],[847,1361],[981,1360],[981,1519],[594,1519]]),
+   polygon('tavern-closed-door-footing',[[426,1385],[594,1385],[594,1519],[426,1519]]),
+   // The actual firebed and curved rock apron; never add the chimney height.
+   polygon('fireplace-base',[[47,373],[91,383],[138,367],[190,353],[216,350],[237,365],[245,392],[249,430],[243,456],[227,484],[214,512],[203,533],[175,548],[150,556],[111,550],[88,533],[61,514],[48,486]]),
    polygon('upper-barrel-base',[[181,232],[205,246],[249,238],[264,239],[264,265],[183,267]]),
    polygon('small-barrel-base',[[269,237],[325,237],[331,262],[267,264]]),
-   polygon('back-counter-base',[[557,383],[993,388],[997,419],[560,422]]),
-   polygon('bar-stool-left-feet',[[638,493],[686,493],[692,532],[638,532]]),
-   polygon('bar-stool-middle-feet',[[757,492],[813,493],[813,529],[758,533]]),
-   polygon('bar-stool-right-feet',[[866,490],[921,491],[925,530],[867,532]]),
-   polygon('northwest-table-base',[[149,916],[289,917],[288,951],[148,950]]),
-   polygon('northwest-bench-left-feet',[[88,903],[151,903],[153,937],[87,935]]),
-   polygon('northwest-bench-right-feet',[[284,907],[338,907],[340,943],[281,941]]),
-   polygon('northeast-table-base',[[651,916],[853,916],[854,952],[648,952]]),
-   polygon('northeast-bench-left-feet',[[599,923],[663,921],[666,953],[597,956]]),
-   polygon('northeast-bench-right-feet',[[848,916],[921,916],[919,949],[848,950]]),
-   polygon('southwest-table-base',[[164,1266],[321,1265],[326,1306],[162,1307]]),
-   polygon('southwest-bench-left-feet',[[107,1262],[174,1262],[176,1298],[106,1298]]),
-   polygon('southwest-bench-right-feet',[[319,1267],[382,1267],[385,1297],[319,1300]]),
-   polygon('round-table-base',[[714,1164],[853,1165],[859,1202],[714,1205]]),
-   polygon('round-stool-left-feet',[[656,1153],[729,1153],[734,1185],[655,1187]]),
-   polygon('round-stool-right-feet',[[850,1152],[915,1152],[917,1189],[850,1190]]),
-   polygon('round-stool-bottom-feet',[[727,1228],[808,1227],[810,1261],[726,1263]]),
-   polygon('entry-sacks-base',[[800,1365],[934,1366],[938,1403],[801,1402]]),
-   polygon('entry-barrel-base',[[898,1357],[984,1357],[991,1403],[900,1402]]),
+   polygon('back-counter-base',[[568,257],[620,257],[635,284],[975,284],[977,409],[965,435],[594,436],[578,427],[574,396],[567,350],[561,317]]),
+   polygon('bar-stool-left-feet',[[651,419],[682,418],[694,453],[701,477],[690,485],[648,485],[641,477],[644,451]]),
+   polygon('bar-stool-middle-feet',[[766,417],[800,418],[807,443],[814,476],[805,485],[763,483],[753,475],[759,450]]),
+   polygon('bar-stool-right-feet',[[881,417],[913,417],[920,442],[927,474],[917,484],[874,482],[865,474],[872,449]]),
+   // Filled furniture footprints block every approach, not only a thin
+   // stripe at the near legs. Distinct benches retain the real exterior gaps.
+   polygon('northwest-table-base',[[155,640],[167,632],[263,633],[274,640],[278,883],[274,910],[273,947],[248,949],[239,934],[181,934],[177,948],[157,947],[152,913],[151,890]]),
+   polygon('northwest-bench-left-feet',[[100,680],[137,677],[141,690],[141,886],[138,910],[135,930],[100,930],[96,912],[95,882]]),
+   polygon('northwest-bench-right-feet',[[289,680],[327,676],[332,689],[336,876],[332,908],[333,924],[292,923],[289,908],[289,876]]),
+   polygon('northeast-table-base',[[661,620],[674,608],[822,608],[833,617],[837,926],[832,954],[828,988],[801,989],[797,971],[705,971],[701,990],[676,990],[667,959],[665,934]]),
+   polygon('northeast-bench-left-feet',[[603,663],[642,659],[647,674],[650,915],[645,936],[646,955],[606,956],[601,939],[599,913]]),
+   polygon('northeast-bench-right-feet',[[849,664],[892,661],[896,676],[900,907],[895,932],[892,950],[851,949],[848,928],[847,909]]),
+   polygon('southwest-table-base',[[181,998],[193,990],[298,990],[308,998],[313,1226],[308,1254],[307,1290],[284,1292],[278,1272],[213,1272],[209,1292],[189,1291],[182,1261],[178,1229]]),
+   polygon('southwest-bench-left-feet',[[125,1031],[161,1027],[166,1041],[170,1232],[164,1258],[162,1277],[125,1278],[120,1260],[119,1237]]),
+   polygon('southwest-bench-right-feet',[[323,1030],[361,1027],[368,1040],[372,1233],[367,1256],[367,1277],[326,1277],[322,1255],[321,1229]]),
+   polygon('round-table-base',[[732,1103],[752,1078],[785,1066],[817,1069],[839,1088],[854,1120],[854,1148],[842,1172],[827,1192],[814,1211],[772,1216],[745,1200],[731,1174],[722,1148],[722,1124]]),
+   polygon('round-stool-left-feet',[[667,1143],[690,1134],[709,1147],[717,1165],[715,1191],[705,1205],[672,1206],[664,1192],[659,1174]]),
+   polygon('round-stool-right-feet',[[853,1177],[879,1169],[900,1183],[907,1201],[904,1220],[897,1236],[858,1238],[849,1222],[848,1196]]),
+   polygon('round-stool-bottom-feet',[[730,1212],[751,1201],[773,1210],[782,1228],[780,1254],[769,1272],[730,1273],[720,1258],[719,1234]]),
+   polygon('entry-sacks-base',[[808,1343],[820,1334],[850,1329],[870,1332],[891,1343],[898,1354],[880,1361],[826,1361],[803,1355]]),
+   polygon('entry-barrel-base',[[886,1319],[904,1313],[945,1314],[963,1323],[970,1347],[955,1361],[908,1362],[891,1352]]),
    polygon('door-post-left-base',[[382,1390],[426,1390],[428,1418],[381,1418]]),
    polygon('door-post-right-base',[[588,1390],[632,1390],[634,1418],[588,1418]]),
    polygon('firewood-basket-base',[[54,599],[135,598],[142,632],[52,634]])
@@ -73,28 +81,60 @@
   ]
  };
  const healer={
-  // The bottom of the room is a painted foreground wall, not an invisible
-  // collision barrier. The hero can descend into its recessed doorway.
+  // The lower facade is a foreground projection; the traced south line
+  // limits travel beneath it. Preserve the separate recessed door jambs.
   bounds:{left:67,top:87,right:1055,bottom:1395},feet:[19,10],
   solids:[
+   polygon('west-stone-footing',[[67,87],[92,87],[88,228],[83,431],[82,639],[91,737],[88,873],[85,1025],[83,1176],[67,1202]]),
+   // The north wall is continuous behind both rooms. The old eastern door
+   // remains painted into it; there is no separate painted-door collider.
+   polygon('northwest-back-wall',[[67,87],[596,87],[596,219],[575,238],[539,248],[447,246],[362,248],[270,245],[175,243],[119,245],[67,244]]),
+   polygon('northeast-back-wall',[[596,87],[1055,87],[1055,222],[596,221]]),
+   polygon('south-stone-footing',[[67,1317],[75,1317],[195,1321],[365,1329],[479,1325],[596,1323],[754,1337],[855,1336],[980,1320],[1055,1318],[1055,1395],[67,1395]]),
+   polygon('entrance-west-jamb',[[480,1189],[492,1217],[486,1395],[480,1395],[486,1219],[474,1192]]),
+   polygon('entrance-east-jamb',[[636,1195],[642,1196],[640,1221],[639,1395],[633,1395],[634,1220]]),
+   polygon('entrance-landing-end',[[486,1274],[633,1274],[633,1395],[486,1395]]),
    polygon('sickbed-feet',[[109,384],[231,386],[233,417],[109,418]]),
    polygon('sickbed-tray-feet',[[111,451],[242,452],[241,484],[111,483]]),
    polygon('bedside-stand-feet',[[234,289],[303,287],[307,318],[232,318]]),
    polygon('medicine-shelf-base',[[380,256],[540,256],[542,294],[378,293]]),
-   polygon('herb-basket-base',[[323,286],[396,285],[399,311],[327,313]]),
-   polygon('hearth-base',[[96,814],[145,835],[286,827],[323,805],[324,855],[288,873],[140,873],[95,859]]),
+   polygon('herb-basket-base',[[327,278],[339,273],[374,274],[387,282],[388,291],[376,302],[341,303],[328,293]]),
+   polygon('west-floor-plant-base',[[88,1094],[101,1084],[128,1088],[145,1097],[146,1116],[131,1129],[99,1128],[86,1111]]),
+   polygon('under-bench-plant-base',[[886,744],[904,738],[925,741],[942,748],[943,760],[924,768],[894,768],[887,758]]),
+   // The masonry plinth extends into the firebed, not just across the last
+   // stone row. Do not use the upper fireplace painting as a footprint.
+   polygon('hearth-base',[[96,776],[128,764],[153,754],[196,754],[248,748],[283,742],[304,753],[323,805],[324,855],[288,873],[140,873],[95,859]]),
+   // The approach continues under the projected beam to the traced rear of
+   // the firebox. Its solid stone remains connected to the left wall.
+   polygon('hearth-closed-rear',[[74,721],[91,718],[131,715],[229,716],[288,721],[319,721],[396,726],[411,727],[412,747],[392,753],[316,755],[301,757],[283,746],[247,751],[194,756],[151,757],[126,768],[96,780],[79,786]]),
+   polygon('hearth-stone-return-base',[[309,751],[332,752],[358,752],[381,751],[402,751],[402,758],[373,759],[339,758],[316,756]]),
+   polygon('hearth-side-timber-footing',[[410,559],[437,554],[441,601],[438,661],[442,702],[440,755],[413,760],[411,703],[414,654],[410,607]]),
    polygon('hearth-stool-feet',[[268,897],[342,898],[345,934],[267,936]]),
-   polygon('workbench-feet',[[707,690],[1024,689],[1025,732],[708,735]]),
+   // This bench adjoins the alcove. Fill the non-walkable gap behind it
+   // up to masonry, but follow its feet at the front and leave the aisle open.
+   polygon('workbench-closed-rear-and-base',[[731,575],[795,576],[914,575],[1027,575],[1026,653],[985,669],[971,705],[974,751],[963,760],[755,761],[742,752],[727,712]]),
+   // The little wooden foot on the west edge projects past the main base.
+   // Block its floor contact only, not the tall timber by the alcove.
+   polygon('workbench-west-foot',[[716,705],[727,706],[732,714],[740,726],[734,732],[719,731],[711,726],[711,714]]),
+   polygon('east-alcove-stone-footing',[[738,552],[791,548],[829,551],[875,550],[921,554],[964,551],[1045,548],[1047,583],[969,585],[923,592],[872,588],[829,588],[790,582],[739,590]]),
    polygon('alchemy-shelf-base',[[911,658],[1063,656],[1064,695],[910,696]]),
+   polygon('table-side-jug',[[983,697],[1006,689],[1033,700],[1046,727],[1050,748],[1041,769],[1023,772],[986,766],[982,739]]),
    polygon('bench-stool-feet',[[779,770],[855,773],[858,808],[779,810]]),
    polygon('chair-broken-right-feet',[[744,1007],[884,1006],[890,1043],[747,1045]]),
    polygon('chair-broken-left-feet',[[296,1113],[439,1113],[441,1154],[295,1156]]),
    polygon('trunk-right-base',[[934,1118],[1061,1120],[1061,1167],[937,1167]]),
+   polygon('trunk-right-body',[[927,910],[942,892],[956,883],[970,873],[991,880],[1015,886],[1055,891],[1055,1131],[967,1125],[965,1085],[959,1046],[932,1054]]),
+   // The painted eastern stone footing protrudes into the narrow strip
+   // alongside the trunk. Keep the remaining planks open on its west side.
+   polygon('east-stone-footing',[[1040,87],[1040,231],[1036,373],[1039,502],[1041,637],[1037,744],[1034,811],[1031,886],[1029,946],[1027,1021],[1028,1090],[1035,1149],[1034,1180],[1055,1183],[1055,87]]),
    polygon('timber-post-center-top-base',[[542,268],[589,268],[592,294],[541,297]]),
+   polygon('north-timber-center-divider',[[549,87],[578,87],[578,167],[579,227],[580,281],[548,291],[548,219],[547,167]]),
+   // Connect the isolated post feet along the visible narrow dividing timber.
+   // The aisle around its southern tip remains open from both rooms.
+   polygon('timber-center-divider',[[549,286],[579,286],[581,373],[585,382],[586,422],[581,433],[583,519],[584,531],[549,532],[548,520],[547,432],[543,422],[542,389],[547,375],[549,316]]),
    polygon('timber-post-center-lower-base',[[540,517],[588,516],[593,544],[538,544]]),
    polygon('timber-post-left-end-base',[[401,752],[451,750],[454,783],[397,784]]),
-   polygon('timber-post-right-end-base',[[701,588],[754,588],[756,615],[700,615]]),
-   polygon('barricaded-door-base',[[738,208],[892,208],[894,241],[736,240]])
+   polygon('timber-post-right-end-base',[[701,588],[754,588],[756,615],[700,615]])
   ],
   cutouts:[
    // Both the right stone alcove and left fireplace masonry are solid
@@ -113,13 +153,13 @@
    // The stone fireplace alcove is a real *foreground wall* when the hero
    // stands behind its face. Formerly only the fireplace itself was extracted,
    // leaving the hero's boots visibly standing on the back stonework. Its
-   // painted silhouette and top beam now have separate true-alpha fragments;
+   // painted silhouette and top beam have separate true-alpha fragments;
    // neither adds a collision barrier or covers wooden floor pixels.
    polygon('hearth-alcove-stone-wall',[[76,555],[400,555],[405,741],[383,753],[316,749],[309,636],[285,617],[242,610],[134,669],[74,676]],756),
    polygon('hearth-alcove-cap-beam',[[74,516],[399,516],[401,568],[80,568]],756),
    polygon('left-partition',[[17,521],[405,518],[432,518],[450,523],[449,562],[432,573],[404,567],[17,566]],577),
    polygon('left-partition-post',[[400,512],[438,509],[450,523],[445,739],[425,754],[400,742]],760),
-   polygon('center-top-column',[[543,0],[580,0],[583,279],[545,281]],285),
+   polygon('center-top-column',[[540,0],[582,0],[582,366],[541,366]],540),
    polygon('center-lower-column',[[545,365],[579,367],[589,533],[548,534]],540),
    polygon('hearth-front',[[106,637],[139,596],[260,587],[313,629],[318,822],[296,861],[136,868],[107,845],[94,792]],871),
    polygon('bed-blanket',[[110,181],[197,183],[223,206],[229,245],[232,376],[233,410],[124,416],[103,372],[106,218]],419),
@@ -129,7 +169,8 @@
    polygon('broken-chair-right-full-silhouette',[[747,906],[800,905],[848,939],[886,970],[899,1020],[865,1046],[747,1011],[740,960]],1051),
    polygon('broken-chair-left-full-silhouette',[[313,1025],[369,1021],[412,1042],[441,1082],[444,1124],[380,1156],[323,1132],[291,1075]],1159),
    polygon('storage-trunk-full-silhouette',[[932,905],[986,888],[1065,936],[1065,1140],[1048,1170],[940,1168],[930,1118]],1175),
-   polygon('wall-door-barricade',[[739,102],[765,85],[859,88],[885,104],[887,213],[741,217]],222),
+   // Bounding box only; the extractor supplies the isolated masonry contours.
+   polygon('east-exterior-mullion',[[1040,637],[1111,637],[1111,1175],[1040,1175]],1175),
    polygon('bottom-wall-left',[[0,1179],[464,1177],[480,1201],[483,1402],[0,1402]],1402),
    polygon('bottom-wall-right',[[648,1193],[662,1179],[1122,1178],[1122,1402],[643,1402]],1402),
    polygon('bottom-arched-door',[[473,1209],[478,1189],[503,1177],[539,1171],[592,1171],[634,1185],[653,1213],[653,1402],[476,1402]],1402)
@@ -138,26 +179,32 @@
   // No replacement board texture is necessary for this alcove.
  };
  const library={
-  // Only the narrow strips where shelf feet and furniture actually touch
-  // the FLOOR block the walker. All the rest is freely traversable behind
-  // precisely clipped complete bookshelves, desktops, plants and decorations.
+  // Bookcases block only their narrow floor bases so the hero can walk
+  // behind them. Desks occupy a separate solid footprint, not just a rail.
   bounds:{left:32,top:190,right:992,bottom:1519},feet:[18,10],
   solids:[
-   polygon('northwest-bookcase-base',[[23,325],[219,325],[221,346],[20,347]]),
-   polygon('northern-bookcase-base',[[213,326],[398,326],[400,350],[213,351]]),
-   polygon('armillary-base',[[631,215],[677,213],[688,238],[626,239]]),
-   polygon('archive-cabinet-base',[[825,230],[987,229],[987,257],[821,260]]),
-   polygon('left-central-books-base',[[20,539],[428,536],[430,580],[18,580]]),
-   polygon('right-central-books-base',[[596,539],[986,537],[988,579],[595,580]]),
-   polygon('west-desk-feet',[[148,795],[374,795],[376,824],[146,828]]),
-   polygon('west-chair-feet',[[242,849],[310,848],[313,884],[236,883]]),
-   polygon('east-desk-feet',[[666,795],[877,794],[880,824],[663,829]]),
-   polygon('east-chair-feet',[[745,850],[818,850],[821,886],[744,886]]),
-   polygon('southwest-books-base',[[21,1163],[426,1162],[430,1212],[19,1214]]),
-   polygon('southeast-books-base',[[601,1162],[987,1162],[990,1212],[599,1215]]),
-   polygon('lower-left-stand-feet',[[43,1363],[153,1360],[184,1392],[149,1411],[43,1409]]),
-   polygon('lower-right-lectern-feet',[[832,1366],[991,1363],[990,1411],[830,1410]]),
-   polygon('lower-right-scrolls-base',[[932,1434],[991,1435],[991,1470],[932,1469]]),
+   polygon('north-wall-footing',[[32,190],[992,190],[992,205],[848,202],[779,201],[688,200],[576,201],[553,211],[453,212],[424,200],[361,201],[260,200],[171,199],[32,201]]),
+   polygon('west-wall-footing',[[32,194],[44,194],[40,360],[39,549],[40,711],[37,902],[39,1073],[42,1263],[39,1466],[32,1466]]),
+   polygon('east-wall-footing',[[984,199],[992,199],[992,1468],[982,1468],[980,1305],[982,1128],[979,981],[980,802],[979,657],[979,493],[984,330]]),
+   polygon('southwest-wall-footing',[[32,1465],[115,1467],[239,1464],[337,1467],[428,1464],[428,1519],[32,1519]]),
+   polygon('southeast-wall-footing',[[595,1464],[686,1466],[813,1465],[896,1467],[992,1467],[992,1519],[595,1519]]),
+   polygon('closed-library-door-footing',[[428,1468],[595,1468],[595,1519],[428,1519]]),
+   polygon('northwest-bookcase-base',[[20,326],[219,326],[221,343],[20,345]]),
+   polygon('northern-bookcase-base',[[213,326],[397,326],[397,345],[213,346]]),
+   polygon('armillary-base',[[629,218],[680,216],[687,236],[627,239]]),
+   polygon('archive-cabinet-base',[[819,232],[982,230],[984,251],[817,253]]),
+   polygon('left-central-books-base',[[19,543],[424,541],[429,571],[18,574]]),
+   polygon('right-central-books-base',[[597,543],[987,541],[988,571],[595,575]]),
+   polygon('west-desk-feet',[[141,659],[355,659],[365,671],[370,782],[365,810],[358,836],[337,839],[328,831],[179,831],[175,843],[150,842],[144,812],[139,790]]),
+   polygon('west-chair-feet',[[248,837],[286,834],[308,843],[312,873],[294,879],[240,878],[236,867]]),
+   polygon('east-desk-feet',[[666,687],[857,684],[870,695],[874,781],[865,809],[856,838],[835,842],[824,834],[700,834],[692,844],[675,841],[667,812],[659,792]]),
+   polygon('east-chair-feet',[[748,837],[793,836],[812,845],[818,873],[803,881],[742,880],[737,867]]),
+   polygon('southwest-books-base',[[19,1178],[425,1177],[428,1203],[19,1206]]),
+   polygon('southeast-books-base',[[600,1178],[987,1177],[990,1204],[599,1207]]),
+   polygon('lower-left-stand-feet',[[43,1341],[67,1336],[124,1335],[139,1350],[137,1375],[122,1380],[52,1378],[42,1366]]),
+   polygon('lower-left-jug-base',[[118,1378],[132,1370],[152,1373],[167,1387],[163,1404],[143,1408],[123,1401]]),
+   polygon('lower-right-lectern-feet',[[838,1360],[860,1354],[917,1359],[943,1372],[938,1390],[920,1396],[839,1389]]),
+   polygon('lower-right-scrolls-base',[[931,1428],[949,1424],[979,1427],[984,1442],[979,1456],[942,1455],[932,1444]]),
    polygon('front-post-left-base',[[338,1480],[402,1479],[405,1511],[339,1511]]),
    polygon('front-post-right-base',[[617,1480],[681,1479],[681,1511],[617,1511]])
   ],

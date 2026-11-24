@@ -6,7 +6,7 @@
   'use strict';
   const CUTOUTS=[
     {
-      id:'counter',feet:407,box:[397,208,735,398],
+      id:'counter',feet:395,box:[397,208,735,398],
       parts:[
         // Countertop, fascia and wooden supporting legs.  Leave the floor
         // between the two feet transparent instead of replaying the scene.
@@ -18,7 +18,7 @@
       ]
     },
     {
-      id:'swords',feet:391,box:[122,209,372,400],
+      id:'swords',feet:401,box:[122,209,372,400],
       parts:[
         // Rack uprights and wooden rails; the open spaces stay fully clear.
         'M 128 242 L 147 243 L 155 255 L 152 366 L 157 394 L 141 399 L 135 389 L 133 274 L 128 263 Z',
@@ -34,13 +34,13 @@
       ]
     },
     {
-      id:'barrel',feet:398,box:[65,295,136,405],
+      id:'barrel',feet:405,box:[65,295,136,405],
       parts:[
         'M 68 320 Q 67 306 83 300 Q 101 293 120 302 Q 132 309 131 320 L 133 376 Q 132 390 119 396 Q 94 404 76 394 Q 67 387 68 372 Z'
       ]
     },
     {
-      id:'shelves',feet:410,box:[755,79,1007,402],
+      id:'shelves',feet:402,box:[755,79,1007,402],
       parts:[
         // Boots on the upper shelf are disconnected from the wall behind.
         'M 782 139 L 789 111 L 803 93 L 817 87 L 830 92 L 828 111 L 825 135 L 842 140 L 860 150 Q 862 160 846 164 L 792 164 Q 776 159 782 139 Z',
@@ -71,6 +71,42 @@
         'M 891 209 L 899 196 L 913 207 L 920 224 L 926 258 L 917 285 L 922 313 L 911 334 L 917 366 L 910 391 L 916 420 L 905 439 L 908 464 L 895 473 L 886 460 L 882 477 L 870 463 L 875 425 L 864 395 L 866 348 L 855 320 L 859 288 L 870 252 L 872 229 Z',
         'M 931 204 L 944 199 L 959 213 L 967 250 L 964 291 L 978 333 L 974 377 L 990 423 L 987 455 L 973 476 L 968 490 L 957 472 L 951 499 L 940 488 L 934 465 L 924 487 L 915 468 L 918 421 L 916 384 L 927 354 L 924 306 L 927 258 Z'
       ]
+    },
+    {
+      id:'west-timber-wall',feet:1016,always:true,box:[0,68,57,1019],
+      parts:[
+        // The convex inner timber edge is visible in the source. Do not
+        // extend it across the plank edge or include behind-the-beam floor.
+        'M 0 78 L 20 73 L 37 81 L 40 130 L 42 176 L 43 230 L 39 266 L 37 312 L 29 351 L 29 391 L 35 427 L 38 468 L 39 512 L 41 550 L 35 586 L 39 628 L 36 665 L 35 714 L 31 759 L 29 792 L 23 827 L 20 861 L 24 900 L 31 937 L 40 975 L 49 993 L 46 1008 L 31 1018 L 0 1020 Z'
+      ]
+    },
+    {
+      id:'east-timber-wall',feet:1016,always:true,box:[966,66,1024,1024],
+      parts:[
+        'M 986 73 L 1003 67 L 1024 82 L 1024 1024 L 981 1024 L 974 1005 L 979 971 L 988 935 L 994 891 L 998 852 L 991 813 L 987 776 L 983 733 L 980 695 L 981 654 L 988 611 L 983 574 L 985 541 L 991 506 L 993 479 L 997 441 L 996 408 L 992 382 L 992 347 L 996 307 L 1001 275 L 1002 227 L 1001 181 L 994 138 Z'
+      ]
+    },
+    {
+      id:'south-west-facade',feet:1008,box:[0,970,429,1024],
+      parts:[
+        'M 0 992 L 23 990 L 41 978 L 64 975 L 105 974 L 152 976 L 195 974 L 235 976 L 276 974 L 315 973 L 348 974 L 385 973 L 407 973 L 424 979 L 430 1024 L 0 1024 Z'
+      ]
+    },
+    {
+      id:'south-east-facade',feet:1008,box:[595,970,1024,1024],
+      parts:[
+        'M 596 977 L 622 974 L 657 974 L 702 977 L 747 976 L 791 976 L 819 977 L 857 975 L 893 976 L 927 974 L 956 975 L 978 977 L 1007 982 L 1024 995 L 1024 1024 L 595 1024 Z'
+      ]
+    },
+    {
+      id:'south-entrance-timber',feet:1008,box:[402,918,617,1024],
+      parts:[
+        // The timber lintel and posts are three actual wood shapes. The
+        // black passage from y963 down is intentionally empty between them.
+        'M 434 927 L 466 922 L 501 923 L 542 921 L 577 924 L 588 927 L 585 955 L 570 963 L 546 962 L 506 962 L 466 961 L 441 964 L 434 953 Z',
+        'M 409 922 L 422 918 L 435 921 L 440 938 L 441 956 L 438 974 L 439 1003 L 442 1024 L 404 1024 L 405 995 L 405 974 L 403 943 Z',
+        'M 583 923 L 594 919 L 609 923 L 615 943 L 611 963 L 614 987 L 610 1002 L 614 1024 L 576 1024 L 579 1001 L 578 975 L 580 954 Z'
+      ]
     }
   ];
 
@@ -86,10 +122,30 @@
       ctx.clip(new Path2D(part.parts.join(' ')));
       ctx.drawImage(image,0,0,1024,1024);
       ctx.restore();
-      return {id:part.id,feet:part.feet,x:left-pad,y:top-pad,canvas};
+      return {id:part.id,feet:part.feet,always:!!part.always,x:left-pad,y:top-pad,canvas};
     });
   }
-  const api={CUTOUTS,makeLayers};
+  function draw(ctx,layers,hero){
+    for(const part of layers)if(part.always||hero.y<part.feet)ctx.drawImage(part.canvas,part.x,part.y);
+  }
+  function drawRack(ctx,rack){
+    const {image,x,y,w,h}=rack;
+    if(image&&(image.naturalWidth||image.width))ctx.drawImage(image,x,y,w,h);
+  }
+  function drawRacks(ctx,racks,hero,inFront){
+    for(const rack of racks)if((hero.y<rack.feet)===inFront)drawRack(ctx,rack);
+  }
+  function drawRackShadows(ctx,racks){
+    for(const rack of racks){
+      if(!rack.image||!(rack.image.naturalWidth||rack.image.width))continue;
+      for(const cx of [rack.x+11,rack.x+rack.w-12]){
+        ctx.save();ctx.translate(cx,rack.feet-1);ctx.scale(1,.42);
+        const d=ctx.createRadialGradient(0,0,0,0,0,22);d.addColorStop(0,'rgba(9,4,3,.58)');d.addColorStop(1,'rgba(9,4,3,0)');
+        ctx.fillStyle=d;ctx.fillRect(-22,-22,44,44);ctx.restore();
+      }
+    }
+  }
+  const api={CUTOUTS,makeLayers,draw,drawRack,drawRacks,drawRackShadows};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereShopForeground=api;
 })(typeof window!=='undefined'?window:globalThis);

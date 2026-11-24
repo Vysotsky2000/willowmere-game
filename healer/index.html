@@ -93,9 +93,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const medicineChest={id:'medicineChest',x:152,y:421,name:'Old medicine chest'};
  const cot={id:'cot',x:340,y:418,name:'Sickbed'};
  const exit={id:'exit',x:563,y:1325,name:'Front door'};
- // The painted partitions are deliberately NOT colliders. Each solid is a
- // hand-traced furniture footprint; the separate foreground clips make the
- // fully opaque wall/lamps appear in front when the hero walks behind them.
+ // Only physical ground footprints collide. Separately drawn foreground
+ // silhouettes let the hero walk behind walls, furniture, and fixtures.
  const indoorLayout=window.WillowmereIndoorLayouts.healer;
  const geometry=window.WillowmereIndoorGeometry.create(indoorLayout);
  const walkable=geometry.walkable;

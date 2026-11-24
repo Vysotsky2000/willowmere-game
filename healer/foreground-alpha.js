@@ -5,7 +5,7 @@
  'use strict';
  const OUTLINES={
   'right-upper-beam':[
-   'M 697 377 L 746 374 L 777 377 L 1025 372 L 1075 371 L 1097 379 L 1096 414 L 1063 419 L 1012 414 L 842 416 L 816 415 L 747 421 L 697 420 Z'
+   'M 697 377 L 746 374 L 777 377 L 1025 372 L 1038 373 L 1044 370 L 1097 369 L 1104 373 L 1105 384 L 1103 397 L 1105 415 L 1097 420 L 1063 419 L 1012 414 L 842 416 L 816 415 L 747 421 L 697 420 Z'
   ],
   'right-support':[
    'M 697 381 L 729 377 L 744 384 L 748 405 L 742 489 L 743 591 L 747 609 L 737 626 L 705 625 L 700 612 L 699 493 Z',
@@ -95,12 +95,14 @@
    'M 399 514 L 431 510 L 448 521 L 446 553 L 440 736 L 430 752 L 406 751 L 400 737 Z',
    'M 401 735 L 439 733 L 450 744 L 452 758 L 398 757 Z'
   ],
+  // One continuous divider in the painting. The two canvas fragments share
+  // the same contact depth and meet within the timber at y=366; neither
+  // includes the floor at either side or the bedchamber shelves.
   'center-top-column':[
-   'M 541 0 L 579 0 L 583 272 L 572 284 L 548 283 L 544 273 Z'
+   'M 541 1 L 553 0 L 578 1 L 581 5 L 581 27 L 580 57 L 575 63 L 575 122 L 573 150 L 575 211 L 574 264 L 576 278 L 579 280 L 579 299 L 577 311 L 573 316 L 573 343 L 574 366 L 548 366 L 549 336 L 547 316 L 543 314 L 542 303 L 542 282 L 545 278 L 546 242 L 546 171 L 545 140 L 545 63 L 541 60 L 540 26 Z'
   ],
   'center-lower-column':[
-   'M 548 368 L 579 365 L 580 394 L 585 506 L 589 525 L 575 538 L 548 535 L 543 516 Z',
-   'M 539 380 L 585 380 L 591 401 L 590 421 L 541 423 Z'
+   'M 548 366 L 574 366 L 574 379 L 579 381 L 580 389 L 579 409 L 576 415 L 574 420 L 574 453 L 575 476 L 575 497 L 578 504 L 578 519 L 575 530 L 568 533 L 550 533 L 544 529 L 543 518 L 544 502 L 548 493 L 548 459 L 547 435 L 548 421 L 544 417 L 541 409 L 541 387 L 543 382 L 548 380 Z'
   ],
   'hearth-front':[
    // Rough masonry, mantle, fire box and lower stone lip, without adjacent
@@ -139,14 +141,18 @@
    'M 309 1075 L 327 1070 L 358 1125 L 354 1151 L 340 1157 L 338 1136 Z',
    'M 358 1097 L 422 1090 L 441 1101 L 440 1115 L 377 1114 Z'
   ],
+  // East exterior masonry beside the trunk. Trace the lit stone shaft and
+  // three projecting timber ends separately; the blue inset window, foliage,
+  // surrounding floor, and trunk are not part of this near-side silhouette.
+  'east-exterior-mullion':[
+   'M 1068 637 L 1098 637 L 1100 652 L 1098 679 L 1100 711 L 1100 748 L 1098 770 L 1100 806 L 1100 838 L 1098 866 L 1099 900 L 1100 933 L 1099 968 L 1100 1005 L 1098 1042 L 1098 1071 L 1097 1100 L 1097 1136 L 1095 1159 L 1095 1174 L 1064 1174 L 1064 1140 L 1063 1112 L 1061 1090 L 1061 1067 L 1063 1056 L 1064 1035 L 1064 1010 L 1065 979 L 1065 951 L 1063 932 L 1064 905 L 1063 879 L 1063 857 L 1066 837 L 1067 804 L 1068 781 L 1070 753 L 1070 731 L 1069 712 L 1067 686 L 1068 663 Z',
+   'M 1060 637 L 1099 637 L 1100 647 L 1099 664 L 1096 674 L 1076 675 L 1060 672 L 1058 666 L 1059 650 Z',
+   'M 1060 805 L 1069 803 L 1080 805 L 1090 803 L 1099 804 L 1100 814 L 1099 834 L 1096 837 L 1079 837 L 1064 836 L 1059 831 L 1058 818 Z',
+   'M 1050 1143 L 1060 1140 L 1084 1141 L 1098 1140 L 1108 1142 L 1109 1161 L 1108 1175 L 1085 1175 L 1064 1173 L 1049 1174 L 1046 1169 L 1046 1155 Z'
+  ],
   'storage-trunk-full-silhouette':[
    'M 941 995 Q 947 958 964 946 L 986 935 L 1022 931 L 1050 950 L 1062 976 L 1063 1139 L 1048 1159 L 949 1160 L 941 1135 Z',
    'M 934 977 L 969 948 L 1001 928 L 1040 935 L 1061 959 L 1062 1000 L 1032 1012 L 945 1015 Z'
-  ],
-  'wall-door-barricade':[
-   'M 750 105 L 773 95 L 854 96 L 879 105 L 884 209 L 752 215 Z',
-   'M 737 154 L 866 118 L 880 134 L 746 176 Z',
-   'M 744 182 L 881 148 L 888 166 L 749 200 Z'
   ],
   'bottom-wall-left':[
    'M 16 1184 L 365 1184 L 390 1185 L 403 1164 L 423 1179 L 459 1176 L 482 1203 L 482 1402 L 0 1402 L 0 1184 Z'
@@ -158,14 +164,24 @@
    'M 473 1215 Q 486 1188 513 1180 Q 559 1162 613 1182 Q 643 1191 655 1214 L 654 1402 L 475 1402 Z'
   ]
  };
- // The fireplace wall is a side-bounded raised structure. A hero with boots
- // on the clear floor *beside* it must not have a long cloak or sword cut by
- // its masonry merely because the large animation frame overlaps in X.
+ // Sort from the painted alcove supports, not the narrower masonry masks.
+ // Feet beside the exposed stone but still behind its post/shelf are on the
+ // interior side; switching there exposes the torso while adjacent solid
+ // objects still hide the legs. The first coordinate in the aisle is excluded.
+ // These spans only select depth; the independent paint masks decide exactly
+ // which pixels can obscure the hero, and the collision footprints stay put.
+ const RIGHT_ALCOVE_SPAN=[697,935];
+ const RIGHT_ALCOVE_DEPTH=711;
  const FOOT_SPANS={
-  'hearth-alcove-stone-wall':[76,400],
-  'hearth-alcove-cap-beam':[76,400],
-  'stone-alcove-wall-face':[745,916]
+  'hearth-alcove-stone-wall':[76,442],
+  'hearth-alcove-cap-beam':[76,442],
+  'stone-alcove-wall-face':RIGHT_ALCOVE_SPAN,
+  // Near the bench footing, an extended pose beside either table end must
+  // not be sliced by tabletop projection. Above it the adjacent post and
+  // the table still join in depth and hide a boot continuously.
+  'workbench-face':[727,975]
  };
+ const insideFootSpan=(x,span)=>x>=span[0]&&x<span[1];
  // Editor exports are exact native-resolution alpha runs. They are optional:
  // production keeps using the reviewed hand-traced masks until an edited
  // file has actually been checked and committed. No new painted colors are
@@ -222,8 +238,14 @@
  }
  function canDraw(p,hero,height=290,width=257){
   const top=hero.y-height,half=width/2;
-  return hero.y<=p.depth&&hero.y>=p.bbox.top&&top<=p.bbox.bottom&&hero.x+half>=p.bbox.left&&hero.x-half<=p.bbox.right&&
-    (!FOOT_SPANS[p.id]||(hero.x>=FOOT_SPANS[p.id][0]&&hero.x<=FOOT_SPANS[p.id][1]));
+  // The upright and wall are one occluder from inside the alcove. Giving
+  // its post the wall's depth there prevents a torso from drawing over the
+  // post while hidden by the adjoining masonry. Keep normal depth in the aisle.
+  const depth=p.id==='right-support'&&insideFootSpan(hero.x,RIGHT_ALCOVE_SPAN)
+    ?Math.max(p.depth,RIGHT_ALCOVE_DEPTH):p.depth;
+  const span=p.id==='workbench-face'&&hero.y<700?null:FOOT_SPANS[p.id];
+  return hero.y<=depth&&hero.y>=p.bbox.top&&top<=p.bbox.bottom&&hero.x+half>=p.bbox.left&&hero.x-half<=p.bbox.right&&
+    (!span||insideFootSpan(hero.x,span));
  }
  function draw(ctx,layers,hero,height=290,width=257){
   for(const p of layers)if(canDraw(p,hero,height,width))ctx.drawImage(p.canvas,p.x,p.y);
