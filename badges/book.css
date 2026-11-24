@@ -19,3 +19,6 @@
 .badge-practice .legacy-shield{position:static}
 .badge-practice .legacy-shield-frame p{font:800 clamp(28px,8vw,42px)/1.1 Georgia,serif}
 @media(prefers-reduced-motion:reduce){.badge-reveal{animation:none}}
+
+.badge-riddle-answers{display:flex;flex-wrap:wrap;gap:8px}
+.badge-riddle-answers button{flex:1 1 auto;min-height:44px}

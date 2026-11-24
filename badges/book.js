@@ -14,7 +14,7 @@
   return '<span class="badge-favorite" role="img" aria-label="'+label+'" title="'+label+'">'+icon(id,'badge-pin-image')+'</span>';
  }
  function mount({root:host,read,write,onExit,onChange=()=>{},name='Hero'}){
-  let alive=true,practice=null,echo=null,echoIndex=0,echoUntimed,notice='',revealTimer=null;
+  let alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='',revealTimer=null;
   const item=id=>P.catalog.find(x=>x.id===id);
   function commit(change){
    const s=read();
@@ -28,10 +28,18 @@
    const save=commit(P.sync),state=P.describe(save);
    const id=state.nextReveal,chosen=id?item(id):null;
    const reveal=chosen?'<div class="badge-reveal" role="status">'+icon(id)+'<span>Badge unlocked <strong>'+escape(chosen.name)+'</strong></span></div>':'';
-   if(id&&!practice)commit(s=>P.reveal(s,id));
-   const title='<header class="badge-book-title"><h2>Badge Book</h2><p>'+escape(typeof name==='function'?name():name)+pinnedMarkup(save)+' · '+state.items.filter(x=>x.earned).length+' / 6 earned</p></header>';
+   if(id&&!practice&&!riddlePractice)commit(s=>P.reveal(s,id));
+   const title='<header class="badge-book-title"><h2>Badge Book</h2><p>'+escape(typeof name==='function'?name():name)+pinnedMarkup(save)+' · '+state.items.filter(x=>x.earned).length+' / '+state.items.length+' earned</p></header>';
    let body;
-   if(practice){
+   if(riddlePractice){
+    const progress=state.items.find(x=>x.id==='riddlekeeper'),r=riddlePractice;
+    const question=escape(r.question.text.replace(/^Moth: “|”$/g,''));
+    const next=r.solved?button('Next riddle','riddle-next'):
+      r.question.prompts.slice(2).map((label,index)=>button(escape(label),'riddle-answer-'+index)).join('');
+    body='<section class="badge-practice"><h3>Moth’s riddles</h3><p>From Alden’s notes · '+progress.count+' / 3</p>'+
+      '<p><strong>'+question+'</strong></p><div class="badge-riddle-answers">'+next+'</div>'+
+      '<p role="status">'+escape(notice)+'</p>'+button('Back to badges','back')+'</section>';
+   }else if(practice){
     const data=item(practice),fact=P.missing(save,practice)[0];
     if(!fact||state.items.find(x=>x.id===practice).earned){practice=null;render();return;}
     const [a,b]=fact,n=a*b,values=[n,n+a,n-b].sort((x,y)=>x-y);
@@ -41,11 +49,13 @@
    }else{
     const rows=state.items.map(x=>{
       const practiceable=(x.kind==='Math'&&!x.earned&&!save.testKit);
+      const riddleReplay=x.id==='riddlekeeper'&&!x.earned&&!save.testKit&&save.story?.healerCatFreed&&root.WillowmereMothDialogue;
       const replay=x.id==='bellbreaker'&&!x.earned&&!save.testKit&&save.story?.cottageShadeDefeated;
       return '<li data-badge-id="'+x.id+'" class="'+(x.earned?'earned':'locked')+'">'+icon(x.id)+
        '<div><strong>'+escape(x.name)+'</strong><small>'+escape(x.kind)+' · '+(x.earned?'Earned':x.count+' / '+x.goal)+'</small><p>'+escape(x.description)+'</p>'+
        (x.id==='sevens-scout'&&!x.earned?'<p>Try next: '+P.missing(save,x.id).slice(0,5-x.count).map(([a,b])=>a+' × '+b).join(', ')+'</p>':'')+
        (practiceable?button('Practise missing facts','practice-'+x.id):'')+
+       (riddleReplay?button('Try Moth’s riddles','riddle-start'):'')+
        (replay?button('Practise with Bellwraith’s echo','echo'):'')+
        (x.earned?button(state.pinned===x.id?'Unpin':'Pin as favorite','pin-'+x.id,'aria-pressed="'+(state.pinned===x.id)+'"'):'')+'</div></li>';
     }).join('');
@@ -54,7 +64,7 @@
       '<ul class="badge-list">'+rows+'</ul>'+button('Back to hero','exit');
    }
    host.innerHTML=title+body;
-   if(chosen&&!practice){
+   if(chosen&&!practice&&!riddlePractice){
     const element=host.querySelector('.badge-reveal');
     revealTimer=root.setTimeout?.(()=>{if(alive&&element?.parentNode===host)element.hidden=true;},1800);
    }
@@ -79,7 +89,28 @@
    const action=e.target.closest?.('[data-badge-action]')?.dataset.badgeAction;
    if(!alive||!action)return;
    if(action==='exit'){destroy();onExit?.();return;}
-   if(action==='back'){practice=null;notice='';render();return;}
+   if(action==='back'){practice=null;riddlePractice=null;notice='';render();return;}
+   if(action==='riddle-start'){
+    const s=read(),kit=root.WillowmereMothDialogue,milestone=P.describe(s).items.find(x=>x.id==='riddlekeeper');
+    if(!kit||s.testKit||!s.story?.healerCatFreed||milestone.earned)return;
+    const session=kit.createSession(s.story.mothRiddlesSolved);
+    practice=null;riddlePractice={session,question:session.ask('Tell me a riddle'),solved:false};notice='';render();return;
+   }
+   if(action==='riddle-next'&&riddlePractice?.solved){
+    riddlePractice.question=riddlePractice.session.ask('Tell me a riddle');riddlePractice.solved=false;notice='';render();return;
+   }
+   if(action.startsWith('riddle-answer-')&&riddlePractice&&!riddlePractice.solved&&!read().testKit){
+    const r=riddlePractice,i=Number(action.slice('riddle-answer-'.length));
+    const pick=r.question.prompts.slice(2)[i];if(!Number.isInteger(i)||!pick)return;
+    const result=r.session.ask(pick);
+    if(result?.riddleSolved){
+     const s=commit(save=>P.riddle(save,result.riddleSolved));
+     if(P.describe(s).items.find(x=>x.id==='riddlekeeper').earned){riddlePractice=null;notice='Riddlekeeper earned.';}
+     else{r.solved=true;notice='Correct!';}
+    }else if(pick==='Riddle hint')notice=result?.text.replace(/^Moth: “|”$/g,'')||'';
+    else notice='Not quite. Try again.';
+    render();return;
+   }
    if(action==='echo'){startEcho();return;}
    if(action.startsWith('pin-')){
     const id=action.slice(4);
