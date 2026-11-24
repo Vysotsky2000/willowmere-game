@@ -92,7 +92,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   window.WillowmereBadgeProgress?.story(s,'garden-cartographer');
   if(!store(s)){dialogue('Progress not saved','This browser would not save your answer. Try again when storage is available.',[['Try again',showMeasurement,true],['Step back',close]]);return;}
   completed=true;
-  showClue('The sketch under the ledger','The alchemist nods. “'+n+' mL. Now look here.” '+quest.clue+' The survey sketch is in your Bag.');
+  showClue('The sketch under the ledger','Take the survey sketch to Garrick’s riverbank garden. Use Village Map to find the entrance beneath the wall.');
  }
  function doInteract(){
   if(!shade.hidden||!near)return;

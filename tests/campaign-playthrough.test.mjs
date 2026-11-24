@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import campaign from '../village-campaign.js';
+import loot from '../assets/willowmere-loot.js';
+import pacing from '../village-2d/encounter-pacing.js';
+import workshop from '../alchemist-workshop/quest.js';
+import roots from '../garden-roots/quest.js';
+import sluice from '../sluice-warden/model.js';
+
+const page=p=>readFileSync(new URL('../'+p+'/index.html',import.meta.url),'utf8');
+const segment=(text,a,b)=>{
+ const start=text.indexOf(a),end=text.indexOf(b,start+a.length);
+ assert(start>=0&&end>start,a);
+ return text.slice(start,end);
+};
+const village=page('village-2d');
+const guideScope={};
+vm.runInNewContext(segment(village,'    function mapQuestHint(','    function showVillageMap(')+'\nthis.hint=mapQuestHint;',guideScope);
+const guidance=s=>guideScope.hint(s,campaign.describe(s).houses.find(x=>x.current));
+
+test('Fresh campaign advances through real reward and room handlers, with actionable next clues',()=>{
+ const fresh={level:1,hp:4,maxHp:4,weapon:0,gold:12,winCount:0,roamWins:0,story:{},inventory:{}};
+ let s=structuredClone(fresh),text='';
+ const say=(_name,line)=>{text=line;};
+ const next=(chapter,hint)=>{
+  assert.equal(campaign.describe(s).next,chapter);
+  assert.match(guidance(s),hint);
+  const list=campaign.describe(s).houses;
+  const i=list.findIndex(h=>h.current);
+  if(i>=0)assert(list.slice(i+1).every(h=>!h.enter&&!h.ready),'no later house opens first');
+ };
+ const staticButton={classList:{add(){}}};
+ const storage=new Map(),M={};
+ const combat=page('combat');
+ const battleScope={M,URLSearchParams,location:{search:''},sessionStorage:{
+  getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
+ },window:{WillowmereCampaign:campaign,WillowmereEncounterPacing:pacing,WillowmereLoot:loot}};
+ vm.runInNewContext(segment(combat,'M.victory=function(){','M.defeat=function(){'),battleScope);
+ const run=(id,source,foeKey,foe)=>{
+  Object.assign(M,{s,KEY:'disposable',battleDone:false,battle:{id,source,enemy:{gold:2,xp:4}},
+   $:()=>staticButton,clearDukeSpeech(){},animateBattle(){},save(){},hud(){},battleHearts(){},gainXP(x){s.xp=(s.xp||0)+x;},esc:x=>x,open:x=>{text=x;},options:()=>''});
+  storage.clear();battleScope.location.search='?villageEncounter='+id;
+  if(source==='roam'){
+   battleScope.location.search+='&adventure=disposable-run';
+   storage.set('willowmere-first-battle-origin',JSON.stringify(['disposable',id,'disposable-run',true]));
+  }
+  if(foeKey)storage.set('willowmere-'+foeKey,foe);
+  M.victory();
+ };
+ const scene=(file,a,b,others={})=>{
+  const scope={read:()=>s,save:t=>{s=t;},write:t=>{s=t;},story:t=>t.story,
+    openDialog:say,say,dialogue:say,toast(){},close(){},...others};
+  vm.runInNewContext(segment(page(file),a,b),scope);
+  return scope;
+ };
+
+ next('healer',/Find battles/);
+ run('slime','roam');
+ assert.equal(s.inventory.lockpickTools,true);assert.equal(s.inventory.healerCottageMap,true);
+ next('healer',/Open Lock check/);
+ campaign.healerLockResult(s,false);campaign.healerLockResult(s,false);
+ assert.equal(campaign.healerLockProgress(s).ambush,'pending');
+ run(campaign.HEALER_AMBUSH_FOE,'healer-ambush');
+ assert.equal(campaign.healerLockProgress(s).ambush,'spent');
+ campaign.healerLockResult(s,true);
+ assert(campaign.canEnter(s,'healer'));
+ next('healer',/sickbed.*treatment table.*dark corner/);
+ run('moonshade','healer','healer-monster','shade-bed');
+ assert.doesNotMatch(guidance(s),/sickbed/);
+ run('moonshade','healer','healer-monster','shade-table');
+ next('healer',/search the dark corner/);
+ run('moonshade','healer','healer-monster','shade-corner');
+ next('healer',/Return to Moth/);
+ run('shadecat','healer','healer-monster','shadecat');
+ next('healer',/Strength check/);
+ const healer=scene('healer',' function skillCheck(which){',' function healerStory(part){',{
+  window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
+ });
+ healer.skillCheck('strength');next('healer',/inner door/);
+ healer.skillCheck('lock');healer.talkHealer();assert.match(text,/Lantern Tavern/);
+ next('tavern',/pick the lock/);
+ s.story.tavernDoorOpen=true;
+ run('cellar-rats','tavern','tavern-foe','tavern-rat-scouts');next('tavern',/bottom-right/);
+ run('rat-duke','tavern','tavern-foe','tavern-rat-duke');next('tavern',/cellar latch/);
+ const tavern=scene('tavern','function mara(){','function battle(foe,origin){',{
+  maraPortrait:'',window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
+ });
+ tavern.cellar();next('tavern',/candle on the central table/);
+ run('moonshade','tavern','tavern-foe','tavern-shade');next('tavern',/Speak to Mara/);
+ tavern.mara();assert.match(text,/House of Books/);
+
+ next('library',/open chronicle/);
+ let choices=[];
+ const library=scene('house-books','function chronicle(){','function battle(enemy,foe){',{
+  inkArt:'',shadeArt:'',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
+  window:{WillowmereSkillChallenge:{openQuick:o=>o.onComplete({success:true})}}
+ });
+ library.chronicle();choices[0].act();next('library',/whispering bookshelf/);
+ run('moonshade','library','library-foe','library-shade');next('library',/Pick the lock/);
+ s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/face the Inkbound Librarian/);
+ run('ink-wraith','library','library-foe','library-inkbound');assert.match(text,/Find Torren/);
+ assert.equal(s.inventory.libraryRootMap,true);
+
+ next('shop',/pick the lock/);s.story.shopDoorOpen=true;
+ next('shop',/Speak to Torren/);
+ const shop=scene('shop',' function acceptQuest(){',' function questHint(){');
+ shop.acceptQuest();next('shop',/sword stand/);
+ const shopAnswers=scene('shop',' function answerTrial(place,correct){',' function interactAt(point){',{trade(){}});
+ shopAnswers.answerTrial('racks',true);next('shop',/armour shelf/);
+ shopAnswers.answerTrial('shelf',true);assert.match(text,/Bellkeeper’s Cottage/);
+
+ next('forestCottage',/Read Ilya’s journal/);
+ const bell=scene('forest-cottage','function skill(which,','function battle(){',{
+  art:{},window:{WillowmereLoot:loot,WillowmereInventory:{skillBonus:()=>0},
+   WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}},
+  openDialog:(name,line,buttons)=>{say(name,line);choices=buttons||[];},battle(){}
+ });
+ bell.journal();next('forestCottage',/stopped clock/);
+ bell.clock();choices[0].act();next('forestCottage',/covered mirror/);
+ bell.mirror();next('forestCottage',/handbell near the door/);
+ bell.handbell();choices[0].act();next('forestCottage',/fight the Bellwraith/);
+ run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Speak to Ilya/);
+ bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
+
+ next('alchemistWorkshop',/measure the extract/);
+ assert.equal(workshop.answer(s,7),'incorrect');next('alchemistWorkshop',/measure/);
+ assert.equal(workshop.answer(s,12),'solved');
+ next('gardenRoots',/Enter beneath the garden/);assert(campaign.canEnter(s,'gardenRoots'));
+ assert.equal(roots.answer(s,7),'incorrect');next('gardenRoots',/carved root marks/);
+ assert.equal(roots.answer(s,12),'solved');next(null,/Optional.*Old Mill/);
+ assert(sluice.canEnter(s));
+ assert.equal(campaign.describe(fresh).next,'healer','source hero untouched');
+});
+
+test('Only the finished campaign offers a shortcut to the optional mill',()=>{
+ const action=segment(village,"if(action==='village-map-optional-mill'){","      if(action.startsWith('village-map-select-')");
+ assert.match(action,/if\(campaign.describe\(readProgress\(\)\).next\)return/);
+ assert.match(action,/planVillageMapRoute\('mill'\)/);
+ assert.match(village,/!active\?\s*'<button type="button" data-sheet-action="village-map-optional-mill"/);
+});

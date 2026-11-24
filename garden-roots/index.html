@@ -87,7 +87,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(result==='complete'){completed=true;showClue();return;}
   if(!store(s)){dialogue('Progress not saved','This browser would not save your answer. Try again when storage is available.',[['Try again',inspectRoots,true],['Step back',close]]);return;}
   completed=true;
-  showClue('A trail to the Old Mill','Twelve marks. The roots shift aside and reveal a worn stone. '+quest.clue+' The rubbing is in your Bag.');
+  showClue('A trail to the Old Mill','You have finished the village chapters. If you want another fight, take the rubbing to the Old Mill.');
  }
  function doInteract(){
   if(!shade.hidden||!near)return;

@@ -650,8 +650,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      }
      s.story.healerRescued=true;s.story.nextHouse='tavern';s.story.healerDoorOpen=true;
      s.xp=(Number(s.xp)||0)+12;save(s);
-     openDialog('The healer, Alden','You came back for me… I thought the monsters would find me before anyone else did. My name is Alden.',
-       [{label:'What happened here?',primary:true,act:()=>healerStory(0)}],true);
+     openDialog('The healer, Alden','Find Mara at the Lantern Tavern next. Open Village Map outside for directions.',
+       [{label:'I’ll find Mara',primary:true,act:()=>toast('Next: Lantern Tavern · Open Village Map outside.')},
+        {label:'What happened here?',act:()=>healerStory(0)}],true);
    }else openDialog('Alden the healer','You are welcome in my house whenever the darkness grows too heavy. Rest here, and I will tend your wounds.',
       [{label:'Let me rest',primary:true,act:heal},{label:'Talk about the village',act:()=>healerStory(0)},
        {label:read().story.aldenTrusted?'Ask about the mark on the door':'Is there anything you haven’t told me?',act:askAldenToTrust},
