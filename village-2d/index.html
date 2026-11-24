@@ -100,7 +100,7 @@
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -116,7 +116,7 @@
   <script src="/skill-challenge.js"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge1"></script><script src="/badges/art.js?v=badge1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/book.js?v=badge1"></script><script src="/village-campaign.js?v=gardenRoots1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-swim.js?v=river1"></script>
+  <script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -531,14 +531,16 @@
       heroButton.textContent='✦ Lv '+level;
     }
     function startSkillCheck(site){
+      if(searchCheck)return;
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       const s=readProgress(),bellBonus=site.id==='spot'&&s.inventory.bellkeeperCharm?1:0;
       window.WillowmereSkillChallenge.open({title:site.skill+' check',description:site.desc,
         skillName:site.skill,skillBonus:skillBonus(s,site.skill)+bellBonus,dc:site.dc,
         onComplete:result=>finishSkillCheck(site,result)});
     }
-    let swimChecking=false;
+    let swimChecking=false,searchCheck=null;
     function startRiverSwim(){
+      if(searchCheck)return;
       const place=riverSwim.entryAt(hero);
       if(!place){toast('Reach the edge of the stream to swim.');return;}
       // Even a just-triggered random encounter yields to an immediate attempt
@@ -2265,7 +2267,53 @@
         g.restore();
       }
     }
+    function currentSearchSite(state=readProgress()){
+      return window.WillowmereHiddenSearch?.at(hero,state,site=>free(hero.x,hero.y)&&lineFree(hero,site))||null;
+    }
+    function searchAvailable(){
+      return ready&&!document.hidden&&!searchCheck&&!swimChecking&&!riverSwim.isActive()&&!horrorPreview&&
+        !encounter.pending&&!witnessTransition&&!roadFollower.isActive()&&!roadFollower.isChecking()&&
+        !pilgrim.actor()&&!pilgrimHide.checking()&&!bridgeHorror.isActive()&&!bridgeHorror.locked()&&
+        sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&!changingCharacter&&
+        !document.querySelector('.wm-check-overlay')&&!document.querySelector('.wm-scare');
+    }
+    function refreshSearchButton(){
+      const candidate=searchAvailable()?currentSearchSite():null;
+      searchButton.hidden=!candidate;
+      if(candidate){
+        const text='Search '+candidate.name;
+        searchButton.setAttribute('aria-label',text);
+        searchButton.title=candidate.hint;
+      }
+    }
+    function startSearch(){
+      if(!searchAvailable())return;
+      const state=readProgress(),site=currentSearchSite(state);
+      if(!site)return;
+      const token={key:profiles.saveKey()};
+      searchCheck=token;searchButton.hidden=true;
+      route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();
+      const complete=q=>{
+        if(searchCheck!==token)return;searchCheck=null;
+        if(profiles.saveKey()!==token.key||!searchAvailable())return;
+        const latest=readProgress();
+        if(currentSearchSite(latest)?.id!==site.id)return;
+        if(!q?.success){
+          toast('You found nothing this time. You can Search here again.',3400);refreshSearchButton();return;
+        }
+        const reward=window.WillowmereHiddenSearch.award(latest,site.id,true);
+        if(!reward)return;
+        saveProgress(latest);refreshSearchButton();
+        toast(site.found+' +'+reward.xp+' XP · +'+reward.gold+' gold.',4400);
+      };
+      window.WillowmereSkillChallenge.openQuick({
+        title:'Search · '+site.name,description:site.hint+' Answer one multiplication question, then roll a d20 Spot check.',
+        skillName:'Spot',skillBonus:skillBonus(state,'Spot'),dc:site.dc,
+        onCancel:()=>{if(searchCheck===token){searchCheck=null;refreshSearchButton();}},onComplete:complete
+      });
+    }
     function updateNearby(){
+      refreshSearchButton();
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);
       swimButton.hidden=!swimNear;
@@ -2298,9 +2346,10 @@
       }
     }
     const swimButton=document.querySelector('#swim-button');
+    const searchButton=document.querySelector('#search-button');searchButton.onclick=startSearch;
     swimButton.onclick=()=>startRiverSwim();
     interact.onclick=()=>{
-      if(!nearby)return;
+      if(!nearby||searchCheck)return;
       if(nearby.skill==='Swim')startRiverSwim();
       else if(nearby.skill)startSkillCheck(nearby);
       else inspectBuilding(nearby);
@@ -2494,7 +2543,7 @@
       horrorFrameState.moved=horrorPreview?0:moved;
       horrorFrameState.preview=!!horrorPreview;
       const bounds=horrorFrameState.view;bounds.x=camera.x;bounds.y=camera.y;bounds.halfX=view.w/(2*zoom);bounds.halfY=view.h/(2*zoom);
-      horrorFrameState.blocked=document.hidden||!ready||encounter.pending||witnessTransition||
+      horrorFrameState.blocked=!!searchCheck||document.hidden||!ready||encounter.pending||witnessTransition||
         !horrorVeil.hidden||!witnessVeil.hidden||!sheetShade.hidden||changingCharacter||
         roadFollower.isActive()||roadFollower.isChecking()||riverSwim.isActive()||(horrorQuiet&&!horrorPreview)||
         !!document.querySelector('.wm-scare')||(!pilgrimHide.checking()&&!!document.querySelector('.wm-check-overlay'));
@@ -2536,10 +2585,10 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      if(!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
       }
-      else if(!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+      else if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
@@ -2571,7 +2620,7 @@
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
       const earlyEncounters=pacing.isEarly(livedState);
-      if(!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
+      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
         !pilgrim.actor()&&!roadFollower.isActive()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&
         sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&moved>.01){
         if(canEncounterAt(hero.x,hero.y)){
@@ -2582,7 +2631,7 @@
       // A scripted pursuit pauses starter practice rather than erasing the
       // distance already walked. Post-healer encounter behavior is unchanged.
       if(roadFollower.isActive()&&!earlyEncounters)encounter.walked=0;
-      roadFollower.tick(dt,moved,swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,!!searchCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
@@ -2597,7 +2646,7 @@
       window.WillowmereMusic?.horrorDuck(bridgeHorror.silence()*.6);
       window.WillowmereMusic?.tick(dt);
       // Persist a meaningful change in position at most once every 5s.
-      if(!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
+      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
         saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
       }
       if(now-lastNearbyUpdate>180){updateNearby();lastNearbyUpdate=now;}
