@@ -29,7 +29,7 @@ test('village Swim challenge permits fleeing numbers and pauses them while rolli
   assert.ok(start.includes('roadFollower.escapeRiver()'));
   assert.ok(start.includes('if(riverSwim.begin(place.index))'));
   assert.equal(start.includes('roadFollower.isActive()'),false);
-  assert.ok(html.includes('roadFollower.tick(dt,moved,!!searchCheck||swimChecking||'));
+  assert.ok(html.includes('roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||'));
 });
 
 test('scarecrow haunting animates a masked sample of the painted map without save writes',()=>{

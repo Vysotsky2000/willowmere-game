@@ -528,10 +528,14 @@
       openSheet(html);
       heroButton.textContent='✦ Lv '+level;
     }
-    let healerLockCheck=null;
+    let healerLockCheck=null,healerAmbushLeaving=false;
+    window.addEventListener('pageshow',e=>{
+      // Back can restore the pre-combat document with a spent navigation timer.
+      if(e.persisted&&healerAmbushLeaving)location.reload();
+    });
     function resumeHealerAmbush(s=readProgress()){
       if(encounter.pending||campaign.healerLock(s)!=='check'||campaign.healerLockProgress(s).ambush!=='pending')return false;
-      encounter.pending=true;
+      encounter.pending=true;healerAmbushLeaving=true;
       closeSheet();
       hero.x=438;hero.y=563;hero.face='up';
       saveVillagePosition();keepPlace();
@@ -579,7 +583,7 @@
     }
     let swimChecking=false,searchCheck=null;
     function startRiverSwim(){
-      if(searchCheck)return;
+      if(searchCheck||healerLockCheck)return;
       const place=riverSwim.entryAt(hero);
       if(!place){toast('Reach the edge of the stream to swim.');return;}
       // Even a just-triggered random encounter yields to an immediate attempt
@@ -2324,7 +2328,7 @@
       return window.WillowmereHiddenSearch?.at(hero,state,site=>free(hero.x,hero.y)&&lineFree(hero,site))||null;
     }
     function searchAvailable(){
-      return ready&&!document.hidden&&!searchCheck&&!swimChecking&&!riverSwim.isActive()&&!horrorPreview&&
+      return ready&&!document.hidden&&!searchCheck&&!healerLockCheck&&!swimChecking&&!riverSwim.isActive()&&!horrorPreview&&
         !encounter.pending&&!witnessTransition&&!roadFollower.isActive()&&!roadFollower.isChecking()&&
         !pilgrim.actor()&&!pilgrimHide.checking()&&!bridgeHorror.isActive()&&!bridgeHorror.locked()&&
         sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&!changingCharacter&&
@@ -2600,7 +2604,7 @@
       horrorFrameState.moved=horrorPreview?0:moved;
       horrorFrameState.preview=!!horrorPreview;
       const bounds=horrorFrameState.view;bounds.x=camera.x;bounds.y=camera.y;bounds.halfX=view.w/(2*zoom);bounds.halfY=view.h/(2*zoom);
-      horrorFrameState.blocked=!!searchCheck||document.hidden||!ready||encounter.pending||witnessTransition||
+      horrorFrameState.blocked=!!searchCheck||!!healerLockCheck||document.hidden||!ready||encounter.pending||witnessTransition||
         !horrorVeil.hidden||!witnessVeil.hidden||!sheetShade.hidden||changingCharacter||
         roadFollower.isActive()||roadFollower.isChecking()||riverSwim.isActive()||(horrorQuiet&&!horrorPreview)||
         !!document.querySelector('.wm-scare')||(!pilgrimHide.checking()&&!!document.querySelector('.wm-check-overlay'));
@@ -2642,10 +2646,10 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
       }
-      else if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+      else if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
@@ -2677,7 +2681,7 @@
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
       const earlyEncounters=pacing.isEarly(livedState);
-      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
+      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
         !pilgrim.actor()&&!roadFollower.isActive()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&
         sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&moved>.01){
         if(canEncounterAt(hero.x,hero.y)){
@@ -2688,7 +2692,7 @@
       // A scripted pursuit pauses starter practice rather than erasing the
       // distance already walked. Post-healer encounter behavior is unchanged.
       if(roadFollower.isActive()&&!earlyEncounters)encounter.walked=0;
-      roadFollower.tick(dt,moved,!!searchCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
@@ -2703,7 +2707,7 @@
       window.WillowmereMusic?.horrorDuck(bridgeHorror.silence()*.6);
       window.WillowmereMusic?.tick(dt);
       // Persist a meaningful change in position at most once every 5s.
-      if(!searchCheck&&!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
+      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
         saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
       }
       if(now-lastNearbyUpdate>180){updateNearby();lastNearbyUpdate=now;}
