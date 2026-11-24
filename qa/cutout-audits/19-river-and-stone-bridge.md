@@ -20,3 +20,5 @@ The artwork was visually categorized with a checkerboard review of the original 
 
 **Static result:** No newly introduced rectangular cutout or terrain-backed sprite found in the listed location. This is an audit-only change; maps, gameplay, saves and the 49.6-unit overworld hero remain untouched.
 
+### Deep river encounter (WM8)
+- `village-2d/river-wraith.svg`: isolated character with translucent fins and rough painted grain. Reviewed at 393 px over checkerboard and blue; no water pixels, floor, background rectangle, or bridge art belongs to the sprite. The encounter's water color is an independent UI layer, not part of the actor asset.

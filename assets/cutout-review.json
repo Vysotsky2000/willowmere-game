@@ -183,6 +183,18 @@
         "noTerrain": true,
         "notes": "Inspected top-to-bottom spectral silhouette and isolated dangling bells against transparent checkerboard."
       }
+    },
+    {
+      "path": "village-2d/river-wraith.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "Isolated River Wraith over the deep-water encounter panel; never drawn over the overworld.",
+      "reason": "The translucent fins, brush-grained body and eyes are the entire cutout. The water belongs to the independently rendered panel.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected against checkerboard and deep blue at 393 px: all four corners fully clear, several translucent fins, no scene, matte or terrain."
+      }
     }
   ]
 }

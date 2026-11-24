@@ -103,7 +103,7 @@
     .cottage-map-legend span:first-child{color:#ffd884}.cottage-map-legend span:last-child{color:#a8e9ff}
     #horror-preview-stop[hidden]{display:none}
   </style>
-<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge4"><link rel="stylesheet" href="./river-dive.css?v=1">
+<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge4"><link rel="stylesheet" href="./river-dive.css?v=2">
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
@@ -127,7 +127,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -400,10 +400,10 @@
         x:hero.x,y:hero.y,face:hero.face,at:Date.now()
       }));}catch(e){}
     }
-    let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null;
+    let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null;
     function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
-      fishingCheck=null;diveRun=null;
+      fishingCheck=null;diveRun=null;wraithRun=null;
       closeBadgeView();clearInterval(questTypingTimer);
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
@@ -411,7 +411,7 @@
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
-      fishingCheck=null;diveRun=null;
+      fishingCheck=null;diveRun=null;wraithRun=null;
       closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
@@ -695,6 +695,7 @@
     sheetContent.addEventListener('click',e=>{
       const button=e.target.closest('button[data-sheet-action]');if(!button)return;
       const action=button.dataset.sheetAction;
+      if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
       if(action.startsWith('dive-')){actDive(action.slice(5));return;}
       if(action.startsWith('fish-answer-')){answerFishing(Number(action.slice(12)));return;}
       if(action==='close')closeSheet();
@@ -2444,7 +2445,7 @@
         g.restore();
       }
     }
-    const dive=window.WillowmereDive;
+    const dive=window.WillowmereDive,wraith=window.WillowmereWraith;
     const diveButton=document.querySelector('#dive-button');
     function diveHere(){return dive?.at(hero,p=>free(hero.x,hero.y)&&lineFree(hero,p));}
     function startDive(){
@@ -2468,12 +2469,14 @@
     function showDive(token){
       const {depth,breath,reachedBed}=token.level;
       const direction=reachedBed?'You reached the riverbed. Surface to finish.':'Swim deeper to the glint, then surface.';
+      const deep=depth===0&&wraith&&dive.learned(readProgress())?
+        '<button type="button" class="wraith-surface" data-sheet-action="dive-deep-water" style="margin-top:7px">Explore deep water · Optional</button>':'';
       openSheet('<h2>Under the river</h2><p>'+direction+'</p>'+diveScene(depth)+
         '<p><strong>'+dive.names[depth]+'</strong></p><p class="dive-breath"><label for="dive-breath">Breath: '+breath+' / '+dive.maxBreath+'</label><meter id="dive-breath" min="0" max="'+dive.maxBreath+'" value="'+breath+'"></meter></p>'+
         '<div class="dive-actions">'+
         '<button data-sheet-action="dive-deeper"'+(depth>=dive.names.length-1?' disabled':'')+'>Swim deeper</button>'+
         '<button data-sheet-action="dive-shallower"'+(depth<=0?' disabled':'')+'>Swim up</button>'+
-        '<button class="primary" data-sheet-action="dive-surface">Surface now</button></div>');
+        '<button class="primary" data-sheet-action="dive-surface">Surface now</button></div>'+deep);
       diveRun=token;
       diveButton.hidden=true;
       const focus=sheetContent.querySelector(reachedBed?'[data-sheet-action="dive-surface"]':'[data-sheet-action="dive-deeper"]');
@@ -2482,6 +2485,15 @@
     function actDive(action){
       const token=diveRun;
       if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!diveHere())return;
+      if(action==='deep-water'){
+        if(token.level.depth!==0||!wraith||!dive.learned(readProgress()))return;
+        openSheet('<h2>Beyond the reeds</h2><p>Two gold eyes open in the silt. Turn back, or solve two problems to fend it off.</p>'+
+          wraithImage()+'<div class="dive-actions"><button class="primary" data-sheet-action="wraith-fight">Face the river wraith</button>'+
+          '<button class="wraith-surface" style="grid-column:1/-1" data-sheet-action="wraith-surface">Surface now</button></div>');
+        wraithRun={key:token.key,stage:'ready',fight:wraith.begin()};
+        sheetContent.querySelector('[data-sheet-action="wraith-surface"]')?.focus();
+        return;
+      }
       const level=dive.move(token.level,action);
       if(level===token.level)return;
       if(!level.end){showDive({...token,level});return;}
@@ -2491,6 +2503,38 @@
       const title=learned?'Dive learned!':'Back on the bank';
       const line=learned?'You reached the riverbed and surfaced safely. You can practice here again.':
         level.end==='air'?'You float back to the bank safely. Try fewer strokes next time.':'You climb out on the same bank.';
+      openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+      sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+    }
+    function wraithImage(){
+      return '<div class="dive-wraith"><img src="./river-wraith.svg?v=1" alt="A translucent river wraith with two tarnished gold eyes" width="480" height="240"></div>';
+    }
+    function showWraith(token,line){
+      const {round,breath}=token.fight,q=wraith.questions[round];
+      const answers=q.choices.map(n=>'<button type="button" class="quiz-answer" data-sheet-action="wraith-'+n+'">'+n+'</button>').join('');
+      openSheet('<h2>River Wraith</h2><p>'+line+'</p>'+wraithImage()+
+        '<p class="dive-breath"><label for="wraith-breath">Breath: '+breath+' / '+wraith.maxBreath+'</label><meter id="wraith-breath" min="0" max="'+wraith.maxBreath+'" value="'+breath+'"></meter></p>'+
+        '<p class="wraith-prompt"><b>'+q.prompt+'</b></p><div class="wraith-answers">'+answers+'</div>'+
+        '<button type="button" class="wraith-surface" data-sheet-action="wraith-surface">Surface now</button>');
+      wraithRun=token;
+      sheetContent.querySelector('.wraith-answers button')?.focus();
+    }
+    function actWraith(action){
+      const token=wraithRun;
+      if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!diveHere()||!dive.learned(readProgress()))return;
+      if(action==='fight'&&token.stage==='ready'){
+        showWraith({...token,stage:'fight'},'Solve the problem to slip past its claws.');return;
+      }
+      if(action!=='surface'&&token.stage!=='fight')return;
+      const fight=wraith.act(token.fight,action==='surface'?action:Number(action));
+      if(fight===token.fight)return;
+      if(!fight.end){
+        showWraith({...token,fight},fight.round!==token.fight.round?'You dodge. One more!':'The eddy takes a breath. Try that one again.');
+        return;
+      }
+      const title=fight.end==='won'?'The wraith retreats':'Back on the bank';
+      const line=fight.end==='won'?'The gold eyes vanish. You rise safely to the same bank.':
+        fight.end==='air'?'You float back to the bank safely.':'You surface safely and leave the wraith to the deep.';
       openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
       sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
     }
