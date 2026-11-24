@@ -27,6 +27,18 @@
     s.shopOwned[id]=true;
     return {id,name:LABELS[id]};
   }
+  // Only a victory in normal illustrated-village play is eligible. Older
+  // saves without the map are backfilled on their next eligible victory;
+  // existing lockpicks are retained rather than awarded a second time.
+  function awardFirstBattle(s,{source,eligible}={}){
+    if(!eligible||source!=='roam'||!s||s.testKit)return null;
+    s.story=s.story||{};s.inventory=s.inventory||{};
+    if(s.story.firstBattleLootClaimed)return null;
+    const lockpicks=!s.inventory.lockpickTools,map=!s.inventory.healerCottageMap;
+    s.story.firstBattleLootClaimed=true;s.story.lockpicksFound=true;
+    s.inventory.lockpickTools=true;s.inventory.healerCottageMap=true;
+    return lockpicks||map?{lockpicks,map}:null;
+  }
   // The safer roads drop basic worn gear less often than the forest.
   // No quest or scripted enemy can repeatedly be farmed for these drops.
   function rollDrop(s,context={},random=Math.random){
@@ -42,5 +54,5 @@
     const index=Math.min(available.length-1,Math.floor(Math.max(0,random())*available.length));
     return award(s,available[index]);
   }
-  return {FIXED,LABELS,award,rollDrop};
+  return {FIXED,LABELS,award,awardFirstBattle,rollDrop};
 });

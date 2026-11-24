@@ -73,6 +73,12 @@
     #ambient-toggle{position:fixed;right:12px;top:85px;z-index:8;min-height:38px;background:#122025da;color:#cfbea2;border:1px solid #75654c;border-radius:7px;font:12px Georgia;padding:6px 10px}
     #hauntings{position:fixed;right:12px;top:130px;z-index:8;min-height:40px;background:#243036ec;color:#f2d4a5;border:1px solid #b39a69;border-radius:8px;font:650 12px Georgia;padding:8px 12px;box-shadow:0 3px 14px #0008}
     #horror-preview-stop{position:fixed;left:50%;bottom:143px;transform:translateX(-50%);z-index:35;min-height:46px;padding:10px 17px;border:1px solid #c9aa79;border-radius:10px;background:#192429f2;color:#f5dfb8;font:650 14px Georgia;box-shadow:0 8px 26px #0009}
+    #healer-map[hidden]{display:none}
+    .cottage-chart{position:relative;margin:10px 0;overflow:hidden;border:1px solid #886c4c;border-radius:10px;background:#15211d}
+    .cottage-chart img,.cottage-chart svg{display:block;width:100%;height:auto}
+    .cottage-chart svg{position:absolute;inset:0}
+    .cottage-map-legend{display:flex;gap:8px 18px;flex-wrap:wrap;margin:8px 0;color:#efe0bb;font-size:13px}
+    .cottage-map-legend span:first-child{color:#ffd884}.cottage-map-legend span:last-child{color:#a8e9ff}
     #horror-preview-stop[hidden]{display:none}
   </style>
 </head>
@@ -82,7 +88,7 @@
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="healer-map" type="button" hidden>⌖ Cottage map</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -94,7 +100,7 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=28"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=first-loot1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js"></script>
   <script src="/skill-challenge.js"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -133,6 +139,7 @@
     const interact=document.querySelector('#interact');
     // Versioned raster keeps the original reference available for rollback.
     const img=new Image();
+    const cottageMapButton=document.querySelector('#healer-map');
     const mapSource='./willowmere-overworld-lamps-v2.png';
     const boardingArt=new Image();boardingArt.src='/assets/boarded-door-planks-v1.svg';
     const hero={x:787,y:544,face:'down',pace:0};
@@ -284,7 +291,16 @@
       // save with the RPG; no duplicate combat engine or separate progression.
       encounterTimer=setTimeout(()=>{
         encounterTimer=0;
-        location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome);
+        let adventure='';
+        try{
+          if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
+          else{
+            const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify([saveKey,foe,token]));
+            adventure='&adventure='+encodeURIComponent(token);
+          }
+        }catch(e){}
+        location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure);
       },320);
     }
     function releasePendingEncounterForSwim(){
@@ -405,8 +421,8 @@
       html+='<div class="progress-track"><i style="width:'+Math.min(100,100*xp/target)+'%"></i></div>';
       html+='<p>Experience: <b>'+xp+' / '+target+' XP</b></p>';
       html+='<h3>What to do next</h3><p>'+
-        (!s.story.healerRescued?(level<2?'Explore the outskirts and gain experience. At level 2, train Open Lock and search for the healer’s locked cottage.':
-          !s.inventory.lockpickTools?'Look for a creature carrying a leather roll of lockpicking tools. Someone is trapped in the healer’s cottage.':
+        (!s.story.healerRescued?(!s.inventory.lockpickTools?'Win a battle outside the village square to find lockpicks and a map to the healer’s cottage.':
+          level<2?'Use Cottage map to find the healer’s door. Reach level 2 to train Open Lock.':
           !statNumber(s.skills['Open Lock'])?'Train Open Lock when you level up, then try the healer’s door.':
           'Open the healer’s cottage, face the things hiding under the furniture and rescue Alden.'):
           !doorIsOpen(s,'tavern')?'Alden is safe. The Lantern Tavern remains boarded up—pick its lock or break the planks.':
@@ -432,10 +448,11 @@
       html+='<h3>The healer’s cottage</h3><p>'+(s.testKit?'Test Kit ready: the cottage lock and quest-entry requirements are bypassed for this hero.':
         s.story.healerRescued?'Alden is free. His home is now a sanctuary where you awaken after defeat.':
         s.story.healerDoorOpen?'The door is open. Search the furniture for Moon Shades, rescue Moth the cat, and free Alden.':
-        level<2?'Reach level 2 and train a rank of Open Lock to investigate the sealed cottage.':
-        !s.inventory.lockpickTools?'Some wandering creature may be carrying the tools for its lock.':
+        !s.inventory.lockpickTools?'Your first victory outside the village square yields lockpicks and a cottage map.':
+        level<2?'The lockpicks are ready. Reach level 2 and train one rank of Open Lock to try the door.':
         !statNumber(s.skills['Open Lock'])?'You found lockpicks. Train Open Lock on your next level-up.':
         'You have lockpicks and the training to try the healer’s door.')+'</p>';
+      if(s.inventory.healerCottageMap)html+='<button data-sheet-action="show-healer-map">⌖ Open cottage map</button>';
       if(s.inventory.lockpickTools||s.testKit)html+='<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><img src="/healer/lockpicks-discovery-v1.webp" width="82" height="82" alt="A leather roll of lockpicking tools" style="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #ab9368"><p>'+(s.inventory.lockpickTools?'Inventory: leather roll of lockpicks.':'Test Kit: temporary lockpicks (no permanent inventory change).')+'</p></div>';
       html+='<h3>The Lantern Tavern</h3><p>'+(!doorIsOpen(s,'tavern')?(s.story.healerRescued?'The warning boards can now be removed or the iron lock picked.':'Its door is nailed shut. Help Alden before attempting the barricade.'):
         s.story.tavernQuestComplete?'The Last Candle is saved. Mara points toward a missing page in the House of Books.':
@@ -553,6 +570,7 @@
       openSheet(html);
     }
     heroButton.onclick=()=>{stopHorrorPreview(false);showCharacter();};
+    cottageMapButton.onclick=()=>{stopHorrorPreview(false);showHealerMap();};
     savesButton.onclick=()=>{stopHorrorPreview(false);saveVillagePosition();openCharacters();};
     sheetClose.onclick=closeSheet;
     sheetShade.addEventListener('click',e=>{if(e.target===sheetShade)closeSheet();});
@@ -561,6 +579,8 @@
       const action=button.dataset.sheetAction;
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
+      if(action==='show-healer-map'){showHealerMap();return;}
+      if(action==='follow-healer-map'){closeSheet();followHealerMap();return;}
       if(action==='enter-healer')enterHealer();
       if(action==='retry-healer')startSkillCheck(healerDoorCheck);
       if(action.startsWith('inspect-boarded-')){inspectBoardedDoor(action.slice('inspect-boarded-'.length));return;}
@@ -1097,7 +1117,7 @@
       if(statNumber(s.level)<2){
         openSheet('<div class="rune">☾</div><h2>The Healer’s Cottage</h2><p>A faded healer’s emblem hangs beside the door. Someone or something moves inside, but the iron lock holds fast.</p><p>Reach level 2 and train <b>Open Lock</b> to attempt this door.</p><div class="skill-actions"><button data-sheet-action="close">Return to the road</button></div>');
       }else if(!s.inventory.lockpickTools){
-        openSheet('<div class="rune">◇</div><h2>A narrow iron lock</h2><p>Someone tried to force this door. You will need proper lockpicks. Perhaps one of the roaming monsters is carrying a set.</p><div class="skill-actions"><button data-sheet-action="close">Search the village</button></div>');
+        openSheet('<div class="rune">◇</div><h2>A narrow iron lock</h2><p>Someone tried to force this door. You will need proper lockpicks. Win a battle in the outskirts and look for tools among the spoils.</p><div class="skill-actions"><button data-sheet-action="close">Search the village</button></div>');
       }else if(statNumber(s.skills['Open Lock'])<1){
         openSheet('<div class="rune">◇</div><h2>The lockpicks fit</h2><p>You have the tools, but not the training. Spend a skill rank on <b>Open Lock</b> at your next level-up.</p><div class="skill-actions"><button data-sheet-action="close">Not yet</button></div>');
       }else startSkillCheck(healerDoorCheck);
@@ -1475,6 +1495,38 @@
       if(!exact){toast('No connected road nearby. Use the thumbstick to reach the painted path.');return;}
       route=exact.points;destination=exact.end;
       message.textContent=building?`Following the road to ${building.name}…`:'Following exact road centre · thumbstick for free movement';
+    }
+    // Map pins share the exact authored door approach used by Inspect, not
+    // a guessed roof position; the route never teleports or unlocks the door.
+    function planHealerMapRoute(){
+      const [x,y]=healerDoorCheck.entry,target={x,y};
+      if(free(x,y)&&lineFree(hero,target))return [target];
+      const road=exactRoadRoute(hero,target);
+      if(!road||!free(x,y)||!lineFree(road.end,target))return null;
+      return [...road.points,target];
+    }
+    function showHealerMap(){
+      const s=readProgress();if(!s.inventory.healerCottageMap)return;
+      const [x,y]=healerDoorCheck.entry;
+      const planned=planHealerMapRoute();
+      const path=planned?' <polyline points="'+[hero,...planned].map(p=>Math.round(p.x)+','+Math.round(p.y)).join(' ')+'" fill="none" stroke="#f8d47c" stroke-width="8" stroke-linecap="round" stroke-dasharray="15 10"/>':'';
+      const fromX=Math.round(hero.x),fromY=Math.round(hero.y);
+      openSheet('<h2>Map to the Healer’s Cottage</h2><p>Find the flower-lined cottage west of the village square. The gold pin marks its front path.</p>'+
+        '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Original map of Willowmere, north at the top">'+
+        '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+
+        '<circle cx="'+fromX+'" cy="'+fromY+'" r="19" fill="#a8e9ff" stroke="#122d3b" stroke-width="8"/>'+
+        '<path transform="translate('+x+' '+y+')" d="M0 0 C-9 -20 -30 -38 -30 -56 A30 30 0 0 1 30 -56 C30 -38 9 -20 0 0 Z" fill="#ffd884" stroke="#483519" stroke-width="8"/>'+
+        '<circle cx="'+x+'" cy="'+(y-55)+'" r="9" fill="#6f491c"/></svg></div>'+
+        '<div class="cottage-map-legend"><span>⌖ Gold pin · Healer’s Cottage</span><span>● Blue dot · You</span></div>'+
+        '<p>'+(s.story.healerDoorOpen||s.story.healerRescued?'The cottage is open.':'Bring the lockpicks. You need level 2 and one rank of Open Lock to attempt the door.')+'</p>'+
+        '<div class="skill-actions"><button class="primary" data-sheet-action="follow-healer-map">Follow the road to the cottage</button><button data-sheet-action="close">Back to the village</button></div>');
+    }
+    function followHealerMap(){
+      if(!readProgress().inventory.healerCottageMap)return;
+      const planned=planHealerMapRoute();
+      if(!planned){toast('Use the thumbstick to reach the cobbled road, then reopen Cottage map to follow it.',4400);return;}
+      route=planned;destination=planned.at(-1);
+      message.textContent='Following the road to the Healer’s Cottage…';
     }
     function within(p,polygon){let c=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if(((a[1]>p.y)!==(b[1]>p.y))&&p.x<(b[0]-a[0])*(p.y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 
@@ -2239,6 +2291,7 @@
     const villageLife=window.WillowmereVillageLife.create({windows:watchingWindows.windows,
       sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
     let livedState=readProgress(),livedStory=livedState.story,readLivedStoryAt=0,firstNightWalk=0;
+    cottageMapButton.hidden=!livedState.inventory.healerCottageMap;
     function drawBoardedDoors(){
       if(!boardingArt.complete||!boardingArt.naturalWidth)return;
       const state={...livedState,story:livedStory};
@@ -2404,7 +2457,7 @@
       if(roadFollower.isActive())encounter.walked=0;
       roadFollower.tick(dt,moved,swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
-      if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
+      if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;cottageMapButton.hidden=!livedState.inventory.healerCottageMap;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
       villageLife.tick(dt,{hero,story:livedStory,blocked:horrorFrame.blocked||!!horrorPreview||riverSwim.isActive()});
       horrorDirector.tick(dt,horrorFrame);
@@ -2550,6 +2603,7 @@
       }
       message.textContent='Tap for an exact road path · drag the thumbstick to walk freely';
       toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
+        encounterResult==='victory'&&readProgress().inventory.healerCottageMap&&!readProgress().story.healerDoorOpen?'Use Cottage map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='defeat'?'You escape safely to the village square.':
         'Welcome to Willowmere!');
