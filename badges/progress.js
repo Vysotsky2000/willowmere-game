@@ -7,7 +7,7 @@
  'use strict';
  const tables=[3,4,5,6,7,8,9];
  const catalog=Object.freeze([
-  {id:'riddlekeeper',name:'Riddlekeeper',kind:'Story',goal:3,description:'Solve three different riddles with possessed Moth in the Healer’s Cottage.'},
+  {id:'riddlekeeper',name:'Riddlekeeper',kind:'Story',goal:3,description:'Solve three different Moth riddles.'},
   {id:'friend-of-moth',name:'Friend of Moth',kind:'Story',goal:1,description:'Free Moth in the Healer’s Cottage.'},
   {id:'garden-cartographer',name:'Garden Cartographer',kind:'Story',goal:1,description:'Recover the survey sketch from the Alchemist’s Workshop.'},
   {id:'sevens-scout',name:'Sevens Scout',kind:'Math',goal:5,description:'Answer five different facts in the sevens table.'},
