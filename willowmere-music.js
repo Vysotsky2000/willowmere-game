@@ -21,6 +21,7 @@
 
   let enabled = read(localStorage, preferenceKey) !== '0';
   let pending = false;
+  let scene = '';
   let userGestureSeen = false;
   const previousPosition = Number(read(sessionStorage, positionKey));
 
@@ -40,19 +41,30 @@
   let horrorDuck=0,targetVolume=.52;
   function updateVolume() {
     // The sound effects of scares need space to be heard.
-    targetVolume = (isScareVisible() ? 0.06 : 0.52)*(1-horrorDuck);
+    targetVolume = scene ? 0 : (isScareVisible() ? 0.06 : 0.52)*(1-horrorDuck);
   }
-  window.WillowmereMusic={horrorDuck(value){horrorDuck=Math.max(0,Math.min(.8,value));updateVolume();},tick(dt){audio.volume+=(targetVolume-audio.volume)*Math.min(1,dt*3);}};
+  window.WillowmereMusic={
+    scene(value){
+      if(scene===value)return;
+      scene=value;updateVolume();updateButton();
+      if(!scene&&userGestureSeen)void play();
+    },
+    horrorDuck(value){horrorDuck=Math.max(0,Math.min(.8,value));updateVolume();},
+    tick(dt){
+      audio.volume+=(targetVolume-audio.volume)*Math.min(1,dt*5);
+      if(scene&&audio.volume<.008&&!audio.paused)audio.pause();
+    }
+  };
   audio.volume=.52;
   function updateButton() {
-    const playing = enabled && !audio.paused;
+    const playing = enabled && (scene ? !!window.WillowmereBattleMusic?.status().unlocked : !audio.paused);
     button.textContent = !enabled ? '♫ Off' : playing ? '♫ On' : '♫ Play';
     button.setAttribute('aria-pressed', String(playing));
     button.setAttribute('aria-label', !enabled ? 'Turn on village music' :
       playing ? 'Turn off village music' : 'Play village music');
   }
   async function play() {
-    if (!enabled || document.hidden || pending || !audio.paused) return;
+    if (scene || !enabled || document.hidden || pending || !audio.paused) return;
     pending = true;
     updateVolume();
     try {
@@ -67,7 +79,7 @@
 
   button.addEventListener('click', () => {
     userGestureSeen = true;
-    if (enabled && !audio.paused) {
+    if (enabled && (scene ? window.WillowmereBattleMusic?.status().unlocked : !audio.paused)) {
       enabled = false;
       audio.pause();
     } else {
@@ -75,6 +87,7 @@
       void play();
     }
     write(localStorage, preferenceKey, enabled ? '1' : '0');
+    if(scene){window.WillowmereBattleMusic?.sync();window.WillowmereBattleMusic?.resume().then(updateButton);}
     updateButton();
   });
 
@@ -82,7 +95,10 @@
   function onGameGesture(event) {
     if (event.target instanceof Element && event.target.closest('#music-toggle')) return;
     userGestureSeen = true;
-    if (enabled) void play();
+    if (enabled) {
+      if(scene)window.WillowmereBattleMusic?.resume().then(updateButton);
+      else void play();
+    }
   }
   document.addEventListener('pointerdown', onGameGesture, { passive: true });
   document.addEventListener('keydown', onGameGesture);
@@ -109,6 +125,7 @@
     }
     updateButton();
   });
+  window.addEventListener('pageshow',()=>{if(userGestureSeen)void play();});
   audio.addEventListener('play', updateButton);
   audio.addEventListener('pause', updateButton);
   audio.addEventListener('error', () => {

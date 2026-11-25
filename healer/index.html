@@ -196,7 +196,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
   </section></div>
 </div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
-<script src="/profile-saves.js"></script>
+<script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script>
 <script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
@@ -371,6 +371,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    dialogPanel.classList.toggle('moth-shadowed',source===shadowedMothPortrait);
    const speaking=source===shadowedMothPortrait&&effect==='talk';
    const firstPerson=source===shadowedMothPortrait&&['windup','dodge','hit'].includes(effect);
+   roomScore(firstPerson?'moth-scratch':speaking?'moth-talk':'');
    setMothTalkScene(speaking||firstPerson,speaking);
    dialogPanel.classList.toggle('moth-dodge',firstPerson&&effect==='windup');
    dialogPanel.classList.toggle('moth-firstperson',firstPerson);
@@ -390,10 +391,16 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    else dialogTimer=setInterval(()=>{i=Math.min(text.length,i+1);dialogText.textContent=text.slice(0,i);if(i===text.length){clearInterval(dialogTimer);typing=false;}},26);
    for(const c of choices){const b=document.createElement('button');b.type='button';b.textContent=c.label;b.className=c.primary?'choice':'';
       b.addEventListener('click',()=>{if(typing){clearInterval(dialogTimer);typing=false;dialogText.textContent=completeText;return;}
-        closeDialog();if((c.ask||c.label.trim().endsWith('?'))&&c.act!==askAldenToTrust)askAldenQuestion(c);else c.act?.();});dialogActions.append(b);}
+        closeDialog(true);if((c.ask||c.label.trim().endsWith('?'))&&c.act!==askAldenToTrust)askAldenQuestion(c);else c.act?.();});dialogActions.append(b);}
    if(source===shadowedMothPortrait)dialogActions.firstElementChild?.focus();
  }
- function closeDialog(){
+ function roomScore(override=''){
+   window.WillowmereBattleMusic?.start(override||(read().story.healerRescued?'healer':'healer-haunted'));
+ }
+ roomScore();
+ function closeDialog(continueDialog=false){
+   if(continueDialog!==true)roomScore();
+   else queueMicrotask(()=>{if(dialogShade.hidden)roomScore();});
    clearInterval(dialogTimer);typing=false;dialogShade.hidden=true;dialogActions.innerHTML='';
    setMothTalkScene(false);mothTalk.hidden=true;clearMothReply();mothConversation=null;
    mothActionStage.hidden=true;delete dialogPanel.dataset.mothView;

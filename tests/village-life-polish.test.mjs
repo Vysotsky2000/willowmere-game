@@ -48,9 +48,9 @@ test('unrescued windows can shutter for six seconds, with a long cooldown',()=>{
 test('battle audio has its own preference, clearer unlock and stronger gain',()=>{
   const source=file('battle-music.js');
   assert.match(source,/willowmere-battle-music-enabled-v2/);
-  assert.doesNotMatch(source,/willowmere-overworld-music-enabled-v1/);
-  assert.match(source,/Tap to hear battle music/);
-  assert.match(source,/master\.gain\.setTargetAtTime\(\.88,/);
+  assert.ok(source.includes("kind==='battle'&&!embedded?battleKey:ambientKey"));
+  assert.match(source,/Play music/);
+  assert.ok(source.includes("kind==='battle'?.88:.42"));
   assert.match(source,/document\.addEventListener\('click'/);
 });
 
