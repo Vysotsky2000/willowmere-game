@@ -42,17 +42,33 @@ test('Real Mara dialog offers the optional kitchen without replacing the existin
  const html=file('tavern/index.html'),a=html.indexOf('function mara(){'),b=html.indexOf('function pantry(){',a);
  let state=structuredClone(original),title,choices,dialogText,active='a',writes=0;
  const open=(heading,line,buttons)=>{title=heading;dialogText=line;choices=buttons};
- const scope={read:()=>structuredClone(state),save:s=>{state=structuredClone(s);writes++;return true;},openDialog:open,toast:()=>{},maraPortrait:'mara',
+ const scope={key:'a',profiles:{saveKey:()=>active},read:()=>structuredClone(state),save:s=>{state=structuredClone(s);writes++;return true;},openDialog:open,toast:()=>{},maraPortrait:'mara',
    window:{WillowmereProfiles:{saveKey:()=>active},WillowmereSupper:{...food,quiz:o=>food.quiz({...o,random:()=>0})}}};
  vm.runInNewContext(html.slice(a,b),scope);scope.mara();assert.match(title,/Last Candle/);
- choices.find(c=>c.label==='Talk about fish and soup').act();
- assert.match(dialogText,/0 silver/);assert(choices.some(c=>c.label==='Cook soup · 1 gold'));
+ choices.find(c=>c.label==='Show Mara your perch').act();
+ assert.match(dialogText,/Silver: 0/);assert(choices.some(c=>c.label==='Cook soup · 1 gold'));
  choices.find(c=>c.label==='Sell the perch for silver').act();
  assert.match(dialogText,/5 silver/);choices.find(c=>c.label==='2').act();assert.match(dialogText,/Try that count again/);assert.equal(writes,0);
  const stale=choices.find(c=>c.label==='3');active='b';stale.act();assert.equal(writes,0);active='a';stale.act();
  assert.equal(state.silver,3);assert.equal(writes,1);assert.match(title,/sold/);
  state=recatch(state);scope.maraKitchen();choices.find(c=>c.label==='Cook soup · 2 silver').act();
  choices.find(c=>c.label==='5').act();assert.equal(state.silver,1);assert.equal(state.inventory.riverFishSoup,true);
+});
+test('Mara recognizes perch in Test Kit and allows an explicit return to normal trades',()=>{
+ const html=file('tavern/index.html'),a=html.indexOf('function mara(){'),b=html.indexOf('function pantry(){',a);
+ let state={...structuredClone(original),testKit:true,inventory:{riverPerch:true,riverPerchCount:3}},dialog,choices;
+ const profile={saveKey:()=> 'a'};
+ const ctx={key:'a',profiles:profile,read:()=>structuredClone(state),save:s=>{state=s;return true;},
+  openDialog:(h,t,c)=>{dialog=t;choices=c;},maraPortrait:'mara',window:{WillowmereProfiles:profile,WillowmereSupper:food}};
+ vm.runInNewContext(html.slice(a,b),ctx);
+ ctx.mara();choices.find(c=>c.label==='Show Mara your perch').act();
+ assert.match(dialog,/Perch: 3.*I see your perch.*Turn off Test Kit/);
+ assert(!choices.some(c=>c.label.startsWith('Sell')));assert.equal(inventory.perchCount(state),3);
+ choices.find(c=>c.label==='Turn off Test Kit').act();
+ assert(choices.some(c=>c.label==='Sell the perch for silver'));assert.equal(inventory.perchCount(state),3);
+ const sold=answers(state,'sell',0).save;assert.equal(inventory.perchCount(sold),2);
+ const cooked=answers(sold,'cook',0).save;assert.equal(inventory.perchCount(cooked),1);
+ assert(cooked.inventory.riverFishSoup);assert.equal(inventory.perchCount(state),3);
 });
 test('Home dialogue choices only appear with soup and preserve a bowl on failure',()=>{
  for(const id of ['alden','ilya','nell']){
