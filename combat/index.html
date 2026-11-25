@@ -1225,10 +1225,7 @@ var cottageFoe='';try{cottageFoe=sessionStorage.getItem('willowmere-cottage-foe'
 if(cottageFoe==='bellwraith')M.s.story.cottageShadeDefeated=true;
 if(b.id==='candlegrin')M.s.story.candlegrinDefeated=true;
 var itemNotice='';
-if(tavernFoe==='tavern-rat-duke'){
- var dagger=window.WillowmereLoot.award(M.s,window.WillowmereLoot.FIXED.tavernDuke);
- if(dagger)itemNotice+='<div class="feature"><img class="reward-art" src="/tavern/duke-gnaw-v1.webp" alt="Duke Gnaw and his hidden blade" width="205" height="138"><strong>Found: '+M.esc(dagger.name)+'</strong><small>The rat lord drops a thin, nicked dagger. It is now in your Bag; equip it whenever you wish.</small></div>';
-}
+var dagger=tavernFoe==='tavern-rat-duke'?window.WillowmereLoot.award(M.s,window.WillowmereLoot.FIXED.tavernDuke):null;
 if(b.source==='roam'){
  var params=new URLSearchParams(location.search);
  var dropped=window.WillowmereLoot.rollDrop(M.s,{
@@ -1240,8 +1237,12 @@ var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,
 if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. You can try the cottage lock now. Open Lock training helps, but is not required.</small></div>';
 if(firstBattleLoot?.map)itemNotice+='<div class="feature"><strong>Found: Map to the Healer’s Cottage</strong><small>It marks the front path west of the village square. Open Village Map when you return to Willowmere.</small></div>';
 M.save();M.hud();M.battleHearts();
-var line=tavernFoe==='tavern-rat-scouts'?"Follow the rats to the pantry sacks in the bottom-right corner. Their master, Duke Gnaw, is waiting.":tavernFoe==='tavern-rat-duke'||tavernFoe==='tavern-rat'?"Now search the cellar latch for a clue.":tavernFoe==='tavern-shade'?"Speak to Mara to finish the Last Candle quest.":healerFoe==='shadecat'?"Moth is safe. Go to Alden’s boarded treatment-room door.":healerFoe.startsWith('shade-')?((M.s.story.healerShades&7)===7?"You found all three shades. Go back to Moth.":"Keep searching the sickbed, treatment table, and dark corner. You need to find three shades."):(window.WillowmereHauntFoes?.known(healerFoe)?.victory||null)??(cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.");
-var storyPortrait=tavernFoe==='tavern-rat-duke'?'<img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="Duke Gnaw, the defeated rat lord" width="150" height="100">':healerFoe==='shadecat'?'<img class="reward-art reward-portrait" src="/healer/moth-freed-portrait-v1.webp" alt="Moth the cat, finally free from the shade" width="126" height="112">':'';
+if(tavernFoe==='tavern-rat-duke'){
+ M.open('<div class="intro"><span class="badge">VICTORY</span><h2>Rat King defeated!</h2><p><strong>Next: Search the cellar door at the back of the tavern.</strong></p><div class="result"><b>+'+reward+' gold · +'+battleXP+' battle XP</b>'+(dagger?'<p>'+M.esc(dagger.name)+' is in your Bag.</p>':'')+'</div></div>'+M.options([{text:'Return to the tavern',action:'end-battle'}]),false);
+ return;
+}
+var line=tavernFoe==='tavern-rat-scouts'?"Follow the rats to the sacks at the bottom right.":tavernFoe==='tavern-rat'?"Search the cellar door at the back.":tavernFoe==='tavern-shade'?"Speak to Mara to finish the Last Candle quest.":healerFoe==='shadecat'?"Moth is safe. Go to Alden’s boarded treatment-room door.":healerFoe.startsWith('shade-')?((M.s.story.healerShades&7)===7?"You found all three shades. Go back to Moth.":"Keep searching the sickbed, treatment table, and dark corner. You need to find three shades."):(window.WillowmereHauntFoes?.known(healerFoe)?.victory||null)??(cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.");
+var storyPortrait=healerFoe==='shadecat'?'<img class="reward-art reward-portrait" src="/healer/moth-freed-portrait-v1.webp" alt="Moth the cat, finally free from the shade" width="126" height="112">':'';
 if(libraryFoe==='library-shade')line='Pick the lock on the archive cabinet. Something is still inside.';
 if(libraryFoe==='library-inkbound'){
  line='You found the Root Map. Find Torren at the Worn Shield next.';
