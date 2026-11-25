@@ -116,7 +116,7 @@
       rolling=false;scene.dataset.stage='done';
       prize.innerHTML=run.prize.id==='perch'?'<img src="./fishing-river-perch-v1.svg" alt="" width="100%" height="100%">':prizeArt(run.prize.id);
       prize.hidden=false;
-      note(run.prize.title,'Rolled '+run.die+' · '+(run.prize.id==='perch'?'Perch in your bag: '+fishing.count(read()):'Saved in Pack → Finds'),'Cast again');
+      note(run.prize.title,'Rolled '+run.die+' · '+(run.prize.id==='perch'?(run.die>=16&&run.die<=18?'A salmon in the net, too!':'Perch in your bag: '+fishing.count(read())):'Saved in Pack → Finds'),'Cast again');
     }
     function frame(now){
       frameId=0;if(document.hidden)return;

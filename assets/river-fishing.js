@@ -73,6 +73,7 @@
     if(!available(save)||run?.stage!=='reveal'||!Object.values(finds).includes(run.prize))return false;
     if(run.prize.id==='perch'){if(!inventory.changePerch(save,1))return false;}
     else save.inventory={...save.inventory,[run.prize.item]:true};
+    if(run.die>=16&&run.die<=18)inventory.changeIngredient(save,'riverSalmon',1);
     run.stage='done';return true;
   }
   function canGift(save){
