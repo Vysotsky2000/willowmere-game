@@ -133,10 +133,26 @@
     if(n>1)s.inventory.riverPerchCount=n;else delete s.inventory.riverPerchCount;
     return true;
   }
+  const provisions={'riverSalmon': 'River salmon', 'riverClam': 'River clam', 'gardenVegetables': 'Garden vegetables', 'crowMeat': 'Crow meat', 'burdockRoot': 'Burdock root', 'wildMint': 'Wild mint', 'chamomile': 'Chamomile'};
+  function ingredientCount(s,key){
+    if(key==='riverPerch')return perchCount(s);
+    if(!Object.hasOwn(provisions,key))return 0;
+    const n=s.inventory?.[key];
+    return n===true?1:Number.isSafeInteger(n)&&n>0?n:0;
+  }
+  function changeIngredient(s,key,delta){
+    if(key==='riverPerch')return changePerch(s,delta);
+    if(!Object.hasOwn(provisions,key)||!Number.isSafeInteger(delta))return false;
+    const n=ingredientCount(s,key)+delta;
+    if(!Number.isSafeInteger(n)||n<0)return false;
+    s.inventory={...s.inventory};
+    if(n)s.inventory[key]=n;else delete s.inventory[key];
+    return true;
+  }
   function keepsakes(s){
-    return Object.keys(s&&s.inventory||{}).filter(key=>s.inventory[key]===true).map(key=>{
-      const info=KEEPSAKES[key]||{name:key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()),symbol:'◇',detail:'An item from your adventures.'};
-      const quantity=key==='riverPerch'?perchCount(s):1;
+    return Object.keys(s&&s.inventory||{}).filter(key=>s.inventory[key]===true||ingredientCount(s,key)>0).map(key=>{
+      const info=KEEPSAKES[key]||(provisions[key]?{name:provisions[key],symbol:"♧",detail:"An ingredient for Mara at the Lantern Tavern."}:null)||{name:key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()),symbol:'◇',detail:'An item from your adventures.'};
+      const quantity=ingredientCount(s,key)||1;
       return {id:key,...info,...(quantity>1?{name:info.name+' ×'+quantity}:{})};
     });
   }
@@ -180,5 +196,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });
