@@ -13,11 +13,12 @@
     question('7 × 4 − 9',19,[21,18,19]), question('5 × 8 − 7',33,[33,35,27]),
     question('28 ÷ 4 + 8',15,[12,16,15]), question('6 × 4 + 7',31,[27,31,28])
   ];
+  const reelGoal=8;
   function available(save){return !!save&&!save.testKit;}
   function at(hero,save,reachable){return available(save)&&Math.hypot(hero.x-spot.x,hero.y-spot.y)<=spot.radius&&reachable(spot);}
   function cast(random=Math.random){
-    const q=questions[Math.min(questions.length-1,Math.max(0,Math.floor(random()*questions.length)))];
-    return {q,stage:'cast',delay:500+Math.floor(random()*480)};
+    const index=Math.min(questions.length-1,Math.max(0,Math.floor(random()*questions.length)));
+    return {q:questions[index],index,stage:'cast',delay:500+Math.floor(random()*480),progress:0,fast:0,steady:0,misses:0};
   }
   function tick(run){
     if(run.stage==='cast')run.stage='ripple';
@@ -29,11 +30,27 @@
     run.stage='math';run.started=now;return true;
   }
   function answer(run,n,now=0){
-    if(run.stage!=='math')return 'unavailable';
-    if(n!==run.q.answer){run.retried=true;return 'retry';}
-    const elapsed=Math.max(0,now-run.started);
-    run.target=run.retried?11:elapsed<=3600?4:elapsed<=7000?8:11;
-    run.stage='aim';return 'aim';
+    if(run.stage!=='math'||!run.q.choices.includes(n))return 'unavailable';
+    if(n===run.q.answer){
+      const elapsed=Math.max(0,now-run.started);
+      const pull=elapsed<=2800?3:elapsed<=6500?2:1;
+      run.progress=Math.min(reelGoal,run.progress+pull);
+      run.last=pull===3?'strong':'steady';
+      if(pull===3)run.fast++;
+      if(pull===2)run.steady++;
+      if(run.progress===reelGoal){
+        run.target=run.fast>=2&&run.misses===0?4:run.fast+run.steady>=2&&run.misses<3?8:11;
+        run.stage='aim';return 'aim';
+      }
+    }else{
+      run.misses++;
+      run.progress=Math.max(0,run.progress-1);
+      run.last='slip';
+    }
+    run.index=(run.index+1)%questions.length;
+    run.q=questions[run.index];
+    run.started=now;
+    return run.last==='slip'?'slip':'pull';
   }
   function beginRoll(run){
     if(run.stage!=='aim')return false;
@@ -46,7 +63,7 @@
     return run.stage;
   }
   function land(save,run){
-    if(!available(save)||!questions.includes(run?.q)||run.stage!=='landed')return false;
+    if(!available(save)||!questions.includes(run?.q)||run.stage!=='landed'||run.progress!==reelGoal)return false;
     if(!inventory.changePerch(save,1))return false;
     run.stage='done';return true;
   }
@@ -59,5 +76,5 @@
     save.story.mothFishGift=true;
     return true;
   }
-  return {spot,at,count:inventory.perchCount,cast,tick,hook,answer,beginRoll,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
+  return {spot,reelGoal,at,count:inventory.perchCount,cast,tick,hook,answer,beginRoll,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
 });

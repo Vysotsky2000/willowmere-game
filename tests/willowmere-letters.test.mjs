@@ -34,10 +34,11 @@ test('Real album handler shows unlocked contents, keeps the ending optional, and
  const s={inventory:{searchAldenNote:true},searchFinds:{}};
  let markup='';
  const scope={window:{WillowmereLetters:letters,WillowmereInventory:inventory},readProgress:()=>s,escapeText:x=>x,openSheet:x=>markup=x};
- vm.runInNewContext(v.slice(v.indexOf('    function showLetters('),v.indexOf('    function showBadgeBook(')),scope);
+ vm.runInNewContext(v.slice(v.indexOf('    function letterScroll('),v.indexOf('    function showBadgeBook(')),scope);
  scope.showLetters('searchLibraryNote');assert.doesNotMatch(markup,/flood register|optional mystery/i);
- scope.showLetters('searchAldenNote');assert.match(markup,/In the margin:.*third river step/);
+ scope.showLetters('searchAldenNote');assert.match(markup,/In the margin:.*third river step/);assert.match(markup,/Collected original.*letter-scroll-paper/);
  Object.assign(s.searchFinds,{'library-lane':true,'riverside-reeds':true});
+ scope.showLetters('searchFerrymanNote');assert.match(markup,/Field copy.*letter-scroll-paper/);
  scope.showLetters();assert.match(markup,/3 \/ 3 filed/);assert.match(markup,/Field copy/);assert.match(markup,/letter-guess-step/);
  scope.showLetters('','step');assert.match(markup,/What sort of bell rings underwater/);assert.doesNotMatch(markup,/letter-guess-step/);
  assert.match(v,/data-sheet-action="show-letters">Read your letters/);

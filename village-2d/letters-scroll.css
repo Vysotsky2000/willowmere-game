@@ -1,0 +1,35 @@
+/* The letter is ink on a physical scroll, not copy on the blue reward panel. */
+.letter-scroll{position:relative;margin:13px 4px 12px;isolation:isolate;filter:drop-shadow(0 6px 7px #020608a0)}
+.letter-scroll-paper{position:relative;z-index:0;margin:0 6px;padding:24px clamp(15px,5vw,30px) 37px;color:#362317;
+ background:
+  radial-gradient(ellipse at 15% 34%,#9a632822 0 4%,transparent 20%),
+  radial-gradient(ellipse at 83% 82%,#8d52292e 0,transparent 38%),
+  radial-gradient(ellipse at 72% 19%,#f9e9acb0 0,transparent 57%),
+  linear-gradient(90deg,#bd8c52 0,#dfba78 10%,#f2d99d 27%,#efd39a 73%,#dcb87d 93%,#ab7844);
+ clip-path:polygon(1% 0,99% 0,100% 9%,99.2% 18%,100% 28%,99.1% 44%,99.8% 58%,99% 77%,99.7% 90%,99% 100%,1% 100%,0 91%,.9% 82%,0 64%,.9% 52%,0 38%,1% 25%,.1% 15%);
+ box-shadow:inset 0 14px 20px -8px #6d431d90,inset 0 -13px 18px -9px #7c4f28a0
+}
+.letter-scroll-paper::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.2;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='152' height='152'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.36' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.8'/%3E%3C/svg%3E");
+ mix-blend-mode:multiply
+}
+.letter-scroll-rod{position:absolute;left:0;right:0;height:15px;z-index:2;border-radius:45% / 55%;
+ background:linear-gradient(0deg,#795026,#b47e41 20%,#e2b77a 43%,#ebc88b 59%,#a97945 88%,#6c482d);
+ border:1px solid #9b6d40;box-shadow:0 3px 5px #37200f8c
+}
+.letter-scroll-rod::before,.letter-scroll-rod::after{content:"";position:absolute;top:-1px;width:7px;height:15px;border-radius:50%;
+ background:radial-gradient(ellipse at 65% 50%,#68441f 22%,#ba8b51 40%,#7d552f 62%,#d0a571 75%);box-shadow:0 0 1px #402612}
+.letter-scroll-rod::before{left:-1px}.letter-scroll-rod::after{right:-1px;transform:scaleX(-1)}
+.letter-scroll-rod.top{top:-4px;transform:rotate(-.4deg)}.letter-scroll-rod.bottom{bottom:-4px;transform:rotate(.32deg)}
+.sheet .letter-scroll h2{color:#362419;font-size:clamp(22px,6vw,28px);line-height:1.12;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid #6f49254d}
+.sheet .letter-scroll-ink{margin:0;color:#382418;font:italic 17px/1.46 Georgia,serif}
+.sheet .letter-scroll-margin{margin:13px 0 0;color:#4d3322;font:14px/1.4 Georgia,serif}
+.letter-scroll-seal{position:absolute;right:19px;bottom:11px;width:23px;height:21px;display:grid;place-items:center;border-radius:41% 49% 47% 43%;color:#d09377;
+ background:radial-gradient(at 34% 25%,#9f5441,#6d352e 59%,#4b2927);box-shadow:1px 1px 3px #5333208c,inset 0 0 0 1px #400f2169;font:16px Georgia,serif;transform:rotate(-13deg)
+}
+.sheet .letter-pickup-badge,.sheet .letter-archive-tag{display:inline-flex;align-items:center;gap:7px;margin:0 45px 5px 0;padding:7px 10px;
+ border:1px solid #c49a5a;border-radius:5px;background:#573d26;color:#ffe6a6;letter-spacing:.075em;text-transform:uppercase;font:800 11px/1.15 system-ui,sans-serif}
+.sheet .letter-archive-tag{background:#223436;color:#dfc699;border-color:#92774e}
+.sheet .letter-pickup-filed{padding:8px 12px;margin:13px 0 9px;border-left:3px solid #afbf91;background:#203a37;border-radius:4px;color:#e3f1d6}
+.sheet .letter-pickup-filed small{display:block;color:#c5dabf;line-height:1.35}
+.sheet .letter-pickup .skill-actions{gap:6px}

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import search from '../village-2d/hidden-search.js';
 import inventory from '../assets/willowmere-inventory.js';
+import letters from '../village-2d/letters.js';
 const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 test('Search depends on a clear nearby spot and only a successful roll grants one find per slot',()=>{
  const a={xp:6,gold:4,story:{healerDoorOpen:true}},b=structuredClone(a);
@@ -31,29 +32,32 @@ test('Actual Search handler opens one Spot roll; failure and cancel retry, dupli
  const p=search.sites[2];
  const s={xp:10,gold:8,skills:{Spot:2},inventory:{bellkeeperCharm:true}};
  const notes=[],calls=[],results=[],searchButton={setAttribute(){}};
- let saved=0,currentKey='slot1';
+ let saved=0,currentKey='slot1',writeFails=false;
  const guard={hidden:true};
  const movement={isActive:()=>false,isChecking:()=>false,locked:()=>false,checking:()=>false,actor:()=>null};
  const ctx={
-  window:{WillowmereHiddenSearch:search,WillowmereInventory:inventory,WillowmereSkillChallenge:{openQuick:q=>calls.push(q)}},
+  window:{WillowmereHiddenSearch:{...search,award:(s,id,ok)=>search.award(s,id,ok,()=>0)},WillowmereLetters:letters,WillowmereInventory:inventory,WillowmereSkillChallenge:{openQuick:q=>calls.push(q)}},
   hero:{x:p.x,y:p.y},ready:true,document:{hidden:false,querySelector:()=>null},searchButton,
-  readProgress:()=>structuredClone(s),saveProgress:a=>{Object.assign(s,a);saved++;},
+  readProgress:()=>structuredClone(s),saveProgress:a=>{if(writeFails)return false;Object.assign(s,a);saved++;return true;},
   free:()=>true,lineFree:()=>true,searchCheck:null,healerLockCheck:null,swimChecking:false,riverSwim:movement,roadFollower:movement,pilgrim:movement,pilgrimHide:movement,bridgeHorror:movement,
   profiles:{saveKey:()=>currentKey},witnessTransition:false,encounter:{pending:false},changingCharacter:false,
   horrorPreview:null,sheetShade:guard,horrorVeil:guard,witnessVeil:guard,route:[],destination:null,
   joystick:{reset(){}},pressed:new Set(),keyDirs:new Set(),toast:s=>notes.push(s),openSheet:s=>results.push(s),escapeText:String,skillBonus:()=>4
  };
- vm.runInNewContext(html.slice(from,to),ctx);
+ vm.runInNewContext(html.slice(html.indexOf('    function letterScroll('),html.indexOf('    function showLetters('))+html.slice(from,to),ctx);
  ctx.refreshSearchButton();assert.equal(searchButton.hidden,false);
  ctx.startSearch();ctx.startSearch();assert.equal(calls.length,1);
  assert.equal(calls[0].skillName,'Spot');assert.equal(calls[0].skillBonus,4);assert.equal(calls[0].dc,11);
  calls[0].onComplete({success:false});assert.equal(saved,0);assert.match(notes[0],/again/);
  ctx.startSearch();calls[1].onCancel();calls[1].onComplete({success:true});assert.equal(saved,0);
  ctx.startSearch();currentKey='slot2';calls[2].onComplete({success:true});assert.equal(saved,0);
- ctx.startSearch();calls[3].onComplete({success:true});calls[3].onComplete({success:true});
+ ctx.startSearch();writeFails=true;calls[3].onComplete({success:true});assert.equal(saved,0);assert.equal(results.length,0);assert.equal(searchButton.hidden,false);
+ writeFails=false;ctx.startSearch();calls[4].onComplete({success:true});calls[4].onComplete({success:true});
  assert.equal(saved,1);assert.equal(s.gold,12);assert.equal(s.xp,12);assert.equal(searchButton.hidden,true);
  assert.equal(results.length,1);
  const found=inventory.keepsakes(s).find(item=>p.extras.includes(item.id));
  assert.ok(found);assert.ok(results[0].includes(found.name));assert.ok(results[0].includes(found.detail));assert.match(results[0],/Pack → Finds/);
- ctx.startSearch();assert.equal(calls.length,4);
+ assert.match(results[0],/Collectible found.*letter-scroll-paper.*Added to Pack → Finds.*Original filed in Willowmere Letters/s);
+ assert.doesNotMatch(results[0],/In the margin/);
+ ctx.startSearch();assert.equal(calls.length,5);
 });
