@@ -1,0 +1,132 @@
+(()=>{'use strict';
+ const M=window.WillowmereWestCottage, key=window.WillowmereProfiles.saveKey(), $=s=>document.querySelector(s);
+ function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{return {};}}
+ function write(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch{notify('Progress could not save. Try again.');return false;}}
+ const leave=()=>location.assign('/village-2d/');
+ if(!M.canEnter(read())){location.replace('/village-2d/');return;}
+ const canvas=$('#scene'),g=canvas.getContext('2d',{alpha:false}), tip=$('#tip'), action=$('#action'),dialog=$('#dialog'),form=$('#question'),answer=$('#answer');
+ const hero={...M.SPAWN},camera={x:hero.x,y:hero.y}, keys=new Set(),stick=window.WillowmereIndoorJoystick.attach($('#stick'));
+ const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
+ const map=new Image(),nell=new Image(),mother=new Image();nell.src='./nell-sprite.svg?v=1';mother.src='./nells-mother-sprite.svg?v=1';
+ const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const W=M.W,H=M.H,height=290;
+ const base=document.createElement('canvas');base.width=W;base.height=H;
+ let ready=false,layers=[],route=[],act=null,objective=0,dawnAt=-Infinity,prev=performance.now(),timer=0,dialogReturn=null,ending=false;
+ const boyKeys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
+ const clear=()=>{route=[];keys.clear();stick.reset();};
+ function notify(msg,ms=5000){clearTimeout(timer);tip.hidden=false;tip.textContent=msg;timer=setTimeout(()=>tip.hidden=true,ms);}
+ function startedHint(){const at=M.stage(read());return ['Look for the moonwhite flower beside the bed.','Head to the hearth.','Return to the bedside candle.','Look at the window.','The letter is in your Bag and Willowmere Letters.'][at];}
+ function persistOutcome(id,input){
+  const result=M.step(read(),id,input);if(result.status!=='ok')return result.status;
+  if(!write(result.save))return 'blocked';
+  objective=M.stage(result.save);return 'ok';
+ }
+ function button(label,onClick,primary=false){
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=onClick;if(primary)b.className='primary';return b;
+ }
+ function finishDialog(){if(dialog.open)dialog.close();form.hidden=true;act=null;}
+ function panel(heading,line,buttons,challenge=null){
+  clear();act=challenge;form.hidden=!act;answer.value='';$('#feedback').textContent='';
+  $('#heading').textContent=heading;$('#words').textContent=line;
+  $('#buttons').replaceChildren(...buttons.map(([label,callback,primary])=>button(label,callback,primary)));
+  if(!dialog.open){dialogReturn=document.activeElement;dialog.showModal();}
+  requestAnimationFrame(()=>{if(dialog.open)(form.hidden?$('#buttons').firstElementChild:answer)?.focus();});
+ }
+ dialog.addEventListener('close',()=>{form.hidden=true;act=null;dialogReturn?.focus?.();});
+ form.addEventListener('submit',event=>{
+  event.preventDefault();if(!act)return;
+  const task=act,result=persistOutcome(task.id,answer.value);
+  if(result==='retry'){$('#feedback').textContent='Not quite. Count again.';answer.select();return;}
+  if(result!=='ok')return;
+  panel(task.heading,task.after,[['Continue',()=>{finishDialog();notify(startedHint());},true]]);
+ });
+ function begin(){
+  if(!ready||uiBlocked())return;
+  const at=objective,task=M.stages[at];
+  if(!task||Math.hypot(hero.x-task.x,hero.y-task.y)>120)return;
+  if(task.id==='flower'){
+   if(persistOutcome(task.id)!=='ok')return;
+   panel(task.heading,task.line,[['Try the hearth',()=>{finishDialog();notify(startedHint());},true]]);
+  }else if(task.answer!==undefined)panel(task.heading,task.line,[['Step back',finishDialog]],task);
+  else{
+   if(persistOutcome(task.id)!=='ok')return;
+   clear();ending=true;dawnAt=performance.now();notify('The window turns gold…',1700);
+   setTimeout(()=>{ending=false;panel(task.heading,task.line,[['Keep the letter',()=>{finishDialog();notify('Letter from the Last Morning added to your collection.');},true],['Read the letter',readLetter]]);},1150);
+  }
+ }
+ function readLetter(){panel(M.letter.title,M.letter.text,[['Close',finishDialog,true]]);}
+ $('#leave').onclick=leave;action.onclick=()=>objective===4?readLetter():begin();
+ const uiBlocked=()=>ending||dialog.open||!!$('.wmi-veil:not([hidden])');
+ document.addEventListener('click',e=>{if(e.target?.closest('.wmi-open'))clear();});
+ addEventListener('keydown',e=>{
+  if(uiBlocked()||!boyKeys[e.key]||e.target?.closest?.('input,button,.wm-joystick'))return;
+  keys.add(e.key);e.preventDefault();route=[];
+ });
+ addEventListener('keyup',e=>keys.delete(e.key));
+ addEventListener('blur',clear);
+ function zoom(){return innerWidth<600?.84:Math.max(.65,Math.min(1.05,innerHeight/1440));}
+ canvas.addEventListener('pointerup',e=>{
+  if(!ready||uiBlocked())return;
+  const z=zoom(),r=canvas.getBoundingClientRect(); const target={x:camera.x+(e.clientX-r.left-r.width/2)/z,y:camera.y+(e.clientY-r.top-r.height/2)/z};
+  route=M.findPath(hero,target)||[];
+ });
+ function shadow(ctx){
+  if(objective>=3)return;
+  ctx.save();ctx.fillStyle='#221b2db5';ctx.translate(317,276);ctx.rotate(-.96);ctx.fillRect(-1,-26,2,26);
+  for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(Math.sin(i*1.53)*4,-25+Math.cos(i*1.53)*4,3.1,1.4,i,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+ }
+ function gold(ctx,alpha){
+  if(alpha<=0)return;
+  ctx.save();ctx.globalAlpha=alpha;ctx.globalCompositeOperation='screen';
+  const light=ctx.createRadialGradient(502,186,13,502,186,118);light.addColorStop(0,'#ffc875e6');light.addColorStop(.53,'#e89143b3');light.addColorStop(1,'#bc662800');
+  ctx.fillStyle=light;ctx.fillRect(384,68,236,236);ctx.restore();
+  ctx.save();ctx.globalAlpha=alpha*.54;ctx.fillStyle='#ffc975';ctx.beginPath();ctx.moveTo(441,111);ctx.lineTo(559,119);ctx.lineTo(560,246);ctx.lineTo(444,248);ctx.closePath();ctx.clip();ctx.globalCompositeOperation='screen';ctx.fillRect(438,110,122,139);ctx.restore();
+ }
+ function standing(ctx){
+  if(!nell.complete||!nell.naturalWidth)return;
+  ctx.save();ctx.fillStyle='#17100c6b';ctx.beginPath();ctx.ellipse(426,548,33,10,0,0,Math.PI*2);ctx.fill();
+  const nh=237,nw=nh*nell.naturalWidth/nell.naturalHeight;ctx.drawImage(nell,426-nw/2,555-nh,nw,nh);ctx.restore();
+ }
+ function bake(){
+  const b=base.getContext('2d');b.clearRect(0,0,W,H);b.drawImage(map,0,0,W,H);
+  if(mother.complete&&mother.naturalWidth)b.drawImage(mother,114,300,116,123);
+  layers=M.layers(base);
+ }
+ function frame(now){
+  const dt=Math.min(.065,Math.max(0,(now-prev)/1000));prev=now;
+  if(!ready){requestAnimationFrame(frame);return;}
+  let moving=false;
+  if(!uiBlocked()){
+   let speed=245*dt;let dx=stick.x,dy=stick.y;for(const k of keys){dx+=boyKeys[k][0];dy+=boyKeys[k][1];}
+   if(dx||dy)route=[];else if(route.length){const p=route[0],vx=p.x-hero.x,vy=p.y-hero.y;if(Math.hypot(vx,vy)<8)route.shift();else {dx=vx;dy=vy;speed=Math.min(speed,Math.hypot(vx,vy));}}
+   if(dx||dy){const scale=speed/Math.max(1,Math.hypot(dx,dy)),before={x:hero.x,y:hero.y};M.advance(hero,dx*scale,dy*scale);
+    moving=Math.hypot(hero.x-before.x,hero.y-before.y)>.2;
+    if(moving)hero.face=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';}
+   if(hero.y>=1478&&hero.x>370&&hero.x<650){leave();return;}
+  }
+  const task=M.stages[objective],show=task&&Math.hypot(hero.x-task.x,hero.y-task.y)<=120;
+  action.hidden=uiBlocked()||(!show&&objective!==4);
+  const label=objective===4?'Read the dawn letter':task?.label;if(action.textContent!==label)action.textContent=label;
+  const w=innerWidth,h=innerHeight,z=zoom(),dpr=Math.min(devicePixelRatio||1,1.6);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  const clamp=(p,k,x)=>k>=x/2?x/2:Math.min(x-k,Math.max(k,p));
+  camera.x+=(clamp(hero.x,w/(2*z),W)-camera.x)*Math.min(1,dt*9);
+  camera.y+=(clamp(hero.y,h/(2*z),H)-camera.y)*Math.min(1,dt*9);
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0a1014';g.fillRect(0,0,w,h);g.translate(w/2-camera.x*z,h/2-camera.y*z);g.scale(z,z);
+  g.drawImage(base,0,0);shadow(g);
+  const elapsed=now-dawnAt;gold(g,elapsed>=0&&elapsed<5200?(reduced()?.40:.82*Math.min(1,elapsed/680,(5200-elapsed)/1750)):0);
+  if(hero.y>=548)standing(g);
+  const row=hero.face==='up'?2:hero.face==='down'?0:1,phase=moving?[1,0,1,2][Math.floor(now/145)%4]:1;
+  window.WillowmereAppearance.draw(g,{...hero,row,frame:phase,height,fallback:atlas,shadow:true});
+  if(hero.y<548)standing(g);
+  M.foreground(g,layers,hero,height);
+  requestAnimationFrame(frame);
+ }
+ objective=M.stage(read());
+ map.onload=()=>{bake();ready=true;notify(startedHint(),9000);};
+ mother.onload=()=>{if(ready)bake();};
+ map.onerror=()=>{tip.hidden=false;tip.textContent='The cottage painting could not load. Refresh to retry.';};
+ window.WillowmereSceneRaster.load(map,'./scene-raster.json?v=1');
+ requestAnimationFrame(frame);
+})();

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161a1b"><title>Willowmere · West Cottage</title><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#111519;color:#f3e5ce;overscroll-behavior:none;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}button,input{min-height:45px;font:600 14px system-ui,sans-serif;border-radius:10px}
+button{cursor:pointer;touch-action:manipulation;color:#f8ead0;padding:8px 13px;border:1px solid #b69262;background:#252f2f;box-shadow:0 3px 12px #0007}button:focus-visible,input:focus-visible{outline:2px solid #edca8f;outline-offset:2px}
+#top,#bottom{position:fixed;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:0 10px;gap:8px;pointer-events:none}#top>* ,#bottom>*{pointer-events:auto}
+#top{top:calc(8px + env(safe-area-inset-top))}#bottom{bottom:calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
+h1{font:600 15px Georgia,serif;letter-spacing:.06em;margin:0;padding:10px 11px;border-radius:8px;background:#101719eb}.tools{display:grid;justify-items:end;gap:8px}#character{display:none}#action,.primary{background:#615035;border-color:#dbb77e}
+#tip{position:fixed;top:calc(61px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:88%;margin:0;padding:8px 13px;color:#f5e6ce;background:#181d20ef;border:1px solid #b6926285;border-radius:10px;font-size:13px;text-align:center;pointer-events:none}
+dialog{border:1px solid #bc9766;border-radius:15px;background:#1b2426;color:inherit;width:min(357px,calc(100vw - 24px));max-height:85dvh;padding:20px;box-shadow:0 20px 90px #000c}dialog::backdrop{background:#070d14cb}
+dialog h2{font:600 24px Georgia,serif;margin:0 0 9px}dialog p{font-size:15px;line-height:1.45;margin:0 0 8px}#buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}#buttons>*{flex:1}form{display:grid;gap:7px}input{width:100%;color:#fff;background:#10191c;border:1px solid #ab936e;padding:7px 10px}#feedback{min-height:22px;color:#f8be94;margin:2px 0}
+</style></head><body>
+<canvas id="scene" aria-label="West Cottage. Use the joystick, arrow keys, or tap the floor to walk."></canvas>
+<div id="top"><h1>West Cottage</h1><button id="leave">Back to village</button></div>
+<p id="tip" role="status" aria-live="polite">Loading the cottage…</p>
+<div id="bottom"><div id="stick" class="wm-joystick" role="group" tabindex="0" aria-label="Walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
+<div class="tools"><button id="action" hidden></button><button id="character" tabindex="-1" aria-hidden="true">Hero</button></div></div>
+<dialog id="dialog" aria-labelledby="heading"><h2 id="heading"></h2><p id="words"></p><form id="question" hidden><label for="answer">Your answer</label><input id="answer" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="3"><p id="feedback" role="status" aria-live="polite"></p><button class="primary" type="submit">Check answer</button></form><div id="buttons"></div></dialog>
+<script src="/profile-saves.js"></script><script src="/indoor-geometry.js"></script><script src="/indoor-joystick.js"></script>
+<script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/assets/willowmere-inventory.js?v=last-morning1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/scene-raster.js"></script><script src="./model.js?v=1"></script><script src="./room.js?v=1"></script>
+</body></html>
