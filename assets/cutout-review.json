@@ -242,6 +242,24 @@
         "noTerrain": true,
         "notes": "Checked hair wisps and cloth over transparency, all sides padded. No terrain, pillow or bed pixels."
       }
+    },
+    {
+      "path": "village-2d/fishing-twilight-river-v1.svg",
+      "role": "scene",
+      "usage": "Painted twilight river background under the fishing mini-game at all stages.",
+      "reason": "Complete oil-painted river, wooded banks, far stone bridge, and cottages; never redrawn as foreground."
+    },
+    {
+      "path": "village-2d/fishing-river-perch-v1.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "Perch silhouette beneath the bobber and separate catch sprite drawn over the river panel.",
+      "reason": "Only the isolated perch anatomy, scales, and fins.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected dorsal spines, tail tips, perimeter and the transparent gap under the curved body, with a small alpha safety border. No floor, terrain or water."
+      }
     }
   ]
 }
