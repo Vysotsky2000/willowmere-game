@@ -34,7 +34,7 @@ test('Fishing uses one walkable riverbank spot, never overlaps Search and never 
   for(let i=0;i<5;i++)assert.equal(fishing.tick(run),'bite','no timed penalty');
   assert.equal(fishing.hook(run),true);
   assert.equal(fishing.answer(run,run.q.choices.find(n=>n!==run.q.answer)),'slip');assert.equal(run.stage,'math');
-  assert(reel(run)>=3);assert(fishing.beginRoll(run));assert.equal(fishing.roll(run,()=>.95),'landed');
+  assert(reel(run)>=3);assert(fishing.beginRoll(run));assert.equal(fishing.roll(run,()=>.55),'landed');
   const candidate=structuredClone(s);
   assert.equal(fishing.land({...candidate,testKit:true},run),false);
   assert.equal(fishing.land(candidate,run),true);
@@ -69,25 +69,26 @@ test('Real bank controls cast, animate a permanent bite and timed die, support r
  fishButton.onclick();scope.answerFishing('cast');key='slot-two';timers.shift()();assert.doesNotMatch(html,/Reel in!/);scope.closeSheet();
  fishButton.onclick();scope.answerFishing('cast');timers.shift()();assert.match(html,/Bubbles by the bobber/);timers.shift()();
  assert.match(html,/Reel in!/);assert.equal(timers.length,0);
- scope.answerFishing('hook');assert.match(html,/4 × 6 − 5/);
- scope.answerFishing('answer-14');assert.match(html,/slipped back.*3 × 7 \+ 4/s);assert.equal(writes,0);
- hero.x-=26;scope.answerFishing('answer-25');assert.equal(writes,0);hero.x+=26;
- scope.answerFishing('answer-25');assert.match(html,/Line in: 3 \/ 8/);
- scope.answerFishing('answer-22');scope.answerFishing('answer-15');assert.match(html,/Roll d20/);assert.match(html,/Roll 8 or higher/);assert.equal(writes,0);
+ scope.answerFishing('hook');assert.match(html,/27 \+ 6/);
+ scope.answerFishing('answer-31');assert.match(html,/pulled away.*42 \+ 5/s);assert.equal(writes,0);
+ hero.x-=26;scope.answerFishing('answer-47');assert.equal(writes,0);hero.x+=26;
+ scope.answerFishing('answer-47');assert.match(html,/Line in: 1 \/ 8/);
+ for(const n of [44,65,82])scope.answerFishing('answer-'+n);
+ assert.match(html,/You landed a catch/);assert.match(html,/Roll d20/);assert.equal(writes,0);
  assert.equal(timers.length,0,'the die waits for a tap');scope.answerFishing('roll');assert.match(html,/Rolling the d20/);
- timers.shift()();assert.match(html,/perch got away.*Rolled 1/s);assert.equal(writes,0);
+ timers.shift()();assert.match(html,/waterlogged boot.*Rolled 1/s);assert.equal(writes,1);assert(saved.inventory.riverBoot);
  scope.answerFishing('cast');scope.answerFishing('twitch');assert.match(html,/Twitch again/);
  scope.answerFishing('twitch');assert.match(html,/Reel in!/);timers.shift()();timers.shift()();
  scope.answerFishing('hook');now+=1600;
- random=()=>.95;for(const n of [19,25,22])scope.answerFishing('answer-'+n);assert.match(html,/Roll 4 or higher/);
+ random=()=>.55;for(const n of [33,47,44])scope.answerFishing('answer-'+n);assert.match(html,/You landed a catch/);
  scope.answerFishing('roll');scope.answerFishing('roll');
- scope.answerFishing('answer-19');assert.equal(timers.length,1);
- timers.shift()();assert.match(html,/caught a river perch/);assert.match(html,/Rolled 20/);assert.match(html,/Perch in your bag: 1/);assert.match(html,/Cast again/);assert.match(html,/carved-d20-still\.webp/);
- assert.equal(writes,1);assert.equal(saved.inventory.riverPerch,true);assert.equal(saved.gold,8);
- scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,false);scope.answerFishing('answer-19');assert.equal(writes,1);
+ scope.answerFishing('answer-33');assert.equal(timers.length,1);
+ timers.shift()();assert.match(html,/caught a river perch/);assert.match(html,/Rolled 12/);assert.match(html,/Perch in your bag: 1/);assert.match(html,/Cast again/);assert.match(html,/carved-d20-still\.webp/);
+ assert.equal(writes,2);assert.equal(saved.inventory.riverPerch,true);assert.equal(saved.gold,8);
+ scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,false);scope.answerFishing('answer-33');assert.equal(writes,2);
  fishButton.onclick();scope.answerFishing('cast');scope.answerFishing('twitch');scope.answerFishing('twitch');timers.shift()();timers.shift()();
- scope.answerFishing('hook');for(const n of [19,25,22])scope.answerFishing('answer-'+n);scope.answerFishing('roll');timers.shift()();
- assert.match(html,/Perch in your bag: 2/);assert.match(html,/Cast again/);assert.equal(writes,2);
+ scope.answerFishing('hook');for(const n of [33,47,44])scope.answerFishing('answer-'+n);scope.answerFishing('roll');timers.shift()();
+ assert.match(html,/Perch in your bag: 2/);assert.match(html,/Cast again/);assert.equal(writes,3);
  assert.equal(inventory.perchCount(saved),2);
  scope.answerFishing('cast');assert.match(html,/Twitch the line/);scope.closeSheet();
  assert(s.includes("action.startsWith('fish-')){answerFishing(action.slice(5));return;}"));
@@ -95,7 +96,7 @@ test('Real bank controls cast, animate a permanent bite and timed die, support r
 });
 test('Cured Moth accepts a saved catch at every ribbon and bell stage without touching that errand',()=>{
  const s=file('healer/index.html'),run=fishing.cast(()=>0);
- fishing.tick(run);fishing.tick(run);fishing.hook(run);reel(run);fishing.beginRoll(run);fishing.roll(run,()=>.95);
+ fishing.tick(run);fishing.tick(run);fishing.hook(run);reel(run);fishing.beginRoll(run);fishing.roll(run,()=>.55);
  const base={story:{healerCatFreed:true},xp:3,gold:2};
  const stages=[structuredClone(base.story)];
  salvage.accept(base.story);stages.push(structuredClone(base.story));
@@ -117,26 +118,25 @@ test('Cured Moth accepts a saved catch at every ribbon and bell stage without to
  }
 });
 
-test('Fast, medium, and slow answers set independent thresholds, with no timeout or guaranteed catch',()=>{
- for(const [time,target,steps] of [[2800,4,3],[2801,8,4],[6500,8,4],[6501,11,8],[60000,11,8]]){
-  for(let die=1;die<=20;die++){
-   const run=fishing.cast(()=>0), save={inventory:{}};
-   fishing.tick(run);fishing.tick(run);fishing.hook(run,100);
-   assert.equal(fishing.roll(run,()=>.99),'unavailable');
-   assert.equal(reel(run,time),steps);assert.equal(run.target,target);
-   assert.equal(fishing.roll(run,()=>.99),'unavailable');assert(fishing.beginRoll(run));assert(!fishing.beginRoll(run));
-   assert.equal(fishing.land(save,run),false);
-   assert.equal(fishing.roll(run,()=>(die-.5)/20),die>=target?'landed':'escaped');assert.equal(run.die,die);
-   assert.equal(fishing.roll(run,()=>.99),'unavailable');
-   assert.equal(fishing.land(save,run),die>=target);
-  }
+test('The d20 selects loot only; every roll after reeling in awards an item exactly once',()=>{
+ for(let die=1;die<=20;die++){
+  const run=fishing.cast(()=>0), save={inventory:{}};
+  fishing.tick(run);fishing.tick(run);fishing.hook(run,100);
+  assert.equal(fishing.roll(run,()=>.99),'unavailable');
+  assert.equal(reel(run),3);
+  assert(fishing.beginRoll(run));assert(!fishing.beginRoll(run));
+  assert.equal(fishing.land(save,run),false);
+  assert.equal(fishing.roll(run,()=>(die-.5)/20),'landed');assert.equal(run.die,die);
+  assert.equal(fishing.roll(run,()=>.99),'unavailable');
+  assert.equal(fishing.land(save,run),true);assert.equal(fishing.land(save,run),false);
+  assert.deepEqual(inventory.keepsakes(save).map(x=>x.name),[die<=4?'Waterlogged boot':die>=19?'River pearl':'River perch']);
  }
 });
 
 test('A legacy perch stacks after a catch, and Moth eats exactly one',()=>{
  const s={inventory:{riverPerch:true},story:{healerCatFreed:true},gold:12};
  const run=fishing.cast(()=>0);
- fishing.tick(run);fishing.tick(run);fishing.hook(run);reel(run);fishing.beginRoll(run);fishing.roll(run,()=>.99);
+ fishing.tick(run);fishing.tick(run);fishing.hook(run);reel(run);fishing.beginRoll(run);fishing.roll(run,()=>.55);
  assert(fishing.land(s,run));assert.equal(inventory.perchCount(s),2);
  assert.deepEqual(inventory.keepsakes(s).map(x=>x.name),['River perch ×2']);
  assert(fishing.giveFish(s));assert.equal(inventory.perchCount(s),1);
@@ -144,11 +144,16 @@ test('A legacy perch stacks after a catch, and Moth eats exactly one',()=>{
  assert.equal(fishing.giveFish(s),false);
 });
 
-test('Wrong answers let the fish slip slightly and rotate in a new question; the reel recovers without a deadline',()=>{
+test('The line constantly pays out; simple sums recover distance and the catch can escape before the die',()=>{
  const run=fishing.cast(()=>0);fishing.tick(run);fishing.tick(run);fishing.hook(run,0);
- assert.equal(fishing.answer(run,19,1000),'pull');assert.equal(run.progress,3);
- assert.equal(fishing.answer(run,21,2000),'slip');assert.equal(run.progress,2);
- assert.equal(run.q.text,'6 × 5 − 8');
- assert.equal(fishing.answer(run,22,99000),'pull');assert.equal(run.progress,3);
+ assert.equal(fishing.advance(run,1),'math');assert(run.progress<0);
+ assert.equal(fishing.answer(run,33,1000),'pull');assert(run.progress>2.4);
+ const progress=run.progress;
+ assert.equal(fishing.advance(run,2),'math');assert(run.progress<progress);
+ assert.equal(fishing.answer(run,45,2000),'slip');
+ assert.equal(run.q.text,'36 + 8');
  assert(reel(run)>=2);
+ const lost=fishing.cast(()=>0);fishing.tick(lost);fishing.tick(lost);fishing.hook(lost);
+ assert.equal(fishing.advance(lost,20),'escaped');assert(!fishing.beginRoll(lost));
+ assert.equal(fishing.roll(lost,()=>.99),'unavailable');assert(!fishing.land({inventory:{}},lost));
 });

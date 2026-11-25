@@ -100,16 +100,7 @@
 .fish-skill-die img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 54%;
  /* Tight to the existing relic art, without its original black square. */
  clip-path:polygon(49% 12.1%,52% 12.1%,79.8% 30.6%,82.4% 34%,82.5% 64.5%,80.7% 68%,52.5% 87.2%,49.3% 87.8%,20.2% 68%,18.6% 64.5%,18.6% 34%,21% 31%)}
-.fish-skill-die.is-rolling img{
- animation:wm-relic-roll 1.25s cubic-bezier(.24,.64,.36,1) both}
-@keyframes wm-relic-roll{
- 0%{transform:perspective(280px) translate(-76%,-10%) rotateY(0deg) rotateX(24deg) rotateZ(-360deg) scale(.78)}
- 25%{transform:perspective(280px) translate(-49%,-35%) rotateY(169deg) rotateX(-27deg) rotateZ(-190deg) scale(.89)}
- 55%{transform:perspective(280px) translate(-16%,4%) rotateY(293deg) rotateX(25deg) rotateZ(-56deg) scale(.94)}
- 75%{transform:perspective(280px) translate(-3%,-6%) rotateY(348deg) rotateX(-12deg) rotateZ(-7deg) scale(1)}
- 90%{transform:perspective(280px) translate(0,1%) rotateY(365deg) rotateX(5deg) rotateZ(4deg) scale(1)}
- 100%{transform:perspective(280px) rotateY(360deg) rotateX(0) rotateZ(0deg) scale(1)}
-}
+.fish-skill-die canvas{display:block;width:100%;height:100%}
 @keyframes wm-bubble{from{transform:translateY(4px) scale(.55);opacity:.25}60%{opacity:1}to{transform:translateY(-7px);opacity:0}}
 @keyframes wm-rod-cast{from{transform:rotate(-14deg)}to{transform:rotate(0)}}
 @media(prefers-reduced-motion:reduce){.fish-water *{animation:none!important}}
@@ -168,8 +159,6 @@
 .sheet .campaign-fishing-guide p{margin:4px 0 7px}
 .campaign-fishing-guide button{width:100%}
 
-.fish-math :is(.fish-float,.fish-ring,.fish-bubbles,.fish-shape){
- transition:left .26s ease-out,top .26s ease-out}
 .fish-math .fish-shape,.fish-aim .fish-shape{opacity:.72;filter:brightness(.57) saturate(.58) blur(.45px)}
 .fish-tension{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;
  color:#e0d3aa;font:600 12px system-ui,sans-serif;padding:1px 2px;margin:2px 0}
@@ -177,3 +166,12 @@
 .fish-tension meter::-webkit-meter-bar{border:1px solid #7b735a;border-radius:8px;background:#122329}
 .fish-tension meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#57776f,#c0b07a)}
 @media(prefers-reduced-motion:reduce){.fish-math :is(.fish-float,.fish-ring,.fish-bubbles,.fish-shape){transition:none}}
+
+.fish-straining .fish-line{stroke:#ede2cba6}
+.fish-straining .fish-ring{border-color:#d8ddbe99}
+.fish-tension meter::-webkit-meter-suboptimum-value,.fish-tension meter::-webkit-meter-even-less-good-value{
+ background:linear-gradient(90deg,#84412d,#ad7046)}
+.fish-prize-boot .fish-shape,.fish-prize-pearl .fish-shape{display:none}
+.fish-found-mark{position:absolute;z-index:3;left:calc(var(--bob-x) - 17px);top:calc(var(--bob-y) - 42px);
+ width:34px;height:34px;filter:drop-shadow(0 3px 3px #0b191c);animation:wm-fish-jump .56s ease-out}
+.fish-found-mark img,.fish-found-mark svg{width:100%;height:100%;display:block}
