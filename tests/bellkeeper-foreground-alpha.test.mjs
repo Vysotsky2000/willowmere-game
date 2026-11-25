@@ -51,3 +51,36 @@ test('the Bellkeeper masks use isolated original native-size artwork',async()=>{
  assert.equal(f.canDraw(layer(ls,'rocking-chair-back'),{x:824,y:747}),true);
  assert.equal(f.canDraw(layer(ls,'rocking-chair-body'),{x:828,y:904}),false);
 });
+
+test('the handbell table hides boots only from the far side, not while walking up to its front',async()=>{
+ const mover=require('../forest-cottage/cottage-movement.js');
+ const original=await loadImage(raw);
+ const table=layer(f.makeLayers(original,createCanvas),'handbell-table');
+ const atlas=await loadImage(new URL('../assets/hero-walk-leather-v2.webp',import.meta.url).pathname);
+ const sw=atlas.width/4,sh=atlas.height/3,h=290,w=h*sw/sh;
+ const advance=(x,y,dy)=>{
+  const p={x,y};
+  assert(mover.walkable(x,y));
+  for(let i=0;i<200;i++)if(!mover.move(p,0,dy))break;
+  return p;
+ };
+ function paintedBootCoverage(p,row,frame){
+  const pass=createCanvas(180,40),g=pass.getContext('2d');
+  g.drawImage(atlas,frame*sw,row*sh,sw,sh,90-w/2,40-h,w,h);
+  const a=g.getImageData(0,0,180,40).data;
+  g.clearRect(0,0,180,40);
+  if(f.canDraw(table,p))g.drawImage(table.canvas,table.x-Math.round(p.x)+90,table.y-Math.round(p.y)+40);
+  const b=g.getImageData(0,0,180,40).data;
+  return a.reduce((n,alpha,i)=>n+Number(i%4===3&&alpha>=200&&b[i]>=225),0);
+ }
+ const far=advance(125,1120,2);
+ assert(far.y>1180&&far.y<1205);
+ for(let frame=0;frame<4;frame++)assert(paintedBootCoverage(far,0,frame)>100,'far table remains in front of partially concealed boots');
+ for(const x of [88,105,130,145,174,198,206]){
+  const near=advance(x,1360,-2);
+  assert(near.y>=1270&&near.y<=1286,'feet still reach the front ground contact at x='+x);
+  assert.equal(mover.findPath({x,y:1360},{x,y:near.y-16}),null,'tapping the solid base still fails');
+  for(let frame=0;frame<4;frame++)assert.equal(paintedBootCoverage(near,2,frame),0,'no clips on the near side, x='+x+' frame='+frame);
+ }
+ assert(f.canDraw(table,{x:212,y:1247}),'intended side overlap is retained');
+});
