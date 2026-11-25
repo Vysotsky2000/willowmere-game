@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 134">
+<defs>
+<linearGradient id="wood" x2=".13" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b38a55"/><stop offset=".5" stop-color="#865b39"/><stop offset="1" stop-color="#392722"/></linearGradient>
+<radialGradient id="end"><stop stop-color="#ddbc80"/><stop offset=".8" stop-color="#946846"/><stop offset="1" stop-color="#633e2b"/></radialGradient>
+<linearGradient id="paper" x2="1" y2="1"><stop stop-color="#dec398"/><stop offset="1" stop-color="#a58155"/></linearGradient>
+<pattern id="weft" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 2H8 M 4 2L2 6" stroke="#dcaf67" stroke-opacity=".35" stroke-width="1.5"/></pattern>
+<g id="log">
+<path d="M26 4L103 7 109 14 108 29 101 36 24 33Z" fill="url(#wood)" stroke="#4e3129" stroke-width="2"/>
+<path d="M31 8l63 4m-55 7 58 2m-66 6 54 4m-34-18 33 3M9 22l14 3" fill="none" stroke="#4b322c" stroke-width="1.4" opacity=".7"/>
+<ellipse cx="26" cy="18.5" rx="16" ry="15" fill="url(#end)" stroke="#53392f" stroke-width="2"/>
+<path d="M25 8c13 0 15 18 2 21C14 28 13 11 25 8zm0 5c7 0 8 10 1 11s-8-10-1-11zm0 7 8 7" fill="none" stroke="#664533" stroke-width="1"/>
+</g>
+</defs>
+<path d="M53 75Q48 13 99 14t45 62" fill="none" stroke="#805d38" stroke-width="9"/>
+<path d="M53 71Q50 17 99 17t43 58" fill="none" stroke="#c29b5e" stroke-width="2"/>
+<ellipse cx="94" cy="78" rx="68" ry="18" fill="#32241e" stroke="#987245" stroke-width="4"/>
+<use href="#log" transform="translate(65 69) scale(.53 .47) rotate(-7)"/>
+<path d="M26 80Q92 105 160 80l-12 31q-11 17-53 17-43-2-55-17Z" fill="url(#wood)" stroke="#5b3f29" stroke-width="2"/>
+<path d="M27 81Q96 101 160 81l-12 30q-11 17-53 17-43-2-55-17Z" fill="url(#weft)"/>
+</svg>

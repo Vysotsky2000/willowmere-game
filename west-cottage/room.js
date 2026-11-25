@@ -9,7 +9,7 @@
  const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
  const map=new Image(),nell=new Image(),mother=new Image();nell.src='./nell-sprite.svg?v=1';mother.src='./nells-mother-sprite.svg?v=1';
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const W=M.W,H=M.H,height=290,supper=window.WillowmereSupper,serve=$('#serve-nell');
+ const W=M.W,H=M.H,height=290,supper=window.WillowmereSupper,serve=$('#serve-nell'),talk=$('#nell-story');
  let nellCanReceive=!!supper?.canDeliver(read(),'nell');
  const base=document.createElement('canvas');base.width=W;base.height=H;
  let ready=false,layers=[],route=[],act=null,objective=0,dawnAt=-Infinity,prev=performance.now(),timer=0,dialogReturn=null,ending=false;
@@ -71,6 +71,46 @@
    getKey:()=>window.WillowmereProfiles.saveKey(),back:finishDialog,
    open:(heading,line,choices)=>panel(heading,line,choices.map(c=>[c.label,c.act??finishDialog,c.primary]))});
  };
+ let firewoodFinished=M.firewoodDone(read());
+ const nearNell=()=>Math.hypot(hero.x-426,hero.y-550)<=155;
+ const firewoodArt=[
+  ['wood-basket','An almost empty basket with one short log.'],
+  ['wood-note','A paper note beside a single flower, separate from the flower by the bed.'],
+  ['wood-bundle','A bundle of firewood tied with twine.']
+ ];
+ function firewoodPanel(heading,line,beat,choices){
+  panel(heading,line,choices);
+  const [picture,alt]=firewoodArt[beat],scene=document.createElement('div');
+  scene.className='wood-story';scene.setAttribute('data-beat',String(beat));
+  const girl=document.createElement('img');
+  girl.alt='';girl.src='./nell-sprite.svg?v=1';
+  const prop=document.createElement('img');
+  prop.className='wood-prop';prop.alt=alt;prop.src='./'+picture+'.svg?v=1';
+  scene.replaceChildren(girl,prop);vision.replaceChildren(scene);vision.hidden=false;
+ }
+ function firewoodEnd(){
+  firewoodPanel('Putting it right','Garrick brought wood. I’ll work at his stall to repay him.',2,[['Close',finishDialog,true]]);
+ }
+ function firewoodPromise(){
+  const result=M.finishFirewood(read());
+  if(result.status==='locked')return;
+  if(result.status==='ok'&&!write(result.save)){
+   firewoodPanel('Try again','The story couldn’t save.',1,[['Try again',firewoodPromise,true],['Come back later',finishDialog]]);
+   return;
+  }
+  firewoodFinished=true;
+  firewoodEnd();
+ }
+ function firewoodConfession(){
+  firewoodPanel('Nell tells Garrick','I sold your market flower to buy wood. I should have asked.',1,
+   [['Listen to Garrick',firewoodPromise,true],['Come back later',finishDialog]]);
+ }
+ talk.onclick=()=>{
+  if(!ready||uiBlocked()||!nearNell())return;
+  if(firewoodFinished){firewoodEnd();return;}
+  firewoodPanel('Nell’s firewood','I need to tell Garrick what I did.',0,
+   [['Go with Nell',firewoodConfession,true],['Come back later',finishDialog]]);
+ };
  const uiBlocked=()=>ending||dialog.open||!!$('.wmi-veil:not([hidden])');
  document.addEventListener('click',e=>{if(e.target?.closest('.wmi-open'))clear();});
  addEventListener('keydown',e=>{
@@ -122,7 +162,8 @@
   }
   const task=M.stages[objective],show=task&&Math.hypot(hero.x-task.x,hero.y-task.y)<=120;
   action.hidden=uiBlocked()||(!show&&objective!==4);
-  serve.hidden=uiBlocked()||!nellCanReceive||Math.hypot(hero.x-426,hero.y-550)>155;
+  serve.hidden=uiBlocked()||!nellCanReceive||!nearNell();
+  talk.hidden=uiBlocked()||!nearNell();
   const label=objective===4?'See the sunrise again':task?.label;if(action.textContent!==label)action.textContent=label;
   const w=innerWidth,h=innerHeight,z=zoom(),dpr=Math.min(devicePixelRatio||1,1.6);
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}

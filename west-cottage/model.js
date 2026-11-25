@@ -18,6 +18,12 @@ function step(save,id,input){
  return {status:'ok',save:{...save,story:{...save.story,lastMorningStage:at+1},
   inventory:{...save.inventory,...(at===3?{lastMorningLetter:true}:{})}}};
 }
+const firewoodDone=s=>s?.story?.nellFirewoodDone===true;
+function finishFirewood(save){
+ if(!canEnter(save))return {status:'locked'};
+ if(firewoodDone(save))return {status:'remembered'};
+ return {status:'ok',save:{...save,story:{...save.story,nellFirewoodDone:true}}};
+}
 const outline=[[64,371],[125,359],[230,355],[426,354],[590,355],[679,357],[706,363],[730,380],[774,397],[817,414],[858,429],[896,447],[934,465],
  [938,503],[939,539],[943,580],[946,632],[952,664],[955,780],[961,904],[962,1000],[969,1114],[969,1209],[970,1307],[960,1397],
  [897,1407],[817,1411],[738,1415],[669,1421],[657,1497],[357,1497],[347,1421],[277,1415],[203,1413],[126,1409],[55,1399],
@@ -104,7 +110,7 @@ function foreground(g,list,p,height=290){
  for(const l of list)if(p.y<=l.depth&&p.y>=l.y&&p.y-height<=l.y+l.h&&p.x+height/2>=l.x&&p.x-height/2<=l.x+l.w)
   g.drawImage(l.canvas,l.x,l.y);
 }
-const api={W,H,SPAWN,stages,stage,step,letter,hasLetter,canEnter,walkable,clear,advance,findPath,layers,foreground,defs,depths};
+const api={W,H,SPAWN,stages,stage,step,firewoodDone,finishFirewood,letter,hasLetter,canEnter,walkable,clear,advance,findPath,layers,foreground,defs,depths};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.WillowmereWestCottage=api;
 })(typeof window==='undefined'?globalThis:window);

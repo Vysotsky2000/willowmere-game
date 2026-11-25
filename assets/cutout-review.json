@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path": "west-cottage/wood-basket.svg", "role": "cutout", "kind": "prop", "usage": "Nell’s optional illustrated firewood dialogue: empty woven log basket.", "review": {"checkerboard": true, "noTerrain": true, "notes": "Only the object is drawn. The dialogue supplies the backdrop and drop shadow independently."}},
+    {"path": "west-cottage/wood-note.svg", "role": "cutout", "kind": "prop", "usage": "Nell’s optional illustrated firewood dialogue: paper and separate market flower.", "review": {"checkerboard": true, "noTerrain": true, "notes": "Only the object is drawn. The dialogue supplies the backdrop and drop shadow independently."}},
+    {"path": "west-cottage/wood-bundle.svg", "role": "cutout", "kind": "prop", "usage": "Nell’s optional illustrated firewood dialogue: stack of split logs with twine.", "review": {"checkerboard": true, "noTerrain": true, "notes": "Only the object is drawn. The dialogue supplies the backdrop and drop shadow independently."}},
     {"path":"tavern/mara-preparation.svg","role":"scene","usage":"Six close views of Mara preparing specific dishes at the hearth.","reason":"Each framed kitchen view includes its own cooking vessels, hands and wood background."},
     {"path": "tavern/mara-counter.svg", "role": "scene", "usage": "Painted counter scene · counter", "reason": "Close views on the kitchen counter are framed illustrations, displayed inside the counter interface."},
     {"path": "tavern/mara-pan.svg", "role": "scene", "usage": "Painted counter scene · pan", "reason": "Close views on the kitchen counter are framed illustrations, displayed inside the counter interface."},
