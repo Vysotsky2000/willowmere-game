@@ -28,3 +28,10 @@ Inspect top-down tables, counters and stairs as part of the room painting; do no
 
 **Static result:** Existing cutouts have visible transparent surrounds; full room and portrait paintings are correctly classified as scenes. No new playable mechanics.
 
+
+## Mara’s counter
+
+- `tavern/mara-counter.svg`, `tavern/mara-service.svg`, `tavern/mara-pan.svg` and `tavern/mara-kettle.svg` are close-view paintings with intentional kitchen backgrounds.
+- `tavern/mara-menu.svg` contains framed still lifes of nine recipes and three coins.
+- `tavern/mara-hand.svg` is a transparent painted hand and cuff. The spaces between the fingers and beyond the wrist show the counter beneath.
+- `tavern/mara-preparation.svg` contains six framed kitchen scenes for smoking salmon, clam stew, roasted vegetables, pie, delivery soup and burdock brew.

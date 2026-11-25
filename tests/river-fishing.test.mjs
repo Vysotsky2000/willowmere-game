@@ -47,7 +47,7 @@ test('The first shoal gives thinking time, while an unattended or badly slipping
  const slip=fishing.cast();fishing.advance(slip,41);
  assert.equal(fishing.pop(slip,0,10),'slip');assert.equal(slip.stage,'escaped');
 });
-test('All twenty faces award existing items only after the catch lands, once per run',()=>{
+test('All twenty faces award the catch and occasional salmon only after landing, once per run',()=>{
  for(let die=1;die<=20;die++){
   const run=fishing.cast(),save={inventory:{},gold:7,xp:3};
   assert(!fishing.roll(run));assert(!fishing.land(save,run));reel(run);assert(!fishing.roll(run));
@@ -56,7 +56,9 @@ test('All twenty faces award existing items only after the catch lands, once per
   assert(!fishing.land({...save,testKit:true},run));
   assert(fishing.land(save,run));assert(!fishing.land(save,run));
   const reloaded=JSON.parse(JSON.stringify(save));
-  assert.deepEqual(inventory.keepsakes(reloaded).map(x=>x.name),[die<=4?'Waterlogged boot':die>=19?'River pearl':'River perch']);
+  const expected=[die<=4?'Waterlogged boot':die>=19?'River pearl':'River perch'];
+  if(die>=16&&die<=18)expected.push('River salmon');
+  assert.deepEqual(inventory.keepsakes(reloaded).map(x=>x.name),expected);
   assert.equal(reloaded.gold,7);assert.equal(reloaded.xp,3);
  }
 });
