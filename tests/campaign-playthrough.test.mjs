@@ -40,7 +40,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  vm.runInNewContext(segment(combat,'M.victory=function(){','M.defeat=function(){'),battleScope);
  const run=(id,source,foeKey,foe)=>{
   Object.assign(M,{s,KEY:'disposable',battleDone:false,battle:{id,source,enemy:{gold:2,xp:4}},
-   $:()=>staticButton,clearDukeSpeech(){},animateBattle(){},save(){},hud(){},battleHearts(){},gainXP(x){s.xp=(s.xp||0)+x;},esc:x=>x,open:x=>{text=x;},options:()=>''});
+   $:()=>staticButton,clearDukeSpeech(){},animateBattle(){},save(){},hud(){},battleHearts(){},gainXP(x){s.xp=(s.xp||0)+x;},esc:x=>x,open:x=>{text=x;},options:choices=>choices.map(c=>c.text).join(' | ')});
   storage.clear();battleScope.location.search='?villageEncounter='+id;
   if(source==='roam'){
    battleScope.location.search+='&adventure=disposable-run';
@@ -84,10 +84,15 @@ test('Fresh campaign advances through real reward and room handlers, with action
  s.story.tavernDoorOpen=true;
  run('cellar-rats','tavern','tavern-foe','tavern-rat-scouts');next('tavern',/bottom-right/);
  run('rat-duke','tavern','tavern-foe','tavern-rat-duke');next('tavern',/cellar latch/);
+ assert.match(text,/Rat King defeated!/);
+ assert.match(text,/Next: Search the cellar door at the back of the tavern/);
+ assert.match(text,/Return to the tavern/);
+ assert.match(text,/Needle is in your Bag/);
+ assert.doesNotMatch(text,/Continue the adventure|learning XP/);
  const tavern=scene('tavern','function mara(){','function battle(foe,origin){',{
   maraPortrait:'',window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
  });
- tavern.cellar();next('tavern',/candle on the central table/);
+ tavern.cellar();assert.match(text,/Next: Inspect the candle on the middle table/);next('tavern',/candle on the central table/);
  run('moonshade','tavern','tavern-foe','tavern-shade');next('tavern',/Speak to Mara/);
  tavern.mara();assert.match(text,/House of Books/);
 
