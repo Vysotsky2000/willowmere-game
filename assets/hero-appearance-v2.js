@@ -15,7 +15,7 @@
  function atlas(s,fallback){const i=images[outfit(s||state())];return i&&i.complete&&i.naturalWidth?i:fallback;}
  // Anchors measured on the painted poses in a 150-unit square, relative to
  // the top-left of each frame. The caller mirrors this space for left travel.
- const headX=[[80,78,80,79],[84,82,84,83],[75,76,75,76]];
+ const headX=[[80,79,80,79],[84,83,84,83],[75,76,76,77]];
  const beltX=[[67,67,68,68],[80,77,80,78],[93,92,93,92]];
  const fittings=new Image();
  fittings.decoding='async';

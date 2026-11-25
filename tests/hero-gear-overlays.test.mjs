@@ -53,5 +53,27 @@ test('Helmets, painted coats and held gear still draw; every shared page loads t
  assert.equal(helm[1][3],0);
  assert.equal(calls({shopEquip:{helm:'leather-cap'}})[1][3],128);
  assert.equal(calls({shopEquip:{weapon:'stone-sword'}}).length,2);
- for(const page of inventoryPages)assert.match(read(page+'/index.html'),/hero-appearance-v2\.js\?v=stable-gear1/);
+ for(const page of inventoryPages)assert.match(read(page+'/index.html'),/hero-appearance-v2\.js\?v=helm-fit1/);
+});
+
+test('both existing helmets stay on the surveyed crown across idle, mirrored steps and the wrap',()=>{
+ const draw=renderer();
+ const fitted=[[80,79,80,79],[84,83,84,83],[75,76,76,77]];
+ for(const [row,faces] of [[0,['down']],[1,['right','left']],[2,['up']]]){
+  for(const face of faces)for(const torso of ['old-padded','cracked-leather','rusted-mail','legacy-fallback']){
+   for(const frame of [1,0,1,2,3,1])for(const height of [49.6,290]){
+    const gear={torso};const view={x:201,y:462,face,row,frame,height,fallback:{naturalWidth:1448,naturalHeight:1086}};
+    const save={armor:torso==='legacy-fallback'?3:0,shopEquip:gear};
+    for(const helm of ['dented-helm','leather-cap']){
+     const actual=draw({...save,shopEquip:{...gear,helm}},view),bare=draw(save,view);
+     const moves=actual.filter(([op])=>op==='drawImage'),bareMoves=bare.filter(([op])=>op==='drawImage');
+     assert.equal(moves.length,2);assert.deepEqual(moves[0],bareMoves[0]);
+     const w=row===1?24:25;
+     assert.deepEqual(moves[1],['drawImage','/assets/hero-fittings-v1.svg',row*128,helm==='dented-helm'?0:128,128,128,
+      fitted[row][frame]-w/2,(row===2?-3:-5)-(helm==='leather-cap'&&row===0?3:0),w,w]);
+     assert.equal(actual.some(p=>p[0]==='scale'&&p[1]===-1&&p[2]===1),face==='left');
+    }
+   }
+  }
+ }
 });
