@@ -11,7 +11,6 @@
 <path d="M25 8c13 0 15 18 2 21C14 28 13 11 25 8zm0 5c7 0 8 10 1 11s-8-10-1-11zm0 7 8 7" fill="none" stroke="#664533" stroke-width="1"/>
 </g>
 </defs>
-<ellipse cx="93" cy="119" rx="78" ry="10" fill="#0d0806" opacity=".38"/>
 <use href="#log" transform="translate(24 67) rotate(5) scale(1.24 1.14)"/>
 <use href="#log" transform="translate(31 55) rotate(-11) scale(1.20 1.19)"/>
 <use href="#log" transform="translate(15 75) rotate(6) scale(1.12 1.05)"/>

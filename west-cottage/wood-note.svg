@@ -11,7 +11,6 @@
 <path d="M25 8c13 0 15 18 2 21C14 28 13 11 25 8zm0 5c7 0 8 10 1 11s-8-10-1-11zm0 7 8 7" fill="none" stroke="#664533" stroke-width="1"/>
 </g>
 </defs>
-<ellipse cx="94" cy="119" rx="68" ry="9" fill="#0d0806" opacity=".4"/>
 <path d="M42 50 117 35 137 101 63 116 57 110Z" fill="url(#paper)" stroke="#76563d" stroke-width="2"/>
 <path d="M53 61l55-11m-51 20 53-12m-49 21 49-12m-43 22 35-9" stroke="#755540" stroke-width="2" opacity=".7"/>
 <path d="M118 110q14-25 33-67m-20 43q-22-13-18-21 19 2 18 21m6-13q14-12 25-6-9 8-25 6" fill="#6a7942" stroke="#415436" stroke-width="2"/>
