@@ -127,7 +127,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -400,10 +400,10 @@
         x:hero.x,y:hero.y,face:hero.face,at:Date.now()
       }));}catch(e){}
     }
-    let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null;
+    let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null,stepMarkerKey=null;
     function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
-      fishingCheck=null;diveRun=null;wraithRun=null;
+      fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
@@ -411,7 +411,7 @@
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
-      fishingCheck=null;diveRun=null;wraithRun=null;
+      fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
@@ -469,6 +469,8 @@
       const guide=campaign.describe(s),nextHouse=guide.houses.find(h=>h.current);
       html+='<h3>What to do next</h3><p>'+(nextHouse?nextHouse.name+': '+nextHouse.detail:'All seven chapters to date are complete. The roots point toward the Old Mill.')+'</p>'+
         '<button data-sheet-action="show-village-map">⌖ Open Village Map</button>';
+      const stepHint=window.WillowmereThirdStep?.hint(s);
+      if(stepHint)html+='<p><b>The Third Step · Optional</b><br>'+escapeText(stepHint)+'</p>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
       else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
       html+='<h3>Skills · d20 + bonus</h3>';
@@ -695,6 +697,7 @@
     sheetContent.addEventListener('click',e=>{
       const button=e.target.closest('button[data-sheet-action]');if(!button)return;
       const action=button.dataset.sheetAction;
+      if(action.startsWith('step-')){actThirdStep(action.slice(5));return;}
       if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
       if(action.startsWith('dive-')){actDive(action.slice(5));return;}
       if(action.startsWith('fish-answer-')){answerFishing(Number(action.slice(12)));return;}
@@ -2445,7 +2448,7 @@
         g.restore();
       }
     }
-    const dive=window.WillowmereDive,wraith=window.WillowmereWraith;
+    const dive=window.WillowmereDive,wraith=window.WillowmereWraith,thirdStep=window.WillowmereThirdStep;
     const diveButton=document.querySelector('#dive-button');
     function diveHere(){return dive?.at(hero,p=>free(hero.x,hero.y)&&lineFree(hero,p));}
     function startDive(){
@@ -2468,25 +2471,37 @@
     }
     function showDive(token){
       const {depth,breath,reachedBed}=token.level;
-      const direction=reachedBed?'You reached the riverbed. Surface to finish.':'Swim deeper to the glint, then surface.';
-      const deep=depth===0&&wraith&&dive.learned(readProgress())?
+      const state=readProgress(),questStage=thirdStep?.stage(state),learned=dive.learned(state);
+      const marker=depth===0&&!token.clapper&&['offer','looking','found'].includes(questStage)?
+        '<button type="button" class="wraith-surface" data-sheet-action="step-marker" style="margin-top:7px">'+
+        (questStage==='found'?'Return clapper to the marker':'Read the ferryman’s marker')+'</button>':'';
+      const recovery=depth===2&&questStage==='looking'&&learned&&!token.clapper?
+        '<button class="wraith-surface" data-sheet-action="dive-clapper" style="margin-top:7px">Lift the brass clapper</button>':'';
+      const direction=token.clapper?'Clapper in hand. Surface now.':recovery?'The clapper is wedged beneath the third step.':reachedBed?'You reached the riverbed. Surface to finish.':'Swim deeper to the glint, then surface.';
+      const deep=depth===0&&wraith&&learned&&!token.clapper?
         '<button type="button" class="wraith-surface" data-sheet-action="dive-deep-water" style="margin-top:7px">Explore deep water · Optional</button>':'';
       openSheet('<h2>Under the river</h2><p>'+direction+'</p>'+diveScene(depth)+
         '<p><strong>'+dive.names[depth]+'</strong></p><p class="dive-breath"><label for="dive-breath">Breath: '+breath+' / '+dive.maxBreath+'</label><meter id="dive-breath" min="0" max="'+dive.maxBreath+'" value="'+breath+'"></meter></p>'+
         '<div class="dive-actions">'+
         '<button data-sheet-action="dive-deeper"'+(depth>=dive.names.length-1?' disabled':'')+'>Swim deeper</button>'+
         '<button data-sheet-action="dive-shallower"'+(depth<=0?' disabled':'')+'>Swim up</button>'+
-        '<button class="primary" data-sheet-action="dive-surface">Surface now</button></div>'+deep);
+        '<button class="primary" data-sheet-action="dive-surface">Surface now</button></div>'+recovery+marker+deep);
       diveRun=token;
       diveButton.hidden=true;
-      const focus=sheetContent.querySelector(reachedBed?'[data-sheet-action="dive-surface"]':'[data-sheet-action="dive-deeper"]');
+      const focus=sheetContent.querySelector(recovery?'[data-sheet-action="dive-clapper"]':reachedBed?'[data-sheet-action="dive-surface"]':'[data-sheet-action="dive-deeper"]');
       focus?.focus();
     }
     function actDive(action){
       const token=diveRun;
       if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!diveHere())return;
+      if(action==='clapper'){
+        const state=readProgress();
+        if(token.level.depth===2&&!token.clapper&&dive.learned(state)&&thirdStep?.stage(state)==='looking')
+          showDive({...token,clapper:true});
+        return;
+      }
       if(action==='deep-water'){
-        if(token.level.depth!==0||!wraith||!dive.learned(readProgress()))return;
+        if(token.level.depth!==0||token.clapper||!wraith||!dive.learned(readProgress()))return;
         openSheet('<h2>Beyond the reeds</h2><p>Two gold eyes open in the silt. Turn back, or solve two problems to fend it off.</p>'+
           wraithImage()+'<div class="dive-actions"><button class="primary" data-sheet-action="wraith-fight">Face the river wraith</button>'+
           '<button class="wraith-surface" style="grid-column:1/-1" data-sheet-action="wraith-surface">Surface now</button></div>');
@@ -2499,12 +2514,52 @@
       if(!level.end){showDive({...token,level});return;}
       const state=readProgress();
       const learned=dive.finish(state,level);
-      if(learned)saveProgress(state);
+      const rescued=thirdStep?.advance(state,'land',{...token,level});
+      if(learned||rescued)saveProgress(state);
+      if(rescued){showThirdStepMarker();return;}
       const title=learned?'Dive learned!':'Back on the bank';
       const line=learned?'You reached the riverbed and surfaced safely. You can practice here again.':
-        level.end==='air'?'You float back to the bank safely. Try fewer strokes next time.':'You climb out on the same bank.';
+        level.end==='air'?(token.clapper?'You float back safely. The clapper slips back onto the step.':'You float back to the bank safely. Try fewer strokes next time.'):'You climb out on the same bank.';
       openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
       sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+    }
+    function showThirdStepMarker(){
+      const state=readProgress(),stage=thirdStep?.stage(state);
+      let line,action='';
+      if(stage==='offer'){
+        line='Recover the brass clapper from the third step. The ferryman left a hook here for it.';
+        action='<button class="primary" data-sheet-action="step-accept">Look for the clapper</button>';
+      }else if(stage==='looking'){
+        line=dive.learned(state)?'Dive to the riverbed and lift the clapper under the third step.':
+          'Learn Dive first. Swim down to the glint, then surface.';
+        action='<button class="primary" data-sheet-action="step-dive">Back to Dive</button>';
+      }else if(stage==='found'){
+        line='Hang the brass clapper on the ferryman’s marker.';
+        action='<button class="primary" data-sheet-action="step-return">Hang up the clapper</button>';
+      }else return;
+      openSheet('<h2>The Third Step</h2><p>'+line+'</p><div class="skill-actions">'+action+
+        '<button data-sheet-action="close">Leave the marker</button></div>');
+      stepMarkerKey=profiles.saveKey();
+      sheetContent.querySelector('[data-sheet-action^="step-"]')?.focus();
+    }
+    function actThirdStep(action){
+      if(sheetShade.hidden||!diveHere()||!thirdStep)return;
+      if(action==='marker'){
+        if(diveRun?.key===profiles.saveKey()&&diveRun.level.depth===0&&!diveRun.clapper)showThirdStepMarker();
+        return;
+      }
+      if(stepMarkerKey!==profiles.saveKey())return;
+      const state=readProgress();
+      if(action==='accept'&&thirdStep.advance(state,'accept')){
+        saveProgress(state);showThirdStepMarker();
+      }else if(action==='dive'&&thirdStep.stage(state)==='looking'){
+        closeSheet();startDive();
+      }else if(action==='return'&&thirdStep.advance(state,'return')){
+        saveProgress(state);
+        openSheet('<h2>The Third Step · Complete</h2><p>The clapper is still. From beneath the water, a bell rings once.</p>'+
+          '<p><b>+'+thirdStep.rewardGold+' gold</b></p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+        sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+      }
     }
     function wraithImage(){
       return '<div class="dive-wraith"><img src="./river-wraith.svg?v=1" alt="A translucent river wraith with two tarnished gold eyes" width="480" height="240"></div>';
