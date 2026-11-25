@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+import {readSceneRaster} from '../tools/assets/read-scene-raster.mjs';
+const require=createRequire(import.meta.url),M=require('../west-cottage/model.js'), {loadImage,createCanvas,Path2D}=require('@napi-rs/canvas');
+globalThis.Path2D=Path2D;
+const file=name=>fs.readFileSync(new URL('../'+name,import.meta.url),'utf8');
+const art=new URL('../west-cottage/scene-raster.json',import.meta.url);
+const initial={gold:20,story:{healerRescued:true,villagerFlowerAsked:true,unknownOldFlag:true},inventory:{villagerFlower:true,unknownOldItem:true},armor:2};
+test('West Cottage can be visited after rescue, and only correct ordered work grants the optional letter once',()=>{
+ assert.equal(M.canEnter({story:{healerDoorOpen:true}}),false);
+ assert.equal(M.step({story:{}},'flower').status,'locked');
+ assert.equal(M.step(initial,'window').status,'unavailable');
+ assert.equal(M.stage(initial),0);
+ const s1=M.step(initial,'flower').save;assert(s1);assert.equal(M.stage(s1),1);
+ for(const input of ['',null,'0','5','12.0','12 nonsense'])assert.equal(M.step(s1,'hearth',input).status,'retry');
+ const s2=M.step(s1,'hearth',' 12 ').save;assert.equal(M.stage(s2),2);
+ assert.equal(M.step(s2,'candle','10').status,'retry');
+ const s3=M.step(s2,'candle','11').save;assert.equal(M.stage(s3),3);assert(!M.hasLetter(s3));
+ const s4=M.step(JSON.parse(JSON.stringify(s3)),'window').save;assert.equal(M.stage(s4),4);assert(M.hasLetter(s4));
+ assert.equal(M.step(s4,'window').status,'unavailable');
+ const expected=structuredClone(initial);expected.story.lastMorningStage=4;expected.inventory.lastMorningLetter=true;assert.deepEqual(s4,expected);
+ assert.equal(M.stage(initial),0);assert.equal(M.stage({inventory:{lastMorningLetter:true}}),4);
+ assert.equal(require('../assets/willowmere-inventory.js').KEEPSAKES.lastMorningLetter.detail,M.letter.text);
+});
+test('the blue footprints block both movement methods and the marked sill remains a clear exit',()=>{
+ for(const [x,y,targetX,targetY] of [[512,700,512,320],[552,668,244,671],[390,1040,128,1040],[550,920,912,943],
+  [690,830,858,814],[615,500,839,467],[515,650,424,540],[180,1230,180,1460],[845,1240,845,1450]]){
+  const p={x,y},target={x:targetX,y:targetY};assert(M.walkable(x,y),JSON.stringify(p));assert(!M.walkable(targetX,targetY),JSON.stringify(target));
+  assert(!M.clear(p,target));assert.equal(M.findPath(p,target),null);
+  M.advance(p,targetX-x,targetY-y);assert(M.walkable(p.x,p.y));assert(Math.hypot(p.x-targetX,p.y-targetY)>10);
+ }
+ assert(M.clear(M.SPAWN,{x:512,y:1483}));assert(M.clear({x:512,y:1100},{x:886,y:1130}));
+ let origin=M.SPAWN;
+ for(const p of [...M.stages,{x:512,y:1483}]){
+  const route=M.findPath(origin,p);assert(route?.length);
+  for(const q of route){assert(M.clear(origin,q),p.id);origin=q;}
+ }
+});
+test('actual cropped raised layers keep floor, doorway and hearth transparent and do not hide a hero from the front',async()=>{
+ const map=await loadImage(readSceneRaster(art));assert.deepEqual([map.width,map.height],[1024,1536]);
+ const layers=M.layers(map,createCanvas),out=createCanvas(1024,1536).getContext('2d');
+ assert.equal(layers.length,10);assert(!layers.some(x=>x.id==='hearth'));
+ for(const l of layers)out.drawImage(l.canvas,l.x,l.y);
+ for(const [x,y] of [[500,1440],[530,720],[550,1140],[870,1040],[814,439],[560,405],[298,667],[322,376]])assert.equal(out.getImageData(x,y,1,1).data[3],0,'clear '+x+','+y);
+ for(const [x,y] of [[24,500],[985,580],[114,1361],[900,1400],[130,500],[318,613],[900,756],[912,924],[139,955]])assert.equal(out.getImageData(x,y,1,1).data[3],255,'raised '+x+','+y);
+ for(const [id,from] of [['bed',{x:206,y:748}],['stool',{x:320,y:758}],['sewing-table',{x:828,y:976}],['basket',{x:913,y:1030}],['chest',{x:112,y:1190}]]){
+  while(M.walkable(from.x,from.y-1))from.y--;
+  assert(from.y>M.depths[id],id+' front boots are in front of prop depth');
+ }
+});
+test('Nell’s real village dialogue still gives the old flower route and offers the playable cottage to old post-healer saves',()=>{
+ const page=file('village-2d/index.html'),a=page.indexOf('function inspectFlowerVillager(){'),b=page.indexOf('function askFlowerVillager(){',a);
+ let save=initial,p;
+ const scope={readProgress:()=>save,questPanel:(title,line,art,choices)=>p={title,line,choices},villagerArt:'nell'};
+ vm.runInNewContext(page.slice(a,b)+';this.inspect=inspectFlowerVillager;',scope);
+ scope.inspect();assert(p.choices.some(c=>c.action==='enter-west-cottage'));assert(p.choices.some(c=>c.action==='villager-deliver'));
+ save={story:{healerRescued:true,villagerFlowerDone:true},inventory:{}};scope.inspect();assert(p.choices.some(c=>c.action==='enter-west-cottage'));
+ save={story:{healerRescued:true},inventory:{}};scope.inspect();assert(p.choices.some(c=>c.action==='villager-flower-offer'));
+ save={story:{},inventory:{}};scope.inspect();assert(!p.choices.some(c=>c.action==='enter-west-cottage'));assert(p.choices.some(c=>c.action==='villager-accept'));
+ assert.match(page,/location\.assign\('\/west-cottage\/'\)/);assert.match(page,/bonusLetter\+optional/);assert.match(page,/letter-read-lastMorningLetter/);
+ const room=file('west-cottage/room.js'),html=file('west-cottage/index.html');
+ assert.match(room,/location\.replace\('\/village-2d\/'\)/);assert.match(room,/hero\.y>=1478/);
+ assert.match(html,/inputmode="numeric"/);assert.match(room,/prefers-reduced-motion/);
+});
+
+test('the real painted-room controls walk, open the correct puzzles, and preserve a wrong-answer retry',()=>{
+ const panels={},frames=[],timers=[],out=[];
+ let tick=0,state=structuredClone(initial);
+ class Element{
+  hidden=false;open=false;value='';textContent='';items=[];events={};width=393;height=852;
+  addEventListener(k,fn){this.events[k]=fn;}
+  get firstElementChild(){return this.items[0];}
+  replaceChildren(...items){this.items=items;}
+  focus(){} select(){} closest(){return null;}
+  showModal(){this.open=true;}
+  close(){this.open=false;this.events.close?.();}
+  getContext(){return createCanvas(1024,1536).getContext('2d');}
+ }
+ const element=s=>panels[s]??=(new Element());
+ const input={x:0,y:0,reset(){this.x=this.y=0;}};
+ class Pic{complete=false;naturalWidth=0;}
+ const globals={
+  document:{querySelector:s=>s.startsWith('.wmi-veil')?null:element(s),createElement:()=>new Element(),addEventListener:()=>{},activeElement:null},
+  localStorage:{getItem:()=>JSON.stringify(state),setItem:(k,v)=>{assert.equal(k,'test-character');state=JSON.parse(v);}},
+  location:{assign:x=>out.push(x),replace:x=>out.push(x)},requestAnimationFrame:cb=>frames.push(cb),addEventListener:()=>{},
+  setTimeout:(fn,ms)=>{if(ms===1150)timers.push(fn);return 1;},clearTimeout:()=>{},
+  innerWidth:393,innerHeight:852,devicePixelRatio:1,performance:{now:()=>tick},Image:Pic,matchMedia:()=>({matches:true}),Path2D,
+ };
+ globals.window={WillowmereWestCottage:{...M,layers:()=>[],foreground:()=>{}},WillowmereProfiles:{saveKey:()=> 'test-character'},
+  WillowmereAppearance:{draw(){}},WillowmereSceneRaster:{load(img){img.onload();}},WillowmereIndoorJoystick:{attach:()=>input}};
+ // Map object and drawing context are stubs; the exact alpha and raster run in the companion native test.
+ const c=new Proxy({}, {get:(o,k)=>o[k]??(()=>k==='createRadialGradient'?{addColorStop(){}}:null),set:(o,k,v)=>(o[k]=v,true)});
+ Element.prototype.getContext=()=>c;
+ vm.runInNewContext(file('west-cottage/room.js'),globals);
+ function run(n){for(let i=0;i<n;i++){tick+=62;const callbacks=frames.splice(0);for(const f of callbacks)f(tick);}}
+ function walk(x,y,n){input.x=x;input.y=y;run(n);input.reset();}
+ function press(){element('#action').onclick();}
+ function submit(value){element('#answer').value=value;element('#question').events.submit({preventDefault(){}});}
+ walk(0,-1,59);walk(-1,0,7);
+ assert.equal(element('#action').textContent,'Look at the moonwhite flower');assert(!element('#action').hidden);press();
+ assert.equal(state.story.lastMorningStage,1);element('#buttons').items[0].onclick();
+ walk(1,0,21);walk(0,-1,2);press();
+ assert.equal(element('#question').hidden,false);submit('3');assert.equal(state.story.lastMorningStage,1);assert.match(element('#feedback').textContent,/count again/i);
+ submit('12');assert.equal(state.story.lastMorningStage,2);element('#buttons').items[0].onclick();
+ walk(-1,0,20);walk(0,-1,5);press();submit('11');assert.equal(state.story.lastMorningStage,3);element('#buttons').items[0].onclick();
+ walk(1,0,6);press();assert(state.inventory.lastMorningLetter);assert.equal(timers.length,1);timers[0]();
+ assert.match(element('#words').textContent,/didn’t set/);assert.deepEqual(out,[]);
+ element('#buttons').items[0].onclick();element('#leave').onclick();assert.deepEqual(out,['/village-2d/']);
+});

@@ -206,6 +206,36 @@
         "noTerrain": true,
         "notes": "Inspected against checkerboard and deep blue at 393 px: all four corners fully clear, several translucent fins, no scene, matte or terrain."
       }
+    },
+    {
+      "path": "west-cottage/scene-raster.json",
+      "role": "scene",
+      "usage": "Approved West Cottage painting for the complete playable room.",
+      "reason": "Original composed interior including floor, walls and furniture. Never used as an unrestricted foreground layer."
+    },
+    {
+      "path": "west-cottage/nell-sprite.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "Painted Nell, standing at the side of the sickbed.",
+      "reason": "Only the isolated figure; no shadow or terrain in the sprite.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected hoodless head, dress hem, hands, and both boots against transparency; all sides padded."
+      }
+    },
+    {
+      "path": "west-cottage/nells-mother-sprite.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "Painted resting mother fitted to the West Cottage pillow.",
+      "reason": "Isolated hair, face, shoulders and worn blanket; no mattress or scenery.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Checked hair wisps and cloth over transparency, all sides padded. No terrain, pillow or bed pixels."
+      }
     }
   ]
 }

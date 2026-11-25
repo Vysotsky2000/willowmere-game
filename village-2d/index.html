@@ -123,7 +123,7 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=river-perch1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=last-morning1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -667,6 +667,12 @@
       const save=readProgress(),letters=window.WillowmereLetters,items=window.WillowmereInventory.KEEPSAKES;
       const notes=letters.describe(save,items),found=notes.filter(note=>note.filed);
       const back='<div class="skill-actions"><button data-sheet-action="show-letters">Back to letters</button></div>';
+      const dawnLetter=save.inventory.lastMorningLetter===true?items.lastMorningLetter:null;
+      if(noteId==='lastMorningLetter'&&dawnLetter){
+        openSheet('<div class="rune">✉</div><h2>'+escapeText(dawnLetter.name)+'</h2><p>'+escapeText(dawnLetter.detail)+'</p>'+back);return;
+      }
+      const bonusLetter=dawnLetter?'<ul class="village-letters"><li><button type="button" data-sheet-action="letter-read-lastMorningLetter">'+
+        escapeText(dawnLetter.name)+'</button><small>West Cottage · Optional letter</small></li></ul>':'';
       const note=found.find(entry=>entry.id===noteId);
       if(note){
         openSheet('<div class="rune">✉</div><h2>'+escapeText(note.name)+'</h2><p>'+escapeText(note.text)+
@@ -682,7 +688,7 @@
         (guess==='step'?'':'<div class="skill-actions"><button data-sheet-action="letter-guess-cottage">A cottage door</button><button data-sheet-action="letter-guess-step">The third river step</button><button data-sheet-action="letter-guess-boat">The ferryman’s boat</button></div>')+
         '</section>':'';
       openSheet('<div class="rune">✉</div><h2>Willowmere Letters</h2><p>'+found.length+' / '+notes.length+
-        ' filed.'+(found.length<notes.length?' Find the others with Search.':'')+'</p><ul class="village-letters">'+rows+'</ul>'+optional+
+        ' filed.'+(found.length<notes.length?' Find the others with Search.':'')+'</p><ul class="village-letters">'+rows+'</ul>'+bonusLetter+optional+
         '<div class="skill-actions"><button data-sheet-action="return-hero-letters">Back to hero</button><button data-sheet-action="close">Keep exploring</button></div>');
     }
     function showBadgeBook(){
@@ -777,6 +783,15 @@
       }
       if(action==='garden-return')inspectGarden();
       if(action==='garden-enter-roots')enterGardenRoots();
+      if(action==='enter-west-cottage'){
+        if(!readProgress().story.healerRescued)return;
+        route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();saveVillagePosition();
+        location.assign('/west-cottage/');return;
+      }
+      if(action==='villager-flower-offer'){
+        questPanel('Nell · A flower for a favour','“Bring me a fresh moonwhite flower from Garrick’s riverside garden. I’ll pay four gold coins.”',villagerArt,
+          [{label:'I’ll find you a flower',action:'villager-accept',primary:true},{label:'Why won’t you pick it yourself?',action:'villager-question'},{label:'Maybe later',action:'close'}]);return;
+      }
       if(action==='villager-accept'){
         const s=readProgress();s.story.villagerFlowerAsked=true;saveProgress(s);inspectFlowerVillager();
       }
@@ -1149,22 +1164,27 @@
     }
     function inspectFlowerVillager(){
       const s=readProgress();
+      const enter=s.story.healerRescued?[{label:'Enter West Cottage',action:'enter-west-cottage',primary:true}]:[];
+      if(enter.length&&!s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone&&!s.story.villagerMotiveKnown){
+        questPanel('Nell · West Cottage','“Come inside. My mother won’t wake, and her flower casts the strangest shadow.”',villagerArt,
+          [...enter,{label:'Ask about Garrick’s flowers',action:'villager-flower-offer'},{label:'Leave',action:'close'}]);return;
+      }
       if(s.story.villagerFlowerDone){questPanel('Nell · West Cottage',
-        '“The flower has already gone to a trader,” Nell admits. “It fetched a fine price.” She keeps her eyes on the ground whenever you mention the gardener.',villagerArt,[{label:'Leave',action:'close'}]);return;}
+        '“The flower has already gone to a trader,” Nell admits. “It fetched a fine price.” She keeps her eyes on the ground whenever you mention the gardener.',villagerArt,[...enter,{label:'Leave',action:'close'}]);return;}
       if(s.story.villagerFlowerAsked&&s.inventory.villagerFlower){questPanel('Nell · A flower for a favour',
         'Her face lights up as she sees the pale bloom in your hands. “You found it! I promised you four coins. Will you give it to me?”',villagerArt,
-        [{label:'Give her the flower',action:'villager-deliver',primary:true},{label:'Keep the flower',action:'close'}]);return;}
+        [...enter,{label:'Give her the flower',action:'villager-deliver',primary:true},{label:'Keep the flower',action:'close'}]);return;}
       if(s.story.villagerFlowerAsked){questPanel('Nell · A flower for a favour',
         s.story.villagerMotiveKnown?
         '“You know why I want it, but our bargain still stands. Bring me one whole moonwhite flower from Garrick’s riverside garden, and I will pay four gold coins.”':
         '“Thank you for helping me,” Nell whispers. “The moonwhite flowers grow beside Garrick’s cottage near the river. Bring one whole bloom back here and I will pay four gold coins.”',villagerArt,
-        [{label:'I’ll visit Garrick’s garden',action:'close',primary:true},
+        [...enter,{label:'I’ll visit Garrick’s garden',action:'close',primary:true},
          ...(!s.story.villagerMotiveKnown?[{label:'Why can’t you pick it?',action:'villager-question'}]:[]),
          {label:'Maybe later',action:'close'}]);return;}
       questPanel('Nell · West Cottage',
         s.story.villagerMotiveKnown?'“Yes, I hoped to sell it,” Nell says. “But four coins are still four coins. I will pay you if you fetch one.”':
-        'A woman leans from an upstairs window above the barred cottage door. “My mother needs a moonwhite flower beside her bed. The gardener will not give me one. Bring me a bloom from his riverbank garden, and I shall pay you four coins.”',villagerArt,
-        [{label:'I’ll find you a flower',action:'villager-accept',primary:true},
+        'A woman leans from the cottage window. “My mother needs a fresh moonwhite flower beside her bed. The gardener will not give me one. Bring me a bloom from his riverbank garden, and I shall pay you four coins.”',villagerArt,
+        [...enter,{label:'I’ll find you a flower',action:'villager-accept',primary:true},
          {label:'Why won’t you pick it yourself?',action:'villager-question'},{label:'I won’t take it',action:'close'}]);
     }
     function askFlowerVillager(){
