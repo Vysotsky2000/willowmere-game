@@ -90,3 +90,15 @@ test('Starter approach reaches the normal first roll while cottage steps and pav
  assert.equal(pacing.advanceDistance(15,10,false),0);
  assert.equal(pacing.advanceDistance(15,10,true,.48),19.8);
 });
+
+test('The arrival note names the actual map button before the first win and the door afterward',()=>{
+ const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
+ const campaign={canEnter:(s,id)=>id==='healer'&&Boolean(s.story?.healerDoorOpen)};
+ const scope={pacing,campaign};
+ vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
+ assert.equal(scope.hint({story:{},inventory:{}}),'Tap Village Map, then Find battles to get lockpicks.');
+ assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
+ for(const state of [{testKit:true},{story:{healerDoorOpen:true}},{story:{healerRescued:true}}])
+  assert.equal(scope.hint(state),'Tap the path or drag the thumbstick to walk.');
+ assert.match(village,/message.textContent=villageArrivalHint\(arrivalState\)/);
+});
