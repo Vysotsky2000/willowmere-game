@@ -9,7 +9,7 @@ const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const answers=(s,id,i,dest)=>{const q=food.pick(id,()=>i);return food.transaction(s,id,q,q.answer,dest);};
 const original={xp:6,gold:3,otherKey:{kept:true},story:{healerRescued:true,cottageShadeDefeated:true,mothFishGift:true,future:true},inventory:{riverPerch:true,other:true}};
 function recatch(s){
- const run=fish.cast(()=>0);fish.tick(run);fish.tick(run);fish.hook(run);fish.answer(run,run.q.answer);fish.beginRoll(run);fish.roll(run,()=>.95);
+ const run=fish.cast(()=>0);fish.tick(run);fish.tick(run);fish.hook(run);while(run.stage==='math')fish.answer(run,run.q.answer);fish.beginRoll(run);fish.roll(run,()=>.95);
  assert(fish.land(s,run));return s;
 }
 test('Sell, cook and deliver are atomic, save compatible and deduplicated; silver pays the kitchen first',()=>{
