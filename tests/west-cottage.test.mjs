@@ -25,6 +25,29 @@ test('West Cottage can be visited after rescue, and only correct ordered work gr
  assert.equal(M.stage(initial),0);assert.equal(M.stage({inventory:{lastMorningLetter:true}}),4);
  assert.equal(require('../assets/willowmere-inventory.js').KEEPSAKES.lastMorningLetter.detail,M.letter.text);
 });
+test('Nell’s firewood memory is free, replayable, guarded and independent of sunrise',()=>{
+ const untouched=structuredClone(initial);
+ assert.equal(M.finishFirewood({story:{healerRescued:false}}).status,'locked');
+ const {status,save}=M.finishFirewood(initial);
+ assert.equal(status,'ok');assert.deepEqual(initial,untouched);
+ assert.deepEqual(save,{...untouched,story:{...untouched.story,nellFirewoodDone:true}});
+ assert(M.firewoodDone(JSON.parse(JSON.stringify(save))));
+ assert.equal(M.finishFirewood(save).status,'remembered');
+ assert.equal(M.stage(save),0);assert.equal(M.hasLetter(save),false);
+ assert.equal(M.step(save,'flower').save.story.nellFirewoodDone,true);
+});
+test('firewood story has three real distinct illustrations and no collision layer',async()=>{
+ const snaps=[];
+ for(const part of ['basket','note','bundle']){
+  const path='west-cottage/wood-'+part+'.svg',raw=file(path);
+  const image=await loadImage(Buffer.from(raw));
+  const canvas=createCanvas(190,134),ctx=canvas.getContext('2d');ctx.drawImage(image,0,0,190,134);
+  const bytes=ctx.getImageData(0,0,190,134).data;
+  assert.equal(bytes[3],0);assert(bytes.some((v,i)=>i%4===3&&v>200));snaps.push(Buffer.from(bytes).toString('base64'));
+ }
+ assert.equal(new Set(snaps).size,3);
+ assert(!Object.keys(M.defs.foreground).some(k=>k.startsWith('wood-')));
+});
 test('the blue footprints block both movement methods and the marked sill remains a clear exit',()=>{
  for(const [x,y,targetX,targetY] of [[512,700,512,320],[552,668,244,671],[390,1040,128,1040],[550,920,912,943],
   [690,830,858,814],[615,500,839,467],[515,650,424,540],[180,1230,180,1460],[845,1240,845,1450]]){
@@ -76,6 +99,7 @@ test('the real painted-room controls walk, open the correct puzzles, and preserv
   addEventListener(k,fn){this.events[k]=fn;}
   get firstElementChild(){return this.items[0];}
   replaceChildren(...items){this.items=items;}
+  setAttribute(k,v){this[k]=v;}
   focus(){} select(){} closest(){return null;}
   showModal(){this.open=true;}
   close(){this.open=false;this.events.close?.();}
@@ -103,6 +127,16 @@ test('the real painted-room controls walk, open the correct puzzles, and preserv
  function press(){element('#action').onclick();}
  function submit(value){element('#answer').value=value;element('#question').events.submit({preventDefault(){}});}
  walk(0,-1,52);
+ const beforeStory=structuredClone(state),choice=label=>element('#buttons').items.find(b=>b.textContent===label).onclick();
+ const talk=element('#nell-story');assert(!talk.hidden);
+ talk.onclick();assert.equal(element('#vision').items[0].items[1].src,'./wood-basket.svg?v=1');
+ choice('Come back later');run(1);assert.deepEqual(state,beforeStory);
+ talk.onclick();choice('Go with Nell');
+ assert.match(element('#words').textContent,/should have asked/);assert.deepEqual(state,beforeStory);
+ choice('Listen to Garrick');assert.equal(state.story.nellFirewoodDone,true);
+ assert.equal(state.story.lastMorningStage,undefined);assert.equal(element('#vision').items[0].items[1].src,'./wood-bundle.svg?v=1');
+ const afterStory=structuredClone(state);choice('Close');run(1);talk.onclick();
+ assert.equal(element('#heading').textContent,'Putting it right');choice('Close');assert.deepEqual(state,afterStory);run(1);
  assert(!element('#serve-nell').hidden);element('#serve-nell').onclick();
  element('#buttons').items.find(x=>x.textContent==='9').onclick();
  assert(state.inventory.riverFishSoup);assert.match(element('#words').textContent,/Try that count again/);

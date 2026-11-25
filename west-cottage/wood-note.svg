@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 134">
+<defs>
+<linearGradient id="wood" x2=".13" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b38a55"/><stop offset=".5" stop-color="#865b39"/><stop offset="1" stop-color="#392722"/></linearGradient>
+<radialGradient id="end"><stop stop-color="#ddbc80"/><stop offset=".8" stop-color="#946846"/><stop offset="1" stop-color="#633e2b"/></radialGradient>
+<linearGradient id="paper" x2="1" y2="1"><stop stop-color="#dec398"/><stop offset="1" stop-color="#a58155"/></linearGradient>
+<pattern id="weft" width="8" height="6" patternUnits="userSpaceOnUse"><path d="M0 2H8 M 4 2L2 6" stroke="#dcaf67" stroke-opacity=".35" stroke-width="1.5"/></pattern>
+<g id="log">
+<path d="M26 4L103 7 109 14 108 29 101 36 24 33Z" fill="url(#wood)" stroke="#4e3129" stroke-width="2"/>
+<path d="M31 8l63 4m-55 7 58 2m-66 6 54 4m-34-18 33 3M9 22l14 3" fill="none" stroke="#4b322c" stroke-width="1.4" opacity=".7"/>
+<ellipse cx="26" cy="18.5" rx="16" ry="15" fill="url(#end)" stroke="#53392f" stroke-width="2"/>
+<path d="M25 8c13 0 15 18 2 21C14 28 13 11 25 8zm0 5c7 0 8 10 1 11s-8-10-1-11zm0 7 8 7" fill="none" stroke="#664533" stroke-width="1"/>
+</g>
+</defs>
+<ellipse cx="94" cy="119" rx="68" ry="9" fill="#0d0806" opacity=".4"/>
+<path d="M42 50 117 35 137 101 63 116 57 110Z" fill="url(#paper)" stroke="#76563d" stroke-width="2"/>
+<path d="M53 61l55-11m-51 20 53-12m-49 21 49-12m-43 22 35-9" stroke="#755540" stroke-width="2" opacity=".7"/>
+<path d="M118 110q14-25 33-67m-20 43q-22-13-18-21 19 2 18 21m6-13q14-12 25-6-9 8-25 6" fill="#6a7942" stroke="#415436" stroke-width="2"/>
+<g fill="#dcab89" stroke="#80584b" stroke-width="1.5"><ellipse cx="154" cy="33" rx="8" ry="13"/><ellipse cx="143" cy="43" rx="12" ry="7"/><ellipse cx="155" cy="52" rx="7" ry="11"/><ellipse cx="165" cy="43" rx="11" ry="7"/><circle cx="154" cy="43" r="4" fill="#cfa154"/></g>
+</svg>
