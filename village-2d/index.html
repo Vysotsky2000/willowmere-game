@@ -128,7 +128,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=tension1"></script><script src="./river-relic-die.js?v=tension1"></script><link rel="stylesheet" href="./river-fishing.css?v=tension1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=bubbles1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -406,7 +406,7 @@
     let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null,stepMarkerKey=null;
     function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
-      fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
+      fishingCheck?.destroy();fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
@@ -414,7 +414,7 @@
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
-      fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
+      fishingCheck?.destroy();fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
@@ -730,7 +730,6 @@
       if(action.startsWith('step-')){actThirdStep(action.slice(5));return;}
       if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
       if(action.startsWith('dive-')){actDive(action.slice(5));return;}
-      if(action.startsWith('fish-')){answerFishing(action.slice(5));return;}
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
       if(action==='show-badge-book'){showBadgeBook();return;}
@@ -2671,141 +2670,13 @@
     function refreshFishButton(){fishButton.hidden=!searchAvailable()||!fishHere();}
     function startFishing(){
       if(!searchAvailable()||!fishHere())return;
-      showFishing({run:null,key:profiles.saveKey()});
-    }
-    function fishPosition(progress,clock=0){
-      const t=progress/fishing.reelGoal;
-      return {x:196-81*t+2.3*Math.sin(clock*2.3),y:111+31*t+1.3*Math.sin(clock*3.6),angle:5.3-5*t+1.15*Math.sin(clock*2.8)};
-    }
-    function fishLine(pos,deep=false){
-      const rad=(pos.angle||0)*Math.PI/180;
-      const x=128*Math.cos(rad)+94*Math.sin(rad),y=119+128*Math.sin(rad)-94*Math.cos(rad);
-      return 'M'+x+' '+y+' Q'+(x+(pos.x-x)*.49)+' '+(y+17+(pos.y-111)*.28)+' '+pos.x+' '+(pos.y+(deep?7:0));
-    }
-    function fishDie(rolling){
-      return '<div class="fish-skill-die">'+(rolling?'<canvas width="320" height="320"></canvas>':'<img src="/assets/carved-d20-still.webp" alt="" width="320" height="320">')+'</div>';
-    }
-    function fishFindArt(prize){
-      if(prize==='boot')return '<i class="fish-found-mark"><svg viewBox="0 0 42 42"><path d="M12 5Q18 3 25 7L24 20Q24 24 31 26L38 28Q41 30 38 36Q22 40 8 35L7 30Q9 18 12 5Z" fill="#322c26" stroke="#846950"/><path d="M12 5q5 5 13 2m-15 12q6 1 13-1m-14 5 10 1m1 9 17-3" fill="none" stroke="#ac9172" opacity=".66"/><path d="M8 34q15 6 30 1" fill="none" stroke="#150f0e" stroke-width="2.5"/></svg></i>';
-      if(prize==='pearl')return '<i class="fish-found-mark"><svg viewBox="0 0 42 42"><defs><radialGradient id="river-pearl-shine" cx=".32" cy=".27"><stop stop-color="#ffeed1"/><stop offset=".46" stop-color="#cdd8cb"/><stop offset="1" stop-color="#687c81"/></radialGradient></defs><ellipse cx="21" cy="23" rx="9" ry="8.4" fill="url(#river-pearl-shine)" stroke="#cad4be"/><path d="M16 18l-4-5m12 4 2-5m-11 12-6 2" stroke="#e2e5c3" stroke-width=".85" opacity=".7"/></svg></i>';
-      return '';
-    }
-    function fishingArt(stage,face,progress=0,prize=''){
-      const pos=fishPosition(progress);
-      return '<div class="fish-water fish-'+stage+(prize?' fish-prize-'+prize:'')+'" aria-hidden="true" style="--bob-x:'+pos.x/3.5+'%;--bob-y:'+pos.y/1.8+'%">'+
-        '<svg class="fish-tackle" viewBox="0 0 350 180" preserveAspectRatio="none" focusable="false">'+
-        '<path class="fish-line" d="'+fishLine(pos)+'"/><path class="fish-line fish-line-deep" d="'+fishLine(pos,true)+'"/>'+
-        '<defs><linearGradient id="fish-rod-bark" x1="0" y1="0" x2="1" y2=".35">'+
-        '<stop stop-color="#2d2824"/><stop offset=".27" stop-color="#5f4c3a"/><stop offset=".58" stop-color="#887257"/><stop offset=".81" stop-color="#514135"/><stop offset="1" stop-color="#9b8161"/></linearGradient></defs>'+
-        '<g class="fish-rod" transform="rotate('+pos.angle+' 0 119)"><path d="M-8 119Q17 88 41 70Q81 37 128 25L128 27Q86 39 44 74Q17 94 -4 124Z" fill="url(#fish-rod-bark)"/>'+
-        '<path d="M-2 118Q22 89 40 75Q83 39 125 26" fill="none" stroke="#2b241f" stroke-opacity=".78" stroke-width=".9" vector-effect="non-scaling-stroke"/>'+
-        '<path d="M4 105l6-6m11-11 11-9m7-6 13-11m9-6 16-11m9-5 12-6m7-3 19-5" fill="none" stroke="#d6b68d" stroke-opacity=".55" stroke-width="1" vector-effect="non-scaling-stroke"/>'+
-        '<path d="M0 114L22 92" fill="none" stroke="#332e28" stroke-width="5" stroke-dasharray="3 1.8" vector-effect="non-scaling-stroke"/></g></svg>'+
-        '<i class="fish-float"></i><i class="fish-ring"></i><i class="fish-ring second"></i>'+
-        '<span class="fish-bubbles"><i></i><i></i><i></i><i></i><i></i></span>'+
-        '<i class="fish-shape"></i><i class="fish-splash"></i>'+fishFindArt(prize)+
-        ((stage==='rolling'||face)?fishDie(stage==='rolling'):'')+'</div>';
-    }
-    function showFishing(token){
-      const run=token.run,stage=run?.stage||'ready';
-
-      const data={
-        ready:['Fishing','Cast into the river.','<button class="primary" data-sheet-action="fish-cast">Cast line</button>'],
-        cast:['Watch the bobber','Twitch the line to tempt a perch.','<button class="primary" data-sheet-action="fish-twitch">Twitch line</button>'],
-        ripple:['Watch the bobber','Bubbles by the bobber…','<button class="primary" data-sheet-action="fish-twitch">Twitch again</button>'],
-        bite:['Bite!','The bobber went under.','<button class="primary" data-sheet-action="fish-hook">Reel in!</button>'],
-        math:['Reel it in',run?.last==='slip'?'It pulled away!':run?.last==='pull'?'Good pull. Keep going.':'Answer to pull it closer.',run?.q.choices.map(n=>
-          '<button data-sheet-action="fish-answer-'+n+'">'+n+'</button>').join('')],
-        aim:['You landed a catch!', 'Roll to see what you pulled up.', '<button class="primary" data-sheet-action="fish-roll">Roll d20</button>'],
-        rolling:['Rolling the d20…','What was on the line?',''],
-        saveerror:['Catch not saved','Your bag is unchanged.','<button class="primary" data-sheet-action="fish-cast">Cast again</button>'],
-        escaped:['It got away!','The line slipped out.','<button class="primary" data-sheet-action="fish-cast">Cast again</button>']
-      }[stage];
-      if(!data)return;
-      const controls='<p role="status">'+data[1]+'</p>'+
-        (stage==='math'?'<div class="fish-tension"><label for="fish-reel-meter">Line in: '+Math.max(0,Math.floor(run.progress))+' / '+fishing.reelGoal+'</label>'+
-          '<meter id="fish-reel-meter" min="0" max="'+fishing.reelGoal+'" value="'+Math.max(0,run.progress)+'"></meter></div>'+
-          '<p class="fish-problem"><strong>'+run.q.text+'</strong></p>':'')+
-        (data[2]?'<div class="skill-actions fish-choices">'+data[2]+'</div>':'')+
-        '<div class="skill-actions fish-exit"><button data-sheet-action="close">Put down the rod</button></div>';
-      const scene=stage==='math'&&sheetContent.querySelector?.('.fish-water.fish-math');
-      if(scene){
-        sheetContent.querySelector('.fish-controls').innerHTML=controls;
-      }else{
-        openSheet('<div class="fish-panel"><h2>'+data[0]+'</h2>'+fishingArt(stage,run?.die,run?.progress)+'<div class="fish-controls">'+controls+'</div></div>');
-      }
-      fishingCheck=token;fishButton.hidden=true;
-      sheetContent.querySelector?.('.fish-choices button')?.focus();
-      if(stage==='math')watchReel(token,run);
-      const current=()=>fishingCheck===token&&!sheetShade.hidden&&run.stage===stage&&token.key===profiles.saveKey();
-      if(stage==='rolling'){
-        const finish=()=>{if(current()&&fishHere())finishFishingRoll(token);};
-        const canvas=sheetContent.querySelector?.('.fish-skill-die canvas');
-        const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        if(!window.WillowmereRiverDie?.play(canvas,current,finish,reduced))setTimeout(finish,reduced?120:1450);
-      }else if(stage==='cast'||stage==='ripple'){
-        setTimeout(()=>{if(current()&&fishHere()){fishing.tick(run);showFishing(token);}},stage==='cast'?run.delay+850:1450);
-      }
-    }
-    function watchReel(token,run){
-      if(token.drawRun===run||typeof requestAnimationFrame!=='function')return;
-      token.drawRun=run;
-      let last,clock=0,view=run.progress;
-      const scene=sheetContent.querySelector('.fish-water.fish-math');
-      if(!scene)return;
-      const lines=[...scene.querySelectorAll('.fish-line')],rod=scene.querySelector('.fish-rod');
-      function frame(now){
-        if(fishingCheck!==token||sheetShade.hidden||run.stage!=='math'||token.key!==profiles.saveKey())return;
-        const dt=document.hidden||last===undefined?0:Math.min(.08,Math.max(0,(now-last)/1000));
-        last=now;clock+=dt;
-        if(fishing.advance(run,dt)==='escaped'){showFishing(token);return;}
-        const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        view+=(run.progress-view)*Math.min(1,dt*11);
-        const pos=fishPosition(reduced?run.progress:view,reduced?0:clock);
-        scene.style.setProperty('--bob-x',pos.x/3.5+'%');
-        scene.style.setProperty('--bob-y',pos.y/1.8+'%');
-        rod?.setAttribute('transform','rotate('+pos.angle+' 0 119)');
-        for(const line of lines)line.setAttribute('d',fishLine(pos,line.classList.contains('fish-line-deep')));
-        const meter=sheetContent.querySelector('#fish-reel-meter');
-        if(meter)meter.value=Math.max(0,run.progress);
-        const label=sheetContent.querySelector('.fish-tension label'),step=Math.max(0,Math.floor(run.progress));
-        const copy=run.progress<-1.3?'Line slipping!':'Line in: '+step+' / '+fishing.reelGoal;
-        if(label&&label.textContent!==copy)label.textContent=copy;
-        scene.classList.toggle('fish-straining',run.progress<-2.65);
-        requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-
-    }
-    function answerFishing(action){
-      const token=fishingCheck;
-      if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!fishHere())return;
-      if(action==='cast'&&(!token.run||['escaped','done','saveerror'].includes(token.run.stage))){token.run=fishing.cast();showFishing(token);return;}
-      if(!token.run)return;
-      if(action==='twitch'&&(token.run.stage==='cast'||token.run.stage==='ripple')){
-        fishing.tick(token.run);showFishing(token);return;
-      }
-      if(action==='hook'){if(fishing.hook(token.run,performance.now()))showFishing(token);return;}
-      if(action==='roll'){if(fishing.beginRoll(token.run))showFishing(token);return;}
-      if(!/^answer-\d+$/.test(action)||token.run.stage!=='math')return;
-      const result=fishing.answer(token.run,Number(action.slice(7)),performance.now());
-      if(result!=='unavailable')showFishing(token);
-    }
-    function finishFishingRoll(token){
-      const run=token.run;
-      const state=readProgress();
-      const result=fishing.roll(run);
-      if(result==='escaped'){showFishing(token);return;}
-      if(result!=='landed'||!fishing.land(state,run))return;
-      if(saveProgress(state)===false){run.stage='saveerror';showFishing(token);return;}
-      const prize=run.prize;
-      openSheet('<div class="fish-panel"><h2>'+prize.title+'</h2>'+fishingArt('caught',run.die,run.progress,prize.id)+'<div class="fish-controls">'+
-        '<p role="status">Rolled '+run.die+' · '+prize.label+'</p>'+
-        '<p>'+(prize.id==='perch'?'Perch in your bag: '+fishing.count(state)+'.':'Saved in Pack → Finds.')+'</p>'+
-        '<div class="skill-actions fish-choices"><button class="primary" data-sheet-action="fish-cast">Cast again</button></div>'+
-        '<div class="skill-actions fish-exit"><button data-sheet-action="close">Keep exploring</button></div></div></div>');
-      fishingCheck=token;
-      sheetContent.querySelector?.('[data-sheet-action="fish-cast"]')?.focus();
+      const key=profiles.saveKey();
+      openSheet('<div class="fish-scene"></div>');
+      fishButton.hidden=true;
+      fishingCheck=window.WillowmereFishingScene.mount({
+        scene:sheetContent.firstElementChild,closeButton:sheetClose,
+        valid:()=>profiles.saveKey()===key&&fishHere(),read:readProgress,write:saveProgress
+      });
     }
     fishButton.onclick=startFishing;
     function currentSearchSite(state=readProgress()){

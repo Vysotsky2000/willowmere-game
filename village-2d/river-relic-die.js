@@ -81,5 +81,5 @@
     }
     requestAnimationFrame(render);return true;
   }
-  root.WillowmereRiverDie=Object.freeze({play});
+  root.WillowmereRiverDie=Object.freeze({play,frame});
 })(window);
