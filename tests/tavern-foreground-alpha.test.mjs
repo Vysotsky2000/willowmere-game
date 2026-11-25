@@ -47,3 +47,37 @@ test('Tavern silhouettes preserve native object colors and leave walked floor an
  assert.equal(f.canDraw(piece('northeast-table'),{x:645,y:930}),true);
  assert.equal(f.canDraw(piece('northeast-table'),{x:645,y:1020}),false);
 });
+
+test('all four Tavern tables keep the hero’s boots visible at their front footing',async()=>{
+ const movement=require('../tavern/tavern-movement.js');
+ const art=await loadImage(raster),layers=f.makeLayers(art,createCanvas);
+ const atlas=await loadImage(new URL('../assets/hero-walk-leather-v2.webp',import.meta.url).pathname);
+ const h=290,sw=atlas.width/4,sh=atlas.height/3,w=h*sw/sh;
+ const tables=[
+  ['northwest-table',[183,194,205,216,227],978,[943,958],{x:352,y:710}],
+  ['northeast-table',[716,727,738,749,760],1040,[980,997],{x:583,y:720}],
+  ['southwest-table',[223,234,245,256,267],1344,[1281,1300],{x:389,y:1105}],
+  ['round-table',[806,817,828],1275,[1217,1223],{x:860,y:1090}],
+ ];
+ for(const [id,axes,y,[low,high],side] of tables){
+  const piece=layers.find(p=>p.id===id);
+  assert(movement.walkable(side.x,side.y),id+' keeps its side approach');
+  assert(f.canDraw(piece,side),id+' still goes in front of an actor on its far side');
+  for(const x of axes){
+   const hero={x,y};assert(movement.walkable(x,y),id+' front approach');
+   for(let i=0;i<100;i++)if(!movement.move(hero,0,-3))break;
+   assert(hero.y>=low&&hero.y<=high,id+' stops at the painted footing');
+   assert.equal(movement.findPath({x,y},{x,y:hero.y-18}),null,id+' prevents taps into the table');
+   for(const frame of [0,1,2]){
+    const g=createCanvas(180,40).getContext('2d');
+    g.drawImage(atlas,frame*sw,2*sh,sw,sh,90-w/2,40-h,w,h);
+    const boot=g.getImageData(0,0,180,40).data;
+    assert(boot.some((a,i)=>i%4===3&&a>=200));
+    g.clearRect(0,0,180,40);
+    if(f.canDraw(piece,hero))g.drawImage(piece.canvas,piece.x-Math.round(x)+90,piece.y-Math.round(hero.y)+40);
+    const mask=g.getImageData(0,0,180,40).data;
+    assert(!boot.some((a,i)=>i%4===3&&a>=200&&mask[i]>=225),id+' cuts the visible boot at x='+x+' on frame '+frame);
+   }
+  }
+ }
+});
