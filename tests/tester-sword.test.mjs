@@ -49,9 +49,9 @@ test('one-hit sword is discoverable on the regular Bag screen, even without the 
 test('all live interiors and overworld request the new inventory assets instead of cached copies',()=>{
  for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat','alchemist-workshop','garden-roots']){
    const html=file(page+'/index.html');
-   assert.match(html,/\/assets\/willowmere-inventory\.js\?v=(?:river-perch1|last-morning1|river-supper1|perchstack1|tension1|moth-hearth1)/,page+' updated inventory model');
+   assert.match(html,/\/assets\/willowmere-inventory\.js\?v=(?:river-perch1|last-morning1|river-supper1|perchstack1|tension1|moth-hearth1|mara1)/,page+' updated inventory model');
    for(const name of ['willowmere-inventory-ui.js','willowmere-inventory.css'])
-     assert.ok(html.includes('/assets/'+name+'?v=21')||html.includes('/assets/'+name+'?v=river-supper1')||html.includes('/assets/'+name+'?v=moth-hearth1'),page+' '+name);
+     assert.ok(html.includes('/assets/'+name+'?v=21')||html.includes('/assets/'+name+'?v=river-supper1')||html.includes('/assets/'+name+'?v=moth-hearth1')||html.includes('/assets/'+name+'?v=mara1'),page+' '+name);
  }
  assert.match(file('village-2d/index.html'),/road-follower\.js\?v=25/);
 });

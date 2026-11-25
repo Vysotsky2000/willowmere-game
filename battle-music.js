@@ -115,6 +115,10 @@
   const cues={
     healer:cue('Alden’s Hearth',63,6,[45,41,48,43],[[69,0,72,76,0,74],[72,0,69,65,0,0],[67,0,72,74,0,76],[74,0,71,67,0,0]],'harp','flute',[]),
     'healer-haunted':cue('Breathing Floorboards',51,8,[45,46,41,40],[[69,0,0,70,0,0,64,0],[70,0,0,0,67,0,65,0],[65,0,69,0,0,68,0,0],[64,0,0,68,0,71,0,0]],'bell','drone',[]),
+    'mara-counter':cue('The Copper Kettle',74,6,[50,46,53,45,50,43,46,45],[
+      [69,0,65,64,62,0],[65,69,0,70,0,65],[72,0,69,67,65,0],[64,0,61,0,64,67],
+      [69,74,0,72,69,65],[67,0,70,69,0,67],[65,0,62,65,67,0],[64,61,0,57,0,0]
+    ],'harp','pluck',[]),
     tavern:cue('Lanterns at Closing',82,6,[43,48,50,43],[[67,71,74,0,71,67],[72,0,76,74,0,72],[69,74,78,0,76,74],[71,0,69,67,0,0]],'pluck','harp',[]),
     shop:cue('Coins in the Sawdust',76,8,[48,45,41,43],[[72,0,76,79,0,76,74,0],[72,0,69,0,72,74,0,0],[77,76,72,0,69,0,72,0],[74,0,71,74,79,0,0,0]],'harp','pluck',[]),
     'forest-cottage':cue('The Bellkeeper’s Rest',54,6,[50,46,43,45],[[74,0,0,77,0,76],[70,0,74,0,0,0],[67,0,74,79,0,77],[76,0,73,0,69,0]],'bell','strings',[]),
@@ -277,7 +281,7 @@
   // Don't lose cue selection when mobile restores this page from back/forward cache.
   root.addEventListener('pagehide',()=>{silence();unlocked=false;});
   root.addEventListener('pageshow',()=>{if(context?.state==='running'&&battle&&enabled)void resume();});
-  const sceneIds=new Set(['healer','healer-haunted','tavern','shop','forest-cottage','house-books',
+  const sceneIds=new Set(['healer','healer-haunted','tavern','mara-counter','shop','forest-cottage','house-books',
     'west-cottage','alchemist-workshop','garden-roots','sluice-chamber','forest','fishing','swimming','diving','moth-talk']);
   root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,setEnabled,
     // Short room effects share the score's mute, visibility and fade bus.

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const source=file('battle-music.js');
-const zones=['forest','fishing','diving','swimming','river-wraith'];
+const zones=['mara-counter','forest','fishing','diving','swimming','river-wraith'];
 const rooms=['healer','tavern','shop','forest-cottage','house-books','west-cottage','alchemist-workshop','garden-roots','sluice-warden'];
 const foes=Array.from(file('combat/index.html').split('M.FOES={')[1].split('\n};')[0]
   .matchAll(/^\s*['"]?([a-z-]+)['"]?:\s*\{name:/gm),m=>m[1]);
@@ -58,7 +58,7 @@ test('every actual combat enemy and alternate duel has a distinct scheduled scor
 test('each live interior loads its score and every activity has a different cue',async()=>{
   const scores=new Set();
   for(const room of rooms){
-    assert.match(file(room+'/index.html'),/battle-music\.js\?v=score3/,room);
+    assert.match(file(room+'/index.html'),/battle-music\.js\?v=(?:score3|mara1)/,room);
     const f=mock('/'+room+'/');
     assert.ok(f.api.status().battle,room);
     assert.equal(f.api.status().contextState,'none','no automatic audio');
