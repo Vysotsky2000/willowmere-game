@@ -579,7 +579,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="toast hidden" id="toast" role="status"></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script>
+<script src="/assets/willowmere-inventory.js?v=mara1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=first-loot1"></script><script src="/village-2d/encounter-pacing.js?v=outskirts1"></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
 <script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/badges/progress.js?v=moth-hearth1"></script>
@@ -1227,6 +1227,10 @@ if(b.id==='candlegrin')M.s.story.candlegrinDefeated=true;
 var itemNotice='';
 var dagger=tavernFoe==='tavern-rat-duke'?window.WillowmereLoot.award(M.s,window.WillowmereLoot.FIXED.tavernDuke):null;
 if(b.source==='roam'){
+ if(b.id==='crow'&&!M.s.testKit){
+   window.WillowmereInventory.changeIngredient(M.s,'crowMeat',1);
+   itemNotice+='<div class="feature"><strong>Crow meat</strong><small>Mara bakes it into a root pie.</small></div>';
+ }
  var params=new URLSearchParams(location.search);
  var dropped=window.WillowmereLoot.rollDrop(M.s,{
    source:b.source,foe:b.id,biome:params.get('villageBiome'),zone:params.get('villageForestZone')
