@@ -61,3 +61,13 @@ test('All nine native foreground masks exclude the central corridor, stair tread
  }
  for(const [x,y] of [[191,759],[200,880],[804,839],[310,1425]])assert.equal(combined.getImageData(x,y,1,1).data[3],0);
 });
+
+test('Illustrated root marks share group and mark counts with the existing quest puzzle',()=>{
+ const room=read('garden-roots/index.html');
+ assert.match(room,/const \{groups,perGroup,choices\}=quest\.puzzle/);
+ assert.match(room,/Array.from\(\{length:groups\}/);
+ assert.match(room,/i<perGroup/);
+ assert.match(room,/aria-label',groups\+' stones. '\+perGroup\+' marks on each stone.'/);
+ assert.match(room,/\.root-tablets\[hidden\]\{display:none\}/);
+ assert.match(room,/Count each stone, then add the groups\./);
+});
