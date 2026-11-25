@@ -18,10 +18,7 @@
     button.style.cssText='position:fixed;z-index:28;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:44px;padding:7px 10px;border-radius:9px;border:1px solid #d2ad72;background:#18272df2;color:#f4ddb7;font:650 13px system-ui,sans-serif;touch-action:manipulation;';
     button.onclick=()=>{
       if(enabled&&!unlocked){void resume();return;}
-      enabled=!enabled;
-      try{localStorage.setItem(key(),enabled?'1':'0');}catch{}
-      if(enabled)void resume();else silence();
-      updateButton();
+      setEnabled(!enabled);
     };
     document.body.append(button);updateButton();
   }
@@ -257,6 +254,12 @@
     updateButton();
     if(enabled&&(unlocked||root.navigator?.userActivation?.isActive))void resume();
   }
+  function setEnabled(value){
+    enabled=!!value;
+    try{localStorage.setItem(key(),enabled?'1':'0');}catch{}
+    if(enabled)void resume();else silence();
+    updateButton();
+  }
   function sync(){
     enabled=preference();
     if(!enabled)silence();else void resume();
@@ -276,7 +279,9 @@
   root.addEventListener('pageshow',()=>{if(context?.state==='running'&&battle&&enabled)void resume();});
   const sceneIds=new Set(['healer','healer-haunted','tavern','shop','forest-cottage','house-books',
     'west-cottage','alchemist-workshop','garden-roots','sluice-chamber','forest','fishing','swimming','diving','moth-talk']);
-  root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,
+  root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,setEnabled,
+    // Short room effects share the score's mute, visibility and fade bus.
+    effect(play){if(!quiet()&&master&&context?.state==='running')play(context,master);},
     duck(value){
       if(!embedded)return;
       const next=1-Math.max(0,Math.min(.95,value));

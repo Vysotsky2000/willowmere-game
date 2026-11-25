@@ -83,6 +83,10 @@
     }
     previewRaf=requestAnimationFrame(animatePreview);
   }
+  function findRow(item){
+    if(item.picture)return '<details class="wmi-moth-find"><summary><img alt="" src="'+esc(item.picture)+'"><strong>'+esc(item.name)+'</strong></summary><p>'+esc(item.detail)+'</p></details>';
+    return '<article class="wmi-item wmi-find"><span class="wmi-symbol" aria-hidden="true">'+esc(item.symbol)+'</span><div><strong>'+esc(item.name)+'</strong><small>'+esc(item.detail)+'</small></div></article>';
+  }
   function render(){
     const s=read(),owned=I.ownedGear(s),finds=I.keepsakes(s);
     summary.textContent=nameFor(s)+' · Level '+(Number(s.level)||1)+' · '+Math.floor(Number(s.gold)||0)+' gold'+(Number(s.silver)>0?' · '+Math.floor(Number(s.silver))+' silver':'');
@@ -99,7 +103,7 @@
       }).join('');
       content.innerHTML=testingPanel(s)+'<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' available items · Equipment stays yours when you change it.</p><button type="button" data-wmi-tab="equipped">See on hero ↗</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else{
-      content.innerHTML=finds.length?'<p class="wmi-intro">Discoveries and quest objects in your pack. Some give a benefit simply by being carried.</p>'+finds.map(item=>'<article class="wmi-item wmi-find"><span class="wmi-symbol" aria-hidden="true">'+esc(item.symbol)+'</span><div><strong>'+esc(item.name)+'</strong><small>'+esc(item.detail)+'</small></div></article>').join(''):'<p class="wmi-empty">Your pack holds no discoveries yet. Follow the whispers beyond the road.</p>';
+      content.innerHTML=finds.length?'<p class="wmi-intro">Discoveries and quest objects in your pack. Some give a benefit simply by being carried.</p>'+finds.map(findRow).join(''):'<p class="wmi-empty">Your pack holds no discoveries yet. Follow the whispers beyond the road.</p>';
     }
     noticeElement.textContent=notice;
   }
@@ -136,7 +140,7 @@
     }
     // Keep keyboard focus inside the modal; works with external game shortcuts.
     if(event.key==='Tab'){
-      const controls=Array.from(veil.querySelectorAll('button:not(:disabled)'));
+      const controls=Array.from(veil.querySelectorAll('button:not(:disabled),summary'));
       if(!controls.length)return;
       const first=controls[0],last=controls[controls.length-1];
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}

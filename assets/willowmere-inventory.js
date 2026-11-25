@@ -57,6 +57,9 @@
     {id:'ring',name:'Ring',symbol:'◉'}
   ];
   const KEEPSAKES={
+    mothHearthBell:{name:'Hearth bell',symbol:'♧',picture:'/healer/moth-bell.svg',detail:'A little brass sleigh bell on a rust-red thread. A single grain of ash rattles inside.'},
+    mothMoonButton:{name:'Moon-shaped button',symbol:'☾',picture:'/healer/moth-button.svg',detail:'Two holes pierce the crescent. A piece of Moth’s blue thread is still caught in one.'},
+    mothHearthDrawing:{name:'Hearth drawing',symbol:'✎',picture:'/healer/moth-drawing.svg',detail:'A smudged paw marks the loose hearthstone. In the hollow behind it, someone drew a cat with both eyes shut.'},
     lastMorningLetter:{name:'Letter from the Last Morning',symbol:'✉',detail:'We heard the first bell as the sun rose. The village was already awake. Then someone shut a door, and every shadow turned at once.'},
     riverFishSoup:{name:'River fish soup',symbol:'♨',detail:'A warm bowl from Mara. Bring it to Alden, Nell or Ilya at home.'},
     riverBoot:{name:'Waterlogged boot',symbol:'◇',detail:'Fished from the Willowmere river. Far too rotten to wear.'},

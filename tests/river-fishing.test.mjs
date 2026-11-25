@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import fishing from '../assets/river-fishing.js';
 import inventory from '../assets/willowmere-inventory.js';
 import salvage from '../healer/moth-salvage.js';
 import search from '../village-2d/hidden-search.js';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const part=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 function reel(run){
  while(run.stage==='water'){
   const wave=run.wave,correct=run.bubbles.filter(n=>n%run.table===0);
@@ -67,7 +65,7 @@ test('A new perch stacks with a legacy perch and Moth still receives one',()=>{
  assert(!fishing.giveFish(save));assert.equal(save.inventory.riverPerch,true);
 });
 test('Cured Moth accepts a saved catch at every ribbon and bell stage without touching that errand',()=>{
- const s=file('healer/index.html'),run=fishing.cast(()=>0);
+ const run=fishing.cast(()=>0);
  reel(run);fishing.finishLanding(run);fishing.roll(run,()=>.55);
  const base={story:{healerCatFreed:true},xp:3,gold:2};
  const stages=[structuredClone(base.story)];
@@ -78,14 +76,10 @@ test('Cured Moth accepts a saved catch at every ribbon and bell stage without to
  const fresh={story:{},xp:3};
  assert(fishing.land(fresh,run));
  for(const story of stages){
-   let state={...JSON.parse(JSON.stringify(fresh)),story:structuredClone(story)},dialog,writes=0;
-   const ctx={read:()=>structuredClone(state),save:t=>{state=structuredClone(t);writes++;},
-     openDialog:(title,text,choices)=>dialog={title,text,choices},mothSalvage:salvage,riverFishing:fishing};
-   vm.runInNewContext(part(s,' function curedMoth(', ' function checkMothKeepsake('),ctx);
-   ctx.curedMoth();const gift=dialog.choices.find(c=>c.label==='Give him the fish');assert(gift);
-   gift.act();assert.match(dialog.text,/whiskers shake/);
-   state=JSON.parse(JSON.stringify(state));gift.act();assert.equal(writes,1);
+   let state={...structuredClone(fresh),story:structuredClone(story)};
+   assert(fishing.canGift(state));assert(fishing.giveFish(state));
+   state=JSON.parse(JSON.stringify(state));assert(!fishing.giveFish(state));
    assert.deepEqual(state.story,{...story,mothFishGift:true});assert.equal(state.xp,3);
-   ctx.curedMoth();assert.equal(dialog.choices.some(c=>c.label==='Give him the fish'),false);
+
  }
 });

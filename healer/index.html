@@ -150,6 +150,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 
 @media(max-width:420px){.dialog{padding:14px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 </style>
+<link rel="stylesheet" href="./moth-hearth.css?v=1">
 </head>
 <body>
 <canvas id="scene" aria-label="Overhead exploration of the healer's cottage. Move with the circular joystick, arrow keys, or tap a floor position."></canvas>
@@ -195,9 +196,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
     <div id="moth-actions" role="group" aria-labelledby="moth-actions-title"></div>
   </section></div>
 </div><div class="dialog-actions" id="dialog-actions"></div></section></div>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
-<script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=tension1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
+<script src="/battle-music.js?v=score3-hearth1"></script><script src="/profile-saves.js"></script>
+<script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
 <script src="/skill-challenge.js"></script>
@@ -208,7 +209,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./foreground-mask-edits.js"></script>
 <script src="./foreground-alpha.js"></script>
 <script src="./moth-dialogue.js?v=3"></script>
-<script src="/badges/progress.js?v=badge2"></script>
+<script src="/badges/progress.js?v=moth-hearth1"></script>
+<script src="./moth-hearth-art.js?v=1"></script>
+<script src="./moth-hearth.js?v=1"></script>
 <script src="./moth-salvage.js?v=1"></script>
 <script src="/assets/river-fishing.js?v=tension1"></script>
 <script src="/assets/river-supper.js?v=perchstack1"></script>
@@ -224,7 +227,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const read=()=>{if(cachedProgress)return cachedProgress;let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
    s.story={healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,healerDoorOpen:false,...(s.story||{})};
    s.inventory={lockpickTools:false,...(s.inventory||{})};cachedProgress=s;return s;};
- const save=s=>{cachedProgress=s;try{localStorage.setItem(key,JSON.stringify(s));}catch(e){}};
+ const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));cachedProgress=s;return true;}catch(e){cachedProgress=null;return false;}};
+ addEventListener('storage',e=>{if(e.key===key)cachedProgress=null;});
  // The Bag writes directly to the active save. Refresh the healer's cached
  // snapshot after an equipment swap so a later quest save cannot undo it.
  addEventListener('willowmere:inventory-change',()=>{cachedProgress=null;});
@@ -245,7 +249,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    {speaker:'moth',anchor:document.querySelector('#moth-mouth-anchor'),path:document.querySelector('#moth-mouth-tail')},
    {speaker:'shadow',anchor:document.querySelector('#moth-shadow-anchor'),path:document.querySelector('#moth-shadow-tail')}
  ];
- const mothDialogue=window.WillowmereMothDialogue,mothSalvage=window.WillowmereMothSalvage,riverFishing=window.WillowmereFishing;
+ const mothDialogue=window.WillowmereMothDialogue,mothSalvage=window.WillowmereMothSalvage;
  const haunting=window.WillowmereHealerHaunting,reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let hauntStart=null;
  const shadowedMothPortrait='./moth-possessed-portrait-v1.webp';
@@ -574,36 +578,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
        [{label:'Close the journal',act:()=>{}}],'./healer-house-v1.webp')}],'./healer-house-v1.webp');
  }
  function curedMoth(){
-   const stage=mothSalvage.stage(read().story),portrait='./moth-freed-portrait-v1.webp';
-   const ordinary=(title,text)=>()=>openDialog(title,text,[{label:'Back to Moth',act:curedMoth}],portrait);
-   const gentleCat=[
-     {label:'Pet him',act:ordinary('Moth settles in','Moth leans into your hand and starts to purr.')},
-     {label:'Scratch behind his ears',act:ordinary('You found the spot','A back paw thumps once. Well done.')},
-     {label:'Pull his tail',act:ordinary('A very clear no','Moth flicks his tail out of reach and moves two steps away. Leave his tail alone.')}
-   ];
-   if(riverFishing?.canGift(read()))gentleCat.unshift({label:'Give him the fish',act:()=>{
-     const s=read();if(!riverFishing.giveFish(s))return;save(s);
-     openDialog('A fish for Moth',riverFishing.thankYou,[{label:'Back to Moth',primary:true,act:curedMoth}],portrait);
-   }});
-   if(stage==='offer'){
-     openDialog('Moth’s missing treasures','“Mrrp.” Moth paws at the blue thread on his collar, then bats at the empty loop where his bell used to hang. He glances from Alden’s journal to the old medicine chest. Perhaps he wants his things back.',
-       [{label:'I’ll look for them',primary:true,act:()=>{const s=read();if(mothSalvage.accept(s.story))save(s);curedMoth();}},...gentleCat],portrait);
-   }else if(stage==='collect'){
-     const missing=mothSalvage.missing(read().story);
-     const reminder=missing.map(item=>item.name+' '+item.clue).join(' · ');
-     openDialog('Moth’s missing treasures','Moth nudges your hand and gives a hopeful chirp. Still to find: '+reminder+'.',
-       [{label:'Keep looking',primary:true},...gentleCat],portrait);
-   }else if(stage==='ready'){
-     openDialog('Moth’s missing treasures','At the old bell’s first faint ring, Moth’s whole tail stands up.',
-       [{label:'Give Moth his ribbon and bell',primary:true,act:()=>{
-         const s=read();if(!mothSalvage.turnIn(s))return;save(s);
-         openDialog('A small, ordinary purr','You set his treasures down. Moth noses his ribbon into a little nest, curls around the bell, and purrs. This time, the sound is entirely his. +'+mothSalvage.rewardXP+' XP.',
-           [{label:'Leave him to it',primary:true},...gentleCat],portrait);
-       }},...gentleCat],portrait);
-   }else{
-     openDialog('Moth, the rescued cat',stage==='done'?'Moth dozes beside his ribbon. His bell gives a tiny ring when he stretches.':'“Mrrp.” The cat rubs his head against your boot, decidedly ordinary again.',
-       gentleCat,portrait);
-   }
+   if(!read().story.healerCatFreed)return;
+   route=[];joystick?.reset();keys.clear();dialogShade.hidden=false;
+   window.WillowmereBattleMusic?.start('healer');
+   window.WillowmereMothHearth.open({read,save,onLeave:()=>{closeDialog();interact.focus();}});
  }
  function checkMothKeepsake(place,original){
    const item=mothSalvage.at(read().story,place);
@@ -851,7 +829,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  canvas.addEventListener('pointerup',e=>{if(!firstTouch||firstTouch.id!==e.pointerId)return;
    const d=Math.hypot(e.clientX-firstTouch.x,e.clientY-firstTouch.y);firstTouch=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});
  canvas.addEventListener('pointercancel',()=>firstTouch=null);
- function render(now){requestAnimationFrame(render);if(document.hidden||!ready)return;
+ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||document.querySelector('#moth-hearth[open]'))return;
    if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
    const dt=Math.min(.06,(now-last)/1000||0);last=now;
    if(dialogShade.hidden){
@@ -934,6 +912,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.cleared=String(cleared);canvas.dataset.catFreed=String(!!progress.healerCatFreed);
  }
  map.onload=()=>{foreground=window.WillowmereHealerForeground.create(map,indoorLayout.cutouts);ready=true;hint.textContent='Enter quietly. Something is moving inside…';last=performance.now();requestAnimationFrame(render);
+   if(read().story.healerCatFreed)window.WillowmereHearthArt.preload();
    if(wake){talkHealer();toast('You wake fully healed in Alden’s cottage.');}
    else if(read().story.healerShades===0)toast('The floorboards creak. Something hides beneath the furniture.');
  };

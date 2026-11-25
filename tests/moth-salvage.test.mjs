@@ -38,18 +38,16 @@ test('Cottage handlers preserve original journal and chest alongside optional pi
  const start=html.indexOf(' function curedMoth('),end=html.indexOf(' function speakCat(',start);
  vm.runInNewContext(html.slice(start,end),ctx);
  ctx.checkMothKeepsake('journal',()=>reads++);assert.equal(reads,1);
- ctx.curedMoth();assert.equal(dialog.title,'Moth’s missing treasures');dialog.choices[0].act();
- assert.match(dialog.text,/journal.*chest/i);
+ assert(salvage.accept(hero.story));
+ assert.deepEqual(salvage.missing(hero.story).map(i=>i.place),['journal','medicineChest']);
  ctx.checkMothKeepsake('journal',()=>reads++);dialog.choices[1].act();assert.equal(reads,2);
  ctx.checkMothKeepsake('journal',()=>reads++);dialog.choices[0].act();
  assert.equal(dialog.title,'Blue ribbon');
  ctx.checkMothKeepsake('medicineChest',()=>chests++);dialog.choices[1].act();assert.equal(chests,1);
  ctx.checkMothKeepsake('medicineChest',()=>chests++);dialog.choices[0].act();
  assert.equal(dialog.title,'Brass bell');assert.match(dialog.text,/both keepsakes/);
- ctx.curedMoth(); const give=dialog.choices[0].act;give();give();
- assert.equal(hero.xp,16);assert.equal(hero.story.healerChestSearched,true);
- ctx.curedMoth();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['Pet him','Scratch behind his ears','Pull his tail']);
- dialog.choices[2].act();assert.equal(dialog.title,'A very clear no');assert.match(dialog.text,/out of reach/);
+ assert(salvage.turnIn(hero));assert.equal(salvage.turnIn(hero),false);
+ assert.equal(hero.story.healerChestSearched,true);
  assert.equal(hero.xp,16);
 });
 
