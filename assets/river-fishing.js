@@ -6,19 +6,23 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(inventory){
   'use strict';
   const spot=Object.freeze({x:1301,y:574,radius:25});
-  const question=(text,answer,choices)=>Object.freeze({text,answer,choices:Object.freeze(choices)});
-  const questions=[
-    question('4 × 6 − 5',19,[14,19,24]), question('3 × 7 + 4',25,[21,28,25]),
-    question('6 × 5 − 8',22,[22,28,18]), question('24 ÷ 4 + 9',15,[13,15,17]),
-    question('7 × 4 − 9',19,[21,18,19]), question('5 × 8 − 7',33,[33,35,27]),
-    question('28 ÷ 4 + 8',15,[12,16,15]), question('6 × 4 + 7',31,[27,31,28])
-  ];
-  const reelGoal=8;
+  const rows=[[27,6],[42,5],[36,8],[58,7],[73,9],[16,7],[65,4],[89,6],[24,8],[52,6],[47,8],[34,5],[69,5],[71,6],[53,9],[84,7]];
+  const questions=rows.map(([a,b],i)=>{
+    const answer=a+b, decoys=[answer-2,answer+(i%3===0?10:2)];
+    decoys.splice(i%3,0,answer);
+    return Object.freeze({text:a+' + '+b,answer,choices:Object.freeze(decoys)});
+  });
+  const reelGoal=8, escapeAt=-4.5, drift=.38;
+  const finds=Object.freeze({
+    boot:Object.freeze({id:'boot',title:'A waterlogged boot!',label:'Waterlogged boot',item:'riverBoot'}),
+    perch:Object.freeze({id:'perch',title:'You caught a river perch!',label:'River perch'}),
+    pearl:Object.freeze({id:'pearl',title:'A river pearl!',label:'River pearl',item:'riverPearl'})
+  });
   function available(save){return !!save&&!save.testKit;}
   function at(hero,save,reachable){return available(save)&&Math.hypot(hero.x-spot.x,hero.y-spot.y)<=spot.radius&&reachable(spot);}
   function cast(random=Math.random){
     const index=Math.min(questions.length-1,Math.max(0,Math.floor(random()*questions.length)));
-    return {q:questions[index],index,stage:'cast',delay:500+Math.floor(random()*480),progress:0,fast:0,steady:0,misses:0};
+    return {q:questions[index],index,stage:'cast',delay:500+Math.floor(random()*480),progress:0};
   }
   function tick(run){
     if(run.stage==='cast')run.stage='ripple';
@@ -29,28 +33,27 @@
     if(run.stage!=='bite')return false;
     run.stage='math';run.started=now;return true;
   }
+  function advance(run,seconds){
+    if(run.stage!=='math'||!Number.isFinite(seconds)||seconds<=0)return run.stage;
+    run.progress=Math.max(escapeAt,run.progress-drift*seconds);
+    if(run.progress<=escapeAt)run.stage='escaped';
+    return run.stage;
+  }
   function answer(run,n,now=0){
     if(run.stage!=='math'||!run.q.choices.includes(n))return 'unavailable';
     if(n===run.q.answer){
-      const elapsed=Math.max(0,now-run.started);
-      const pull=elapsed<=2800?3:elapsed<=6500?2:1;
-      run.progress=Math.min(reelGoal,run.progress+pull);
-      run.last=pull===3?'strong':'steady';
-      if(pull===3)run.fast++;
-      if(pull===2)run.steady++;
-      if(run.progress===reelGoal){
-        run.target=run.fast>=2&&run.misses===0?4:run.fast+run.steady>=2&&run.misses<3?8:11;
-        run.stage='aim';return 'aim';
-      }
+      run.progress=Math.min(reelGoal,run.progress+2.9);
+      run.last='pull';
+      if(run.progress===reelGoal){run.stage='aim';return 'aim';}
     }else{
-      run.misses++;
-      run.progress=Math.max(0,run.progress-1);
+      run.progress=Math.max(escapeAt,run.progress-.95);
       run.last='slip';
+      if(run.progress<=escapeAt){run.stage='escaped';return 'escaped';}
     }
     run.index=(run.index+1)%questions.length;
     run.q=questions[run.index];
     run.started=now;
-    return run.last==='slip'?'slip':'pull';
+    return run.last;
   }
   function beginRoll(run){
     if(run.stage!=='aim')return false;
@@ -59,12 +62,15 @@
   function roll(run,random=Math.random){
     if(run.stage!=='rolling')return 'unavailable';
     run.die=Math.min(20,Math.max(1,1+Math.floor(random()*20)));
-    run.stage=run.die>=run.target?'landed':'escaped';
+    run.prize=finds[run.die<=4?'boot':run.die>=19?'pearl':'perch'];
+    run.stage='landed';
     return run.stage;
   }
   function land(save,run){
     if(!available(save)||!questions.includes(run?.q)||run.stage!=='landed'||run.progress!==reelGoal)return false;
-    if(!inventory.changePerch(save,1))return false;
+    if(!Object.values(finds).includes(run.prize))return false;
+    if(run.prize.id==='perch'){if(!inventory.changePerch(save,1))return false;}
+    else save.inventory={...save.inventory,[run.prize.item]:true};
     run.stage='done';return true;
   }
   function canGift(save){
@@ -76,5 +82,5 @@
     save.story.mothFishGift=true;
     return true;
   }
-  return {spot,reelGoal,at,count:inventory.perchCount,cast,tick,hook,answer,beginRoll,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
+  return {spot,reelGoal,escapeAt,at,count:inventory.perchCount,cast,tick,hook,advance,answer,beginRoll,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
 });

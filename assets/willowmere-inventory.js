@@ -59,6 +59,8 @@
   const KEEPSAKES={
     lastMorningLetter:{name:'Letter from the Last Morning',symbol:'✉',detail:'We heard the first bell as the sun rose. The village was already awake. Then someone shut a door, and every shadow turned at once.'},
     riverFishSoup:{name:'River fish soup',symbol:'♨',detail:'A warm bowl from Mara. Bring it to Alden, Nell or Ilya at home.'},
+    riverBoot:{name:'Waterlogged boot',symbol:'◇',detail:'Fished from the Willowmere river. Far too rotten to wear.'},
+    riverPearl:{name:'River pearl',symbol:'◈',detail:'A rare catch from the river, with a pale glint.'},
     riverPerch:{name:'River perch',symbol:'◁',detail:'Give it to cured Moth, or ask Mara at the Lantern Tavern to buy or cook it.'},
     searchAldenNote:{name:'Alden’s doorstep note',symbol:'✉',detail:'“Leave a saucer by the step for Moth. If he ignores it, he has probably persuaded the next house to feed him.” — Alden'},
     searchCopperButton:{name:'Fox-stamped copper button',symbol:'◉',detail:'The fox on this coat button has lost its tail to years of polishing.'},
