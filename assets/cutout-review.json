@@ -2,6 +2,17 @@
   "version": 1,
   "assets": [
     {
+      "path": "village-2d/lane-woman.svg",
+      "role": "cutout",
+      "kind": "character",
+      "usage": "Isolated old woman walking toward the West Cottage side lane.",
+      "reason": "Only the hood, face, layered walking cloak, boots and carried stick are drawn. The game provides the ground and cottage independently.",
+      "review": {
+        "checkerboard": true, "noTerrain": true,
+        "notes": "Reviewed entire figure at 300 px and in the native 393 px portrait scene. No backdrop, floor, scene rectangle or ground shadow in this asset."
+      }
+    },
+    {
       "path": "healer/floorboard-wisp-painterly-v2.svg",
       "role": "cutout", "kind": "character",
       "usage": "Translucent painterly Floorboard Wisp in the Healer’s Cottage wandering encounter",
