@@ -1,14 +1,28 @@
-.fish-reach{--drift:0%;position:relative;height:94px;margin:9px 0 4px;overflow:hidden;border:1px solid #9cb4a182;border-radius:12px;background:linear-gradient(#1b3030 0 24%,#22494e 25%,#102d38 83%);isolation:isolate}
-.fish-reach::before{content:"";position:absolute;inset:24% 0 0;z-index:-1;opacity:.32;background:repeating-linear-gradient(173deg,transparent 0 13px,#b3cbbb 14px 15px,transparent 16px 24px)}
-.fish-line{position:absolute;top:-13px;right:calc(var(--drift) + 12%);height:61px;width:1px;background:#e5deb8;transform:rotate(17deg);transform-origin:bottom}
-.fish-float{position:absolute;top:43px;right:calc(var(--drift) + 12% - 4px);width:8px;height:15px;border-radius:50%;background:linear-gradient(#f0db9b 0 51%,#b5573b 53%);box-shadow:0 0 6px #eedc9a7a;animation:fish-bob 1.55s ease-in-out infinite alternate}
-.fish-float::after{content:"";position:absolute;left:-13px;right:-13px;top:11px;height:10px;border:1px solid #a9dadd60;border-radius:50%}
-.fish-shape{position:absolute;right:calc(var(--drift) + 14%);top:67px;width:24px;height:9px;border-radius:65%;background:#8cb6ad99;transform:rotate(-12deg)}
-.fish-shape::after{content:"";position:absolute;right:-6px;top:-2px;border:6px solid transparent;border-right-color:#8cb6ad99}
-.fish-tension{position:relative;height:14px;border-radius:8px;border:1px solid #90aba9;background:#0d2027;margin:10px 1% 5px}
-.fish-tension .safe{position:absolute;left:47%;width:16%;height:100%;border-radius:5px;background:#b3d49b}
-.fish-tension .needle{position:absolute;left:var(--tension);top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#ffdc99;box-shadow:0 0 0 1px #071014}
-.fish-choices{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
-.fish-choices button{white-space:normal;padding:7px 4px;min-width:0;min-height:46px}
-@keyframes fish-bob{from{transform:translateY(-2px)}to{transform:translateY(4px)}}
-@media(prefers-reduced-motion:reduce){.fish-float{animation:none}}
+.fish-water{position:relative;height:133px;margin:10px 0;overflow:hidden;border:1px solid #819d97;border-radius:13px;background:linear-gradient(#172f2c 0 23%,#396568 24%,#173a46 50%,#0c2334 100%);isolation:isolate;--bob-x:59%;--bob-y:53px}
+.fish-water::before{content:"";position:absolute;inset:28% -5% 0;z-index:-1;opacity:.46;background:repeating-linear-gradient(175deg,transparent 0 15px,#a7cec39c 16px 17px,transparent 18px 26px)}
+.fish-line{position:absolute;top:-13px;left:var(--bob-x);height:calc(var(--bob-y) + 19px);width:1px;background:#f3eaca;transform:rotate(21deg);transform-origin:bottom}
+.fish-float{position:absolute;top:var(--bob-y);left:calc(var(--bob-x) - 6px);width:12px;height:22px;border:1px solid #361818;border-radius:52%;background:linear-gradient(#fff0bd 0 48%,#ef653d 49%);box-shadow:0 0 9px #eecb808c}
+.fish-ring{position:absolute;left:calc(var(--bob-x) - 33px);top:65px;width:66px;height:16px;border:2px solid #cee9deaf;border-radius:50%;opacity:.42}
+.fish-ring.second{left:calc(var(--bob-x) - 47px);width:94px;top:61px;height:24px;opacity:.24}
+.fish-shape{position:absolute;left:calc(var(--bob-x) - 13px);top:99px;width:36px;height:14px;border-radius:64% 48% 45% 64%;background:linear-gradient(#85ad9a,#3b716e);transform:rotate(-12deg)}
+.fish-shape::after{content:"";position:absolute;right:-10px;top:0;border:8px solid transparent;border-right-color:#77a48d}
+.fish-shape::before{content:"";position:absolute;left:7px;top:4px;width:3px;height:3px;border-radius:50%;background:#223f42;z-index:1}
+.fish-splash{position:absolute;top:54px;left:calc(var(--bob-x) - 37px);width:74px;height:28px;opacity:0;background:radial-gradient(ellipse at 10% 31%,#e5f8e8 0 2px,transparent 3px),radial-gradient(ellipse at 23% 11%,#bceadb 0 2px,transparent 3px),radial-gradient(ellipse at 50% 32%,#e5f8e8 0 3px,transparent 4px),radial-gradient(ellipse at 70% 10%,#cdf5df 0 2px,transparent 3px),radial-gradient(ellipse at 89% 33%,#c9f3e8 0 2px,transparent 3px)}
+.fish-ready .fish-float,.fish-ready .fish-line,.fish-ready .fish-ring{opacity:0}
+.fish-ready .fish-shape{opacity:.41;left:16%}
+.fish-cast .fish-float{animation:wm-cast .42s ease-out both}
+.fish-ripple .fish-float{animation:wm-nibble .34s ease-in-out 2}
+.fish-bite,.fish-math{--bob-y:75px}
+.fish-bite .fish-float,.fish-math .fish-float{opacity:.48;box-shadow:none}
+.fish-bite .fish-splash,.fish-caught .fish-splash{opacity:1;animation:wm-splash .55s ease-out both}
+.fish-bite .fish-ring,.fish-caught .fish-ring{border-color:#e6fff3;opacity:.83;animation:wm-ripple .9s ease-out}
+.fish-caught .fish-float,.fish-caught .fish-line{display:none}
+.fish-caught .fish-shape{top:32px;transform:scale(1.55) rotate(-33deg);animation:wm-fish-jump .55s ease-out}
+.fish-problem{text-align:center;font-size:clamp(24px,7vw,33px);color:#ffdf9c;margin:.2em 0 .5em}
+.fish-choices button{min-height:48px;min-width:65px;font-size:17px}
+@keyframes wm-cast{from{transform:translate(-140px,-87px) rotate(55deg)}to{transform:translate(0)}}
+@keyframes wm-nibble{50%{transform:translateY(7px)}}
+@keyframes wm-splash{from{transform:translateY(7px) scale(.3);opacity:0}to{transform:translateY(-3px) scale(1);opacity:1}}
+@keyframes wm-ripple{from{transform:scale(.25);opacity:1}to{transform:scale(1);opacity:.83}}
+@keyframes wm-fish-jump{from{transform:translateY(58px) scale(.72) rotate(45deg)}to{transform:scale(1.55) rotate(-33deg)}}
+@media(prefers-reduced-motion:reduce){.fish-water i{animation:none!important}}
