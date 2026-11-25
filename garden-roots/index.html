@@ -21,6 +21,14 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 .workshop-hint{position:fixed;top:calc(11px + env(safe-area-inset-top));left:10px;max-width:57%;padding:7px 9px;border:1px solid #ae986a;border-radius:8px;background:#132128eb;font:700 12px/1.4 system-ui,sans-serif;color:#f3ddad;pointer-events:none}
 .measurements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
 .measurements button{min-height:46px}.measurements button:focus-visible{outline:2px solid #d7bd80}
+.root-tablets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 2px}
+.root-tablets[hidden]{display:none}
+.root-tablet{display:flex;justify-content:center;align-items:center;gap:14px;min-height:59px;padding:6px;border:1px solid #777660;border-radius:11px 5px 9px 6px;background:radial-gradient(circle at 21% 28%,#181f24aa 1px,transparent 2px),radial-gradient(circle at 74% 64%,#7d7e6188 1px,transparent 2px),radial-gradient(ellipse at 25% 12%,#53605d88,transparent 72%),linear-gradient(163deg,#404946,#222a2c 71%,#343e39);box-shadow:inset 0 1px #f0d6a139,inset 0 -4px #101715,0 3px 5px #0008}
+.root-tablet:nth-child(even){border-radius:7px 12px 5px 9px}
+.root-incision{display:block;flex:none;width:6px;height:29px;border-radius:47% 33% 40% 30%;background:linear-gradient(90deg,#151b1c 0%,#282729 35%,#d5be8c 70%,#a08962 85%,#716850);transform:rotate(16deg);box-shadow:-1px 0 #151b1c}
+.root-incision:nth-child(2n){transform:translateY(2px) rotate(11deg);height:25px}
+.root-incision:nth-child(3n){transform:translateY(-2px) rotate(20deg);height:28px}
+.dialog.root-math .portrait{display:none}.dialog.root-math p{min-height:0}.measurements .root-exit{grid-column:1/-1}
 </style></head>
 <body>
 <canvas id="scene" aria-label="Walk in the chamber beneath Garrick’s garden with the joystick, arrow keys, or by tapping the floor."></canvas>
@@ -28,7 +36,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Inspect</button></div></div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-gardener-quest-v1.webp" alt="Garrick"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-gardener-quest-v1.webp" alt="Garrick"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="root-tablets" id="root-tablets" role="img" hidden></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/village-campaign.js?v=healerLock1"></script>
@@ -40,7 +48,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  const movement=window.WillowmereGardenRootsMovement,objects=window.WillowmereGardenRootsObjects,quest=window.WillowmereGardenRootsQuest;
  const $=id=>document.getElementById(id);
  const scene=$('scene'),g=scene.getContext('2d',{alpha:false}),shade=$('dialog-shade'),actions=$('dialog-actions');
- const note=$('note'),hint=$('hint'),interact=$('interact');
+ const note=$('note'),hint=$('hint'),interact=$('interact'),tablets=$('root-tablets');
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'gardenRoots')){location.replace('/village-2d/');return;}
@@ -59,12 +67,12 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  $('leave').onclick=leave;
  function disableMotion(){route=[];pressed.clear();joystick.reset();}
  function close(){shade.hidden=true;actions.textContent='';interact.focus?.({preventScroll:true});}
- function dialogue(title,speech,buttons,grid=false){
-  disableMotion();shade.hidden=false;$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
+ function dialogue(title,speech,buttons,grid=false,showMarks=grid){
+  disableMotion();shade.hidden=false;tablets.hidden=!showMarks;tablets.closest('.dialog').classList.toggle('root-math',showMarks);$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
   const controls=grid?document.createElement('div'):actions;
   if(grid){controls.className='measurements';actions.append(controls);}
   for(const [name,act,primary] of buttons){
-   const b=document.createElement('button');b.type='button';b.textContent=name;if(primary)b.className='primary';b.onclick=act;controls.append(b);
+   const b=document.createElement('button');b.type='button';b.textContent=name;if(primary)b.className='primary';if(grid&&name==='Step back')b.classList.add('root-exit');b.onclick=act;controls.append(b);
   }
   controls.querySelector?.('button')?.focus?.({preventScroll:true});
  }
@@ -74,14 +82,20 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function inspectRoots(){
   if(completed){showClue();return;}
   const {groups,perGroup,choices}=quest.puzzle;
-  dialogue('Count the root marks','The survey shows '+groups+' clusters, each with '+perGroup+' carved root marks. How many marks are there altogether?',[
+  tablets.setAttribute('aria-label',groups+' stones. '+perGroup+' marks on each stone.');
+  tablets.replaceChildren(...Array.from({length:groups},()=>{
+   const stone=document.createElement('span');stone.className='root-tablet';
+   for(let i=0;i<perGroup;i++){const mark=document.createElement('i');mark.className='root-incision';stone.append(mark);}
+   return stone;
+  }));
+  dialogue('Count the root marks','How many marks in all?',[
    ...choices.map(n=>[n+' marks',()=>answerRoots(n)]),['Step back',close]
   ],true);
  }
  function answerRoots(n){
   const s=read(),result=quest.answer(s,n);
   if(result==='incorrect'){
-   dialogue('Not quite','Count the same number in each cluster. Add '+quest.puzzle.perGroup+' for every cluster, or multiply.',[['Try again',inspectRoots,true],['Step back',close]]);
+   dialogue('Not quite','Count each stone, then add the groups.',[['Try again',inspectRoots,true],['Step back',close]],false,true);
    return;
   }
   if(result==='complete'){completed=true;showClue();return;}
