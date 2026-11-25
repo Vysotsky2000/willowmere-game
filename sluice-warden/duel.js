@@ -62,6 +62,7 @@
  }
  function begin(){
   if(!battle.begin())return;
+  root.WillowmereBattleMusic?.start('sluice-warden');
   clearWrong();status.textContent='Choose a problem and its matching answer. You can tap either column first.';
   render({side:'equation'},true);
  }
@@ -70,6 +71,7 @@
  let stored=false;
  function victory(){
   if(stored)return;stored=true;
+  root.WillowmereBattleMusic?.start('sluice-chamber');
   const save=read(),result=game.claim(save,battle);
   let line;
   if(result==='earned'){

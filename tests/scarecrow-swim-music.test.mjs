@@ -70,7 +70,7 @@ test('battle music starts on a gesture, schedules voices and stops when combat e
     createElement:()=>({style:{},setAttribute(){},hidden:false}),
     addEventListener:(n,f)=>events.set(n,f)};
   const scope={window:{AudioContext,addEventListener(){}},document,console,localStorage:{getItem(){return null;},setItem(){}},
-    setInterval:f=>(scheduled=f,1),clearInterval:()=>{scheduled=null;}};
+    setInterval:f=>(scheduled=f,1),clearInterval:()=>{scheduled=null;},setTimeout:f=>f()};
   vm.runInNewContext(file('battle-music.js'),scope);
   const music=scope.window.WillowmereBattleMusic;
   music.start('shade-bed');
@@ -90,17 +90,17 @@ test('battle music starts on a gesture, schedules voices and stops when combat e
   assert.equal(music.status().battle,'duke');
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(notes.includes('square'),'Duke Gnaw uses a distinct reed instrument');
-  assert.match(elements[0].textContent,/Duke Gnaw/);
+  assert.match(elements[0].title,/Duke Gnaw/);
   music.stop();
   notes.length=0;
   music.start('cellar-rats');
-  assert.equal(music.status().battle,'ordinary','normal rats keep the original battle score');
+  assert.equal(music.status().battle,'cellar-rats','cellar scouts get a distinct cue');
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(notes.length>0&&!notes.includes('square'));
   music.stop();
   assert.equal(elements.length,1,'one accessible music button');
   const html=file('combat/index.html');
-  assert.ok(html.includes('<script src="/battle-music.js?v=score2"></script>'));
+  assert.ok(html.includes('<script src="/battle-music.js?v=score3"></script>'));
   assert.ok(html.includes('window.WillowmereBattleMusic?.start(id)'));
   assert.ok(html.includes('window.WillowmereBattleMusic?.stop()'));
 });
