@@ -42,7 +42,7 @@
       const e=entries[index],last=index===4?10:8;
       const route=[point(e.water),...current.slice(e.next,last).map(point),destination];
       const initial={x:hero.x,y:hero.y,face:hero.face};
-      swim={index,initial,route,phase:0};
+      swim={index,initial,route,totalLegs:route.length,dx:0,dy:1,wet:0};
       notify('The current catches you. Swim with it, downstream!');
       return true;
     }
@@ -51,6 +51,7 @@
       let travel=Math.max(0,Math.min(.08,dt))*76;
       while(travel>0&&swim&&swim.route.length){
         const next=swim.route[0],d=distance(hero,next);
+        if(d>.01){swim.dx=(next.x-hero.x)/d;swim.dy=(next.y-hero.y)/d;}
         if(d<=travel){hero.x=next.x;hero.y=next.y;travel-=d;swim.route.shift();}
         else {hero.x+=(next.x-hero.x)*travel/d;hero.y+=(next.y-hero.y)*travel/d;travel=0;}
         hero.face='down';
@@ -61,17 +62,48 @@
         onLand(start);
         notify('You pull yourself onto the downstream bank.');
       }
+      if(swim){
+        const remaining=swim.route.length;
+        // Let the wake emerge at the water, not while the hero is on the bank.
+        swim.wet=remaining===swim.totalLegs?Math.max(0,1-distance(hero,swim.route[0])/36)
+          :remaining===1?Math.min(1,distance(hero,swim.route[0])/56):1;
+      }
       return true;
     }
     function draw(g,now){
-      if(!swim)return;
-      const pulse=Math.sin(now*.005),x=hero.x,y=hero.y;
+      if(!swim||swim.wet<.002)return;
+      const {dx,dy,wet}=swim;
       g.save();
-      g.fillStyle='#0b4561ae';g.beginPath();g.ellipse(x,y-5,26+pulse*3,11,0,0,Math.PI*2);g.fill();
+      g.translate(hero.x,hero.y-9);
+      // A local brush points along the current; the wake trails behind each turn.
+      g.transform(dy,-dx,-dx,-dy,0,0);
+      g.lineCap='round';
+      function brush(x,y,len,bow,width,light,opacity){
+        const color=light?'199,213,191':'113,165,174';
+        const glint=g.createLinearGradient(x,y,x+len,y);
+        glint.addColorStop(0,'rgba('+color+',0)');
+        glint.addColorStop(.37,'rgba('+color+','+opacity*wet+')');
+        glint.addColorStop(.67,'rgba('+color+','+opacity*wet*.48+')');
+        glint.addColorStop(1,'rgba('+color+',0)');
+        g.strokeStyle=glint;g.lineWidth=width;
+        g.beginPath();g.moveTo(x,y);
+        g.bezierCurveTo(x+len*.26,y+bow,x+len*.73,y+bow*.74,x+len,y+bow*.26);
+        g.stroke();
+      }
+      // Broken edge highlights: fine dry-brush filaments around the torso,
+      // then three widening pulses. No color is laid over the painted water.
+      const stroke=Math.sin(now*.013);
+      brush(-14,-.5,12,3.2+stroke,1.45,true,.57);
+      brush(2,.6,13,2.2-stroke,1.25,false,.61);
       for(let n=0;n<3;n++){
-        const spread=(now*.027+n*17)%46;
-        g.strokeStyle=n===0?'#b7d9dba3':'#8fc7d077';g.lineWidth=n===0?2.2:1.3;
-        g.beginPath();g.ellipse(x,y+3,12+spread*.8,4+spread*.22,-.12,Math.PI*.12,Math.PI*.89);g.stroke();
+        const life=((now/940+n/3)%1+1)%1;
+        const tail=4+life*35,span=9+life*19;
+        const strength=Math.sin(Math.PI*life)*(.63-n*.044);
+        const ripple=Math.sin(now*.006+n*2.4)*2;
+        brush(-span,tail+ripple,span*.83,3+life*5,1.65-life*.57,n===0,strength);
+        brush(-span*.08,tail+2,span*.94,2.4+life*4.6,1.22,true,strength*.76);
+        brush(-span*.76+2,tail+3,span*.56,3+life*2,.67,false,strength*.69);
+        if(n!==2)brush(span*.64,tail-.6,span*.37,2.8,.75,false,strength*.53);
       }
       g.restore();
     }
