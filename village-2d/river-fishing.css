@@ -148,3 +148,22 @@
  .fish-panel .fish-water{min-height:105px}
 }
 @media(prefers-reduced-motion:reduce){.fish-panel .fish-water::before{animation:none}}
+
+/* Weathered props, lit by the bank instead of a hard illustrated outline. */
+.fish-line{stroke:#e7d6b276;stroke-width:.8px}
+.fish-float{width:8px;height:15px;border-color:#3a3127a0;
+ background:radial-gradient(ellipse at 38% 22%,#ddd2ad7e 2%,transparent 48%),linear-gradient(105deg,#634e37,#92775a 43%,#6b5541 66%,#3d362d);
+ box-shadow:inset 0 -5px #62423289,0 1px 2px #0a17248f}
+.fish-float::after{width:2px;height:4px;top:-3px;box-shadow:none}
+.fish-ring{border-color:#cdd6ba62;opacity:.58;box-shadow:none;height:10px}
+.fish-ring.second{height:14px;opacity:.25}
+.fish-bubbles i{border-color:#d4dcc194;border-right-color:#d3d9c138;background:#739a8840;
+ box-shadow:inset 1px 0 #d1dfb05e,0 1px 1px #173c48}
+.fish-bite .fish-ring,.fish-caught .fish-ring{border-color:#b9cebf9c;opacity:.69}
+.fish-bite .fish-splash,.fish-caught .fish-splash{filter:brightness(.86) saturate(.68)}
+.fish-die{width:clamp(68px,21vw,86px);filter:drop-shadow(2px 5px 5px #0a1117a6)}
+.fish-caught .fish-shape{filter:saturate(.64) brightness(.88) drop-shadow(0 3px 5px #04121766)}
+.campaign-fishing-guide{margin:12px 0;padding:9px 11px;border:1px solid #8cae8b68;border-radius:9px;background:#172e32}
+.campaign-fishing-guide strong{color:#cde4bf}
+.sheet .campaign-fishing-guide p{margin:4px 0 7px}
+.campaign-fishing-guide button{width:100%}

@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
 import pacing from '../village-2d/encounter-pacing.js';
+import fishing from '../assets/river-fishing.js';
 const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const files={healer:'healer',tavern:'tavern',library:'house-books',shop:'shop',forestCottage:'forest-cottage',alchemistWorkshop:'alchemist-workshop',gardenRoots:'garden-roots'};
 const ids=Object.keys(files);
@@ -46,7 +47,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
  assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
  let state={story:{}}, rendered='', focusSelector='';
- const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,
+ const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,closeSheet(){},fishHere:()=>false,toast(){},
   buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
@@ -56,6 +57,13 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);
  assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
+ assert.match(rendered,/data-fishing-pin transform="translate\(1301 574\)"/);
+ assert.match(rendered,/data-sheet-action="village-map-fishing">Find fishing spot/);
+ context.followFishingMap();
+ assert.equal(JSON.stringify(context.destination),'{"x":1301,"y":574}');
+ state.inventory={riverPerch:true};context.showVillageMap();
+ assert.match(rendered,/perch in your bag/);assert.doesNotMatch(rendered,/village-map-fishing/);
+ state.inventory={};context.showVillageMap();context.destination=null;
  assert.match(rendered,/data-campaign-pin="healer" transform="translate\(438 563\)"/);
  assert.match(rendered,/data-map-marker="healer"[^>]+aria-label="Current quest: Healer’s Cottage"/);
  for(const id of ids.slice(1))assert.ok(!rendered.includes(`data-campaign-pin="${id}"`));

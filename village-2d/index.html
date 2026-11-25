@@ -127,7 +127,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=portraitd20a"></script><link rel="stylesheet" href="./river-fishing.css?v=portraitd20a"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=portraitd20a"></script><link rel="stylesheet" href="./river-fishing.css?v=weatherwood1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -733,6 +733,7 @@
       if(action==='return-hero-letters'){showCharacter();return;}
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='find-battles'){followHuntingLane();return;}
+      if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){
         if(campaign.describe(readProgress()).next)return;
         closeSheet();
@@ -1837,6 +1838,12 @@
         (selected?.id===h.id&&!h.current?'<small>'+(h.completed?'Quest complete. You can revisit.':'This location is open. You can revisit.')+'</small>':'')+'</li>').join('');
       const battleFirst=active?.id==='healer'&&!active.enter&&!state.inventory?.lockpickTools&&hunt;
       const battleButton='<button type="button" '+(battleFirst?'class="primary" ':'')+'data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
+      const fishingSpot=fishing?.spot;
+      const fishingPin=fishingSpot?'<g data-fishing-pin transform="translate('+fishingSpot.x+' '+fishingSpot.y+')" fill="#20403e" stroke="#c9e3c2"><circle r="30" stroke-width="5"/><path d="M-16 0Q-4-12 9 0Q-4 12-16 0ZM9 0l10-8v16Z" fill="#c9e3c2" stroke="none"/><circle cx="-9" cy="-1.5" r="2" fill="#20403e" stroke="none"/></g>':'';
+      const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong><p>'+
+        (state.inventory?.riverPerch?'You already have a perch in your bag. Use it before fishing again.':
+          'Beside the fenced garden, just north of the stone bridge.')+'</p>'+
+        (!state.inventory?.riverPerch?'<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button>':'')+'</div>';
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
@@ -1846,11 +1853,11 @@
           '<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>':'')+'</section>'+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
-        '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+
+        '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
         (!active?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
         (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
-        '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+
+        '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
         '<ol class="campaign-rows">'+rows+'</ol>'+(hiddenCount?'<p class="campaign-unknown">'+hiddenCount+' more '+(hiddenCount===1?'location unlocks':'locations unlock')+' as the story continues.</p>':'')+
@@ -1865,6 +1872,25 @@
       if(!planned){toast('Use the thumbstick to reach the cobbled road, then reopen Village Map to follow it.',4400);return;}
       route=planned;destination=planned.at(-1);
       message.textContent='Following the road to '+house.name+'…';
+    }
+    function planFishingMapRoute(){
+      const spot=fishing?.spot;
+      if(!spot||!free(spot.x,spot.y))return null;
+      const target={x:spot.x,y:spot.y};
+      if(lineFree(hero,target))return [target];
+      const road=exactRoadRoute(hero,target,true);
+      if(road?.points.length&&lineFree(road.end,target))return [...road.points,target];
+      return null;
+    }
+    function followFishingMap(){
+      const state=readProgress();
+      if(!fishing||state.testKit||state.inventory?.riverPerch)return;
+      closeSheet();
+      if(fishHere(state)){toast('You’re at the fishing spot. Tap Fish.',3800);return;}
+      const planned=planFishingMapRoute();
+      if(!planned){toast('Reach the cobbled road and try again. Look beside the garden north of the stone bridge.',4900);return;}
+      route=planned;destination=planned.at(-1);
+      message.textContent='Following the road to the fishing spot…';
     }
     function showHealerMap(){if(readProgress().inventory.healerCottageMap)showVillageMap('healer');}
     function followHealerMap(){if(readProgress().inventory.healerCottageMap)followVillageMap('healer');}
@@ -2642,28 +2668,47 @@
       showFishing({run:null,key:profiles.saveKey()});
     }
     function fishDie(face){
-      // The numeral is engraved on the central triangular face of a faceted wood die.
-      return '<svg class="fish-die" viewBox="0 0 104 104" focusable="false" aria-hidden="true">'+
-        '<path d="M51 5 91 25 100 66 55 97 12 76 5 30Z" fill="#4b270f" stroke="#28160c" stroke-width="4" stroke-linejoin="round"/>'+
-        '<g stroke="#a66d3e" stroke-width="1.15" stroke-linejoin="round">'+
-        '<path d="M51 5 92 25 58 23Z" fill="#cb9b5d"/><path d="M51 5 58 23 5 30Z" fill="#b4854e"/>'+
-        '<path d="M58 23 92 25 82 68Z" fill="#916038"/><path d="M92 25 100 66 82 68Z" fill="#604126"/>'+
-        '<path d="M5 30 58 23 25 72Z" fill="#c19760"/><path d="M5 30 25 72 12 76Z" fill="#a46d3c"/>'+
-        '<path d="M58 23 82 68 25 72Z" fill="#d9af76"/><path d="M12 76 25 72 55 97Z" fill="#775032"/>'+
-        '<path d="M25 72 82 68 55 97Z" fill="#976034"/><path d="M82 68 100 66 55 97Z" fill="#604025"/></g>'+
-        '<path d="M10 29 52 12 83 25M18 69Q23 47 46 29M12 60Q16 51 28 45M62 35Q71 53 75 65M40 55Q59 43 64 42M35 63Q52 61 75 59M40 67Q55 64 74 63M33 75Q47 78 74 71M44 81Q56 82 69 78M81 42l6-7M85 51l5-6" fill="none" stroke="#60391f" stroke-width="1.2" opacity=".48"/>'+
-        '<path d="M7 30 51 5 91 25M58 24 26 71 80 67" fill="none" stroke="#fae2ae" opacity=".58" stroke-width="1.45"/>'+
-        '<text x="55" y="63" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="26" fill="#f1ca8e" stroke="#f1ca8e" stroke-width="1.2" transform="translate(0 .8)">'+face+'</text>'+
-        '<text x="55" y="63" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="26" fill="#392011">'+face+'</text></svg>';
+      // A low-sheen walnut die: unequal bevels, grain across the facets, incised numerals.
+      const id='fish-walnut-'+face;
+      const hull='M50 6Q52 5 54 6L89 24Q92 26 92 30L99 62Q100 66 97 69L58 96Q55 98 51 96L14 78Q11 77 10 73L5 34Q4 31 7 29Z';
+      const facets=[
+        ['M50 6 90 25 57 24Z','#af9069','#817255'],['M50 6 57 24 6 31Z','#a08056','#72543a'],
+        ['M57 24 90 25 81 67Z','#826446','#4f3c2c'],['M90 25 99 65 81 67Z','#615843','#333330'],
+        ['M6 31 57 24 25 71Z','#a48056','#664b36'],['M6 31 25 71 12 76Z','#73604c','#41382f'],
+        ['M57 24 81 67 25 71Z','#bd9b69','#856648'],['M12 76 25 71 55 97Z','#604938','#372e28'],
+        ['M25 71 81 67 55 97Z','#88694d','#594131'],['M81 67 99 65 55 97Z','#625445','#352e2a']
+      ];
+      const grain=['M0 41Q36 9 86 22T112 24','M0 44Q37 13 84 25T111 27','M0 50Q40 20 85 29T113 30',
+        'M-5 55Q28 21 70 27T108 35','M-2 60Q31 25 73 33T109 40','M-3 65Q36 29 73 37T108 44',
+        'M0 68Q38 36 75 41T111 50','M2 76Q40 41 73 46T112 54','M3 81Q37 45 78 52T108 60',
+        'M6 85Q51 50 82 57T111 63','M7 89Q42 55 81 61T112 68','M15 98Q46 61 86 67T110 75',
+        'M27 103Q50 73 85 73T113 83','M32 105Q53 78 91 78T118 90'];
+      return '<svg class="fish-die" viewBox="0 0 104 104" focusable="false" aria-hidden="true"><defs>'+
+        '<clipPath id="'+id+'-edge"><path d="'+hull+'"/></clipPath>'+
+        '<filter id="'+id+'-grain" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".028 .30" numOctaves="3" seed="12"/>'+
+        '<feColorMatrix type="saturate" values="0"/></filter>'+
+        '<radialGradient id="'+id+'-light" cx=".33" cy=".15" r=".83"><stop stop-color="#f1d7ae" stop-opacity=".16"/><stop offset=".52" stop-color="#665545" stop-opacity="0"/><stop offset="1" stop-color="#18232a" stop-opacity=".35"/></radialGradient>'+
+        facets.map(([,light,dark],i)=>'<linearGradient id="'+id+'-f'+i+'" x1="0" y1="0" x2=".78" y2="1"><stop stop-color="'+light+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient>').join('')+
+        '</defs><path d="'+hull+'" fill="#5d4636"/><g clip-path="url(#'+id+'-edge)">'+
+        facets.map(([d],i)=>'<path d="'+d+'" fill="url(#'+id+'-f'+i+')"/>').join('')+
+        '<path d="'+hull+'" fill="url(#'+id+'-light)"/>'+
+        '<rect width="104" height="104" filter="url(#'+id+'-grain)" opacity=".30" style="mix-blend-mode:soft-light"/>'+
+        '<g fill="none" stroke="#36271f" opacity=".24">'+grain.map((d,i)=>'<path d="'+d+'" stroke-width="'+([.30,.79,.43,.56][i%4])+'"/>').join('')+'</g>'+
+        '<path d="M9 31 48 8m5-1 13 6m-12 13-9 12m-3 5-6 8m-3 5-7 13m6 1 20-1m18-1 9-1m4 2 10-1m-41 26 15-10" fill="none" stroke="#e3c5a2" stroke-width="1" opacity=".36"/>'+
+        '<path d="M20 29l5-3m31 3 2 5m-21 22-7 4m42-7 2 3m8-16 3-5m-10 43 3-2m-32 0 6 2" fill="none" stroke="#382a23" stroke-width=".65" opacity=".61"/>'+
+        '</g><text x="55" y="63.7" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="26" fill="#ddbc94" opacity=".76">'+face+'</text>'+
+        '<text x="55" y="63" text-anchor="middle" font-family="Georgia, serif" font-weight="bold" font-size="26" fill="#241a16">'+face+'</text></svg>';
     }
     function fishingArt(stage,face){
       return '<div class="fish-water fish-'+stage+'" aria-hidden="true">'+
         '<svg class="fish-tackle" viewBox="0 0 350 180" preserveAspectRatio="none" focusable="false">'+
         '<path class="fish-line" d="M128 25 Q164 32 196 111"/><path class="fish-line fish-line-deep" d="M128 25 Q171 47 196 125"/>'+
-        '<g class="fish-rod"><path d="M-8 120 Q63 38 128 25" fill="none" stroke="#181719" stroke-linecap="round" stroke-width="7"/>'+
-        '<path d="M-6 116 Q63 38 128 25" fill="none" stroke="#9b6237" stroke-linecap="round" stroke-width="5"/>'+
-        '<path d="M0 108 Q66 37 128 24" fill="none" stroke="#d5a664" stroke-width="1.5"/>'+
-        '<path d="M0 112 L29 83" fill="none" stroke="#412c23" stroke-width="9" stroke-dasharray="3 3"/></g></svg>'+
+        '<defs><linearGradient id="fish-rod-bark" x1="0" y1="0" x2="1" y2=".35">'+
+        '<stop stop-color="#2d2824"/><stop offset=".27" stop-color="#5f4c3a"/><stop offset=".58" stop-color="#887257"/><stop offset=".81" stop-color="#514135"/><stop offset="1" stop-color="#9b8161"/></linearGradient></defs>'+
+        '<g class="fish-rod"><path d="M-8 119Q17 88 41 70Q81 37 128 25L128 27Q86 39 44 74Q17 94 -4 124Z" fill="url(#fish-rod-bark)"/>'+
+        '<path d="M-2 118Q22 89 40 75Q83 39 125 26" fill="none" stroke="#2b241f" stroke-opacity=".78" stroke-width=".9" vector-effect="non-scaling-stroke"/>'+
+        '<path d="M4 105l6-6m11-11 11-9m7-6 13-11m9-6 16-11m9-5 12-6m7-3 19-5" fill="none" stroke="#d6b68d" stroke-opacity=".55" stroke-width="1" vector-effect="non-scaling-stroke"/>'+
+        '<path d="M0 114L22 92" fill="none" stroke="#332e28" stroke-width="5" stroke-dasharray="3 1.8" vector-effect="non-scaling-stroke"/></g></svg>'+
         '<i class="fish-float"></i><i class="fish-ring"></i><i class="fish-ring second"></i>'+
         '<span class="fish-bubbles"><i></i><i></i><i></i><i></i><i></i></span>'+
         '<i class="fish-shape"></i><i class="fish-splash"></i>'+
