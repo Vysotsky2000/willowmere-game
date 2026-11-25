@@ -14,15 +14,18 @@ test('Fishing uses one walkable riverbank spot, never overlaps Search and never 
  assert.equal(fishing.at(fishing.spot,s,()=>false),false);
  assert.equal(fishing.at({...fishing.spot,x:fishing.spot.x-26},s,()=>true),false);
  for(const point of search.sites)assert(Math.hypot(fishing.spot.x-point.x,fishing.spot.y-point.y)>fishing.spot.radius+point.r);
- for(const [rand,sequence] of [[0,['reel','loosen','hold']],[.4,['reel','hold','loosen']],[.95,['loosen','hold','reel']]]){
-  const run=fishing.cast(()=>rand);
+ const observed=new Set();
+ for(const rand of [0,.14,.27,.4,.53,.65,.8,.95]){
+  const run=fishing.cast(()=>rand);observed.add(run.q.text);
   assert.equal(fishing.land(s,run),false,'premature fish not granted');
-  for(const [i,action] of sequence.entries()){
-   const t=fishing.current(run),safe=fishing.actions.filter(a=>fishing.band.includes(t.tension+t.pull+a.change));assert.equal(safe.length,1);assert.equal(safe[0].id,action);
-   const missed=fishing.actions.find(a=>a.id!==action);assert.match(fishing.adjust(run,missed.id).status,/tight|slack/);
-   assert.deepEqual(fishing.current(run),t,'retry keeps same tension and reel');
-   assert.equal(fishing.adjust(run,action).status,i===2?'landed':'advance');
-  }
+  assert.equal(fishing.hook(run),false);
+  assert.equal(fishing.answer(run,run.q.answer),'unavailable');
+  assert.equal(fishing.tick(run),'ripple');assert.equal(fishing.hook(run),false);
+  assert.equal(fishing.tick(run),'bite');
+  for(let i=0;i<5;i++)assert.equal(fishing.tick(run),'bite','no timed penalty');
+  assert.equal(fishing.hook(run),true);
+  assert.equal(fishing.answer(run,run.q.choices.find(n=>n!==run.q.answer)),'retry');assert.equal(run.stage,'math');
+  assert.equal(fishing.answer(run,run.q.answer),'landed');
   const candidate=structuredClone(s);
   assert.equal(fishing.land({...candidate,testKit:true},run),false);
   assert.equal(fishing.land(candidate,run),true);
@@ -35,13 +38,14 @@ test('Fishing uses one walkable riverbank spot, never overlaps Search and never 
   assert.deepEqual(reloaded,{xp:5,gold:8,story:{healerCatFreed:true,mothFishGift:true},inventory:{}});
   assert.equal(fishing.at(fishing.spot,reloaded,()=>true),true,'repeat fish after one-time Moth gift');
  }
+ assert.equal(observed.size,8);
 });
-test('Real bank controls give three safe math adjustments, a retry, cancellation, and slot guards',()=>{
- const s=file('village-2d/index.html'),hero={...fishing.spot};
+test('Real bank controls cast, show a permanent bite, retry one harder question and protect other slots',()=>{
+ const s=file('village-2d/index.html'),hero={...fishing.spot},timers=[];
  let saved={story:{},inventory:{},gold:8},key='slot-one',blocked=false,html='',writes=0,fishingCheck;
  const sheetShade={hidden:true},fishButton={hidden:true},sheetContent={querySelector:()=>null};
  const scope={window:{WillowmereFishing:{...fishing,cast:()=>fishing.cast(()=>0)}},document:{querySelector(id){assert.equal(id,'#fish-button');return fishButton;}},hero,fishingCheck,
-   profiles:{saveKey:()=>key},free:()=>true,lineFree:()=>true,sheetShade,sheetContent,
+   profiles:{saveKey:()=>key},free:()=>true,lineFree:()=>true,sheetShade,sheetContent,setTimeout(cb){timers.push(cb);},
    searchAvailable:()=>sheetShade.hidden&&!blocked,readProgress:()=>structuredClone(saved),
    closeSheet(){scope.fishingCheck=null;sheetShade.hidden=true;html='';},
    openSheet(t){scope.fishingCheck=null;sheetShade.hidden=false;html=t;},
@@ -49,23 +53,25 @@ test('Real bank controls give three safe math adjustments, a retry, cancellation
  vm.runInNewContext(part(s,'    const fishing=','    function currentSearchSite'),scope);
  scope.refreshFishButton();assert.equal(fishButton.hidden,false);
  blocked=true;fishButton.onclick();assert.equal(html,'');blocked=false;
- fishButton.onclick();assert.match(html,/Reel 1 of 3/);assert.match(html,/2 \+ 1/);assert.match(html,/fish-adjust-reel/);
- assert.equal(fishButton.hidden,true);scope.answerFishing('hold');assert.match(html,/Too slack/);assert.equal(writes,0);
- scope.closeSheet();scope.answerFishing('reel');assert.equal(writes,0);
- fishButton.onclick();key='slot-two';scope.answerFishing('reel');assert.equal(writes,0);
- fishButton.onclick();hero.x-=26;scope.answerFishing('reel');assert.equal(writes,0);hero.x+=26;
- fishButton.onclick();scope.answerFishing('reel');assert.match(html,/Reel 2 of 3/);assert.equal(writes,0);
- scope.answerFishing('loosen');assert.match(html,/Reel 3 of 3/);assert.equal(writes,0);
- scope.answerFishing('hold');assert.match(html,/caught a river perch/);assert.match(html,/Mara.*Moth/);
+ fishButton.onclick();assert.match(html,/Cast line/);assert.equal(fishButton.hidden,true);
+ scope.answerFishing('cast');assert.match(html,/Wait for a bite/);assert.doesNotMatch(html,/Reel in!/);
+ scope.answerFishing('hook');assert.equal(writes,0);
+ scope.closeSheet();timers.shift()();assert.equal(html,'');assert.equal(writes,0);
+ fishButton.onclick();scope.answerFishing('cast');key='slot-two';timers.shift()();assert.doesNotMatch(html,/Reel in!/);scope.closeSheet();
+ fishButton.onclick();scope.answerFishing('cast');timers.shift()();assert.match(html,/A little ripple/);timers.shift()();
+ assert.match(html,/Reel in!/);assert.equal(timers.length,0);
+ scope.answerFishing('hook');assert.match(html,/4 × 6 − 5/);
+ scope.answerFishing('answer-14');assert.match(html,/Not quite.*4 × 6 − 5/s);assert.equal(writes,0);
+ hero.x-=26;scope.answerFishing('answer-19');assert.equal(writes,0);hero.x+=26;
+ scope.answerFishing('answer-19');assert.match(html,/caught a river perch/);assert.match(html,/Lantern Tavern.*Moth/);
  assert.equal(writes,1);assert.equal(saved.inventory.riverPerch,true);assert.equal(saved.gold,8);
- scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,true);scope.answerFishing('reel');assert.equal(writes,1);
- assert(s.includes("action.startsWith('fish-adjust-')){answerFishing(action.slice(12));return;}"));
- assert.equal('fish-adjust-reel'.slice(12),'reel');
+ scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,true);scope.answerFishing('answer-19');assert.equal(writes,1);
+ assert(s.includes("action.startsWith('fish-')){answerFishing(action.slice(5));return;}"));
  assert.match(file('village-2d/river-fishing.css'),/prefers-reduced-motion/);
 });
 test('Cured Moth accepts a saved catch at every ribbon and bell stage without touching that errand',()=>{
  const s=file('healer/index.html'),run=fishing.cast(()=>0);
- for(const a of ['reel','loosen','hold'])fishing.adjust(run,a);
+ fishing.tick(run);fishing.tick(run);fishing.hook(run);fishing.answer(run,run.q.answer);
  const base={story:{healerCatFreed:true},xp:3,gold:2};
  const stages=[structuredClone(base.story)];
  salvage.accept(base.story);stages.push(structuredClone(base.story));
