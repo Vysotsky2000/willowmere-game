@@ -29,7 +29,7 @@
     if(!button)return;
     button.hidden=!battle;
     button.textContent=!enabled?'♫ Battle Off':!unlocked?'♫ Tap to hear battle music':
-      (battle==='shades'?'♫ Moon Shades Music On':'♫ Battle Music On');
+      (battle==='duke'?'♫ Duke Gnaw Music On':battle==='shades'?'♫ Moon Shades Music On':'♫ Battle Music On');
     button.setAttribute('aria-pressed',String(enabled&&unlocked));
   }
   function setup(){
@@ -52,17 +52,17 @@
   function voice(midi,when,duration,volume,kind='strings'){
     if(!context)return;
     const env=context.createGain();env.gain.setValueAtTime(.0001,when);
-    const attack=kind==='bell'?.012:kind==='drone'?.22:.055;
+    const attack=kind==='pluck'?.008:kind==='bell'?.012:kind==='drone'?.22:kind==='reed'?.035:.055;
     env.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+attack);
     env.gain.setTargetAtTime(.0001,when+Math.max(attack+.02,duration*.6),
-      kind==='drone'?.27:.12);
+      kind==='drone'?.27:kind==='pluck'?.052:.12);
     const low=context.createBiquadFilter();low.type='lowpass';
-    low.frequency.value=kind==='bell'?2500:kind==='drone'?700:1050;
+    low.frequency.value=kind==='bell'?2500:kind==='drone'?700:kind==='pluck'?1950:kind==='reed'?1550:1050;
     low.Q.value=kind==='bell'?.9:.42;
     low.connect(env);env.connect(master);
     if(kind!=='drone')env.connect(echoInput);
-    for(let i=0;i<(kind==='bell'?1:2);i++){
-      const osc=context.createOscillator();osc.type=kind==='bell'?'sine':i?'triangle':'sawtooth';
+    for(let i=0;i<(kind==='bell'||kind==='pluck'||kind==='reed'?1:2);i++){
+      const osc=context.createOscillator();osc.type=kind==='bell'?'sine':kind==='pluck'?'triangle':kind==='reed'?'square':i?'triangle':'sawtooth';
       osc.frequency.setValueAtTime(noteHz(midi)*(kind==='bell'&&i===0?1:1),when);
       osc.detune.value=i?6:0;osc.connect(low);osc.start(when);osc.stop(when+duration+.75);
     }
@@ -87,8 +87,39 @@
   }
   const ordinary={tempo:104,roots:[38,38,34,36],line:[50,53,57,53,50,55,57,55,48,53,57,60,48,55,57,53]};
   const moon={tempo:93,roots:[38,39,34,36],line:[74,69,66,69,72,67,63,67,70,65,62,65,69,63,60,63]};
+  // The Crooked Crown: a lopsided 6/8 cellar march. The opening
+  // D–Eb–A figure comes back after a climbing, more frantic middle.
+  // A raised C# in the final bar turns the loop back into D.
+  const duke={tempo:108,roots:[38,38,39,33,34,38,39,33],line:[
+    [62,63,69,0,65,63],[62,0,57,62,0,60],
+    [63,65,70,0,67,65],[64,0,61,58,57,0],
+    [70,69,65,74,0,72],[69,65,63,62,0,57],
+    [63,67,70,75,74,70],[69,0,64,61,58,61],
+  ]};
+  const score=()=>battle==='duke'?duke:battle==='shades'?moon:ordinary;
+  const pulse=()=>60/score().tempo/(battle==='duke'?3:2);
+  function scheduleDuke(n,when){
+    const bar=Math.floor(n/6)%duke.roots.length,p=n%6,root=duke.roots[bar],dt=pulse();
+    if(p===0){
+      voice(root-12,when,dt*6,.084,'drone');
+      voice(root+12,when,dt*2.6,.101,'pluck');
+      strike(when,true);
+    }
+    if(p===3){
+      voice(root+7,when,dt*2.3,.079,'pluck');
+      if(bar>=4||bar===1)strike(when);
+    }
+    if(p===2||p===5)voice(root+(p===2?19:12),when,dt*.7,.049,'pluck');
+    if(p===4&&bar>=4)hiss(when);
+    const note=duke.line[bar][p];
+    if(note){
+      voice(note,when,dt*(p===3?1.35:1.08),p===0||p===3?.039:.027,'reed');
+      if(bar>=4&&(p===0||p===3))voice(note-12,when,dt*1.3,.046,'pluck');
+    }
+  }
   function schedule(n,when){
-    const s=battle==='shades'?moon:ordinary;
+    if(battle==='duke'){scheduleDuke(n,when);return;}
+    const s=score();
     const bar=Math.floor(n/8)%4,beat=n%8,root=s.roots[bar];
     const length=60/s.tempo/2;
     if(beat===0){voice(root-12,when,length*8,.085,'drone');voice(root+7,when,length*8,.031,'drone');}
@@ -106,9 +137,9 @@
   function scheduleAhead(){
     if(quiet()||!context||context.state!=='running')return;
     if(nextTime<context.currentTime-.2)nextTime=context.currentTime+.05;
-    const tempo=battle==='shades'?moon.tempo:ordinary.tempo;
+    const spacing=pulse();
     for(let limit=0;nextTime<context.currentTime+.30&&limit<3;limit++){
-      schedule(step++,nextTime);nextTime+=60/tempo/2;
+      schedule(step++,nextTime);nextTime+=spacing;
     }
   }
   async function resume(){
@@ -128,7 +159,7 @@
     updateButton();
   }
   function start(id){
-    battle=(id==='moonshade'||id==='shadecat'||id?.includes('shade'))?'shades':'ordinary';
+    battle=id==='rat-duke'?'duke':(id==='moonshade'||id==='shadecat'||id?.includes('shade'))?'shades':'ordinary';
     step=0;nextTime=0;unlocked=!!context&&context.state==='running';
     interfaceButton();updateButton();
     if(unlocked&&enabled)void resume();
