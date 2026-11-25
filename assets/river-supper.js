@@ -1,15 +1,17 @@
 /* Optional, atomic tavern and home errands. Wrong answers, leaving or
    changing hero never consume fish, soup or money. */
 (function(root,factory){
- const api=factory();
- if(typeof module==='object'&&module.exports)module.exports=api;
+ const node=typeof module==='object'&&module.exports;
+ const api=factory(node?require('./willowmere-inventory.js'):root.WillowmereInventory);
+ if(node)module.exports=api;
  else root.WillowmereSupper=api;
-})(typeof globalThis!=='undefined'?globalThis:this,function(){
+})(typeof globalThis!=='undefined'?globalThis:this,function(inventory){
  'use strict';
  const count=n=>Math.max(0,Math.floor(Number(n)||0));
  const usable=s=>!!s&&!s.testKit;
  const silver=s=>count(s?.silver);
- const canSell=s=>usable(s)&&s.inventory?.riverPerch===true;
+ const perchCount=s=>inventory?.perchCount?.(s)??(s?.inventory?.riverPerch===true?1:0);
+ const canSell=s=>usable(s)&&perchCount(s)>0;
  const soup=s=>s?.inventory?.riverFishSoup===true;
  const canCook=s=>canSell(s)&&!soup(s)&&(silver(s)>=2||count(s.gold)>=1);
  const canExchange=s=>usable(s)&&silver(s)>=4;
@@ -34,9 +36,13 @@
   if(!(id==='sell'?canSell(s):id==='cook'?canCook(s):canDeliver(s,destination)))return {status:'unavailable'};
   if(answer!==q.answer)return {status:'retry'};
   const updated={...s,story:{...s.story},inventory:{...s.inventory}};
-  if(id==='sell'){delete updated.inventory.riverPerch;updated.silver=silver(s)+q.award;}
+  if(id==='sell'||id==='cook'){
+   // Refuse the transaction if a stale inventory module cannot update the stack safely.
+   if(!inventory?.changePerch?.(updated,-1))return {status:'unavailable'};
+  }
+  if(id==='sell')updated.silver=silver(s)+q.award;
   if(id==='cook'){
-   delete updated.inventory.riverPerch;updated.inventory.riverFishSoup=true;
+   updated.inventory.riverFishSoup=true;
    if(silver(s)>=2)updated.silver=silver(s)-2;else updated.gold=count(s.gold)-1;
   }
   if(id==='deliver'){
@@ -70,5 +76,5 @@
   return canDeliver(options.read(),destination)?[{label:'Bring '+homes[destination].person+' the soup',
     act:()=>quiz({...options,id:'deliver',destination})}]:[];
  }
- return {silver,canSell,canCook,canExchange,canDeliver,pick,transaction,exchange,quiz,delivery};
+ return {silver,perchCount,canSell,canCook,canExchange,canDeliver,pick,transaction,exchange,quiz,delivery};
 });

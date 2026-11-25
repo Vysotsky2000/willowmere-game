@@ -36,7 +36,7 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
+<script src="/assets/willowmere-inventory.js?v=perchstack1"></script><script src="/assets/river-supper.js?v=perchstack1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
@@ -69,6 +69,7 @@ if(!window.WillowmereCampaign.canEnter(read(),'tavern')){
 const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Browser storage is unavailable. Your progress may not save.');return false;}};
 let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-tavern-return')||'null');sessionStorage.removeItem('willowmere-tavern-return');}catch(e){}
 let flightPending=false;try{flightPending=sessionStorage.getItem('willowmere-tavern-rat-flight')==='1';sessionStorage.removeItem('willowmere-tavern-rat-flight');}catch(e){}
+window.addEventListener('storage',()=>{if(profiles.saveKey()!==key)location.reload();});
 const saved=read().tavernPosition;
 const hero={x:returned?.x??saved?.x??512,y:returned?.y??saved?.y??1290,face:saved?.face||'up'};
 hero.x=Math.max(85,Math.min(942,hero.x));hero.y=Math.max(93,Math.min(1505,hero.y));
@@ -132,7 +133,8 @@ function askMaraQuestion(choice){const s=read(),charisma=Math.floor(((Number(s.s
 function leave(){persistPosition();location.assign('/village-2d/');}
 document.querySelector('#leave').onclick=leave;
 function mara(){const s=read();
- const kitchen=window.WillowmereSupper?[{label:'Talk about fish and soup',act:maraKitchen}]:[];
+ const food=window.WillowmereSupper;
+ const kitchen=food?[{label:food.perchCount(s)?'Show Mara your perch':'Talk about fish and soup',act:maraKitchen}]:[];
  if(s.story.tavernShadeCleared&&!s.story.tavernQuestComplete){
   s.story.tavernQuestComplete=true;s.xp=(Number(s.xp)||0)+14;s.gold=(Number(s.gold)||0)+12;save(s);
   openDialog('Mara Vell · The Last Candle','Next: Read the open book in the House of Books.',
@@ -152,11 +154,17 @@ function maraKitchen(){
  if(food.canCook(s))choices.push({label:'Cook soup · '+(food.silver(s)>=2?'2 silver':'1 gold'),act:()=>quiz('cook')});
  if(food.canExchange(s))choices.push({label:'Trade 4 silver for 1 gold',act:()=>{const next=food.exchange(read());if(next)save(next);maraKitchen();}});
  choices.push({label:'Back to Mara',act:mara});
- const line=food.canSell(s)?
-  s.inventory?.riverFishSoup?'“You already have a bowl. Deliver it before cooking another.”':
-  !food.canCook(s)?'“Soup costs 2 silver or 1 gold. You can sell the perch instead.”':'“I can buy your perch, or cook it for a neighbor.”':
-  s.inventory?.riverFishSoup?'“Alden, Nell and Ilya could use a warm supper.”':'“Try the east riverbank, past the reeds. Bring me a perch.”';
- openDialog('Mara’s kitchen',line+' Purse: '+food.silver(s)+' silver.',choices,maraPortrait);
+ const amount=food.perchCount(s);
+ const line=amount?(s.testKit?'I see your perch. Turn off Test Kit to sell or cook it.':
+  s.inventory?.riverFishSoup?'I see your perch. Deliver your soup before cooking another.':
+  !food.canCook(s)?'I can buy a perch. Soup costs 2 silver or 1 gold.':'I can buy a perch or make soup.'):
+  s.inventory?.riverFishSoup?'Alden, Nell and Ilya could use a warm supper.':'Bring me a perch from the bank north of the bridge.';
+ if(s.testKit&&amount)choices.unshift({label:'Turn off Test Kit',primary:true,act:()=>{
+  if(profiles.saveKey()!==key)return;
+  const next=read();next.testKit=false;
+  if(save(next))maraKitchen();
+ }});
+ openDialog('Mara’s kitchen',(amount?'Perch: '+amount+' · ':'')+'Silver: '+food.silver(s)+'. '+line,choices,maraPortrait);
 }
 function pantry(){const s=read();
  if(s.story.tavernRatsCleared){openDialog('The pantry sacks','Next: Search the cellar door at the back.',[{label:'Examine the cellar',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}

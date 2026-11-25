@@ -116,10 +116,26 @@
       ...(owns(s,TEST_GEAR.id)?[TEST_GEAR]:[])];
     return gear.map(item=>({...item,equipped:wornId(s,item.slot)===item.id}));
   }
+  // The single-fish save used riverPerch:true. Keep that flag for old game pages.
+  function perchCount(s){
+    if(s?.inventory?.riverPerch!==true)return 0;
+    const n=s.inventory.riverPerchCount;
+    return Number.isSafeInteger(n)&&n>=2?n:1;
+  }
+  function changePerch(s,delta){
+    if(!s||typeof s!=='object'||!Number.isSafeInteger(delta))return false;
+    const n=perchCount(s)+delta;
+    if(!Number.isSafeInteger(n)||n<0||!delta)return false;
+    s.inventory={...s.inventory};
+    if(n>0)s.inventory.riverPerch=true;else delete s.inventory.riverPerch;
+    if(n>1)s.inventory.riverPerchCount=n;else delete s.inventory.riverPerchCount;
+    return true;
+  }
   function keepsakes(s){
     return Object.keys(s&&s.inventory||{}).filter(key=>s.inventory[key]===true).map(key=>{
       const info=KEEPSAKES[key]||{name:key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()),symbol:'◇',detail:'An item from your adventures.'};
-      return {id:key,...info};
+      const quantity=key==='riverPerch'?perchCount(s):1;
+      return {id:key,...info,...(quantity>1?{name:info.name+' ×'+quantity}:{})};
     });
   }
   function remember(s){s.weaponOwnedRank=weaponMax(s);s.armourOwnedRank=armourMax(s);}
@@ -162,5 +178,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });

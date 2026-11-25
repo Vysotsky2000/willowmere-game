@@ -123,11 +123,11 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=perchstack1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=portraitd20a"></script><link rel="stylesheet" href="./river-fishing.css?v=weatherwood1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=perchstack1"></script><link rel="stylesheet" href="./river-fishing.css?v=weatherwood1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -381,7 +381,7 @@
         story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false,...(saved.story||{})},
         inventory:{lockpickTools:false,...(saved.inventory||{})}};
     }
-    function saveProgress(s){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){}}
+    function saveProgress(s){try{localStorage.setItem(saveKey,JSON.stringify(s));return true;}catch(e){return false;}}
     function saveVillagePosition(){
       if(horrorPreview||riverSwim.isActive()||witnessTransition||changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return;
       // Reload immediately before merging to avoid losing newly earned XP.
@@ -965,14 +965,14 @@
       const s=readProgress();if(!campaign.canEnter(s,'healer'))return;
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       try{sessionStorage.setItem(healerVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
-      location.assign('/healer/');
+      location.assign('/healer/?build=perchstack1');
     }
     function enterTavern(){
       if(!doorIsOpen(readProgress(),'tavern')){inspectBoardedDoor('tavern');return;}
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
       saveVillagePosition();
       try{sessionStorage.setItem(tavernVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
-      location.assign('/tavern/');
+      location.assign('/tavern/?build=perchstack1');
     }
     function enterShop(){
       if(!doorIsOpen(readProgress(),'shop')){inspectBoardedDoor('shop');return;}
@@ -1840,10 +1840,9 @@
       const battleButton='<button type="button" '+(battleFirst?'class="primary" ':'')+'data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
       const fishingSpot=fishing?.spot;
       const fishingPin=fishingSpot?'<g data-fishing-pin transform="translate('+fishingSpot.x+' '+fishingSpot.y+')" fill="#20403e" stroke="#c9e3c2"><circle r="30" stroke-width="5"/><path d="M-16 0Q-4-12 9 0Q-4 12-16 0ZM9 0l10-8v16Z" fill="#c9e3c2" stroke="none"/><circle cx="-9" cy="-1.5" r="2" fill="#20403e" stroke="none"/></g>':'';
-      const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong><p>'+
-        (state.inventory?.riverPerch?'You already have a perch in your bag. Use it before fishing again.':
-          'Beside the fenced garden, just north of the stone bridge.')+'</p>'+
-        (!state.inventory?.riverPerch?'<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button>':'')+'</div>';
+      const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong>'+
+        '<p>Beside the fenced garden, just north of the stone bridge.</p>'+
+        '<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button></div>';
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
@@ -1884,7 +1883,7 @@
     }
     function followFishingMap(){
       const state=readProgress();
-      if(!fishing||state.testKit||state.inventory?.riverPerch)return;
+      if(!fishing||state.testKit)return;
       closeSheet();
       if(fishHere(state)){toast('You’re at the fishing spot. Tap Fish.',3800);return;}
       const planned=planFishingMapRoute();
@@ -2726,6 +2725,7 @@
           '<button data-sheet-action="fish-answer-'+n+'">'+n+'</button>').join('')],
         aim:['Ready to roll', (run?.target===4?'Fast! ':run?.target===8?'Good pace! ':'')+'Need '+run?.target+' or higher.', '<button class="primary" data-sheet-action="fish-roll">Roll d20</button>'],
         rolling:['Rolling the d20…','Need '+run?.target+' or higher.',''],
+        saveerror:['Catch not saved','Your bag is unchanged.','<button class="primary" data-sheet-action="fish-cast">Cast again</button>'],
         escaped:['The perch got away!',odds,'<button class="primary" data-sheet-action="fish-cast">Cast again</button>']
       }[stage];
       if(!data)return;
@@ -2746,7 +2746,7 @@
     function answerFishing(action){
       const token=fishingCheck;
       if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!fishHere())return;
-      if(action==='cast'&&(!token.run||token.run.stage==='escaped')){token.run=fishing.cast();showFishing(token);return;}
+      if(action==='cast'&&(!token.run||['escaped','done','saveerror'].includes(token.run.stage))){token.run=fishing.cast();showFishing(token);return;}
       if(!token.run)return;
       if(action==='twitch'&&(token.run.stage==='cast'||token.run.stage==='ripple')){
         fishing.tick(token.run);showFishing(token);return;
@@ -2764,12 +2764,14 @@
       const result=fishing.roll(run);
       if(result==='escaped'){showFishing(token);return;}
       if(result!=='landed'||!fishing.land(state,run))return;
-      fishingCheck=null;saveProgress(state);refreshFishButton();
+      if(saveProgress(state)===false){run.stage='saveerror';showFishing(token);return;}
       openSheet('<div class="fish-panel"><h2>You caught a river perch!</h2>'+fishingArt('caught',run.die)+'<div class="fish-controls">'+
         '<p role="status">Rolled '+run.die+' · Need '+run.target+' or higher.</p>'+
-        '<p>Sell it or make soup at the Lantern Tavern.'+(!state.story?.mothFishGift?' Or give it to Moth.':'')+'</p>'+
-        '<div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div></div></div>');
-      sheetContent.querySelector?.('[data-sheet-action="close"]')?.focus();
+        '<p>Perch in your bag: '+fishing.count(state)+'.</p>'+
+        '<div class="skill-actions fish-choices"><button class="primary" data-sheet-action="fish-cast">Cast again</button></div>'+
+        '<div class="skill-actions fish-exit"><button data-sheet-action="close">Keep exploring</button></div></div></div>');
+      fishingCheck=token;
+      sheetContent.querySelector?.('[data-sheet-action="fish-cast"]')?.focus();
     }
     fishButton.onclick=startFishing;
     function currentSearchSite(state=readProgress()){

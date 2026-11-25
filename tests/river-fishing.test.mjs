@@ -31,7 +31,7 @@ test('Fishing uses one walkable riverbank spot, never overlaps Search and never 
   assert.equal(fishing.land(candidate,run),true);
   assert.equal(fishing.land(candidate,run),false);
   assert.deepEqual(inventory.keepsakes(candidate).map(x=>x.name),['River perch']);
-  assert.equal(fishing.at(fishing.spot,candidate,()=>true),false);
+  assert.equal(fishing.at(fishing.spot,candidate,()=>true),true);
   const reloaded=JSON.parse(JSON.stringify(candidate));reloaded.story.healerCatFreed=true;
   assert.equal(fishing.giveFish({...reloaded,testKit:true}),false);
   assert.equal(fishing.giveFish(reloaded),true);assert.equal(fishing.giveFish(reloaded),false);
@@ -72,9 +72,14 @@ test('Real bank controls cast, animate a permanent bite and timed die, support r
  random=()=>.95;scope.answerFishing('answer-19');assert.match(html,/Fast! Need 4 or higher/);
  scope.answerFishing('roll');scope.answerFishing('roll');
  scope.answerFishing('answer-19');assert.equal(timers.length,1);
- timers.shift()();assert.match(html,/caught a river perch/);assert.match(html,/Rolled 20/);assert.match(html,/Lantern Tavern.*Moth/);assert.match(html,/>20<\/text>/);
+ timers.shift()();assert.match(html,/caught a river perch/);assert.match(html,/Rolled 20/);assert.match(html,/Perch in your bag: 1/);assert.match(html,/Cast again/);assert.match(html,/>20<\/text>/);
  assert.equal(writes,1);assert.equal(saved.inventory.riverPerch,true);assert.equal(saved.gold,8);
- scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,true);scope.answerFishing('answer-19');assert.equal(writes,1);
+ scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,false);scope.answerFishing('answer-19');assert.equal(writes,1);
+ fishButton.onclick();scope.answerFishing('cast');scope.answerFishing('twitch');scope.answerFishing('twitch');timers.shift()();timers.shift()();
+ scope.answerFishing('hook');scope.answerFishing('answer-19');scope.answerFishing('roll');timers.shift()();
+ assert.match(html,/Perch in your bag: 2/);assert.match(html,/Cast again/);assert.equal(writes,2);
+ assert.equal(inventory.perchCount(saved),2);
+ scope.answerFishing('cast');assert.match(html,/Twitch the line/);scope.closeSheet();
  assert(s.includes("action.startsWith('fish-')){answerFishing(action.slice(5));return;}"));
  assert.match(file('village-2d/river-fishing.css'),/prefers-reduced-motion/);
 });
@@ -116,4 +121,15 @@ test('Fast, medium, and slow answers set independent thresholds, with no timeout
    assert.equal(fishing.land(save,run),die>=target);
   }
  }
+});
+
+test('A legacy perch stacks after a catch, and Moth eats exactly one',()=>{
+ const s={inventory:{riverPerch:true},story:{healerCatFreed:true},gold:12};
+ const run=fishing.cast(()=>0);
+ fishing.tick(run);fishing.tick(run);fishing.hook(run);fishing.answer(run,19);fishing.beginRoll(run);fishing.roll(run,()=>.99);
+ assert(fishing.land(s,run));assert.equal(inventory.perchCount(s),2);
+ assert.deepEqual(inventory.keepsakes(s).map(x=>x.name),['River perch ×2']);
+ assert(fishing.giveFish(s));assert.equal(inventory.perchCount(s),1);
+ assert.equal(s.inventory.riverPerch,true);assert(!('riverPerchCount' in s.inventory));
+ assert.equal(fishing.giveFish(s),false);
 });

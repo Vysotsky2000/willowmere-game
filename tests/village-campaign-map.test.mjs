@@ -62,7 +62,7 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
  context.followFishingMap();
  assert.equal(JSON.stringify(context.destination),'{"x":1301,"y":574}');
  state.inventory={riverPerch:true};context.showVillageMap();
- assert.match(rendered,/perch in your bag/);assert.doesNotMatch(rendered,/village-map-fishing/);
+ assert.match(rendered,/village-map-fishing/);
  state.inventory={};context.showVillageMap();context.destination=null;
  assert.match(rendered,/data-campaign-pin="healer" transform="translate\(438 563\)"/);
  assert.match(rendered,/data-map-marker="healer"[^>]+aria-label="Current quest: Healer’s Cottage"/);
