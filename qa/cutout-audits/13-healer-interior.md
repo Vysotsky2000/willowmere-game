@@ -124,3 +124,10 @@ quests, art, assets, music, saves, or character dimensions were changed.
 ### Wandering cottage creature art
 - `healer/floorboard-wisp-painterly-v2.svg` — independent painted smoke and gauze silhouette; translucent tips, no terrain or framing.
 - `healer/cursed-hairball-painterly-v2.svg` — independent textured fur and lint, no floor shadow or backdrop. The image envelope preserves real alpha around fine strands.
+
+## Moth by the hearth
+
+- `healer/moth-hearth.svg` contains the full painted rug, stool, baskets and fireplace.
+- `healer/moth-poses.svg` contains nine isolated painted cat poses. Each pose retains its own alpha around the fur, paws, ears and tail.
+- `healer/moth-gifts.svg` holds the three small objects that appear on the rug.
+- `healer/moth-bell.svg`, `healer/moth-button.svg` and `healer/moth-drawing.svg` are framed still lifes for the Pack.

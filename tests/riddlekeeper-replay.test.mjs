@@ -14,10 +14,10 @@ function mounted(hero){
  const click=action=>listeners.click({target:{closest:()=>({dataset:{badgeAction:action}})}});
  return {host,click};
 }
-test('Already-cured hero can earn the seventh badge without being scratched or gaining XP',()=>{
+test('Already-cured hero can earn Riddlekeeper without being scratched or gaining XP',()=>{
  const hero={story:{healerCatFreed:true},hp:3,xp:2};
  const {host,click}=mounted(hero);
- assert.match(host.innerHTML,/1 \/ 7 earned/);
+ assert.match(host.innerHTML,/1 \/ 8 earned/);
  assert.match(host.innerHTML,/Try Moth’s riddles/);
  click('riddle-start');assert.match(host.innerHTML,/Alden’s notes · 0 \/ 3/);
  click('riddle-answer-1');assert.match(host.innerHTML,/Not quite/);

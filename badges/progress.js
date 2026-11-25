@@ -9,13 +9,14 @@
  const catalog=Object.freeze([
   {id:'riddlekeeper',name:'Riddlekeeper',kind:'Story',goal:3,description:'Solve three different Moth riddles.'},
   {id:'friend-of-moth',name:'Friend of Moth',kind:'Story',goal:1,description:'Free Moth in the Healer’s Cottage.'},
+  {id:'thread-hunter',name:'Thread Hunter',kind:'Story',goal:1,description:'Follow all three ribbon trails with cured Moth.'},
   {id:'garden-cartographer',name:'Garden Cartographer',kind:'Story',goal:1,description:'Recover the survey sketch from the Alchemist’s Workshop.'},
   {id:'sevens-scout',name:'Sevens Scout',kind:'Math',goal:5,description:'Answer five different facts in the sevens table.'},
   {id:'table-explorer',name:'Table Explorer',kind:'Math',goal:7,description:'Answer a fact from each table, 3 through 9.'},
   {id:'roadwarden',name:'Roadwarden',kind:'Battle',goal:3,description:'Defeat three different kinds of roaming creatures.'},
   {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'}
  ].map(Object.freeze));
- const ids=new Set(catalog.map(x=>x.id)),storyIds=new Set(['friend-of-moth','garden-cartographer']);
+ const ids=new Set(catalog.map(x=>x.id)),storyIds=new Set(['friend-of-moth','garden-cartographer','thread-hunter']);
  const riddleIds=new Set(['bell','whiskers','candle','comb','footprints']);
  const foes=new Set(['slime','rat','beetle','crow','hound','veilmoth','briar-revenant']);
  const list=value=>Array.isArray(value)?value:[];
@@ -46,7 +47,7 @@
  }
  function migrate(s,state){
   if(s.testKit)return;
-  const facts={'friend-of-moth':!!s.story?.healerCatFreed,'garden-cartographer':!!s.story?.alchemistWorkshopComplete&&!!s.inventory?.gardenSurveySketch};
+  const facts={'thread-hunter':!!s.story?.mothThreadHuntWon,'friend-of-moth':!!s.story?.healerCatFreed,'garden-cartographer':!!s.story?.alchemistWorkshopComplete&&!!s.inventory?.gardenSurveySketch};
   for(const [id,yes] of Object.entries(facts))if(yes&&!state.testStory.includes(id)&&!state.earned.includes(id))state.earned.push(id);
  }
  function update(save,change){

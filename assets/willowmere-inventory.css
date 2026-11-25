@@ -52,3 +52,11 @@
 .wmi-find{align-items:start}
 .wmi-notice{min-height:30px;margin:0;padding:7px 17px 12px;border-top:1px solid #b69d6e28;color:#e4c28e;font:12px/1.4 system-ui,sans-serif}
 @media(max-width:420px){.wmi-header{padding:16px 16px 0}.wmi-header h2{font-size:22px}.wmi-summary{padding-left:16px}.wmi-scroll{padding:10px 12px 14px}.wmi-preview canvas{height:235px}.wmi-slot{min-height:59px}.wmi-open{font-size:12px!important;padding:9px 12px!important}}
+
+.wmi-moth-find{margin:6px 0;border:1px solid #795e43;border-radius:8px;background:#282321;color:#f2dfbd}
+.wmi-moth-find summary{cursor:pointer;display:flex;align-items:center;gap:12px;min-height:58px;padding:5px 12px 5px 5px}
+.wmi-moth-find summary::after{content:"＋";margin-left:auto;color:#d9bf96}
+.wmi-moth-find[open] summary::after{content:"−"}
+.wmi-moth-find img{width:54px;height:54px;object-fit:cover;border-radius:5px}
+.wmi-moth-find[open] img{width:88px;height:88px}
+.wmi-moth-find p{margin:0;padding:7px 14px 14px;font:16px/1.45 Georgia,serif}

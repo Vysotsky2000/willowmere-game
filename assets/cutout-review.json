@@ -1,6 +1,12 @@
 {
   "version": 1,
   "assets": [
+    {"path": "healer/moth-hearth.svg", "role": "scene", "usage": "Painted firelit close view of Alden’s hearth.", "reason": "Stone, baskets, stool and rug form the background behind Moth."},
+    {"path": "healer/moth-bell.svg", "role": "scene", "usage": "Hearth bell inventory illustration.", "reason": "Square still life on linen appears inside the Pack and award card."},
+    {"path": "healer/moth-button.svg", "role": "scene", "usage": "Moon-shaped button inventory illustration.", "reason": "The keepsake and linen occupy a framed inventory illustration."},
+    {"path": "healer/moth-drawing.svg", "role": "scene", "usage": "Hearth drawing inventory illustration.", "reason": "Paper and linen appear in a framed inventory study, separate from the rug."},
+    {"path": "healer/moth-poses.svg", "role": "cutout", "usage": "Nine painted poses for cured Moth.", "reason": "Only fur, whiskers, ears and paws belong in the alpha silhouettes.", "kind": "character", "review": {"checkerboard": true, "noTerrain": true, "notes": "Individual alpha silhouettes inspected over the rug and checkerboard. Ground and contact shadow are rendered separately."}},
+    {"path": "healer/moth-gifts.svg", "role": "cutout", "usage": "Three keepsakes Moth nudges onto the rug.", "reason": "Only the bell and knot, crescent button and folded drawing belong in these cutouts.", "kind": "prop", "review": {"checkerboard": true, "noTerrain": true, "notes": "Individual alpha silhouettes inspected over the rug and checkerboard. Ground and contact shadow are rendered separately."}},
     {
       "path": "west-cottage/last-morning.svg",
       "role": "scene",
