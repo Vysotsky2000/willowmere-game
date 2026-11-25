@@ -69,6 +69,8 @@ test('Nell’s real village dialogue still gives the old flower route and offers
 test('the real painted-room controls walk, open the correct puzzles, and preserve a wrong-answer retry',()=>{
  const panels={},frames=[],timers=[],out=[];
  let tick=0,state=structuredClone(initial);
+ state.inventory.riverFishSoup=true;
+ const supper=require('../assets/river-supper.js');
  class Element{
   hidden=false;open=false;value='';textContent='';items=[];events={};width=393;height=852;
   addEventListener(k,fn){this.events[k]=fn;}
@@ -90,7 +92,8 @@ test('the real painted-room controls walk, open the correct puzzles, and preserv
   innerWidth:393,innerHeight:852,devicePixelRatio:1,performance:{now:()=>tick},Image:Pic,matchMedia:()=>({matches:true}),Path2D,
  };
  globals.window={WillowmereWestCottage:{...M,layers:()=>[],foreground:()=>{}},WillowmereProfiles:{saveKey:()=> 'test-character'},
-  WillowmereAppearance:{draw(){}},WillowmereSceneRaster:{load(img){img.onload();}},WillowmereIndoorJoystick:{attach:()=>input}};
+  WillowmereAppearance:{draw(){}},WillowmereSceneRaster:{load(img){img.onload();}},WillowmereIndoorJoystick:{attach:()=>input},
+  WillowmereSupper:{...supper,quiz:options=>supper.quiz({...options,random:()=>0})}};
  // Map object and drawing context are stubs; the exact alpha and raster run in the companion native test.
  const c=new Proxy({}, {get:(o,k)=>o[k]??(()=>k==='createRadialGradient'?{addColorStop(){}}:null),set:(o,k,v)=>(o[k]=v,true)});
  Element.prototype.getContext=()=>c;
@@ -99,7 +102,14 @@ test('the real painted-room controls walk, open the correct puzzles, and preserv
  function walk(x,y,n){input.x=x;input.y=y;run(n);input.reset();}
  function press(){element('#action').onclick();}
  function submit(value){element('#answer').value=value;element('#question').events.submit({preventDefault(){}});}
- walk(0,-1,59);walk(-1,0,7);
+ walk(0,-1,52);
+ assert(!element('#serve-nell').hidden);element('#serve-nell').onclick();
+ element('#buttons').items.find(x=>x.textContent==='9').onclick();
+ assert(state.inventory.riverFishSoup);assert.match(element('#words').textContent,/Try that count again/);
+ element('#buttons').items.find(x=>x.textContent==='5').onclick();
+ assert(!state.inventory.riverFishSoup);assert.equal(state.story.riverSuppers.nell,true);assert.equal(state.xp,2);
+ element('#buttons').items[0].onclick();run(1);assert(element('#serve-nell').hidden);
+ walk(0,-1,7);walk(-1,0,7);
  assert.equal(element('#action').textContent,'Look at the moonwhite flower');assert(!element('#action').hidden);press();
  assert.equal(state.story.lastMorningStage,1);element('#buttons').items[0].onclick();
  walk(1,0,21);walk(0,-1,2);press();

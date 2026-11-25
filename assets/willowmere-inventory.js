@@ -58,7 +58,8 @@
   ];
   const KEEPSAKES={
     lastMorningLetter:{name:'Letter from the Last Morning',symbol:'✉',detail:'We heard the first bell as the sun rose. The village was already awake. Then someone shut a door, and every shadow turned at once.'},
-    riverPerch:{name:'River perch',symbol:'◁',detail:'A small silver fish for Moth at the Healer’s Cottage, once he’s cured.'},
+    riverFishSoup:{name:'River fish soup',symbol:'♨',detail:'A warm bowl from Mara. Bring it to Alden, Nell or Ilya at home.'},
+    riverPerch:{name:'River perch',symbol:'◁',detail:'Give it to cured Moth, or ask Mara at the Lantern Tavern to buy or cook it.'},
     searchAldenNote:{name:'Alden’s doorstep note',symbol:'✉',detail:'“Leave a saucer by the step for Moth. If he ignores it, he has probably persuaded the next house to feed him.” — Alden'},
     searchCopperButton:{name:'Fox-stamped copper button',symbol:'◉',detail:'The fox on this coat button has lost its tail to years of polishing.'},
     searchLibraryNote:{name:'A librarian’s scrap',symbol:'✉',detail:'“Someone pressed a leaf between the pages of the bell register. I’ve put the leaf back, though it seems to have better attendance than half our readers.”'},

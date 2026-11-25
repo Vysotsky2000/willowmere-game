@@ -123,11 +123,11 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=last-morning1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=badge3"></script><script src="/badges/art.js?v=badge2"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge4"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=1"></script><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=river-reel1"></script><link rel="stylesheet" href="./river-fishing.css?v=1"><script src="./river-swim.js?v=river1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -707,7 +707,7 @@
       if(action.startsWith('step-')){actThirdStep(action.slice(5));return;}
       if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
       if(action.startsWith('dive-')){actDive(action.slice(5));return;}
-      if(action.startsWith('fish-answer-')){answerFishing(Number(action.slice(12)));return;}
+      if(action.startsWith('fish-adjust-')){answerFishing(action.slice(12));return;}
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
       if(action==='show-badge-book'){showBadgeBook();return;}
@@ -2623,30 +2623,40 @@
     function refreshFishButton(){fishButton.hidden=!searchAvailable()||!fishHere();}
     function startFishing(){
       if(!searchAvailable()||!fishHere())return;
-      const question=fishing.problems[Math.floor(Math.random()*fishing.problems.length)];
-      const answers=question.choices.map(n=>'<button class="quiz-answer" data-sheet-action="fish-answer-'+n+'">'+n+'</button>').join('');
-      openSheet('<h2>Fishing at the riverbank</h2><p>The float dips. Solve the problem to reel in your catch.</p>'+
-        '<p class="rune"><strong>'+question.prompt+'</strong></p><div class="skill-actions">'+answers+
-        '</div><div class="skill-actions"><button data-sheet-action="close">Put down the rod</button></div>');
-      fishingCheck={question,key:profiles.saveKey()};
-      fishButton.hidden=true;
+      showFishing({run:fishing.cast(),key:profiles.saveKey()});
+    }
+    function showFishing(token,retry=''){
+      const turn=fishing.current(token.run);if(!turn)return;
+      const sign=n=>n<0?'− '+Math.abs(n):'+ '+n;
+      const choices=fishing.actions.map(choice=>'<button type="button" data-sheet-action="fish-adjust-'+choice.id+'">'+
+        choice.label+'<br>'+sign(choice.change)+'</button>').join('');
+      openSheet('<h2>Reel in the perch</h2><div class="fish-reach" aria-hidden="true" style="--drift:'+((turn.round+1)*19)+'%">'+
+        '<i class="fish-line"></i><i class="fish-float"></i><i class="fish-shape"></i></div>'+
+        '<p>Reel '+(turn.round+1)+' of '+turn.total+' · Keep tension at <strong>5 or 6</strong>.</p>'+
+        '<div class="fish-tension" aria-hidden="true" style="--tension:'+(turn.tension*10)+'%"><i class="safe"></i><i class="needle"></i></div>'+
+        '<p role="status">'+(retry?retry+' ':'')+'Tension: <strong>'+turn.tension+' '+sign(turn.pull)+'</strong> as the fish '+(turn.pull>0?'pulls.':'swims closer.')+'</p>'+
+        '<div class="skill-actions fish-choices">'+choices+'</div>'+
+        '<div class="skill-actions"><button data-sheet-action="close">Put down the rod</button></div>');
+      fishingCheck=token;fishButton.hidden=true;
+      sheetContent.querySelector?.('.fish-choices button')?.focus();
     }
     function answerFishing(answer){
       const token=fishingCheck;
-      if(!token||sheetShade.hidden||!token.question.choices.includes(answer))return;
+      if(!token||sheetShade.hidden||!fishing.actions.some(a=>a.id===answer))return;
       closeSheet();
       if(token.key!==profiles.saveKey()||!searchAvailable())return;
       const state=readProgress();
       if(!fishHere(state))return;
-      if(!fishing.catchFish(state,token.question,answer)){
-        openSheet('<h2>It got away</h2><p>The fish slips off the hook. You can fish here again.</p>'+
-          '<div class="skill-actions"><button class="primary" data-sheet-action="close">Back to the bank</button></div>');
-        return;
+      const result=fishing.adjust(token.run,answer);
+      if(result.status==='advance'){showFishing(token);return;}
+      if(result.status==='slack'||result.status==='tight'){
+        showFishing(token,result.status==='slack'?'Too slack. Try this pull again.':'Too tight. Try this pull again.');return;
       }
+      if(result.status!=='landed'||!fishing.land(state,token.run))return;
       saveProgress(state);
       refreshFishButton();
       openSheet('<div class="rune" aria-hidden="true">◁</div><h2>You caught a river perch!</h2>'+
-        '<p>It’s in your Pack. Bring it to Moth at the Healer’s Cottage once he’s himself again.</p>'+
+        '<p>Take it to Mara at the Lantern Tavern to sell or make soup.'+(!state.story?.mothFishGift?' You can also bring it to cured Moth.':'')+'</p>'+
         '<div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
     }
     fishButton.onclick=startFishing;
