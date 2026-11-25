@@ -66,7 +66,9 @@ const CUTOUTS=[
   'M 749 809 Q 754 801 761 805 L 772 815 L 785 820 L 805 823 L 826 820 L 837 818 L 842 821 L 832 827 L 811 832 L 788 833 L 772 826 L 760 820 Z',
   'M 833 865 Q 838 857 844 864 L 854 870 L 871 872 L 889 869 L 908 860 L 930 846 L 949 825 L 955 815 L 962 813 L 965 818 L 957 832 L 937 854 L 916 868 L 894 879 L 874 883 L 848 880 L 838 874 Z'
  ]},
- {id:'handbell-table',depth:1275,box:[38,951,212,1280],paths:[
+ // Sort by the table’s ground contact, not the lowest projected leg pixel.
+ // A front approach along the open middle stops the hero at y=1272–1274.
+ {id:'handbell-table',depth:1264,box:[38,951,212,1280],paths:[
   // Candle wax and vase are separate raised profiles; omit the baked halo
   // around the flame, the fine loose flower branches, and tabletop shadows.
   'M 66 1037 L 76 1038 Q 74 1046 81 1054 L 83 1062 L 80 1074 L 81 1084 Q 77 1094 66 1094 L 60 1089 L 61 1076 L 57 1062 Q 59 1051 65 1048 Z',
