@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16251f">
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
-<script src="/battle-music.js?v=score1"></script>
+<script src="/battle-music.js?v=score2"></script>
 <script src="/healer/haunt-foes.js?v=2"></script>
 <script>
 // Keep the illustrated battle route visually separate from the old overworld
@@ -1175,7 +1175,7 @@ M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
 M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
-M.battleDone=true;M.animateBattle("victory");M.$("monster").classList.add("dead");
+M.battleDone=true;if(b.id==='rat-duke')window.WillowmereBattleMusic?.stop();M.animateBattle("victory");M.$("monster").classList.add("dead");
 var reward=b.questVictory?34:(b.source==="roam"?10:b.enemy.gold);
 M.s.gold+=reward;M.s.winCount++;
 if(M.s.roamWins<5)M.s.hp=Math.min(M.s.maxHp,M.s.hp+1);
@@ -1259,7 +1259,7 @@ var b=M.battle;if(!b||M.battleDone)return;
 try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
 M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
-M.battleDone=true;M.animateBattle("defeat");
+M.battleDone=true;if(b.id==='rat-duke')window.WillowmereBattleMusic?.stop();M.animateBattle("defeat");
 var witness=b.id==='night-witness';
 var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&M.WEAPONS[M.s.weapon].damage<=b.enemy.armor;
 var xpLoss=witness?Math.min(2,Math.max(0,Math.floor(Number(M.s.xp)||0))):0;

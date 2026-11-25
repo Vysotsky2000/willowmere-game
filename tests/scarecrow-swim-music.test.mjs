@@ -53,14 +53,14 @@ test('scarecrow haunting animates a masked sample of the painted map without sav
 });
 
 test('battle music starts on a gesture, schedules voices and stops when combat ends',async()=>{
-  const events=new Map();const elements=[];let scheduled=null,oscillators=0,stops=0;
+  const events=new Map();const elements=[];let scheduled=null,oscillators=0,stops=0;const notes=[];
   const param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},exponentialRampToValueAtTime(){}});
   const node=()=>({connect(){},threshold:param(),knee:param(),ratio:param(),attack:param(),release:param(),gain:param(),delayTime:param(),frequency:param(),Q:param(),detune:param()});
   class AudioContext{
     constructor(){this.destination={};this.currentTime=1;this.state='suspended';this.sampleRate=1000;}
     createGain(){return node();}createBiquadFilter(){return node();}createDelay(){return node();}
     createDynamicsCompressor(){return node();}
-    createOscillator(){oscillators++;return {...node(),start(){},stop(){stops++;}};}
+    createOscillator(){oscillators++;return {...node(),start(){notes.push(this.type);},stop(){stops++;}};}
     createBuffer(_channels,n){return {getChannelData:()=>new Float32Array(n)};}
     createBufferSource(){return {...node(),start(){}};}
     resume(){this.state='running';return Promise.resolve();}
@@ -86,9 +86,21 @@ test('battle music starts on a gesture, schedules voices and stops when combat e
   music.stop();
   assert.equal(music.status().battle,'');
   assert.equal(scheduled,null,'no timer continues outside combat');
+  music.start('rat-duke');
+  assert.equal(music.status().battle,'duke');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(notes.includes('square'),'Duke Gnaw uses a distinct reed instrument');
+  assert.match(elements[0].textContent,/Duke Gnaw/);
+  music.stop();
+  notes.length=0;
+  music.start('cellar-rats');
+  assert.equal(music.status().battle,'ordinary','normal rats keep the original battle score');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(notes.length>0&&!notes.includes('square'));
+  music.stop();
   assert.equal(elements.length,1,'one accessible music button');
   const html=file('combat/index.html');
-  assert.ok(html.includes('<script src="/battle-music.js?v=score1"></script>'));
+  assert.ok(html.includes('<script src="/battle-music.js?v=score2"></script>'));
   assert.ok(html.includes('window.WillowmereBattleMusic?.start(id)'));
   assert.ok(html.includes('window.WillowmereBattleMusic?.stop()'));
 });
