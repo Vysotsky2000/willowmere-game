@@ -25,7 +25,7 @@ test('Fishing uses one walkable riverbank spot, never overlaps Search and never 
   for(let i=0;i<5;i++)assert.equal(fishing.tick(run),'bite','no timed penalty');
   assert.equal(fishing.hook(run),true);
   assert.equal(fishing.answer(run,run.q.choices.find(n=>n!==run.q.answer)),'retry');assert.equal(run.stage,'math');
-  assert.equal(fishing.answer(run,run.q.answer),'landed');
+  assert.equal(fishing.answer(run,run.q.answer),'rolling');assert.equal(fishing.roll(run,()=>.95),'landed');
   const candidate=structuredClone(s);
   assert.equal(fishing.land({...candidate,testKit:true},run),false);
   assert.equal(fishing.land(candidate,run),true);
@@ -40,11 +40,11 @@ test('Fishing uses one walkable riverbank spot, never overlaps Search and never 
  }
  assert.equal(observed.size,8);
 });
-test('Real bank controls cast, show a permanent bite, retry one harder question and protect other slots',()=>{
+test('Real bank controls cast, animate a permanent bite and timed die, support recast, and protect other slots',()=>{
  const s=file('village-2d/index.html'),hero={...fishing.spot},timers=[];
- let saved={story:{},inventory:{},gold:8},key='slot-one',blocked=false,html='',writes=0,fishingCheck;
+ let saved={story:{},inventory:{},gold:8},key='slot-one',blocked=false,html='',writes=0,fishingCheck,now=100,random=()=>0;
  const sheetShade={hidden:true},fishButton={hidden:true},sheetContent={querySelector:()=>null};
- const scope={window:{WillowmereFishing:{...fishing,cast:()=>fishing.cast(()=>0)}},document:{querySelector(id){assert.equal(id,'#fish-button');return fishButton;}},hero,fishingCheck,
+ const scope={window:{WillowmereFishing:{...fishing,cast:()=>fishing.cast(()=>0),roll:run=>fishing.roll(run,random)}},document:{querySelector(id){assert.equal(id,'#fish-button');return fishButton;}},hero,fishingCheck,performance:{now:()=>now},
    profiles:{saveKey:()=>key},free:()=>true,lineFree:()=>true,sheetShade,sheetContent,setTimeout(cb){timers.push(cb);},
    searchAvailable:()=>sheetShade.hidden&&!blocked,readProgress:()=>structuredClone(saved),
    closeSheet(){scope.fishingCheck=null;sheetShade.hidden=true;html='';},
@@ -58,12 +58,17 @@ test('Real bank controls cast, show a permanent bite, retry one harder question 
  scope.answerFishing('hook');assert.equal(writes,0);
  scope.closeSheet();timers.shift()();assert.equal(html,'');assert.equal(writes,0);
  fishButton.onclick();scope.answerFishing('cast');key='slot-two';timers.shift()();assert.doesNotMatch(html,/Reel in!/);scope.closeSheet();
- fishButton.onclick();scope.answerFishing('cast');timers.shift()();assert.match(html,/A little ripple/);timers.shift()();
+ fishButton.onclick();scope.answerFishing('cast');timers.shift()();assert.match(html,/Bubbles by the bobber/);timers.shift()();
  assert.match(html,/Reel in!/);assert.equal(timers.length,0);
  scope.answerFishing('hook');assert.match(html,/4 × 6 − 5/);
  scope.answerFishing('answer-14');assert.match(html,/Not quite.*4 × 6 − 5/s);assert.equal(writes,0);
  hero.x-=26;scope.answerFishing('answer-19');assert.equal(writes,0);hero.x+=26;
- scope.answerFishing('answer-19');assert.match(html,/caught a river perch/);assert.match(html,/Lantern Tavern.*Moth/);
+ scope.answerFishing('answer-19');assert.match(html,/Rolling the die/);assert.match(html,/Need 4 or higher/);assert.equal(writes,0);
+ timers.shift()();assert.match(html,/perch got away.*Rolled 1/s);assert.equal(writes,0);
+ scope.answerFishing('cast');timers.shift()();timers.shift()();scope.answerFishing('hook');now+=3400;
+ random=()=>.2;scope.answerFishing('answer-19');assert.match(html,/Fast! Need 2 or higher/);
+ scope.answerFishing('answer-19');assert.equal(timers.length,1);
+ timers.shift()();assert.match(html,/caught a river perch/);assert.match(html,/Rolled 2/);assert.match(html,/Lantern Tavern.*Moth/);
  assert.equal(writes,1);assert.equal(saved.inventory.riverPerch,true);assert.equal(saved.gold,8);
  scope.closeSheet();scope.refreshFishButton();assert.equal(fishButton.hidden,true);scope.answerFishing('answer-19');assert.equal(writes,1);
  assert(s.includes("action.startsWith('fish-')){answerFishing(action.slice(5));return;}"));
@@ -71,7 +76,7 @@ test('Real bank controls cast, show a permanent bite, retry one harder question 
 });
 test('Cured Moth accepts a saved catch at every ribbon and bell stage without touching that errand',()=>{
  const s=file('healer/index.html'),run=fishing.cast(()=>0);
- fishing.tick(run);fishing.tick(run);fishing.hook(run);fishing.answer(run,run.q.answer);
+ fishing.tick(run);fishing.tick(run);fishing.hook(run);fishing.answer(run,run.q.answer);fishing.roll(run,()=>.95);
  const base={story:{healerCatFreed:true},xp:3,gold:2};
  const stages=[structuredClone(base.story)];
  salvage.accept(base.story);stages.push(structuredClone(base.story));
@@ -90,5 +95,20 @@ test('Cured Moth accepts a saved catch at every ribbon and bell stage without to
    state=JSON.parse(JSON.stringify(state));gift.act();assert.equal(writes,1);
    assert.deepEqual(state.story,{...story,mothFishGift:true});assert.equal(state.xp,3);
    ctx.curedMoth();assert.equal(dialog.choices.some(c=>c.label==='Give him the fish'),false);
+ }
+});
+
+test('Fast, medium, and slow answers set independent thresholds, with no timeout or guaranteed catch',()=>{
+ for(const [time,target] of [[3600,2],[3601,3],[7000,3],[7001,4],[60000,4]]){
+  for(let die=1;die<=6;die++){
+   const run=fishing.cast(()=>0), save={inventory:{}};
+   fishing.tick(run);fishing.tick(run);fishing.hook(run,100);
+   assert.equal(fishing.roll(run,()=>.99),'unavailable');
+   assert.equal(fishing.answer(run,19,100+time),'rolling');assert.equal(run.target,target);
+   assert.equal(fishing.land(save,run),false);
+   assert.equal(fishing.roll(run,()=>(die-.5)/6),die>=target?'landed':'escaped');assert.equal(run.die,die);
+   assert.equal(fishing.roll(run,()=>.99),'unavailable');
+   assert.equal(fishing.land(save,run),die>=target);
+  }
  }
 });

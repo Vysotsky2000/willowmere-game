@@ -23,14 +23,22 @@
     else if(run.stage==='ripple')run.stage='bite';
     return run.stage;
   }
-  function hook(run){
+  function hook(run,now=0){
     if(run.stage!=='bite')return false;
-    run.stage='math';return true;
+    run.stage='math';run.started=now;return true;
   }
-  function answer(run,n){
+  function answer(run,n,now=0){
     if(run.stage!=='math')return 'unavailable';
-    if(n!==run.q.answer)return 'retry';
-    run.stage='landed';return 'landed';
+    if(n!==run.q.answer){run.retried=true;return 'retry';}
+    const elapsed=Math.max(0,now-run.started);
+    run.target=run.retried?4:elapsed<=3600?2:elapsed<=7000?3:4;
+    run.stage='rolling';return 'rolling';
+  }
+  function roll(run,random=Math.random){
+    if(run.stage!=='rolling')return 'unavailable';
+    run.die=Math.min(6,Math.max(1,1+Math.floor(random()*6)));
+    run.stage=run.die>=run.target?'landed':'escaped';
+    return run.stage;
   }
   function land(save,run){
     if(!available(save)||!questions.includes(run?.q)||run.stage!=='landed')return false;
@@ -46,5 +54,5 @@
     save.story.mothFishGift=true;
     return true;
   }
-  return {spot,at,cast,tick,hook,answer,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
+  return {spot,at,cast,tick,hook,answer,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
 });
