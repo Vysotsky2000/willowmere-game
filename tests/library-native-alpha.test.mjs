@@ -76,3 +76,31 @@ test('native library art masks preserve source pixels, exclude floor, and depth-
       assert.equal(result.wall,255);
       assert.equal(result.width,393);assert.equal(result.height,852);
 });
+
+test('the reading desks cannot clip painted boots at their front contact lines',async()=>{
+ const {createCanvas,loadImage,Path2D}=require('@napi-rs/canvas');globalThis.Path2D=Path2D;
+ const move=require('../house-books/library-movement.js');
+ const art=await loadImage(new URL('../house-books/library-interior-v1.webp',import.meta.url).pathname);
+ const desks=api.makeLayers(art,createCanvas).filter(p=>/desk-full-silhouette$/.test(p.id));
+ const atlas=await loadImage(new URL('../assets/hero-walk-leather-v2.webp',import.meta.url).pathname);
+ const h=290,sw=atlas.width/4,sh=atlas.height/3,w=h*sw/sh;
+ for(const [side,axes,min,far,flank] of [['west',[140,190,200,210,335,350,370],841,{x:220,y:649},{x:386,y:755}],['east',[665,710,840,850,860,870],843,{x:710,y:676},{x:643,y:755}]]){
+  const desk=desks.find(p=>p.id.startsWith(side));
+  assert(api.canDraw(desk,far)&&api.canDraw(desk,flank),'intended far and side sorting remains');
+  for(const x of axes){
+  const hero={x,y:905};assert(move.walkable(x,905));
+  for(let i=0;i<100;i++)if(!move.move(hero,0,-2))break;
+  assert(hero.y>=min&&hero.y<=852);
+  assert.equal(move.findPath({x,y:905},{x,y:hero.y-16}),null);
+  for(let frame=0;frame<4;frame++){
+   const g=createCanvas(180,40).getContext('2d');g.drawImage(atlas,frame*sw,2*sh,sw,sh,90-w/2,40-h,w,h);
+   const boots=g.getImageData(0,0,180,40).data;assert(boots.some((a,i)=>i%4===3&&a>200));
+   // Bring the rendered desk into the same boot-sized world-space crop.
+   g.clearRect(0,0,180,40);
+   if(api.canDraw(desk,hero))g.drawImage(desk.canvas,desk.x-Math.round(hero.x)+90,desk.y-Math.round(hero.y)+40);
+   const mask=g.getImageData(0,0,180,40).data;
+   assert(!boots.some((a,i)=>i%4===3&&a>=200&&mask[i]>=225),'desk cuts boot at '+x+' on frame '+frame);
+  }
+ }
+ }
+});
