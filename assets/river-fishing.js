@@ -31,12 +31,16 @@
     if(run.stage!=='math')return 'unavailable';
     if(n!==run.q.answer){run.retried=true;return 'retry';}
     const elapsed=Math.max(0,now-run.started);
-    run.target=run.retried?4:elapsed<=3600?2:elapsed<=7000?3:4;
-    run.stage='rolling';return 'rolling';
+    run.target=run.retried?11:elapsed<=3600?4:elapsed<=7000?8:11;
+    run.stage='aim';return 'aim';
+  }
+  function beginRoll(run){
+    if(run.stage!=='aim')return false;
+    run.stage='rolling';return true;
   }
   function roll(run,random=Math.random){
     if(run.stage!=='rolling')return 'unavailable';
-    run.die=Math.min(6,Math.max(1,1+Math.floor(random()*6)));
+    run.die=Math.min(20,Math.max(1,1+Math.floor(random()*20)));
     run.stage=run.die>=run.target?'landed':'escaped';
     return run.stage;
   }
@@ -54,5 +58,5 @@
     save.story.mothFishGift=true;
     return true;
   }
-  return {spot,at,cast,tick,hook,answer,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
+  return {spot,at,cast,tick,hook,answer,beginRoll,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
 });
