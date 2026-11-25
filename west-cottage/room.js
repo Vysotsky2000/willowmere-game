@@ -4,7 +4,7 @@
  function write(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch{notify('Progress could not save. Try again.');return false;}}
  const leave=()=>location.assign('/village-2d/');
  if(!M.canEnter(read())){location.replace('/village-2d/');return;}
- const canvas=$('#scene'),g=canvas.getContext('2d',{alpha:false}), tip=$('#tip'), action=$('#action'),dialog=$('#dialog'),form=$('#question'),answer=$('#answer');
+ const canvas=$('#scene'),g=canvas.getContext('2d',{alpha:false}), tip=$('#tip'), action=$('#action'),dialog=$('#dialog'),vision=$('#vision'),form=$('#question'),answer=$('#answer');
  const hero={...M.SPAWN},camera={x:hero.x,y:hero.y}, keys=new Set(),stick=window.WillowmereIndoorJoystick.attach($('#stick'));
  const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
  const map=new Image(),nell=new Image(),mother=new Image();nell.src='./nell-sprite.svg?v=1';mother.src='./nells-mother-sprite.svg?v=1';
@@ -26,9 +26,13 @@
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=onClick;if(primary)b.className='primary';return b;
  }
  function finishDialog(){if(dialog.open)dialog.close();form.hidden=true;act=null;}
- function panel(heading,line,buttons,challenge=null){
+ function panel(heading,line,buttons,challenge=null,showVision=false){
   clear();act=challenge;form.hidden=!act;answer.value='';$('#feedback').textContent='';
   $('#heading').textContent=heading;$('#words').textContent=line;
+  vision.hidden=!showVision;vision.replaceChildren();
+  if(showVision){const art=document.createElement('img');art.className='dawn-story';art.width=720;art.height=294;
+   art.alt='The old flower remembers: the sun rose, then a dark door came down and blocked its light.';
+   art.src='./last-morning.svg?v=1';vision.replaceChildren(art);}
   $('#buttons').replaceChildren(...buttons.map(([label,callback,primary])=>button(label,callback,primary)));
   if(!dialog.open){dialogReturn=document.activeElement;dialog.showModal();}
   requestAnimationFrame(()=>{if(dialog.open)(form.hidden?$('#buttons').firstElementChild:answer)?.focus();});
@@ -52,11 +56,14 @@
   else{
    if(persistOutcome(task.id)!=='ok')return;
    clear();ending=true;dawnAt=performance.now();notify('The window turns gold…',1700);
-   setTimeout(()=>{ending=false;panel(task.heading,task.line,[['Keep the letter',()=>{finishDialog();notify('Letter from the Last Morning added to your collection.');},true],['Read the letter',readLetter]]);},1150);
+   setTimeout(()=>{ending=false;showMorning(true);},1150);
   }
  }
+ function showMorning(first=false){const task=M.stages[3];
+  panel(task.heading,task.line,[[first?'Keep the letter':'Close',()=>{finishDialog();if(first)notify('Dawn letter added to your Bag.');},true],['Read the letter',readLetter]],null,true);
+ }
  function readLetter(){panel(M.letter.title,M.letter.text,[['Close',finishDialog,true]]);}
- $('#leave').onclick=leave;action.onclick=()=>objective===4?readLetter():begin();
+ $('#leave').onclick=leave;action.onclick=()=>objective===4?showMorning():begin();
  serve.onclick=()=>{
   if(!ready||uiBlocked()||!supper?.canDeliver(read(),'nell')||Math.hypot(hero.x-426,hero.y-550)>155)return;
   supper.quiz({id:'deliver',destination:'nell',read,
@@ -116,7 +123,7 @@
   const task=M.stages[objective],show=task&&Math.hypot(hero.x-task.x,hero.y-task.y)<=120;
   action.hidden=uiBlocked()||(!show&&objective!==4);
   serve.hidden=uiBlocked()||!nellCanReceive||Math.hypot(hero.x-426,hero.y-550)>155;
-  const label=objective===4?'Read the dawn letter':task?.label;if(action.textContent!==label)action.textContent=label;
+  const label=objective===4?'See the sunrise again':task?.label;if(action.textContent!==label)action.textContent=label;
   const w=innerWidth,h=innerHeight,z=zoom(),dpr=Math.min(devicePixelRatio||1,1.6);
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
   const clamp=(p,k,x)=>k>=x/2?x/2:Math.min(x-k,Math.max(k,p));

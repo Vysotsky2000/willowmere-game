@@ -2,6 +2,12 @@
   "version": 1,
   "assets": [
     {
+      "path": "west-cottage/last-morning.svg",
+      "role": "scene",
+      "usage": "Three illustrated beats for the West Cottage sunrise dialogue.",
+      "reason": "This framed memory deliberately includes the sky, roofs and window backgrounds, and never covers the hero."
+    },
+    {
       "path": "village-2d/lane-woman.svg",
       "role": "cutout",
       "kind": "character",

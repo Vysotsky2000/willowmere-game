@@ -5,10 +5,10 @@ const hasLetter=s=>s?.inventory?.lastMorningLetter===true;
 const letter={title:'Letter from the Last Morning',text:'We heard the first bell as the sun rose. The village was already awake. Then someone shut a door, and every shadow turned at once.'};
 function stage(s){return hasLetter(s)?4:Math.max(0,Math.min(3,Math.trunc(Number(s?.story?.lastMorningStage)||0)));}
 const stages=[
- {id:'flower',label:'Look at the moonwhite flower',x:399,y:423,heading:'The wrong shadow',line:'The flower’s shadow points toward the candle, not away. Nell whispers, “Try the hearth first.”'},
+ {id:'flower',label:'Look at the moonwhite flower',x:399,y:423,heading:'The wrong shadow',line:'Nell: “This is my mother’s flower. It remembers the last sunrise.”'},
  {id:'hearth',label:'Count the hearth embers',x:739,y:524,heading:'Hearth embers',line:'Two rows hold six bright embers each. How many embers are there?',answer:12,after:'The fire holds steady. Now set the bedside candle.'},
  {id:'candle',label:'Set the bedside candle',x:399,y:423,heading:'The bedside candle',line:'Three groups of five candle marks. Four have burned away. How many are left?',answer:11,after:'The flower’s shadow turns. Look at the window.'},
- {id:'window',label:'Watch the window',x:512,y:384,heading:'The Last Morning',line:'For one breath, the window goes gold. Nell’s mother opens her eyes. “The sun didn’t set. Someone shut it out.”'}
+ {id:'window',label:'Watch the window',x:512,y:384,heading:'The Last Morning',line:'“The sun didn’t set. Someone blocked its light.”'}
 ];
 function step(save,id,input){
  if(!canEnter(save))return {status:'locked'};

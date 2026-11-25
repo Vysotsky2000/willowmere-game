@@ -118,5 +118,12 @@ test('the real painted-room controls walk, open the correct puzzles, and preserv
  walk(-1,0,20);walk(0,-1,5);press();submit('11');assert.equal(state.story.lastMorningStage,3);element('#buttons').items[0].onclick();
  walk(1,0,6);press();assert(state.inventory.lastMorningLetter);assert.equal(timers.length,1);timers[0]();
  assert.match(element('#words').textContent,/didn’t set/);assert.deepEqual(out,[]);
- element('#buttons').items[0].onclick();element('#leave').onclick();assert.deepEqual(out,['/village-2d/']);
+ assert.equal(element('#vision').hidden,false);assert.equal(element('#vision').items[0].src,'./last-morning.svg?v=1');
+ assert.match(element('#vision').items[0].alt,/sun rose.+blocked/);
+ const vision=file('west-cottage/last-morning.svg');assert.match(vision,/The flower<.+Sunrise<.+Blocked!/);
+ assert.match(vision,/prefers-reduced-motion:reduce/);
+ element('#buttons').items[0].onclick();run(1);assert.equal(element('#action').textContent,'See the sunrise again');
+ const saved=structuredClone(state);press();assert.equal(element('#vision').hidden,false);
+ element('#buttons').items[1].onclick();assert(element('#vision').hidden);assert.match(element('#heading').textContent,/Letter from/);
+ assert.deepEqual(state,saved);element('#buttons').items[0].onclick();element('#leave').onclick();assert.deepEqual(out,['/village-2d/']);
 });

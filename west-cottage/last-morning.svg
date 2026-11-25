@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 294" role="img" aria-labelledby="title">
+<title id="title">The old flower remembers the sun rising. A dark door comes down and blocks the light.</title>
+<defs>
+ <linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#24334a"/><stop offset=".72" stop-color="#e79358"/><stop offset="1" stop-color="#f5c87e"/></linearGradient>
+ <linearGradient id="room" x2="1" y2="1"><stop stop-color="#3b3a40"/><stop offset="1" stop-color="#181c23"/></linearGradient>
+ <linearGradient id="door" x2="1" y2="1"><stop stop-color="#363141"/><stop offset=".46" stop-color="#14121d"/><stop offset="1" stop-color="#090b12"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#ffd48c" stop-opacity=".85"/><stop offset="1" stop-color="#ffd48c" stop-opacity="0"/></radialGradient>
+ <clipPath id="pane"><rect width="204" height="188" rx="7"/></clipPath>
+ <clipPath id="left"><rect x="3" y="3" width="222" height="238" rx="14"/></clipPath>
+ <clipPath id="right"><rect x="495" y="3" width="222" height="238" rx="14"/></clipPath>
+ <g id="sky">
+  <rect width="204" height="188" fill="url(#dawn)"/>
+  <path d="M0 75 Q44 59 96 76T204 72M0 92Q46 84 97 95T204 88" fill="none" stroke="#ffdaaa" stroke-opacity=".36" stroke-width="3"/>
+ </g>
+ <g id="land">
+  <path d="M0 149 41 125 71 144 105 128 133 142 170 123 204 143V188H0Z" fill="#655158"/>
+  <path d="M0 168 29 151 57 154 83 146 137 155 169 142 204 155V188H0Z" fill="#3e3a43"/>
+  <path d="M7 188v-18h12v-7l12-13 12 13v25m4 0v-16l14-12 14 12v16m82 0v-23l13-10 12 10v23m1 0v-28l12-12 9 10v30" fill="#242735"/>
+  <path d="M25 171h5m27 6h5m106-5h5m17-5h5" stroke="#e9ad62" stroke-width="3" stroke-opacity=".82"/>
+ </g>
+ <g id="petal"><path d="M0 1C-12-9-13-26-2-37 10-34 16-19 6-6L0 1Z" fill="#f9e9c7" stroke="#ceb796" stroke-width="1.6"/><path d="M0-3Q7-16-1-31" fill="none" stroke="#bfa58b" stroke-opacity=".75" stroke-width="1.6"/></g>
+ <style>
+  .sun{animation:lift 1.05s .1s ease-out both;transform:translateY(0)}
+  .cover{animation:shut .82s 1.09s cubic-bezier(.56,.02,.85,.45) both;transform:translateY(0)}
+  @keyframes lift{from{transform:translateY(42px)}to{transform:translateY(0)}}
+  @keyframes shut{from{transform:translateY(-129px)}to{transform:translateY(0)}}
+  @media(prefers-reduced-motion:reduce){.sun,.cover{animation:none}}
+ </style>
+</defs>
+<g clip-path="url(#left)">
+ <rect width="228" height="243" fill="url(#room)"/>
+ <path d="M2 190 230 174V243H2Z" fill="#4b3934"/>
+ <path d="M2 207 230 190M0 230 230 213" stroke="#211d23" stroke-width="3"/>
+ <circle cx="114" cy="108" r="114" fill="url(#halo)" opacity=".66"/>
+ <path d="M121 198q8-41-11-88" fill="none" stroke="#94a17b" stroke-width="6"/>
+ <path d="M117 162q-39 5-57-32 37 4 57 30m5 21q7-28 40-39-9 31-40 39" fill="#7e8968"/>
+ <g transform="translate(109 105) scale(1.17)">
+  <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(59)"/><use xlink:href="#petal" transform="rotate(119)"/><use xlink:href="#petal" transform="rotate(179)"/><use xlink:href="#petal" transform="rotate(239)"/><use xlink:href="#petal" transform="rotate(299)"/><circle r="10" fill="#e8b867" stroke="#ffdf9b" stroke-width="2"/>
+ </g>
+ <path d="M99 188h44l-7 44h-28Z" fill="#816652" stroke="#d0a67c" stroke-width="2"/>
+ <path d="M139 56q27 7 44 30m-33-48q36 8 52 30" stroke="#f6bf73" stroke-opacity=".64" stroke-width="3" fill="none" stroke-linecap="round"/>
+</g>
+<rect x="249" y="3" width="222" height="238" rx="14" fill="#302932"/>
+<g transform="translate(258 27)" clip-path="url(#pane)">
+ <use xlink:href="#sky"/>
+ <g class="sun"><circle cx="102" cy="120" r="67" fill="url(#halo)"/><circle cx="102" cy="120" r="28" fill="#fff1ae" stroke="#fff4cf" stroke-width="2"/>
+ <path d="M102 80V68m-29 24-8-8m66 8 8-8m-77 36H49m93 0h13" stroke="#ffefac" stroke-width="4" stroke-linecap="round"/></g>
+ <use xlink:href="#land"/>
+</g>
+<g clip-path="url(#right)">
+ <rect x="493" width="228" height="243" fill="#302932"/>
+ <g transform="translate(504 27)" clip-path="url(#pane)">
+  <use xlink:href="#sky"/><circle cx="102" cy="120" r="28" fill="#fff1ae"/><use xlink:href="#land"/>
+  <g class="cover">
+   <path d="M0-142H204V143L163 148 128 140 107 137 75 140 36 144 0 149Z" fill="url(#door)" stroke="#4d4351" stroke-width="3"/>
+   <path d="M27-142v289m42-289v287m65-287v288m43-288v288M0 94h204M0 128h204" fill="none" stroke="#594653" stroke-opacity=".75" stroke-width="4"/>
+   <path d="M0 128h204" stroke="#0d1019" stroke-width="11"/>
+   <circle cx="158" cy="110" r="6" fill="#a37b64" stroke="#251d26" stroke-width="2"/>
+  </g>
+  <path d="M0 177h204v11H0Z" fill="#211e2a"/>
+ </g>
+</g>
+<g fill="none" stroke="#a88461" stroke-width="4"><rect x="3" y="3" width="222" height="238" rx="14"/><rect x="249" y="3" width="222" height="238" rx="14"/><rect x="495" y="3" width="222" height="238" rx="14"/></g>
+<path d="m229 120 12 0m-4-4 4 4-4 4m238-4h12m-4-4 4 4-4 4" stroke="#eacf9e" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#f5dfbc" text-anchor="middle" font-family="system-ui,sans-serif" font-size="26" font-weight="600"><text x="114" y="278">The flower</text><text x="360" y="278">Sunrise</text><text x="606" y="278">Blocked!</text></g>
+</svg>
