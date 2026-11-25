@@ -1,0 +1,14 @@
+.fish-reach{--drift:0%;position:relative;height:94px;margin:9px 0 4px;overflow:hidden;border:1px solid #9cb4a182;border-radius:12px;background:linear-gradient(#1b3030 0 24%,#22494e 25%,#102d38 83%);isolation:isolate}
+.fish-reach::before{content:"";position:absolute;inset:24% 0 0;z-index:-1;opacity:.32;background:repeating-linear-gradient(173deg,transparent 0 13px,#b3cbbb 14px 15px,transparent 16px 24px)}
+.fish-line{position:absolute;top:-13px;right:calc(var(--drift) + 12%);height:61px;width:1px;background:#e5deb8;transform:rotate(17deg);transform-origin:bottom}
+.fish-float{position:absolute;top:43px;right:calc(var(--drift) + 12% - 4px);width:8px;height:15px;border-radius:50%;background:linear-gradient(#f0db9b 0 51%,#b5573b 53%);box-shadow:0 0 6px #eedc9a7a;animation:fish-bob 1.55s ease-in-out infinite alternate}
+.fish-float::after{content:"";position:absolute;left:-13px;right:-13px;top:11px;height:10px;border:1px solid #a9dadd60;border-radius:50%}
+.fish-shape{position:absolute;right:calc(var(--drift) + 14%);top:67px;width:24px;height:9px;border-radius:65%;background:#8cb6ad99;transform:rotate(-12deg)}
+.fish-shape::after{content:"";position:absolute;right:-6px;top:-2px;border:6px solid transparent;border-right-color:#8cb6ad99}
+.fish-tension{position:relative;height:14px;border-radius:8px;border:1px solid #90aba9;background:#0d2027;margin:10px 1% 5px}
+.fish-tension .safe{position:absolute;left:47%;width:16%;height:100%;border-radius:5px;background:#b3d49b}
+.fish-tension .needle{position:absolute;left:var(--tension);top:-4px;bottom:-4px;width:3px;border-radius:2px;background:#ffdc99;box-shadow:0 0 0 1px #071014}
+.fish-choices{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fish-choices button{white-space:normal;padding:7px 4px;min-width:0;min-height:46px}
+@keyframes fish-bob{from{transform:translateY(-2px)}to{transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.fish-float{animation:none}}

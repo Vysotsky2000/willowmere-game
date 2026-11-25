@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=river-perch1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
@@ -127,18 +127,32 @@ function askMaraQuestion(choice){const s=read(),charisma=Math.floor(((Number(s.s
 function leave(){persistPosition();location.assign('/village-2d/');}
 document.querySelector('#leave').onclick=leave;
 function mara(){const s=read();
+ const kitchen=window.WillowmereSupper?[{label:'Talk about fish and soup',act:maraKitchen}]:[];
  if(s.story.tavernShadeCleared&&!s.story.tavernQuestComplete){
   s.story.tavernQuestComplete=true;s.xp=(Number(s.xp)||0)+14;s.gold=(Number(s.gold)||0)+12;save(s);
   openDialog('Mara Vell · The Last Candle','Go to the House of Books and read the open chronicle. The Village Map will show you the way.',
-    [{label:'I will find the missing page',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')}],maraPortrait);return;
+    [{label:'I will find the missing page',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')},...kitchen],maraPortrait);return;
  }
  if(s.story.tavernQuestComplete){openDialog('Mara Vell','The flame still burns. I have put a bowl of soup by the fire for you. The House of Books may know why the sun has vanished.',
-  [{label:'Thank you',primary:true,act:()=>{}}],maraPortrait);return;}
+  [{label:'Thank you',primary:true,act:()=>{}},...kitchen],maraPortrait);return;}
  const introduction=s.story.healerRescued?'Alden sent you? Thank the stars.':'Another traveler! Come inside quickly.';
  openDialog('Mara Vell · The Last Candle',introduction+' Every lantern in Willowmere has begun to fail. This single candle still burns, but something keeps pulling its light sideways. The pantry is full of rats, and I heard scratching beneath the cellar door. Will you help me?',
   [{label:'I’ll search the tavern',primary:true,act:()=>toast('Quest: The Last Candle')},
    {label:'What happened to the sun?',act:()=>openDialog('Mara Vell','One evening the horizon went black and never brightened again. People hid indoors. Some shadows hid with them. Alden knew more, but his cottage was sealed.',[{label:'I understand',primary:true,act:()=>{}}],maraPortrait)},
-   {label:'Not yet',act:()=>{}}],maraPortrait);
+   ...kitchen,{label:'Not yet',act:()=>{}}],maraPortrait);
+}
+function maraKitchen(){
+ const food=window.WillowmereSupper,s=read(),choices=[];
+ const quiz=id=>food.quiz({id,read,write:save,open:openDialog,back:maraKitchen,art:maraPortrait,getKey:()=>window.WillowmereProfiles.saveKey()});
+ if(food.canSell(s))choices.push({label:'Sell the perch for silver',primary:true,act:()=>quiz('sell')});
+ if(food.canCook(s))choices.push({label:'Cook soup · '+(food.silver(s)>=2?'2 silver':'1 gold'),act:()=>quiz('cook')});
+ if(food.canExchange(s))choices.push({label:'Trade 4 silver for 1 gold',act:()=>{const next=food.exchange(read());if(next)save(next);maraKitchen();}});
+ choices.push({label:'Back to Mara',act:mara});
+ const line=food.canSell(s)?
+  s.inventory?.riverFishSoup?'“You already have a bowl. Deliver it before cooking another.”':
+  !food.canCook(s)?'“Soup costs 2 silver or 1 gold. You can sell the perch instead.”':'“I can buy your perch, or cook it for a neighbor.”':
+  s.inventory?.riverFishSoup?'“Alden, Nell and Ilya could use a warm supper.”':'“Try the east riverbank, past the reeds. Bring me a perch.”';
+ openDialog('Mara’s kitchen',line+' Purse: '+food.silver(s)+' silver.',choices,maraPortrait);
 }
 function pantry(){const s=read();
  if(s.story.tavernRatsCleared){openDialog('The pantry sacks','The gnawed sacks are quiet now. A thin silver thread is caught on a nail, pointing toward the cellar.',[{label:'Examine the cellar',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}

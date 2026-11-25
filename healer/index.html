@@ -197,7 +197,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 </div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=river-perch1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
 <script src="/skill-challenge.js"></script>
@@ -210,7 +210,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./moth-dialogue.js?v=3"></script>
 <script src="/badges/progress.js?v=badge2"></script>
 <script src="./moth-salvage.js?v=1"></script>
-<script src="/assets/river-fishing.js?v=1"></script>
+<script src="/assets/river-fishing.js?v=river-reel1"></script>
+<script src="/assets/river-supper.js?v=1"></script>
 <script src="./haunt-foes.js?v=2"></script>
 <script src="./haunting.js?v=1"></script>
 <script src="/moon-scare.js"></script>
@@ -659,7 +660,11 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
        [{label:'I’ll find Mara',primary:true,act:()=>toast('Next: Lantern Tavern · Open Village Map outside.')},
         {label:'What happened here?',act:()=>healerStory(0)}],true);
    }else openDialog('Alden the healer','You are welcome in my house whenever the darkness grows too heavy. Rest here, and I will tend your wounds.',
-      [{label:'Let me rest',primary:true,act:heal},{label:'Talk about the village',act:()=>healerStory(0)},
+      [{label:'Let me rest',primary:true,act:heal},
+       ...(window.WillowmereSupper?.delivery('alden',{read:()=>{cachedProgress=null;return read();},write:updated=>{
+         try{localStorage.setItem(key,JSON.stringify(updated));cachedProgress=updated;return true;}catch{return false;}
+       },open:openDialog,back:talkHealer,art:true,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
+       {label:'Talk about the village',act:()=>healerStory(0)},
        {label:read().story.aldenTrusted?'Ask about the mark on the door':'Is there anything you haven’t told me?',act:askAldenToTrust},
        {label:'Thank you',act:()=>{}}],true);
  }

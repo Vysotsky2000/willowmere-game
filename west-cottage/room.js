@@ -9,7 +9,8 @@
  const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
  const map=new Image(),nell=new Image(),mother=new Image();nell.src='./nell-sprite.svg?v=1';mother.src='./nells-mother-sprite.svg?v=1';
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- const W=M.W,H=M.H,height=290;
+ const W=M.W,H=M.H,height=290,supper=window.WillowmereSupper,serve=$('#serve-nell');
+ let nellCanReceive=!!supper?.canDeliver(read(),'nell');
  const base=document.createElement('canvas');base.width=W;base.height=H;
  let ready=false,layers=[],route=[],act=null,objective=0,dawnAt=-Infinity,prev=performance.now(),timer=0,dialogReturn=null,ending=false;
  const boyKeys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
@@ -56,6 +57,13 @@
  }
  function readLetter(){panel(M.letter.title,M.letter.text,[['Close',finishDialog,true]]);}
  $('#leave').onclick=leave;action.onclick=()=>objective===4?readLetter():begin();
+ serve.onclick=()=>{
+  if(!ready||uiBlocked()||!supper?.canDeliver(read(),'nell')||Math.hypot(hero.x-426,hero.y-550)>155)return;
+  supper.quiz({id:'deliver',destination:'nell',read,
+   write:s=>{const ok=write(s);if(ok)nellCanReceive=!!supper.canDeliver(s,'nell');return ok;},
+   getKey:()=>window.WillowmereProfiles.saveKey(),back:finishDialog,
+   open:(heading,line,choices)=>panel(heading,line,choices.map(c=>[c.label,c.act??finishDialog,c.primary]))});
+ };
  const uiBlocked=()=>ending||dialog.open||!!$('.wmi-veil:not([hidden])');
  document.addEventListener('click',e=>{if(e.target?.closest('.wmi-open'))clear();});
  addEventListener('keydown',e=>{
@@ -107,6 +115,7 @@
   }
   const task=M.stages[objective],show=task&&Math.hypot(hero.x-task.x,hero.y-task.y)<=120;
   action.hidden=uiBlocked()||(!show&&objective!==4);
+  serve.hidden=uiBlocked()||!nellCanReceive||Math.hypot(hero.x-426,hero.y-550)>155;
   const label=objective===4?'Read the dawn letter':task?.label;if(action.textContent!==label)action.textContent=label;
   const w=innerWidth,h=innerHeight,z=zoom(),dpr=Math.min(devicePixelRatio||1,1.6);
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}

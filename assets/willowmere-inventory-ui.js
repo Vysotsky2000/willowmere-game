@@ -85,7 +85,7 @@
   }
   function render(){
     const s=read(),owned=I.ownedGear(s),finds=I.keepsakes(s);
-    summary.textContent=nameFor(s)+' · Level '+(Number(s.level)||1)+' · '+Math.floor(Number(s.gold)||0)+' gold';
+    summary.textContent=nameFor(s)+' · Level '+(Number(s.level)||1)+' · '+Math.floor(Number(s.gold)||0)+' gold'+(Number(s.silver)>0?' · '+Math.floor(Number(s.silver))+' silver':'');
     for(const b of veil.querySelectorAll('[data-wmi-tab]')){b.setAttribute('aria-selected',String(b.dataset.wmiTab===tab));b.classList.toggle('wmi-selected',b.dataset.wmiTab===tab);}
     if(tab==='equipped'){
       content.innerHTML=testingPanel(s)+previewMarkup(s)+'<p class="wmi-intro">Your equipment appears on the adventurer. Open <b>Bag</b> to change owned gear.</p><div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div><p class="wmi-foot">Removing armour or a weapon returns you to your starting clothes or wooden sword. Your better gear stays in your bag.</p>';

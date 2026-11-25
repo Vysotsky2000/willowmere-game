@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=21">
 <script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=river-perch1"></script><script src="/assets/willowmere-inventory-ui.js?v=21" defer></script>
+<script src="/assets/willowmere-inventory.js?v=river-supper1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=river-supper1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
 <script src="/skill-challenge.js"></script>
@@ -118,7 +118,8 @@ function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();
  openDialog('Ilya Thorn · The Bell That Stole a Name','“Go to the Alchemist’s Workshop next. Tell him Ilya sent you.” Ilya presses a tiny copper listening bell into your palm. He also offers you '+(ring?'his Whisper Ring, which grants +1 Spot when equipped.':'a copper ring, though you already own its twin.')+'\n\nQuest complete · +12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag':''),
  [{label:'Ask about the forest',primary:true,act:()=>openDialog('Ilya · The roots below','“Something rings under the southern forest. Not a tower bell—a warning from before the village was built. Seek the stones when the trees hide you, and do not answer any voice calling your name twice.”',[{label:'I will remember'}],art.keeper)}],art.keeper);return;}
  openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
- [{label:'Tell me about the old forest',primary:true,act:()=>openDialog('Ilya · The Listening Stones','“I once buried a bell beneath a ring of stones in the southern woods. There were moths with silver wings watching me. There are older things than the night in those trees.”',[{label:'Thank you'}],art.keeper)},{label:'Goodbye'}],art.keeper);
+ [...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
+ {label:'Tell me about the old forest',primary:true,act:()=>openDialog('Ilya · The Listening Stones','“I once buried a bell beneath a ring of stones in the southern woods. There were moths with silver wings watching me. There are older things than the night in those trees.”',[{label:'Thank you'}],art.keeper)},{label:'Goodbye'}],art.keeper);
 }
 function battle(){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-cottage-combat','1');sessionStorage.setItem('willowmere-cottage-foe','bellwraith');sessionStorage.setItem('willowmere-cottage-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
  document.body.style.transition='filter .22s';document.body.style.filter='brightness(.22)';setTimeout(()=>location.assign('/combat/?villageEncounter=bellwraith'),240);}
