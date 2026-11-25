@@ -1,177 +1,84 @@
-/* The river painting is the background only. The line, float, wake and perch
-   stay separate so the bite and release remain legible at every screen size. */
-.fish-water{
- position:relative;height:clamp(139px,24dvh,205px);margin:11px 0;overflow:hidden;
- border:1px solid #c2a67a;border-radius:12px;isolation:isolate;
- background:#183a42 url('./fishing-twilight-river-v1.svg') center 54%/cover no-repeat;
- box-shadow:inset 0 0 0 3px #121e24a0,0 6px 18px #060f1799;
- --bob-x:56%;--bob-y:62%;--bob-drop:0px
+/* A fishing session occupies the dialog itself, so all target coordinates are in river space. */
+.sheet-shade:has(.fish-scene){padding:0;background:#050e14ec}
+.sheet:has(.fish-scene){
+  width:min(100%,min(560px,62dvh));height:100dvh;max-height:none;padding:0;
+  border:0;border-radius:0;overflow:hidden;background:#162832
 }
-.fish-water::before{
- content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse at 56% 63%,transparent 10%,#0a162825 55%,#08101db0 110%)
+.sheet:has(.fish-scene) #sheet-content{height:100%}
+.sheet:has(.fish-scene) .sheet-close{
+  z-index:8;top:max(9px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right));
+  width:46px;height:46px;padding:0;border:0;border-radius:50%;background:#0e1628a8;color:#ede0c8
 }
-.fish-water::after{
- content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
- box-shadow:inset 0 0 18px 2px #07121a85;
+.fish-scene{
+  position:relative;height:100%;overflow:hidden;isolation:isolate;touch-action:manipulation;
+  background:#142832 url('./fishing-willow-bank.svg') center/100% 100% no-repeat;
 }
-.fish-tackle{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-.fish-line{fill:none;stroke:#f4e2acdc;stroke-width:1px;vector-effect:non-scaling-stroke}
-.fish-line-deep,.fish-ready .fish-line,.fish-caught .fish-line,.fish-escaped .fish-line{display:none}
-:is(.fish-bite,.fish-math,.fish-aim,.fish-rolling) .fish-line{display:none}
-:is(.fish-bite,.fish-math,.fish-aim,.fish-rolling) .fish-line-deep{display:block}
-.fish-cast .fish-rod{transform-origin:0 70%;animation:wm-rod-cast .55s ease-out}
-.fish-float{
- position:absolute;top:calc(var(--bob-y) + var(--bob-drop));left:calc(var(--bob-x) - 5px);z-index:3;
- width:11px;height:22px;border:1px solid #2b2421;border-radius:64% 61% 51% 52%;
- background:radial-gradient(ellipse at 39% 28%,#ffefc6 5%,#fff0 54%),
-   linear-gradient(101deg,#a27042,#d49856 24%,#d49c60 57%,#734829 94%);
- box-shadow:0 0 9px #f7e4a78c,inset 0 -9px #a34431c2;
- transform:rotate(-9deg)
+.fish-scene::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#11142682,transparent 25%,transparent 82%,#100e1138)
 }
-.fish-float::after{
- content:"";position:absolute;left:2px;top:-5px;width:3px;height:6px;
- border-radius:2px;background:#3d261b;box-shadow:0 0 2px #f5d2a2
+.fish-surface,.fish-field{position:absolute;inset:0;width:100%;height:100%}
+.fish-surface{pointer-events:none}
+.fish-field{z-index:3}
+.sheet .fish-heading{
+  position:absolute;z-index:4;top:max(7.8%,48px);left:3%;width:94%;margin:0;
+  color:#fff0cf;text-align:center;font:normal clamp(25px,7.3vw,39px)/1.16 Georgia,serif;
+  text-shadow:0 2px 4px #101019,0 1px 14px #100c13,0 3px 22px #100c13;pointer-events:none
 }
-.fish-ring{
- position:absolute;left:calc(var(--bob-x) - 28px);top:calc(var(--bob-y) + 14px);z-index:2;
- width:56px;height:13px;border:1px solid #effcea88;border-radius:50%;opacity:.62;
- box-shadow:0 1px #1d343c
+.fish-heading::after{
+  content:"";display:block;margin:11px auto 0;width:64px;height:1px;
+  background:linear-gradient(90deg,transparent,#e3c79e,transparent)
 }
-.fish-ring.second{left:calc(var(--bob-x) - 43px);width:86px;top:calc(var(--bob-y) + 11px);height:20px;opacity:.29}
-.fish-shape{
- position:absolute;left:calc(var(--bob-x) - 28px);top:calc(var(--bob-y) + 13px);z-index:1;width:60px;height:32px;
- background:url('./fishing-river-perch-v1.svg') center/contain no-repeat;
- filter:brightness(.59) saturate(.58);opacity:0;transform:rotate(-8deg)
+.sheet button.fish-bubble{
+  position:absolute;left:var(--x);top:var(--y);width:clamp(55px,17vw,73px);height:clamp(55px,17vw,73px);
+  min-height:0;padding:0;border:0;border-radius:49% 51% 51% 48%;background:transparent;
+  display:grid;place-items:center;isolation:isolate;translate:-50% -50%;
+  animation:wm-fish-current var(--period) ease-in-out var(--offset) infinite alternate;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  color:#fff1d0;font:600 clamp(24px,6.8vw,33px)/1 Georgia,serif;
+  text-shadow:0 1px 2px #07141b,0 1px 5px #07141b,0 0 8px #132328
 }
-.fish-splash{
- position:absolute;top:calc(var(--bob-y) + 4px);left:calc(var(--bob-x) - 31px);z-index:2;width:64px;height:26px;
- opacity:0;pointer-events:none;
- background:radial-gradient(ellipse at 11% 36%,#e5f8e8 0 1px,transparent 2px),
-  radial-gradient(ellipse at 23% 14%,#bceadb 0 1.5px,transparent 2.5px),
-  radial-gradient(ellipse at 46% 24%,#e5f8e8 0 2px,transparent 3px),
-  radial-gradient(ellipse at 62% 55%,#cdf5df 0 1.5px,transparent 2.5px),
-  radial-gradient(ellipse at 72% 9%,#c9f3e8 0 1px,transparent 2px),
-  radial-gradient(ellipse at 88% 40%,#c8e5d3 0 1.5px,transparent 2.5px)
+.fish-bubble::before,.fish-bubble::after{content:"";position:absolute;pointer-events:none;z-index:-1;border-radius:inherit}
+.fish-bubble::before{
+  inset:3px 4px 4px 3px;
+  background:radial-gradient(ellipse at 60% 55%,#0b262e26 24%,#122c3b15 48%,#b4c8bb38 76%,#2d4552a3 87%),
+    radial-gradient(ellipse at 35% 16%,#edd8a87a,transparent 31%),
+    linear-gradient(162deg,#91a1a44a,#21323d38 37%,#648c9630 67%,#cec5a549 95%);
+  box-shadow:inset 1px 1px 2px #d3d9c38a,inset -1px -2px 3px #b5cbd37a,0 4px 4px -2px #0816199c
 }
-.fish-ready .fish-float,.fish-ready .fish-line,.fish-ready .fish-ring{opacity:0}
-.fish-cast .fish-float{animation:wm-cast .56s ease-out both}
-.fish-cast .fish-line{animation:wm-line-appear .56s ease-out both}
-.fish-ripple .fish-float{animation:wm-nibble .34s ease-in-out 2}
-.fish-ripple .fish-ring{animation:wm-ripple .67s ease-out}
-.fish-ripple .fish-shape,.fish-math .fish-shape,.fish-aim .fish-shape,.fish-rolling .fish-shape{opacity:.54}
-.fish-bite,.fish-math,.fish-aim,.fish-rolling{--bob-drop:13px}
-.fish-bite .fish-float,.fish-math .fish-float,.fish-aim .fish-float,.fish-rolling .fish-float{opacity:.44;box-shadow:none;transform:rotate(23deg)}
-.fish-bite .fish-float{animation:wm-dip .32s ease-out}
-.fish-bite .fish-splash,.fish-caught .fish-splash{opacity:.92;animation:wm-splash .57s ease-out both}
-.fish-bite .fish-ring,.fish-caught .fish-ring{border-color:#e6fff3;opacity:.83;animation:wm-ripple .9s ease-out}
-.fish-caught .fish-float,.fish-caught .fish-line{display:none}
-.fish-caught .fish-shape{
- top:33%;left:calc(var(--bob-x) - 53px);width:106px;height:52px;z-index:3;
- transform:rotate(-30deg);opacity:1;filter:drop-shadow(0 4px 5px #041217aa);
- animation:wm-fish-jump .61s cubic-bezier(.21,.72,.38,1)
+.fish-bubble::after{
+  inset:6px 7px 7px 6px;transform:rotate(var(--angle));opacity:.9;
+  background:radial-gradient(ellipse 18% 4% at 36% 8%,#f7e2b7c7 23%,transparent 90%),
+    radial-gradient(ellipse 5% 3% at 53% 7%,#e5ddd2ad 30%,transparent 95%),
+    radial-gradient(ellipse 3% 9% at 9% 34%,#efe5bfa3 8%,transparent 92%),
+    radial-gradient(ellipse 14% 3% at 69% 88%,#cadae3ab 15%,transparent 95%),
+    radial-gradient(ellipse 8% 2% at 48% 92%,#c0d0c796 15%,transparent 90%)
 }
-.sheet .fish-problem{text-align:center;font-size:clamp(24px,7vw,33px);color:#ffdf9c;margin:.14em 0 .4em}
-.sheet .fish-choices{display:flex;gap:8px}
-.sheet .fish-choices button{min-height:48px;min-width:65px;font-size:17px;flex:1}
-@keyframes wm-cast{from{transform:translate(-140px,-87px) rotate(56deg)}to{transform:rotate(-9deg)}}
-@keyframes wm-line-appear{0%,50%{opacity:0}}
-@keyframes wm-nibble{50%{transform:translateY(7px) rotate(4deg)}}
-@keyframes wm-dip{from{transform:translateY(-13px) rotate(-9deg);opacity:1}}
-@keyframes wm-splash{from{transform:translateY(8px) scale(.35);opacity:0}to{transform:translateY(-3px) scale(1);opacity:.92}}
-@keyframes wm-ripple{from{transform:scale(.3);opacity:1}}
-@keyframes wm-fish-jump{from{transform:translateY(63px) scale(.55) rotate(-47deg)}}
-@media(max-height:570px){.fish-water{height:124px}}
-@media(prefers-reduced-motion:reduce){.fish-water i{animation:none!important}}
-
-.fish-escaped .fish-float,.fish-escaped .fish-ring{display:none}
-.fish-bubbles{position:absolute;left:calc(var(--bob-x) - 34px);top:calc(var(--bob-y) + 3px);width:69px;height:26px;z-index:3;opacity:0}
-:is(.fish-ripple,.fish-bite,.fish-math,.fish-aim,.fish-rolling) .fish-bubbles{opacity:1}
-.fish-bubbles i{position:absolute;left:var(--x);top:var(--y);width:var(--b);height:var(--b);border-radius:50%;
- border:1px solid #d9f3e2c9;border-right-color:#e0f5dc60;background:#8cdfcf28;box-shadow:inset 1px 1px #e9f7de91,0 1px 2px #132e39;
- animation:wm-bubble .82s ease-out infinite;animation-delay:var(--delay)}
-.fish-bubbles i:nth-child(1){--x:3px;--y:16px;--b:5px;--delay:-.22s}
-.fish-bubbles i:nth-child(2){--x:15px;--y:8px;--b:8px;--delay:-.65s}
-.fish-bubbles i:nth-child(3){--x:28px;--y:17px;--b:4px;--delay:-.42s}
-.fish-bubbles i:nth-child(4){--x:44px;--y:6px;--b:7px;--delay:-.09s}
-.fish-bubbles i:nth-child(5){--x:61px;--y:15px;--b:5px;--delay:-.63s}
-.fish-skill-die{position:absolute;z-index:5;right:5%;bottom:6%;width:clamp(126px,39vw,184px);aspect-ratio:1;
- transform-origin:50% 52%;pointer-events:none;filter:drop-shadow(3px 7px 5px #081119a8)}
-.fish-skill-die img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 54%;
- /* Tight to the existing relic art, without its original black square. */
- clip-path:polygon(49% 12.1%,52% 12.1%,79.8% 30.6%,82.4% 34%,82.5% 64.5%,80.7% 68%,52.5% 87.2%,49.3% 87.8%,20.2% 68%,18.6% 64.5%,18.6% 34%,21% 31%)}
-.fish-skill-die canvas{display:block;width:100%;height:100%}
-@keyframes wm-bubble{from{transform:translateY(4px) scale(.55);opacity:.25}60%{opacity:1}to{transform:translateY(-7px);opacity:0}}
-@keyframes wm-rod-cast{from{transform:rotate(-14deg)}to{transform:rotate(0)}}
-@media(prefers-reduced-motion:reduce){.fish-water *{animation:none!important}}
-/* Fishing is a single portrait activity, not a short character popover. */
-.sheet-shade:has(.fish-panel){padding:12px}
-.sheet:has(.fish-panel){width:min(100%,436px);max-height:calc(100dvh - 24px);padding:13px;
- background:linear-gradient(155deg,#202d30,#111e25 70%,#102129);border-radius:15px}
-.fish-panel{display:grid;grid-template-rows:auto minmax(156px,1fr) auto;
- min-height:min(100dvh - 54px,770px);gap:10px}
-.sheet .fish-panel h2{margin:2px 48px 2px 3px;color:#f6e4bf;font-size:clamp(22px,6vw,29px);min-height:41px;
- display:flex;align-items:center;text-wrap:balance;line-height:1.08}
-.fish-panel .fish-water{margin:0;height:auto;min-height:156px;background-position:56% 52%}
-.fish-panel .fish-water::before{
- background:radial-gradient(ellipse at 56% 64%,transparent 15%,#0e25351a 49%,#06111a93 105%),
- radial-gradient(ellipse 42% 1% at 55% 65%,#e8c58762,transparent 100%),
- radial-gradient(ellipse 33% 1% at 69% 76%,#abc1b634,transparent 100%);
- z-index:0;animation:wm-waterlight 5.8s ease-in-out infinite alternate
+.fish-bubble span{animation:wm-fish-emerge .28s ease-out both}
+.sheet .fish-bubble[disabled]{visibility:hidden;pointer-events:none}
+.sheet .fish-bubble:focus-visible,.sheet .fish-action:focus-visible{outline:2px solid #f9db9c;outline-offset:3px}
+@keyframes wm-fish-current{from{transform:translate(-5px,3px)}to{transform:translate(6px,-5px)}}
+@keyframes wm-fish-emerge{from{opacity:.15}to{opacity:1}}
+.fish-net{position:absolute;z-index:2;width:58%;left:0;top:0;transform-origin:33% 51%;pointer-events:none;will-change:transform}
+.fish-prize{position:absolute;z-index:3;left:46%;top:90%;transform:translate(-50%,-50%) rotate(-12deg);
+  width:24%;height:11%;object-fit:contain;filter:drop-shadow(0 2px 3px #15131295);pointer-events:none}
+.fish-prize svg{width:100%;height:100%}
+.fish-die{position:absolute;z-index:4;left:22%;width:56%;height:auto;top:40%;pointer-events:none;filter:drop-shadow(2px 6px 5px #08111996)}
+.fish-footer{position:absolute;z-index:5;top:69%;left:8%;right:8%;text-align:center}
+.sheet .fish-detail{margin:0 0 10px;color:#f0e2c8;font:16px/1.4 Georgia,serif;text-shadow:0 1px 4px #080f13,0 0 8px #080f13}
+.sheet button.fish-action{min-width:144px;padding:12px 20px;color:#ffedc8;background:linear-gradient(#3c423be8,#24332fea);
+ border:1px solid #baaa85;border-radius:6px;box-shadow:inset 0 0 0 2px #1526238c,0 3px 10px #09171c88;font:600 16px Georgia,serif}
+.fish-scene [hidden]{display:none!important}
+.fish-paused *{animation-play-state:paused!important}
+@media(max-width:600px) and (orientation:portrait){.sheet:has(.fish-scene){width:100%}}
+@media(max-height:540px){
+ .sheet:has(.fish-scene){width:min(100%,620px)}
+ .sheet .fish-heading{top:5%;font-size:24px}
+ .sheet button.fish-bubble{width:49px;height:49px;font-size:22px}
+ .fish-die{width:auto;height:34%;left:50%;transform:translateX(-50%);top:34%}
 }
-.fish-panel .fish-controls{text-align:center;padding:2px 3px 0}
-.sheet .fish-controls p{font-size:14px;line-height:1.35;margin:3px 0 8px}
-.sheet .fish-controls .fish-problem{font:700 clamp(23px,7vw,34px)/1.08 Georgia,serif;color:#ffdf9c;margin:7px 0 10px}
-.sheet .fish-controls .skill-actions{margin-top:7px;justify-content:center}
-.sheet .fish-controls .primary{min-height:52px;width:100%;font-size:16px}
-.sheet .fish-exit button{min-height:44px;background:transparent;border-color:#ab916657;color:#dfc69f}
-.sheet .fish-choices button{font-size:18px;min-height:52px}
-.fish-panel .fish-caught .fish-shape{top:calc(var(--bob-y) - 75px)}
-@keyframes wm-waterlight{from{opacity:.54}to{opacity:1}}
-@media(orientation:portrait) and (max-width:650px){
- .sheet-shade:has(.fish-panel){padding:0}
- .sheet:has(.fish-panel){width:100%;height:100dvh;max-height:none;border:0;border-radius:0;
-  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
- .sheet:has(.fish-panel) .sheet-close{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
- .sheet:has(.fish-panel) #sheet-content,.fish-panel{height:100%}
-}
-@media(max-height:480px){
- .fish-panel{gap:6px;min-height:0;grid-template-rows:auto minmax(105px,1fr) auto}
- .fish-panel .fish-water{min-height:105px}
-}
-@media(prefers-reduced-motion:reduce){.fish-panel .fish-water::before{animation:none}}
-
-/* Weathered props, lit by the bank instead of a hard illustrated outline. */
-.fish-line{stroke:#e7d6b276;stroke-width:.8px}
-.fish-float{width:8px;height:15px;border-color:#3a3127a0;
- background:radial-gradient(ellipse at 38% 22%,#ddd2ad7e 2%,transparent 48%),linear-gradient(105deg,#634e37,#92775a 43%,#6b5541 66%,#3d362d);
- box-shadow:inset 0 -5px #62423289,0 1px 2px #0a17248f}
-.fish-float::after{width:2px;height:4px;top:-3px;box-shadow:none}
-.fish-ring{border-color:#cdd6ba62;opacity:.58;box-shadow:none;height:10px}
-.fish-ring.second{height:14px;opacity:.25}
-.fish-bubbles i{border-color:#d4dcc194;border-right-color:#d3d9c138;background:#739a8840;
- box-shadow:inset 1px 0 #d1dfb05e,0 1px 1px #173c48}
-.fish-bite .fish-ring,.fish-caught .fish-ring{border-color:#b9cebf9c;opacity:.69}
-.fish-bite .fish-splash,.fish-caught .fish-splash{filter:brightness(.86) saturate(.68)}
-.fish-caught .fish-shape{filter:saturate(.64) brightness(.88) drop-shadow(0 3px 5px #04121766)}
+@media(prefers-reduced-motion:reduce){.fish-scene *{animation:none!important}}
 .campaign-fishing-guide{margin:12px 0;padding:9px 11px;border:1px solid #8cae8b68;border-radius:9px;background:#172e32}
 .campaign-fishing-guide strong{color:#cde4bf}
 .sheet .campaign-fishing-guide p{margin:4px 0 7px}
 .campaign-fishing-guide button{width:100%}
-
-.fish-math .fish-shape,.fish-aim .fish-shape{opacity:.72;filter:brightness(.57) saturate(.58) blur(.45px)}
-.fish-tension{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;
- color:#e0d3aa;font:600 12px system-ui,sans-serif;padding:1px 2px;margin:2px 0}
-.fish-tension meter{width:100%;height:12px;accent-color:#b1a77a}
-.fish-tension meter::-webkit-meter-bar{border:1px solid #7b735a;border-radius:8px;background:#122329}
-.fish-tension meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#57776f,#c0b07a)}
-@media(prefers-reduced-motion:reduce){.fish-math :is(.fish-float,.fish-ring,.fish-bubbles,.fish-shape){transition:none}}
-
-.fish-straining .fish-line{stroke:#ede2cba6}
-.fish-straining .fish-ring{border-color:#d8ddbe99}
-.fish-tension meter::-webkit-meter-suboptimum-value,.fish-tension meter::-webkit-meter-even-less-good-value{
- background:linear-gradient(90deg,#84412d,#ad7046)}
-.fish-prize-boot .fish-shape,.fish-prize-pearl .fish-shape{display:none}
-.fish-found-mark{position:absolute;z-index:3;left:calc(var(--bob-x) - 17px);top:calc(var(--bob-y) - 42px);
- width:34px;height:34px;filter:drop-shadow(0 3px 3px #0b191c);animation:wm-fish-jump .56s ease-out}
-.fish-found-mark img,.fish-found-mark svg{width:100%;height:100%;display:block}

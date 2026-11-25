@@ -246,19 +246,37 @@
     {
       "path": "village-2d/fishing-twilight-river-v1.svg",
       "role": "scene",
-      "usage": "Painted twilight river background under the fishing mini-game at all stages.",
+      "usage": "Original panoramic river setting for the fishing inset.",
       "reason": "Complete oil-painted river, wooded banks, far stone bridge, and cottages; never redrawn as foreground."
     },
     {
       "path": "village-2d/fishing-river-perch-v1.svg",
       "role": "cutout",
       "kind": "character",
-      "usage": "Perch silhouette beneath the bobber and separate catch sprite drawn over the river panel.",
+      "usage": "Painted perch shown in the landing net after the carved die reveals the catch.",
       "reason": "Only the isolated perch anatomy, scales, and fins.",
       "review": {
         "checkerboard": true,
         "noTerrain": true,
         "notes": "Inspected dorsal spines, tail tips, perimeter and the transparent gap under the curved body, with a small alpha safety border. No floor, terrain or water."
+      }
+    },
+    {
+      "path": "village-2d/fishing-willow-bank.svg",
+      "role": "scene",
+      "usage": "Portrait fishing river and the jetty where the catch lands.",
+      "reason": "One complete painted background with the distant bridge, cottage, open water and bank."
+    },
+    {
+      "path": "village-2d/fishing-landing-net.svg",
+      "role": "cutout",
+      "kind": "prop",
+      "usage": "Move the landing net under the last pull and lift it onto the jetty.",
+      "reason": "Isolated wooden hoop, knotted net and short lashed handle.",
+      "review": {
+        "checkerboard": true,
+        "noTerrain": true,
+        "notes": "Inspected the transparent mesh openings, binding, handle and net pocket against checkerboard. No river or jetty pixels."
       }
     }
   ]
