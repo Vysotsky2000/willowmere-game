@@ -1,4 +1,4 @@
-"""Follow the real tavern-to-library handoff on a disposable portrait save."""
+"""Play the tavern-to-library-to-Worn-Shield handoff with a disposable hero."""
 import json
 import os
 import re
@@ -30,7 +30,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                                   has_touch=True, reduced_motion='reduce')
         page = ctx.new_page()
         page.set_default_timeout(12000)
-        seed = {'started': True, 'xp': 24, 'gold': 0, 'horrorQuiet': True, 'tavernPosition': {'x': 646, 'y': 515},
+        seed = {'started': True, 'className': 'Fighter', 'level': 1, 'hp': 4, 'maxHp': 4,
+                'stats': {'STR': 14, 'DEX': 12}, 'skills': {'Spot': 1}, 'feats': [],
+                'inventory': {'lockpickTools': True, 'healerCottageMap': True},
+                'xp': 6 if width == 393 else 24, 'gold': 0, 'horrorQuiet': True, 'tavernPosition': {'x': 646, 'y': 515},
                 'villagePosition': {'x': 557, 'y': 308, 'face': 'down'},
                 'story': {'healerRescued': True, 'tavernDoorOpen': True, 'tavernVisited': True,
                           'tavernRatScoutsDefeated': True, 'tavernRatsCleared': True,
@@ -66,14 +69,26 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                                   return p&&Math.hypot(p[0]-923,p[1]-296)<22}''', timeout=35000)
         interact.tap()
         expect(page).to_have_url(re.compile(r'/house-books/'))
-        expect(page.locator('#dialog-text')).to_have_text('Read the open book on the left table. One page is missing.')
+        expect(page.locator('#dialog-text')).to_have_text('Read the open book on the left table.')
         button('Explore the reading hall').tap()
         hint = page.locator('#hint')
-        marker = page.locator('#chronicle-marker')
-        expect(hint).to_have_text('Read the open book on the left table.')
-        expect(hint).to_be_in_viewport()
-        expect(marker).to_be_in_viewport()
-        assert hint.bounding_box()['y'] >= page.locator('#leave').bounding_box()['y'] + 45
+        marker = page.locator('#objective-marker')
+        leave = page.locator('#leave')
+        panel = page.locator('.wm-check-overlay')
+
+        def objective(text, step, glyph=None):
+            expect(hint).to_have_text(text)
+            expect(hint).to_be_in_viewport()
+            assert hint.bounding_box()['y'] >= leave.bounding_box()['y'] + 45
+            if step == 'exit':
+                expect(marker).not_to_be_visible()
+            else:
+                expect(marker).to_be_in_viewport()
+                assert marker.bounding_box()['y'] > hint.bounding_box()['y'] + hint.bounding_box()['height']
+                if glyph:
+                    expect(marker).to_have_text(glyph)
+            if shots := os.getenv('WM_LIBRARY_SHOTS'):
+                page.screenshot(path=f'{shots}-{width}-{step}.png')
 
         def walk(x, y):
             cam = page.locator('#scene').get_attribute('data-hero')
@@ -83,28 +98,188 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             cy = max(height / (2 * zoom), min(1536 - height / (2 * zoom), cy))
             page.touchscreen.tap(width / 2 + (x - cx) * zoom, height / 2 + (y - cy) * zoom)
             page.wait_for_function('''([x,y])=>{const p=document.querySelector('#scene').dataset.hero.split(',').map(Number);
-                                      return Math.hypot(p[0]-x,p[1]-y)<10}''', arg=[x, y], timeout=14000)
+                                      return Math.hypot(p[0]-x,p[1]-y)<8}''', arg=[x, y], timeout=14000)
+            # Let the painted camera catch up after the last step of the walk.
+            page.wait_for_timeout(450)
 
-        if shots := os.getenv('WM_LIBRARY_SHOTS'):
-            page.screenshot(path=f'{shots}-{width}.png')
-        walk(514, 1065)
+        def follow_marker(action, label):
+            expect(marker).to_have_attribute('aria-label', label)
+            marker.tap()
+            expect(interact).to_have_text(action, timeout=14000)
+            expect(interact).to_be_visible()
+
+        def quick_check(outcome):
+            a, b = map(int, re.findall(r'\d+', panel.locator('.wm-quick-equation').inner_text()))
+            roll = .999 if outcome == 'pass' else .001
+            page.evaluate('roll=>{window.wmLibraryRandom=Math.random;Math.random=()=>roll}', roll)
+            panel.get_by_role('button', name=str(a*b), exact=True).tap()
+            page.evaluate('Math.random=window.wmLibraryRandom;delete window.wmLibraryRandom')
+            expect(panel.locator('.wm-check-outcome')).to_have_text(
+                'Skill check passed!' if outcome == 'pass' else 'The check failed')
+            panel.locator('.wm-continue').tap()
+
+        def fight(foe, victory_text):
+            expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=' + foe))
+            question = page.locator('#combat-question')
+            victory = button('Continue the adventure')
+            expect(question.locator('.question')).to_be_visible()
+            # Stabilize the guard roll while keeping the real weapon, math, damage and victory.
+            page.evaluate('Math.random=()=>.05')
+            for _ in range(9):
+                ready = question.locator('button:enabled').first
+                expect(ready.or_(victory)).to_be_visible()
+                if victory.is_visible():
+                    break
+                expression = question.locator('.question').inner_text()
+                a, b = map(int, re.findall(r'\d+', expression))
+                answer = b // a if expression.startswith('?') else a * b
+                question.get_by_role('button', name=str(answer), exact=True).tap()
+            expect(victory).to_be_visible()
+            expect(page.get_by_text(victory_text, exact=True)).to_be_visible()
+            victory.tap()
+            expect(page).to_have_url(re.compile(r'/house-books/'))
+
+        book_hint = 'Read the open book on the left table.'
+        shelf_hint = 'Listen at the whispering shelf past the tables.'
+        archive_hint = 'Open the archive cabinet at the back right.'
+        boss_hint = 'Face the Librarian at the archive cabinet.'
+        exit_hint = 'Tap Village, then find the Worn Shield on Village Map.'
+
+        objective(book_hint, 'book', '!' if width == 393 else '↑')
+        walk(534, 1050)
+        expect(interact).to_have_text('Chained book (optional)')
+        interact.tap()
+        button('Read the warning').tap()
+        button('Back').tap()
+        button('Read aloud').tap()
+        button('Close the book').tap()
+        objective(book_hint, 'book-after-optional')
+        assert not read()['story'].get('cursedBookCleansed')
+        optional_wins = 0
+        if width == 393:
+            interact.tap()
+            button('Read aloud').tap()
+            for _ in range(5):
+                a, b = map(int, re.findall(r'\d+', page.locator('#curse-question').inner_text()))
+                page.locator('#curse-answer').fill(str(a*b))
+                button('Read the next line').tap()
+            button('Skip scare').tap()
+            fight('moonshade', 'You found a Silver Bookmark. Check your next step in the House of Books.')
+            objective(book_hint, 'book-after-optional-victory')
+            assert read()['inventory']['silverBookmark'] and not read()['story'].get('libraryPageRead')
+            optional_wins = 1
+
         walk(489, 861)
-        expect(interact).to_have_text('Examine the open chronicle')
+        expect(interact).to_have_text('Read the open book')
         interact.tap()
         expect(marker).not_to_be_visible()
-        expect(button('Study the numbers')).to_be_visible()
-        assert read()['xp'] == 38 and not read()['story'].get('libraryPageRead')
         button('Study the numbers').tap()
-        panel = page.locator('.wm-check-overlay')
-        a, b = map(int, re.findall(r'\d+', panel.locator('.wm-quick-equation').inner_text()))
-        page.evaluate('window.wmLibraryRandom=Math.random;Math.random=()=>.999')
-        panel.get_by_role('button', name=str(a*b), exact=True).tap()
-        page.evaluate('Math.random=window.wmLibraryRandom;delete window.wmLibraryRandom')
-        panel.locator('.wm-continue').tap()
-        button('Follow the whisper').tap()
-        expect(hint).to_have_class('screen-reader-only')
-        expect(marker).not_to_be_visible()
+        button('Cancel check').tap()
+        objective(book_hint, 'book-after-cancel')
+        assert read()['xp'] == 38 and not read()['story'].get('libraryPageRead')
+        interact.tap()
+        button('Study the numbers').tap()
+        quick_check('fail')
+        button('Try again').tap()
+        button('Study the numbers').tap()
+        quick_check('pass')
+        button('Got it').tap()
+        objective(shelf_hint, 'shelf', '↑')
+        whisper = page.locator('#note')
+        expect(whisper).to_have_text('The shelf whispers: “Come closer.”')
+        page.wait_for_function("Number(getComputedStyle(document.querySelector('#note')).opacity) > .95")
+        a, b = whisper.bounding_box(), interact.bounding_box()
+        assert a['y'] + a['height'] <= b['y'], (width, a, b)
+        if shots := os.getenv('WM_LIBRARY_SHOTS'):
+            page.screenshot(path=f'{shots}-{width}-whisper.png')
         assert read()['xp'] == 42 and read()['story']['libraryPageRead']
+
+        interact.tap()
+        button('Read the note in the margin').tap()
+        button('Back').tap()
+        button('Close the book').tap()
+        assert read()['xp'] == 42
+
+        follow_marker('Listen at the whispering shelf', 'Walk to the whispering shelf')
+        expect(marker).to_have_class('whispering')
+        interact.tap()
+        if width == 393:
+            button('Skip scare').tap()
+        else:
+            expect(button('Skip scare')).to_be_visible()
+            page.keyboard.press('Escape')
+        button('Hear the whisper').tap()
+        button('Back').tap()
+        button('Step back').tap()
+        objective(shelf_hint, 'shelf-after-back')
+        interact.tap()
+        button('Fight the Moon Shade').tap()
+        fight('moonshade', archive_hint)
+        objective(archive_hint, 'archive', '→')
+        assert read()['story']['libraryShadeDefeated'] and not read()['story'].get('libraryCabinetOpen')
+
+        follow_marker('Open the archive cabinet', 'Walk to the archive cabinet')
+        interact.tap()
+        button('Skip scare').tap()
+        button('Read the lock').tap()
+        button('Back').tap()
+        button('Pick the lock').tap()
+        button('Cancel check').tap()
+        objective(archive_hint, 'archive-after-cancel')
+        interact.tap()
+        button('Pick the lock').tap()
+        quick_check('fail')
+        button('Later').tap()
+        objective(archive_hint, 'archive-after-fail')
+        interact.tap()
+        button('Pick the lock').tap()
+        quick_check('pass')
+        button('Listen to the Librarian').tap()
+        button('Back').tap()
+        button('Step back').tap()
+        objective(boss_hint, 'librarian')
+        expect(interact).to_have_text('Face the Librarian')
+        assert read()['story']['libraryCabinetOpen'] and not read()['inventory'].get('libraryRootMap')
+
+        page.reload()
+        objective(boss_hint, 'librarian-resume')
+        def start_boss():
+            interact.tap()
+            page.locator('#dialog-actions').get_by_role('button', name='Face the Librarian').tap()
+
+        start_boss()
+        expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=ink-wraith'))
+        page.go_back(wait_until='domcontentloaded')
+        objective(boss_hint, 'librarian-after-browser-back')
+        assert not page.evaluate("sessionStorage.getItem('willowmere-library-foe')")
+        assert not read()['inventory'].get('libraryRootMap')
+        start_boss()
+        fight('ink-wraith', 'You found the Root Map. Find Torren at the Worn Shield next.')
+        objective(exit_hint, 'exit')
+        reward = read()
+        assert not reward.get('testKit') and reward['story']['libraryQuestComplete'] and reward['inventory']['libraryRootMap']
+        assert (reward['gold'], reward['xp'], reward['winCount']) == (21 + optional_wins * 3, 87, 2 + optional_wins)
+
+        interact.tap()
+        button('Read the Root Map').tap()
+        button('Back').tap()
+        button('Got it').tap()
+        page.reload()
+        objective(exit_hint, 'exit')
+        assert read()['xp'] == reward['xp'] and read()['gold'] == reward['gold']
+
+        leave.tap()
+        expect(page).to_have_url(base + '/village-2d/')
+        expect(map_button).to_be_enabled(timeout=45000)
+        map_button.tap()
+        expect(goal).to_contain_text('Worn Shield')
+        goal.get_by_role('button', name='Follow road to Worn Shield').tap()
+        expect(page.locator('#message')).to_contain_text('Following the road')
+        page.wait_for_function('''()=>{const p=document.querySelector('#world')?.dataset.hero?.split(',').map(Number);
+                                  return p&&Math.hypot(p[0]-602,p[1]-803)<22}''', timeout=35000)
+        interact.tap()
+        expect(button('Pick the iron lock · Open Lock')).to_be_visible()
+
         ctx.close()
-        print(f'PASS {width}×{height}: Mara’s handoff, physical Map route, first library clue and actual chronicle entry.')
+        print(f'PASS {width}×{height}: Mara → book → shelf → archive → Librarian → Worn Shield door; skip, cancel, retry, back, reload and one-time rewards.')
     browser.close()

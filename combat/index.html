@@ -1247,7 +1247,8 @@ if(tavernFoe==='tavern-rat-duke'){
 }
 var line=tavernFoe==='tavern-rat-scouts'?"Follow the rats to the sacks at the bottom right.":tavernFoe==='tavern-rat'?"Search the cellar door at the back.":tavernFoe==='tavern-shade'?"Speak to Mara to finish the Last Candle quest.":healerFoe==='shadecat'?"Moth is safe. Go to Alden’s boarded treatment-room door.":healerFoe.startsWith('shade-')?((M.s.story.healerShades&7)===7?"You found all three shades. Go back to Moth.":"Keep searching the sickbed, treatment table, and dark corner. You need to find three shades."):(window.WillowmereHauntFoes?.known(healerFoe)?.victory||null)??(cat?"The rat flees. Behind a log you discover Bramble, safe but frightened.":"You win. The defeated enemy retreats and leaves a few coins behind.");
 var storyPortrait=healerFoe==='shadecat'?'<img class="reward-art reward-portrait" src="/healer/moth-freed-portrait-v1.webp" alt="Moth the cat, finally free from the shade" width="126" height="112">':'';
-if(libraryFoe==='library-shade')line='Pick the lock on the archive cabinet. Something is still inside.';
+if(libraryFoe==='library-shade')line='Open the archive cabinet at the back right.';
+if(libraryFoe==='library-cursed-book')line='You found a Silver Bookmark. Check your next step in the House of Books.';
 if(libraryFoe==='library-inkbound'){
  line='You found the Root Map. Find Torren at the Worn Shield next.';
  storyPortrait='<img class="reward-art reward-portrait" src="/house-books/inkbound-librarian-v1.webp" alt="The fallen Inkbound Librarian" width="126" height="150">';

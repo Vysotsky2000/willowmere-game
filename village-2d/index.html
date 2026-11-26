@@ -518,12 +518,12 @@
         s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
         s.story.outfitterQuest?'The Missing Buckles: '+(s.story.outfitterStage?'Count missing chain rings on the right shelf.':'Count the rivets in the sword stand.'):
         'Torren sells secondhand swords, patched armour, boots, gloves, greaves and helmets in the blue-roofed cottage south of the square. Look for the GEAR sign.')+'</p>';
-      html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?'The Inkbound Librarian is defeated. Your Root Map shows a web converging beneath Garrick’s garden, stained with blue alchemical ink. Ask the alchemist what he knows.':
+      html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?(s.story.outfitterQuestComplete?'You found the Root Map. It shows roots below Garrick’s garden.':'Take the Root Map to Torren at the Worn Shield.'):
         !houseChapterReady(s,'library')?'The House of Books is sealed. Help Mara save the Last Candle in the tavern to unlock this chapter.':
-        s.story.libraryCabinetOpen?'The locked archive is open. The Inkbound Librarian waits within.':
-        s.story.libraryShadeDefeated?'The whispering bookshelf is quiet. Investigate the archive cabinet.':
-        s.story.libraryPageRead?'The Bellkeeper’s chronicle mentions roots beneath the garden. Investigate the whispering shelf.':
-        'After helping Mara, enter the House of Books and examine the open chronicle.')+'</p>';
+        s.story.libraryCabinetOpen?'Face the Librarian at the archive cabinet.':
+        s.story.libraryShadeDefeated?'Open the archive cabinet at the back right.':
+        s.story.libraryPageRead?'Listen at the whispering shelf past the tables.':
+        'Read the open book on the left table.')+'</p>';
       const gardenStage=s.story.alchemistErrand||0;
       html+='<h3>The alchemist and the garden</h3><p>'+(gardenStage===0?'Visit the alchemist on the east road to hear his first request.':
         gardenStage===1?(s.inventory.gardenPetal?'Return the moonwhite petal to the alchemist.':'Visit Garrick’s riverside garden for a loose moonwhite petal.'):
@@ -1842,10 +1842,10 @@
           if(story.tavernRatScoutsDefeated)return 'Search the pantry sacks in the bottom-right corner. Fight Duke Gnaw.';
           return 'Search the cellar door at the back of the tavern. Defeat the rats.';
         case 'library':
-          if(story.libraryCabinetOpen)return 'Open the archive again and face the Inkbound Librarian.';
-          if(story.libraryShadeDefeated)return 'Pick the lock on the archive cabinet.';
-          if(story.libraryPageRead)return 'Listen at the whispering bookshelf. Defeat the Moon Shade.';
-          return 'Examine the open chronicle on the left table.';
+          if(story.libraryCabinetOpen)return 'Face the Librarian at the archive cabinet.';
+          if(story.libraryShadeDefeated)return 'Open the archive cabinet at the back right.';
+          if(story.libraryPageRead)return 'Listen at the whispering shelf past the tables.';
+          return 'Read the open book on the left table.';
         case 'shop':
           if(!active.enter)return atBarredDoor();
           if(!story.outfitterQuest)return 'Speak to Torren. Ask if you can help repair something.';
