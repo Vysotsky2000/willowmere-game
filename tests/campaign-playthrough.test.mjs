@@ -130,7 +130,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  const bell=scene('forest-cottage','function skill(which,','function battle(){',{
   art:{},window:{WillowmereLoot:loot,WillowmereInventory:{skillBonus:()=>0},
    WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}},
-  openDialog:(name,line,buttons)=>{say(name,line);choices=buttons||[];},battle(){}
+  openDialog:(name,line,buttons)=>{say(name,line);choices=buttons||[];},battle(){},leave(){}
  });
  bell.journal();next('forestCottage',/stopped clock/);
  bell.clock();choices[0].act();next('forestCottage',/covered mirror/);
@@ -138,6 +138,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bell.handbell();choices[0].act();next('forestCottage',/fight the Bellwraith/);
  run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Speak to Ilya/);
  bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
+ assert.deepEqual(Array.from(choices,c=>c.label),['Back to village','Ask about the forest']);
 
  next('alchemistWorkshop',/measure the extract/);
  assert.equal(workshop.answer(s,7),'incorrect');next('alchemistWorkshop',/measure/);

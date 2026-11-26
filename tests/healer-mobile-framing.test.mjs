@@ -7,12 +7,12 @@ import vm from 'node:vm';
 const require=createRequire(import.meta.url);
 const source=readFileSync(new URL('../healer/index.html',import.meta.url),'utf8');
 
-test('healer mobile view removes the obscuring title and instructions',()=>{
+test('healer mobile view keeps the next action compact and visible',()=>{
   assert.doesNotMatch(source,/class="nameplate"/);
   assert.match(source,/class="heading"><button id="leave"/);
   assert.match(source,/\.heading\{[^}]*justify-content:flex-end/);
-  assert.match(source,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
-  assert.match(source,/if\(hint\.textContent!==accessibleHint\)/,'avoid repeatedly announcing the hidden hint');
+  assert.match(source,/<p id="hint" role="status" aria-live="polite"/);
+  assert.match(source,/if\(hint\.textContent!==nextHint\)/,'avoid repeatedly announcing the quest hint');
 });
 
 test('only healer indoor framing is reduced; true-alpha foreground remains aligned',()=>{
