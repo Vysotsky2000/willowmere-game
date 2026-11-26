@@ -53,3 +53,14 @@ test('flicker is gentle, time-dependent and depth-sorted around the hero',()=>{
   assert.deepEqual(at(render(0,{y:450},'back'),742,346),[188,182,166,255],
     'no outer circular glow, rectangle or spill beyond the pane');
 });
+
+test('offset panes centre the flame on the original glass and sort at the iron feet',()=>{
+  const posts=[[895,277],[968,280],[1346,642]];
+  const set=create(posts,new Map([['895,277',249],['968,280',249],['1346,642',628]]));
+  assert.deepEqual(set.lamps.map(p=>[p.glassX,p.glassY,p.x,p.y]),
+    [[892,250,895,277],[965,250,968,280],[1344,634,1346,642]]);
+  const g=createCanvas(1380,700).getContext('2d');
+  set.glimmer(g,900,{y:660},'back');
+  assert.ok(at(g,1344,634)[3]>0);
+  assert.equal(at(g,1346,628)[3],0,'iron cap stays outside the glimmer');
+});
