@@ -63,13 +63,13 @@ export function showStalls(q, ui) {
     }
   };
 }
-function scene(h, forestBackdrop) {
+function scene(h) {
   const pos = { bracken: '69% 46%', ripple: '72% 84%', ember: '15% 56%' }[h.id];
   return (
-    '<div class="vignette" style="background-image:linear-gradient(0deg,#10221e44,transparent),url(' + forestBackdrop + ');background-size:300%;background-position:' +
+    '<div class="vignette" style="background-image:linear-gradient(0deg,#10221e44,transparent),var(--forest-paint);background-size:300%;background-position:' +
     pos +
     '">' +
-    pony(h, h.id === 'ember' ? 'cursed' : '') +
+    '<span class="horse-light">' + pony(h, h.id === 'ember' ? 'cursed' : '') + '</span>' +
     '</div>'
   );
 }
@@ -78,7 +78,7 @@ function setup(h, ui, title, words, body) {
     '<h2>' +
       title +
       '</h2>' +
-      scene(h, ui.forestBackdrop()) +
+      scene(h) +
       '<p>' +
       words +
       '</p>' +

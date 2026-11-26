@@ -15,5 +15,7 @@ The lane sign opens a separate stable yard. The western gate opens the forest. E
 | `west-forest/inner-left-door.svg`, `west-forest/inner-right-door.svg` | The painted open leaves at the threshold. Their lower edges define angled contact lines. |
 | `west-forest/inner-west-stall.svg`, `west-forest/inner-middle-stall.svg`, `west-forest/inner-east-stall.svg` | Rear stall boards and posts cover the bodies of horses standing inside the stalls. The aisle is always behind the player. |
 | `west-forest/fork-pines.svg` | Raised needle pixels at the fork into the fern glade. Transparent gaps expose the underlying scene and any actor behind the branches. |
+| `west-forest/moonlit-art/scene-raster.json` | Optional lighting for the same forest map. |
+| `west-forest/fork-pines-moonlit.svg` | The existing pine alpha with needle colors sampled from the moonlit map at (438, 444). |
 
 The ground, hoofprints, and baked shadows are drawn before the actors. Only the transparent object images are eligible for a later pass.

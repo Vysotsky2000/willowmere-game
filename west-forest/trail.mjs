@@ -65,6 +65,17 @@ function record(action, id) {
   sync();
   return true;
 }
+const lightKey = key + '-west-forest-light-v1';
+let moonlit = false;
+let lightRequest = 0;
+let lightLoading = false;
+function savedMoonlight() {
+  try {
+    return localStorage.getItem(lightKey) === 'moonlit';
+  } catch {
+    return false;
+  }
+}
 const images = {};
 async function image(name, src) {
   const bitmap = new Image();
@@ -111,6 +122,48 @@ async function goInside(opening) {
 }
 function goOutside() {
   enterScene('stable', returnToYard(entryOpening));
+}
+function updateForestPaint() {
+  const art = moonlit ? images.moonlit : images.forest;
+  if (art) panel.style.setProperty('--forest-paint', 'url("' + art.src + '")');
+}
+function lightNotice(message) {
+  const status = sheet.open && $('light-status');
+  if (status) status.textContent = message;
+  else notice(message);
+}
+async function setMoonlight(on, persist) {
+  const request = ++lightRequest;
+  lightLoading = on && !(images.moonlit && images.moonPines);
+  sync();
+  try {
+    if (lightLoading) {
+      await Promise.all([
+        sceneImage('moonlit', 'moonlit-art/scene-raster.json'),
+        image('moonPines', 'fork-pines-moonlit.svg')
+      ]);
+    }
+  } catch {
+    if (request === lightRequest) {
+      lightLoading = false;
+      lightNotice('Moonlight could not load. Try again at West Stable.');
+      sync();
+    }
+    return;
+  }
+  if (request !== lightRequest || profiles.activeSlot() !== slot) return;
+  lightLoading = false;
+  moonlit = on;
+  updateForestPaint();
+  if (persist) {
+    try {
+      if (on) localStorage.setItem(lightKey, 'moonlit');
+      else localStorage.removeItem(lightKey);
+    } catch {
+      lightNotice('Forest light set for this visit. Saving is unavailable.');
+    }
+  }
+  sync();
 }
 let route = [],
   selected = null,
@@ -212,7 +265,15 @@ function sync() {
   const id = targetId(),
     p = places[id],
     at = nearby(p);
-  $('place').textContent = scene === 'inside' ? 'Inside West Stable' : scene === 'stable' ? 'West Stable' : 'West Forest';
+  const night = scene === 'forest' && moonlit;
+  document.body.classList.toggle('moonlit-forest', night);
+  $('place').textContent = scene === 'inside' ? 'Inside West Stable' : scene === 'stable' ? 'West Stable' : night ? 'West Forest · Moonlit' : 'West Forest';
+  const lightButton = $('forest-light');
+  if (lightButton) {
+    lightButton.setAttribute('aria-pressed', String(moonlit));
+    lightButton.dataset.loading = String(lightLoading);
+    lightButton.textContent = lightLoading ? 'Cancel loading moonlight' : 'Moonlit forest walk';
+  }
   $('clue').textContent = active()[1];
   go.textContent = at ? verb(id) : route.length ? 'Walking to ' + p.name : 'Walk to ' + p.name;
   go.disabled = !images[scene] || (!at && route.length > 0);
@@ -265,7 +326,6 @@ const ui = {
   record,
   notice,
   panel,
-  forestBackdrop: () => images.forest.src,
   beginLesson: () => {
     if (scene === 'inside') goOutside();
     lesson = true;
@@ -356,8 +416,16 @@ $('routes').onclick = () => {
             '</button>'
         )
         .join('') +
-      '</div>'
+      '</div>' +
+      (scene === 'stable'
+        ? '<button id="forest-light" aria-pressed="' + moonlit + '">Moonlit forest walk</button><span id="light-status" role="status"></span>'
+        : '')
   );
+  const lightButton = $('forest-light');
+  if (lightButton) lightButton.onclick = async () => {
+    $('light-status').textContent = '';
+    await setMoonlight(!(moonlit || lightLoading), true);
+  };
   panel.onclick = (e) => {
     const id = e.target.closest('[data-path]')?.dataset.path;
     if (id) {
@@ -398,6 +466,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('storage', (e) => {
   if (profiles.activeSlot() !== slot) location.replace('/village-2d/');
+  else if (e.key === lightKey) void setMoonlight(savedMoonlight(), false);
   else if (e.key === key) {
     quest = progress(read());
     close();
@@ -490,17 +559,19 @@ function move(dt) {
   }
   return true;
 }
+const moonShade = 'saturate(.76) brightness(.85)';
 function horse(h, x, y, face = 'left', height = 54) {
   ctx.save();
   ctx.translate(x, y);
   if (face === 'right') ctx.scale(-1, 1);
-  ctx.filter = h.cursed
+  const coat = h.cursed
     ? 'grayscale(1) brightness(.48) sepia(.8) hue-rotate(220deg) saturate(3) drop-shadow(0 0 2px #b197ef)'
     : h.coat === 'silver'
       ? 'grayscale(.9) brightness(1.22)'
       : h.coat === 'dark'
         ? 'grayscale(.65) brightness(.7)'
-        : 'none';
+        : '';
+  ctx.filter = [coat, scene === 'forest' && moonlit ? moonShade : ''].filter(Boolean).join(' ') || 'none';
   ctx.drawImage(images.pony, -height * 0.54, -height, height * 1.08, height);
   ctx.restore();
 }
@@ -560,6 +631,8 @@ function drawPlayer(now) {
   const facing = hero.face,
     frame = walking ? [1, 0, 1, 2][Math.floor(now / (mounted ? 110 : 150)) % 4] : 1;
   if (mounted) horse(herd[0], hero.x, hero.y, facing, 62);
+  ctx.save();
+  if (scene === 'forest' && moonlit) ctx.filter = moonShade;
   window.WillowmereAppearance.draw(ctx, {
     x: hero.x + (mounted ? (facing === 'right' ? -3 : 3) : 0),
     y: hero.y - (mounted ? 24 : 0),
@@ -569,6 +642,7 @@ function drawPlayer(now) {
     height: 49.6,
     fallback: images.hero
   });
+  ctx.restore();
 }
 function render(now) {
   const m = maps[scene],
@@ -588,7 +662,8 @@ function render(now) {
   ctx.fillRect(0, 0, w, h);
   ctx.translate(w / 2 - camera.x * zoom, h / 2 - camera.y * zoom);
   ctx.scale(zoom, zoom);
-  ctx.drawImage(images[scene], 0, 0, m.width, m.height);
+  const night = scene === 'forest' && moonlit;
+  ctx.drawImage(night ? images.moonlit : images[scene], 0, 0, m.width, m.height);
   drawTracks();
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: () => horse(h, h.x, h.y) }));
   quest.following.forEach((id, i) => {
@@ -615,7 +690,8 @@ function render(now) {
       for (const prop of raised[scene]) {
         if (a.x + 36 < prop.x || a.x - 36 > prop.x + prop.w || a.y < prop.y || a.y >= baseAt(prop, a.x))
           continue;
-        ctx.drawImage(images[prop.asset], prop.x, prop.y, prop.w, prop.h);
+        const overlay = night && prop.asset === 'fork-pines' ? images.moonPines : images[prop.asset];
+        ctx.drawImage(overlay, prop.x, prop.y, prop.w, prop.h);
       }
     });
   canvas.dataset.feet = Math.round(hero.x) + ',' + Math.round(hero.y);
@@ -658,9 +734,11 @@ async function start() {
         notice('The stable could not open. Try the doorway again.');
       }
     }
+    updateForestPaint();
     updateMusic();
     sync();
     requestAnimationFrame(frame);
+    if (savedMoonlight()) void setMoonlight(true, false);
   } catch {
     show(
       '<h2>The trail could not load</h2><p>Your progress is saved.</p><button id="retry">Retry</button> <a href="/village-2d/">Village lane</a>'
