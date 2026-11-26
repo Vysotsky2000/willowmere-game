@@ -21,16 +21,17 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 .dialog-top{display:flex;gap:13px;align-items:flex-start}.portrait{width:105px;height:120px;flex:none;object-fit:cover;object-position:50% 25%;background:#111b25;border:1px solid #9c7c52;border-radius:9px;box-shadow:0 5px 14px #0008}.portrait[hidden]{display:none}
 .dialog h2{font-size:20px;margin:2px 0 9px;color:#f4dfb7}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e2dbcc;margin:0;white-space:pre-line;min-height:0}.dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:16px}.dialog-actions button{flex:1;min-width:100px}.dialog-actions .primary{background:linear-gradient(145deg,#775b30,#343e3d)}
 @media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
-#hint.cellar-next{position:fixed!important;top:calc(12px + env(safe-area-inset-top));left:12px;width:auto;height:auto;clip:auto;margin:0;padding:8px 12px;z-index:2;background:#10202aed;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;font:700 13px system-ui,sans-serif;pointer-events:none}
-#cellar-marker{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:34px;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
-#cellar-marker[hidden]{display:none}
+#hint.tavern-next{position:fixed!important;top:calc(62px + env(safe-area-inset-top));left:12px;width:max-content;max-width:min(330px,calc(100% - 24px));height:auto;clip:auto;margin:0;padding:8px 10px;z-index:2;background:#10202aed;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;font:700 13px system-ui,sans-serif;pointer-events:none}
+body:has(#hint.tavern-next) .note{top:calc(116px + env(safe-area-inset-top))}
+#tavern-marker{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:34px;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
+#tavern-marker[hidden]{display:none}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-label="Explore the Lantern Tavern with the circular joystick, arrow keys, or by tapping the floor."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <p id="hint" class="screen-reader-only" role="status" aria-live="polite">A candle burns where dawn cannot reach…</p>
-<div id="cellar-marker" aria-hidden="true" hidden>!</div>
+<div id="tavern-marker" aria-hidden="true" hidden>!</div>
 <div class="note" id="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
@@ -53,7 +54,7 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 const W=1024,H=1536,profiles=window.WillowmereProfiles,key=profiles.saveKey();
 const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false}),hint=document.querySelector('#hint'),interact=document.querySelector('#interact');
 const note=document.querySelector('#note'),shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
-const cellarMarker=document.querySelector('#cellar-marker');
+const tavernMarker=document.querySelector('#tavern-marker');
 const map=new Image();
 const foregroundEngine=window.WillowmereTavernForeground;
 let foreground=[];
@@ -207,6 +208,14 @@ let touch=null;const worldPoint=(x,y)=>({x:(x-innerWidth/2)/zoom+cam.x,y:(y-inne
 canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden)return;touch={id:e.pointerId,x:e.clientX,y:e.clientY};});
 canvas.addEventListener('pointerup',e=>{if(!touch||touch.id!==e.pointerId)return;const d=Math.hypot(e.clientX-touch.x,e.clientY-touch.y);touch=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});
 canvas.addEventListener('pointercancel',()=>touch=null);
+function tavernObjective(story){
+ if(story.tavernQuestComplete)return {hint:'The Last Candle complete',target:null,visible:false};
+ if(story.tavernShadeCleared)return {hint:'Speak to Mara.',target:'mara',visible:true};
+ if(story.tavernClueRead)return {hint:'Inspect the candle on the middle table.',target:'candle',visible:true};
+ if(story.tavernRatsCleared)return {hint:'Search the cellar door at the back.',target:'cellar',visible:true};
+ if(story.tavernRatScoutsDefeated)return {hint:'Search the sacks at the bottom right.',target:null,visible:true};
+ return {hint:'Search the cellar door at the back.',target:null,visible:true};
+}
 function render(now){requestAnimationFrame(render);if(document.hidden||!ready||document.querySelector("#mara-counter").open)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
  const dt=Math.min(.06,(now-last)/1000||0);last=now;
  if(shade.hidden&&!ratFlight){let dx=joystick.x,dy=joystick.y;const dirs=keys;if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
@@ -239,7 +248,7 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||d
    else{g.fillStyle='#49332b';g.beginPath();g.ellipse(p.x,p.y-12,21,13,0,0,Math.PI*2);g.fill();}
    g.restore();
   }
-  if(flightElapsed>5200){ratFlight=null;toast('Follow them to the pantry sacks at the bottom right!');}
+  if(flightElapsed>5200){ratFlight=null;toast('The rats fled to the pantry.');}
  }
  // Foreground sprites are authored transparent cutouts, prepared once.
  // The original floor is drawn only in the base paint pass above.
@@ -248,19 +257,20 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||d
  atmosphere(g,now);
  near=closest();interact.hidden=!near;if(near)interact.textContent=near.label;
  const s=read();
- const showCellar=s.story.tavernRatsCleared&&!s.story.tavernClueRead&&!s.story.tavernQuestComplete;
- hint.classList.toggle('cellar-next',showCellar);hint.classList.toggle('screen-reader-only',!showCellar);
- cellarMarker.hidden=!showCellar;
- if(showCellar){
-  const door=things.find(t=>t.id==='cellar');
-  const x=innerWidth/2+(door.x-cam.x)*zoom,y=innerHeight/2+(door.y-40-cam.y)*zoom;
-  const px=Math.max(24,Math.min(innerWidth-24,x)),py=Math.max(84,Math.min(innerHeight-125,y));
-  cellarMarker.style.left=px+'px';cellarMarker.style.top=py+'px';
+ const goal=tavernObjective(s.story);
+ hint.classList.toggle('tavern-next',goal.visible);
+ hint.classList.toggle('screen-reader-only',!goal.visible);
+ tavernMarker.hidden=!goal.target||!shade.hidden;
+ if(!tavernMarker.hidden){
+  const place=things.find(t=>t.id===goal.target);
+  const x=innerWidth/2+(place.x-cam.x)*zoom,y=innerHeight/2+(place.y-40-cam.y)*zoom;
+  const px=Math.max(24,Math.min(innerWidth-24,x)),py=Math.max(121,Math.min(innerHeight-183,y));
+  tavernMarker.style.left=px+'px';tavernMarker.style.top=py+'px';
   const dx=x-px,dy=y-py;
   const glyph=Math.abs(dx)<1&&Math.abs(dy)<1?'!':Math.abs(dx)>Math.abs(dy)?(dx<0?'←':'→'):(dy<0?'↑':'↓');
-  if(cellarMarker.textContent!==glyph)cellarMarker.textContent=glyph;
+  if(tavernMarker.textContent!==glyph)tavernMarker.textContent=glyph;
  }
- const nextHint=s.story.tavernQuestComplete?'The Last Candle · Completed':s.story.tavernShadeCleared?'The darkness has fled · Speak to Mara':s.story.tavernClueRead?'Investigate the candle':s.story.tavernRatsCleared?'Next: Search the cellar door':s.story.tavernRatScoutsDefeated?'Follow the fleeing rats · Bottom-right pantry':'Speak to Mara · Fight rats at cellar door';
+ const nextHint=goal.hint;
  if(hint.textContent!==nextHint)hint.textContent=nextHint;
  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.tavernQuestComplete);
 }
