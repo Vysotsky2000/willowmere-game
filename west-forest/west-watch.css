@@ -1,0 +1,72 @@
+/* Optional West Stable and West Forest encounters. */
+.watch-dialog {
+  padding: 14px;
+  background: #172a28;
+  border-color: #ac9776;
+}
+.watch-dialog #leave { display: none; }
+.west-watch { --accent: #e3b66e; }
+.west-watch.ringward { --accent: #adcdb2; }
+.west-watch h2 { margin-bottom: 7px; color: var(--accent); }
+.watch-arena {
+  position: relative;
+  height: clamp(108px, 20dvh, 177px);
+  overflow: hidden;
+  border: 1px solid #95846c;
+  border-radius: 9px;
+  background-image: linear-gradient(90deg,#1020278c,#101d2215 52%,#10202765),var(--watch-paint);
+  background-size: cover,245%;
+  background-position: center,var(--watch-position);
+}
+.watch-foe {
+  position: absolute;
+  inset: 3px 10px 4px;
+  transform: rotate(var(--lean,0deg));
+  transform-origin: 50% 95%;
+  transition: transform 220ms ease;
+}
+.watch-foe img {width:100%;height:100%;object-fit:contain;}
+.west-watch.miss .watch-foe, .west-watch.driven .watch-foe {transform:translateY(7%) scale(1.13) rotate(var(--lean,0deg));}
+.west-watch.broken .watch-foe, .west-watch.won .watch-foe {transform:translate(5%,-4%) scale(.85);}
+.watch-guard {position:absolute;bottom:7px;left:9px;display:flex;gap:4px;padding:4px 6px;border-radius:7px;background:#11211ed9;}
+.watch-guard i {height:10px;width:12px;border:2px solid var(--accent);border-radius:2px;}
+.ringward .watch-guard i {border-radius:50%;}
+.watch-guard i.open {opacity:.28;transform:rotate(28deg);border-right-color:transparent;}
+.watch-count,.west-audio label {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.watch-count {font-size:.77rem;color:#d2c7af;margin-top:8px;}
+.west-watch .watch-hint {min-height:2.3em;margin:7px 0;line-height:1.22;font-size:.94rem;}
+.watch-controls {display:grid;gap:6px;}
+.rein-rack {display:flex;align-items:stretch;gap:6px;padding:4px 0;}
+.bundle {position:relative;display:grid;place-items:center;min-width:43px;min-height:35px;border:1px solid #74695b;border-radius:7px;background:#242d29;color:#d5ccb8;}
+.bundle b {font-size:.78rem;}
+.bundle.next {border:2px solid #eed39b;background:#4e4732;}
+.bundle.hung {opacity:.32;}
+.rein-loops {display:flex;justify-content:center;align-items:center;min-height:14px;flex-wrap:wrap;gap:1px;}
+.rein-loops i {width:8px;height:12px;border:2px solid #d1a36f;border-top-color:#8f5f39;border-radius:50%;display:inline-block;transform:rotate(14deg);}
+.tack-pegs,.watch-row {display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.wood-peg {display:grid;align-content:center;justify-items:center;gap:4px;background:linear-gradient(105deg,#473328,#594531,#392f29);border-color:#b69a74;min-height:72px;}
+.wood-peg b,.root-stone b {font:700 1.23rem Georgia,serif;color:#fff0cb;}
+.wood-peg span:first-child {font-size:.8rem;}
+.root-trace {display:flex;gap:5px;align-items:center;justify-content:center;min-height:35px;color:var(--accent);}
+.root-trace b {display:grid;place-items:center;min-width:26px;min-height:26px;border:1px solid #819b80;border-radius:50%;font-size:1rem;background:#283f38;}
+.tracing .root-trace b,.tracing .root-stone.struck {animation:west-pulse .65s ease both;animation-delay:calc(var(--order,5)*.42s);}
+@keyframes west-pulse {0%,100%{box-shadow:none;}45%{color:#12291d;background:#e1e6b0;box-shadow:0 0 6px #e0d579;}}
+.root-stones {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.root-stone {display:grid;place-content:center;justify-items:center;gap:1px;padding:3px 0;min-height:48px;background:linear-gradient(155deg,#56675a,#293b38);border-color:#849785;}
+.root-stone small {font-size:.65rem;min-height:.8rem;color:#e4e6c9;}
+.root-stone.struck {background:#40392d;border-color:#a48f63;}
+.root-stone.warded {border:2px solid #efe2a6;background:#645937;}
+.root-stone.landed {border-color:#e8b36b;}
+.west-watch button:disabled {opacity:.72;}
+.west-watch .root-stone.struck:disabled {opacity:1;}
+.watch-retreat,.watch-controls .light-action {background:transparent;border-color:#73857a;}
+.watch-retreat {width:100%;margin-top:7px;}
+.watch-sound {margin-top:7px;color:#cbcbb8;font-size:.82rem;}
+.watch-sound summary {min-height:36px;display:list-item;align-content:center;cursor:pointer;}
+.west-audio {display:flex;align-items:center;gap:8px;padding:7px 0 0;}
+.west-audio label {display:grid;grid-template-columns:1fr auto;flex:1;font-size:.82rem;}
+.west-audio input {grid-column:1/-1;width:100%;accent-color:#d8c38e;min-height:28px;margin:0;}
+.west-audio button {white-space:nowrap;}
+@media (prefers-reduced-motion:reduce) {
+  .watch-foe,.tracing .root-trace b,.tracing .root-stone.struck {transition:none;animation:none;}
+}

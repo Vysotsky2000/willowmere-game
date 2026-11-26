@@ -1,8 +1,11 @@
 import { woodlandLayers, prepareWoodland, drawWoodlandActor } from './woodland-layers.mjs';
-import { maps, places, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
+import { maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs';
+import { watchSites } from './west-watch-rules.mjs';
+import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
+const places = { ...trailPlaces, ...watchSites };
 const $ = (id) => document.getElementById(id);
 const canvas = $('trail'),
   ctx = canvas.getContext('2d'),
@@ -171,6 +174,7 @@ async function setMoonlight(on, persist) {
   lightLoading = false;
   moonlit = on;
   updateForestPaint();
+  updateMusic();
   if (persist) {
     try {
       if (on) localStorage.setItem(lightKey, 'moonlit');
@@ -222,6 +226,11 @@ function show(html) {
 }
 $('leave').onclick = close;
 sheet.addEventListener('close', () => {
+  if (!sheet.open) {
+    sheet.classList.remove('watch-dialog');
+    panel.style.removeProperty('--watch-paint');
+    westBattle();
+  }
   keys.clear();
   sync();
 });
@@ -248,13 +257,17 @@ function active() {
   return objective(quest, scene, lesson);
 }
 function targetId() {
-  return selected || active()[0];
+  if (selected) return selected;
+  const main = active()[0];
+  if (nearby(places[main])) return main;
+  return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
 }
 function nearby(place) {
   if (place === places.doorway) return openingAt(hero.x) === 0 && hero.y <= 198;
   return distance(hero, place) <= 26;
 }
 function verb(id) {
+  if (watchSites[id]) return watchSites[id].verb;
   if (id === 'stalls' || id === 'innerStalls')
     return quest.trained
       ? 'Visit the stalls'
@@ -290,7 +303,8 @@ function sync() {
     lightButton.dataset.loading = String(lightLoading);
     lightButton.textContent = lightLoading ? 'Cancel loading moonlight' : 'Moonlit forest walk';
   }
-  $('clue').textContent = active()[1];
+  $('clue').textContent = selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1];
+  refreshWestSound();
   go.textContent = at ? verb(id) : route.length ? 'Walking to ' + p.name : 'Walk to ' + p.name;
   go.disabled = !images[scene] || (!at && route.length > 0);
   $('back').textContent = scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable';
@@ -332,9 +346,7 @@ function enterScene(id, entry) {
   sync();
 }
 function updateMusic() {
-  const name = scene === 'forest' ? 'forest' : '';
-  window.WillowmereBattleMusic?.scene(name);
-  window.WillowmereMusic?.scene(name);
+  westScene(scene, moonlit);
 }
 const ui = {
   show,
@@ -355,6 +367,17 @@ const ui = {
 function act(id) {
   if (!nearby(places[id])) {
     navigate(id);
+    return;
+  }
+  if (watchSites[id]) {
+    const room = scene;
+    import('./west-watch.mjs').then(({ inspectWatch }) => {
+      if (scene !== room || sheet.open || !nearby(places[id]) || profiles.activeSlot() !== slot) return;
+      selected = null;
+      sheet.classList.add('watch-dialog');
+      inspectWatch(watchSites[id], { show, close, panel, slotKey:key, sameSlot:()=>profiles.activeSlot()===slot,
+        paint:(scene==='forest'&&moonlit?images.moonlit:images[scene]).src });
+    }).catch(() => notice('The encounter could not open. Try again.'));
     return;
   }
   if (id === 'village') {
@@ -428,15 +451,16 @@ $('routes').onclick = () => {
             id +
             '">' +
             p.name +
-            (id === 'home' || id === 'roomExit' ? ' · way back' : id === 'village' ? ' · way home' : '') +
+            (watchSites[id] ? ' · optional' : id === 'home' || id === 'roomExit' ? ' · way back' : id === 'village' ? ' · way home' : '') +
             '</button>'
         )
         .join('') +
       '</div>' +
       (scene === 'stable'
         ? '<button id="forest-light" aria-pressed="' + moonlit + '">Moonlit forest walk</button><span id="light-status" role="status"></span>'
-        : '')
+        : '') + '<details class="watch-sound"><summary>Music</summary>'+westSoundSettings()+'</details>'
   );
+  refreshWestSound();
   const lightButton = $('forest-light');
   if (lightButton) lightButton.onclick = async () => {
     $('light-status').textContent = '';
@@ -730,7 +754,6 @@ function frame(now) {
       sync();
       lastUi = now;
     }
-    window.WillowmereMusic?.tick(dt);
   }
   requestAnimationFrame(frame);
 }
