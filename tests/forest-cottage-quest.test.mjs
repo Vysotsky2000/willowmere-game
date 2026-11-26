@@ -66,3 +66,12 @@ test('Bellwraith uses indoor battle background and returns victory to correct in
  assert.match(combat,/location\.replace\('\/forest-cottage\/'\)/);
  assert.match(html,/sessionStorage\.setItem\('willowmere-cottage-combat','1'\)/);
 });
+
+test('the cottage keeps short next actions visible in the HUD without changing quest transitions',()=>{
+ assert.match(html,/<div class="top"><p id="hint" class="objective" role="status"/);
+ assert.doesNotMatch(html,/id="hint" class="screen-reader-only"/);
+ for(const hint of ['Read the journal on the workbench.','Examine the stopped clock.','Lift the mirror cloth.',
+   'Examine the blue handbell by the door.','Ring the blue handbell again.','Talk to Ilya Thorn.',
+   'Next: Visit the Alchemist’s Workshop.'])assert(html.includes(hint),hint);
+ assert.match(html,/if\(hint.textContent!==nextHint\)hint.textContent=nextHint/);
+});
