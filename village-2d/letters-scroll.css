@@ -39,3 +39,11 @@
   .letter-pickup .letter-pickup-badge{animation:letter-filed .6s ease-out}
   @keyframes letter-filed{from{transform:translateY(-4px);box-shadow:0 0 15px #d8b87999}to{transform:none;box-shadow:none}}
 }
+
+.pocket-portrait{display:block;width:clamp(128px,44vw,178px);height:auto;margin:8px auto 12px;border:1px solid #bda173;border-radius:8px;box-shadow:0 4px 16px #090e0d88}
+@media(prefers-reduced-motion:no-preference){
+.pocket-portrait{animation:pocket-tilt .6s ease-out;transform-origin:50% 85%}
+.pocket-portrait[data-pocket="paperPondFrog"]{animation-name:pocket-hop}
+@keyframes pocket-tilt{0%{transform:rotate(-7deg)}55%{transform:rotate(3deg)}}
+@keyframes pocket-hop{35%{transform:translateY(-9px) rotate(3deg)}70%{transform:translateY(1px)}}
+}
