@@ -27,12 +27,17 @@ test('Lost Stock is optional: ignore, recover, and return without changing the c
 test('Real Torren dialogue guides both paths and returns the ledger once across reloads',()=>{
  let s={story:{shopDoorOpen:true},gold:0},menu=[],line='';
  const hero={...room.spawn};
- const scope={ledger,room,hero,route:null,ledgerStage:ledger.stage(s),read:()=>structuredClone(s),
+ const scope={window:{},veil:{hidden:true},ledger,room,hero,route:null,ledgerStage:ledger.stage(s),read:()=>structuredClone(s),
   write:t=>{s=structuredClone(t);scope.ledgerStage=ledger.stage(s);},story:t=>t.story,
   say:(_title,text,buttons)=>{line=text;menu=buttons;},close(){},toast(){},trade(){},questHint(){},leave(){}};
+ vm.runInNewContext(readFileSync(new URL('../shop/torren-first-night.js',import.meta.url),'utf8'),scope);
+ let returnToChoices;
+ scope.window.TorrenFirstNight.open=back=>{returnToChoices=back;};
  vm.runInNewContext(part(' function brokenShelves()',' function questHint()')+part(' function interactAt(point)',' function leave()'),scope);
  const option=re=>menu.find(x=>re.test(x.text))?.do();
- scope.speak();assert(menu.some(x=>/Can I help repair/.test(x.text)));
+ scope.speak();assert.deepEqual(s,{story:{shopDoorOpen:true,torrenNightSeen:true},gold:0});
+ assert.equal(menu.length,0);returnToChoices();assert(menu.some(x=>/Can I help repair/.test(x.text)));
+ option(/What happened to the shelves/);option(/What happened that night/);returnToChoices();
  option(/Find the old stock ledger/);assert.match(line,/wide broken shelf on the left.*Bring it back/);
  option(/Walk to the broken shelf/);assert.equal(scope.route.at(-1),ledger.point);
  assert(room.walkable(ledger.point.x,ledger.point.y));assert.equal(room.nearest(ledger.point),null);

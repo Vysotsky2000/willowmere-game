@@ -57,3 +57,7 @@ The close views appear in the repair dialog. The moving hero and room furniture 
 
 - `shop/paid-repairs.svg` holds four overhead workshop scenes. Hands, bench, cloth and metal form each full background. The mail and plate stations overlay the reviewed ring and rivet fittings.
 - `shop/paid-orders.svg` shows Torren folding, stacking or packing the finished order. Each painting fills the bench view after payment.
+
+## Torren’s memory of the lane
+
+- `shop/torren-first-night.svg` holds three full-width paintings of the shield sign and lane. The horizon, rooster and approaching creatures belong inside these dialogue illustrations. Each appears in its own thought bubble above Torren’s existing portrait.
