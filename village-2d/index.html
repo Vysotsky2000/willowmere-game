@@ -1892,10 +1892,16 @@
       route=planned;destination=planned.at(-1);
       message.textContent='Following the western lane to look for creatures…';
     }
-    function villageArrivalHint(state){
+    function villageArrivalHint(state,position){
       const movement='Tap the path or drag the thumbstick to walk.';
       if(!pacing.isEarly(state)||campaign.canEnter(state,'healer'))return movement;
-      if(state.inventory?.lockpickTools)return 'Tap Village Map. Follow the road to the healer’s door.';
+      if(state.inventory?.lockpickTools){
+        const [x,y]=healerDoorCheck.entry;
+        if(state.story?.healerLockAmbush==='spent'&&position&&Math.hypot(position.x-x,position.y-y)<18){
+          return 'Tap Inspect to try the lock again.';
+        }
+        return 'Tap Village Map. Follow the road to the healer’s door.';
+      }
       return 'Tap Village Map, then Find battles to get lockpicks.';
     }
     function mapQuestHint(state,active){
@@ -3389,7 +3395,7 @@
       canvas.dataset.invalidRoads=invalidRoadSegments.map(s=>`${s.x1},${s.y1}-${s.x1+s.vx},${s.y1+s.vy}`).join(';');
       }
       const arrivalState=readProgress();
-      message.textContent=villageArrivalHint(arrivalState);
+      message.textContent=villageArrivalHint(arrivalState,hero);
       toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
