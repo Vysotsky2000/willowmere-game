@@ -510,6 +510,11 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 .battle[data-foe="candlegrin"] .boss-speech{background:linear-gradient(145deg,#291b28f2,#060910f5);border-color:#b99583}
 .reward-art{display:block;width:min(100%,205px);height:138px;object-fit:cover;border:2px solid #9c8560;border-radius:9px;margin:10px auto;box-shadow:0 8px 18px #0005}
 .reward-portrait{width:126px;height:112px;object-position:center 38%}
+.dialog .duke-retreat{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:13px;max-width:340px;margin:12px auto 15px;text-align:left}
+.dialog .duke-retreat img{width:76px;height:76px;object-position:20% 35%;margin:0}
+.dialog .duke-retreat figcaption{position:relative;border:1px solid #95754d;border-radius:4px 12px 12px 12px;padding:8px 10px;background:#222b33;color:#ead6b4;font:italic 700 1em/1.35 Georgia,serif}
+.dialog .duke-retreat figcaption:before{content:'';position:absolute;left:-6px;top:15px;width:10px;height:10px;transform:rotate(45deg);background:#222b33;border-left:1px solid #95754d;border-bottom:1px solid #95754d}
+.dialog .duke-retreat strong{display:block;margin-bottom:2px;font:700 .72em/1.3 system-ui,sans-serif}
 .battle .battle-veil,.battle[data-foe="beetle"] .battle-veil{background:linear-gradient(#04101933,transparent 20%,transparent 65%,#04101966)!important}
 .battle .combatant:after{display:none!important}
 .battle .combat-question .number-picks button{background:#08162270!important;backdrop-filter:blur(2px);min-height:72px!important}
@@ -1403,6 +1408,8 @@ if(healerSafe){
 }
 if(witness){
  M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-face-v1.webp" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
+}else if(healerSafe&&b.id==='rat-duke'&&b.source==='tavern'&&!M.s.story.tavernRatsCleared){
+ M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><figure class="duke-retreat"><img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="" width="76" height="76"><figcaption><strong>Duke Gnaw</strong>“Back to my pantry, if you dare!”</figcaption></figure><p>When you’re ready: Search the tavern’s pantry sacks.</p><div class="warning">−'+loss+' gold · XP safe · Health restored</div></div>'+M.options([{text:'Wake at the healer’s house',action:'end-battle'}]),false);
 }else if(healerSafe){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><img class="reward-art reward-portrait" src="/healer/healer-portrait-v1.webp" alt="Alden the healer" width="126" height="112"><p>He carries you back to his cottage.</p><div class="warning">You lost '+loss+' gold. You keep your XP. Your health is full.</div></div>'+M.options([{text:"Wake at the healer’s house",action:"end-battle"}]),false);
 }else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":b.source==='healer-ambush'?"You stumble back from the step. The rat disappears into the weeds.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
