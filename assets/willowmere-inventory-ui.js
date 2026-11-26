@@ -9,6 +9,8 @@
   if(!anchor)return;
   let tab='hero',previousFocus=null,notice='',faceIndex=0,previewFrame=0,previewRaf=0,lastPreviewPaint=0;
   let cabinet, loading, openKey='', afterClose=null, selected=null, returnScroll=0, returnFocus=null;
+  let dressingRoom, dressingLoad, dressingFrom='hero';
+  const dressingButton='<button type="button" data-wmi-tab="dressing">Dressing Room</button>';
   const inVillage=!!document.querySelector('#village-map');
   async function loadCabinet(){
     const [view]=await Promise.all([import('./collection-view.mjs'),
@@ -121,7 +123,8 @@
     const s=read(),P=window.WillowmereBadgeProgress,L=window.WillowmereLetters;
     const c=cabinet.collection(s,I,L,P),owned=c.gear;
     summary.textContent=nameFor(s)+' · '+Math.floor(Number(s.gold)||0)+' gold'+(Number(s.silver)>0?' · '+Math.floor(s.silver)+' silver':'')+(Number(s.copper)>0?' · '+Math.floor(s.copper)+' copper':'');
-    const group=tab==='letters'?'keepsakes':tab==='equipped'?'bag':tab;
+    veil.querySelector('.wmi-header h2').textContent=tab==='dressing'?'Dressing Room':'Hero collection';
+    const group=tab==='dressing'?dressingFrom:tab==='letters'?'keepsakes':tab==='equipped'?'bag':tab;
     for(const b of veil.querySelectorAll('.wmi-tabs button')){
       b.setAttribute('aria-pressed',String(b.dataset.wmiTab===group));
       b.classList.toggle('wmi-selected',b.dataset.wmiTab===group);
@@ -130,8 +133,21 @@
     const item=selected&&entries(c)[selected.kind]?.find(x=>x.id===selected.id);
     if(item){
       content.innerHTML=cabinet.detail(item,c.shelf,item.kind==='badge'&&c.badgeBook.pending.includes(item.id),s.testKit);
+    }else if(tab==='dressing'){
+      if(dressingRoom)dressingRoom.show(content,s,I,nameFor(s),dressingFrom);
+      else{
+        content.textContent='Opening the Dressing Room…';
+        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs').then(module=>{
+          dressingRoom=module;
+          if(!veil.hidden&&tab==='dressing')render();
+        }).catch(()=>{
+          dressingLoad=null;
+          if(!veil.hidden&&tab==='dressing')content.innerHTML='<p>The portrait could not load.</p><button data-wmi-tab="dressing">Try again</button> <button data-wmi-tab="bag">Open Gear</button>';
+        });
+      }
     }else if(tab==='hero'){
       content.innerHTML=cabinet.heroView(s,profiles.classes.Fighter.skills,c,inVillage,portrait(s));
+      content.querySelector('.wc-hero p').insertAdjacentHTML('afterend',dressingButton);
       paintPreview();
     }else if(tab==='equipped'){
       content.innerHTML='<button class="wc-back" data-wmi-tab="bag">‹ Gear</button>'+previewMarkup(s)+'<div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div>'+testingPanel(s);
@@ -143,7 +159,7 @@
         return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('')+
           (slot.id==='weapon'&&!s.testKit?testSwordOffer():'');
       }).join('');
-      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p><button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>'+testingPanel(s);
+      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>'+testingPanel(s);
     }else if(tab==='badges'){
       content.innerHTML=cabinet.badgeView(c,inVillage);
     }else{
@@ -152,6 +168,7 @@
     noticeElement.textContent=notice;
   }
   function navigate(next){
+    if(next==='dressing'&&(tab==='hero'||tab==='bag'))dressingFrom=tab;
     tab=next; selected=null; returnFocus=null; notice=''; content.scrollTop=0; render();
     if((tab==='equipped'||tab==='hero')&&!previewRaf)previewRaf=requestAnimationFrame(animatePreview);
   }
@@ -216,6 +233,7 @@
     if(!ok){notice='You do not own that item.';render();return;}
     notice=id?'Equipped '+I.itemById(id).name+'.':'Item removed. Your equipment is safely stored.';
     write(s);render();
+    if(tab==='dressing'){content.scrollTop=0;content.querySelector('[data-dress-toggle]')?.focus({preventScroll:true});}
   });
   document.addEventListener('keydown',event=>{
     if(veil.hidden)return;
@@ -227,7 +245,7 @@
     }
     // Keep keyboard focus inside the modal; works with external game shortcuts.
     if(event.key==='Tab'){
-      const controls=Array.from(veil.querySelectorAll('button:not(:disabled),summary'));
+      const controls=Array.from(veil.querySelectorAll('button:not(:disabled),summary')).filter(control=>control.getClientRects().length);
       if(!controls.length)return;
       const first=controls[0],last=controls[controls.length-1];
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}

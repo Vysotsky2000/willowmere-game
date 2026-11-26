@@ -37,3 +37,42 @@ The artwork was visually categorized with a checkerboard review of the original 
 ### Hero collection
 
 The framed still lifes in `assets/collection-cabinet-v1.svg`, `assets/collection-gear-v1.svg`, `assets/collection-relics-v1.svg` and `assets/collection-medals-v1.svg` are original raster paintings. The cabinet uses the wood, cloth and object together inside each UI tile. All four are inventory scenes with no world occlusion.
+
+## Dressing Room
+
+The fixed portrait includes the torchlit backdrop, ground shadow, bare hands and plain travel shoes.
+
+- `assets/dressing-room/traveller.svg`
+
+The cap and helm follow the hairline. The paired hand and foot fittings share the same pose on both sides. The copper band sits on the hanging hand and is covered by an iron gauntlet.
+
+- `assets/dressing-room/leather-cap.svg`
+- `assets/dressing-room/dented-helm.svg`
+- `assets/dressing-room/cloth-wraps.svg`
+- `assets/dressing-room/worn-gauntlets.svg`
+- `assets/dressing-room/patched-boots.svg`
+- `assets/dressing-room/hobnail-boots.svg`
+- `assets/dressing-room/whisper-ring.svg`
+
+The shin pieces fit between the trouser cuffs and knees. The torso studies meet the cloak fastening and belt. The long quilted coat falls in front of the upper shins.
+
+- `assets/dressing-room/leather-greaves.svg`
+- `assets/dressing-room/rusty-greaves.svg`
+- `assets/dressing-room/cracked-leather.svg`
+- `assets/dressing-room/old-padded.svg`
+- `assets/dressing-room/rusted-mail.svg`
+- `assets/dressing-room/mail-armour.svg`
+
+Each weapon is painted at its angle of wear. The belt fittings sit in front of the torso, with the free hand in the foreground.
+
+- `assets/dressing-room/wooden-sword.svg`
+- `assets/dressing-room/stone-sword.svg`
+- `assets/dressing-room/copper-sword.svg`
+- `assets/dressing-room/worn-iron.svg`
+- `assets/dressing-room/clean-iron.svg`
+- `assets/dressing-room/steel-sword.svg`
+- `assets/dressing-room/knights-sword.svg`
+- `assets/dressing-room/runeblade.svg`
+- `assets/dressing-room/tester-sword.svg`
+- `assets/dressing-room/duke-needle.svg`
+- `assets/dressing-room/shortbow.svg`
