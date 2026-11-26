@@ -6,11 +6,7 @@
   <meta name="theme-color" content="#111b20">
   <title>Math Quest · Willowmere by Night</title>
   <link rel="preload" href="/assets/hero-walk-cloth-v2.webp" as="image">
-  <!-- Warm the battle images in the background while the player explores. -->
-  <link rel="prefetch" href="/assets/asset-142e3e8a69ca36dc.webp" as="image">
-  <link rel="prefetch" href="/assets/asset-7e8e866e56555c1b.webp" as="image">
-  <link rel="prefetch" href="/assets/asset-bfaaf01d04c7676e.webp" as="image">
-  <link rel="prefetch" href="/assets/carved-d20-still.webp">
+  <link rel="preload" href="./willowmere-overworld-lamps-v2.png" as="image" fetchpriority="high">
   <style>
     :root { color-scheme: dark; --gold:#eed5a6; --muted:#c0b9a7; --edge:#a98d5d; }
     * { box-sizing:border-box; }
@@ -136,12 +132,12 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=mara1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=mill-medal1"></script><script src="/badges/art.js?v=mill-medal1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
+  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=ratwatch1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -179,6 +175,7 @@
     const interact=document.querySelector('#interact');
     // Versioned raster keeps the original reference available for rollback.
     const img=new Image();
+    img.fetchPriority='high';
     const villageMapButton=document.querySelector('#village-map');
     const campaign=window.WillowmereCampaign;
     const mapSource='./willowmere-overworld-lamps-v2.png';
@@ -288,7 +285,7 @@
       encounter.walked=0;encounter.next=pacing.nextDistance(state);
       encounter.readyAt=performance.now()+pacing.openingGrace(state,result);
     }
-    let encounterTimer=0;
+    let encounterTimer=0,leavingRatPack=false;
     let witnessTransition=false;
     let zoom=1.12,camera={x:hero.x,y:hero.y},view={w:innerWidth,h:innerHeight,dpr:1},last=0,ready=false;
     let route=[],destination=null,toastTimer=0,nearby=null,horrorPreview=null;
@@ -354,8 +351,13 @@
           if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
           else{
             const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify([saveKey,foe,token,typeof forcedFoe!=='string']));
-            adventure='&adventure='+encodeURIComponent(token);
+            const natural=typeof forcedFoe!=='string';
+            const pack=pacing.ratPackSize(readProgress(),foe,natural);
+            const ticket=[saveKey,foe,token,natural];
+            if(pack>1)ticket.push(pack);
+            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify(ticket));
+            leavingRatPack=pack>1;
+            adventure='&adventure='+encodeURIComponent(token)+(leavingRatPack?'&ratPack='+pack:'');
           }
         }catch(e){}
         location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure);
@@ -519,12 +521,12 @@
         s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
         s.story.outfitterQuest?'The Missing Buckles: '+(s.story.outfitterStage?'Count missing chain rings on the right shelf.':'Count the rivets in the sword stand.'):
         'Torren sells secondhand swords, patched armour, boots, gloves, greaves and helmets in the blue-roofed cottage south of the square. Look for the GEAR sign.')+'</p>';
-      html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?'The Inkbound Librarian is defeated. Your Root Map shows a web converging beneath Garrick’s garden, stained with blue alchemical ink. Ask the alchemist what he knows.':
+      html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?(s.story.outfitterQuestComplete?'You found the Root Map. It shows roots below Garrick’s garden.':'Take the Root Map to Torren at the Worn Shield.'):
         !houseChapterReady(s,'library')?'The House of Books is sealed. Help Mara save the Last Candle in the tavern to unlock this chapter.':
-        s.story.libraryCabinetOpen?'The locked archive is open. The Inkbound Librarian waits within.':
-        s.story.libraryShadeDefeated?'The whispering bookshelf is quiet. Investigate the archive cabinet.':
-        s.story.libraryPageRead?'The Bellkeeper’s chronicle mentions roots beneath the garden. Investigate the whispering shelf.':
-        'After helping Mara, enter the House of Books and examine the open chronicle.')+'</p>';
+        s.story.libraryCabinetOpen?'Face the Librarian at the archive cabinet.':
+        s.story.libraryShadeDefeated?'Open the archive cabinet at the back right.':
+        s.story.libraryPageRead?'Listen at the whispering shelf past the tables.':
+        'Read the open book on the left table.')+'</p>';
       const gardenStage=s.story.alchemistErrand||0;
       html+='<h3>The alchemist and the garden</h3><p>'+(gardenStage===0?'Visit the alchemist on the east road to hear his first request.':
         gardenStage===1?(s.inventory.gardenPetal?'Return the moonwhite petal to the alchemist.':'Visit Garrick’s riverside garden for a loose moonwhite petal.'):
@@ -565,7 +567,7 @@
     let healerLockCheck=null,healerAmbushLeaving=false;
     window.addEventListener('pageshow',e=>{
       // Back can restore the pre-combat document with a spent navigation timer.
-      if(e.persisted&&healerAmbushLeaving)location.reload();
+      if(e.persisted&&(healerAmbushLeaving||leavingRatPack))location.reload();
     });
     function resumeHealerAmbush(s=readProgress()){
       if(encounter.pending||campaign.healerLock(s)!=='check'||campaign.healerLockProgress(s).ambush!=='pending')return false;
@@ -1851,10 +1853,10 @@
           if(story.tavernRatScoutsDefeated)return 'Search the pantry sacks in the bottom-right corner. Fight Duke Gnaw.';
           return 'Search the cellar door at the back of the tavern. Defeat the rats.';
         case 'library':
-          if(story.libraryCabinetOpen)return 'Open the archive again and face the Inkbound Librarian.';
-          if(story.libraryShadeDefeated)return 'Pick the lock on the archive cabinet.';
-          if(story.libraryPageRead)return 'Listen at the whispering bookshelf. Defeat the Moon Shade.';
-          return 'Examine the open chronicle on the left table.';
+          if(story.libraryCabinetOpen)return 'Face the Librarian at the archive cabinet.';
+          if(story.libraryShadeDefeated)return 'Open the archive cabinet at the back right.';
+          if(story.libraryPageRead)return 'Listen at the whispering shelf past the tables.';
+          return 'Read the open book on the left table.';
         case 'shop':
           if(!active.enter)return atBarredDoor();
           if(!story.outfitterQuest)return 'Speak to Torren. Ask if you can help repair something.';
