@@ -140,5 +140,9 @@ test('Hero gives the same short current step as Village Map before the collectio
  assert.match(view,/The Missing Buckles: Inspect the old armour on the right/);
  assert.doesNotMatch(view,/Count missing chain rings/);
  for(const {complete} of campaign.chapters)state.story[complete]=true;
- assert.match(show(),/Village quests complete.*Optional: take the rubbing to the Old Mill/);
+ assert.match(show(),/Village quests complete.*return to Garrick’s root wall/);
+ state.inventory.millRootToken=true;
+ assert.match(show(),/Village quests complete.*Take the stairs under the waterwheel/);
+ state.story.sluiceWardenDefeated=true;
+ assert.match(show(),/Village quests complete.*revisit the stairs/);
 });
