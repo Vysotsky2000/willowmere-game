@@ -1,17 +1,20 @@
 /* The river is a traversal route, not another walkable road. A successful
    Swim check lets the current carry the character safely downstream. */
 (()=>{'use strict';
+  // The south opening in the painted arch is centred at x=1236. Enter
+  // through the water north of the east pier, then face downstream through
+  // that opening before turning west. Lower-bank starts join after the arch.
+  const arch=[[1334,605],[1309,632],[1262,668],[1239,698],[1236,745],[1236,779]];
+  const lower=[[1171,794],[1091,871]],bend=[[1036,914],[950,978]];
+  const falls=[[1460,375],[1444,435],[1405,525],[1372,567]];
   const entries=[
-    {name:'waterfall bank',shore:[1360,363],water:[1460,375],next:1},
-    {name:'alchemist bank',shore:[1320,507],water:[1405,525],next:3},
-    {name:'riverside garden',shore:[1270,591],water:[1345,643],next:4},
-    {name:'bridge bank',shore:[1111,741],water:[1180,781],next:6},
-    {name:'lower bend',shore:[983,797],water:[1091,871],next:7}
+    {name:'waterfall bank',shore:[1360,363],throughArch:true,waterRoute:[...falls,...arch,...lower]},
+    {name:'alchemist bank',shore:[1320,507],throughArch:true,waterRoute:[...falls.slice(2),...arch,...lower]},
+    {name:'riverside garden',shore:[1270,591],throughArch:true,waterRoute:[[1352,580],...arch,...lower]},
+    {name:'bridge bank',shore:[1111,741],throughArch:false,waterRoute:[[1180,781],...lower]},
+    {name:'lower bend',shore:[983,797],throughArch:false,waterRoute:[lower[1],...bend]}
   ];
-  const current=[
-    [1460,375],[1444,435],[1405,525],[1366,610],
-    [1326,704],[1242,754],[1171,794],[1091,871],[1036,914],[950,978]
-  ];
+  const current=[...falls,...arch,...lower,...bend];
   const shoreChoices=[
     [[1030,812],[1035,790],[1045,774],[1065,757]],
     [[875,910],[917,819],[936,848]]
@@ -31,7 +34,7 @@
       let best=null,nearest=maxDistance;
       for(let i=0;i<entries.length;i++){
         const d=distance(position,point(entries[i].shore));
-        if(d<nearest){best={index:i,name:entries[i].name,distance:d};nearest=d;}
+        if(d<nearest){best={index:i,name:entries[i].name,throughArch:entries[i].throughArch,distance:d};nearest=d;}
       }
       return best;
     }
@@ -39,8 +42,7 @@
       if(swim||!Number.isInteger(index)||!entries[index])return false;
       const destination=exit(index);
       if(!destination){notify('No safe place to leave the river yet.');return false;}
-      const e=entries[index],last=index===4?10:8;
-      const route=[point(e.water),...current.slice(e.next,last).map(point),destination];
+      const route=[...entries[index].waterRoute.map(point),destination];
       const initial={x:hero.x,y:hero.y,face:hero.face};
       swim={index,initial,route,totalLegs:route.length,dx:0,dy:1,wet:0};
       notify('The current catches you. Swim with it, downstream!');
@@ -107,7 +109,7 @@
       }
       g.restore();
     }
-    return {entryAt,begin,tick,draw,isActive:()=>!!swim,status:()=>swim?{index:swim.index,remaining:swim.route.length}:null};
+    return {entryAt,begin,tick,draw,isActive:()=>!!swim,status:()=>swim?{index:swim.index,throughArch:entries[swim.index].throughArch,remaining:swim.route.length}:null};
   }
   window.WillowmereRiverSwim={create,entries,current};
 })();

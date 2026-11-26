@@ -1,47 +1,26 @@
 .river-entry-beat {
-  position: fixed;
-  z-index: 6;
-  left: 50%;
-  top: 47%;
-  transform: translate(-50%, -50%);
-  width: min(88vw, 360px);
-  aspect-ratio: 32 / 15;
+  width: min(94vw, 470px);
+  max-width: 100%;
+  margin: auto;
+  padding: 0;
   overflow: hidden;
-  padding: 0;
-  border: 1px solid #7e7963;
+  border: 1px solid #b09667;
   border-radius: 10px;
-  background: #142528;
-  box-shadow: 0 6px 25px #080f17a6;
+  background: #101e25;
+  color: #eddbb6;
+  box-shadow: 0 10px 34px #080f17b8;
+}
+.river-entry-beat::backdrop { background: #050d17bc; }
+.river-entry-beat canvas { display: block; width: 100%; height: auto; }
+.river-entry-beat div { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 4px 14px; }
+.river-entry-beat strong { font: 600 16px Georgia, serif; }
+.river-entry-beat button {
+  min-width: 60px;
+  min-height: 44px;
+  border: 1px solid #96835d;
+  border-radius: 7px;
+  background: #26383d;
+  color: #f2dfb4;
+  font: 600 14px system-ui, sans-serif;
   touch-action: manipulation;
-}
-
-.sheet .river-entry-beat.in-scene {
-  padding: 0;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: none;
-  border: 0;
-  border-radius: inherit;
-  box-shadow: none;
-}
-
-.river-entry-beat canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.river-entry-beat::after {
-  content: 'Skip';
-  position: absolute;
-  right: 6px;
-  bottom: 5px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: #101c24bd;
-  color: #e2dfcb;
-  font: 12px Georgia, serif;
 }

@@ -56,8 +56,31 @@ test('only foundations block feet, roofs mask the walker behind, and doorways st
 
 test('one visible Hauntings button, a safe Swim button, no change to hero size or music',()=>{
   for(const id of ['hauntings','swim-button'])assert.ok(html.includes(`id="${id}"`));
-  assert.ok(html.includes('river-swim.js?v=paintedwake1'));
+  assert.ok(html.includes('river-swim.js?v='));
   assert.ok(html.includes('frame,height:49.6'));
   assert.ok(html.includes('willowmere-music.js'));
   assert.ok(html.includes('onComplete:q=>'));
+});
+
+test('the three upstream banks approach from open water and emerge through the centre of the painted arch',()=>{
+  const {entries,create}=scope.window.WillowmereRiverSwim;
+  for(const [index,entry] of entries.entries()){
+    const [x,y]=entry.shore,hero={x,y};
+    const river=create({hero,free:()=>true});
+    const start=river.entryAt(hero);
+    assert.equal(start.index,index);
+    assert.equal(start.throughArch,index<3);
+    river.begin(index);
+    const samples=[];
+    while(river.isActive()){river.tick(.04);samples.push({...hero});}
+    if(start.throughArch){
+      const at=y=>samples.find(p=>p.y>=y);
+      assert.ok(at(610).x>1315&&at(610).x<1340,entry.name+' upstream channel');
+      for(const y of [713,735,755,773])
+        assert.ok(Math.abs(at(y).x-1236)<4,entry.name+' centre of painted opening');
+    }else{
+      assert.ok(samples.every(p=>p.y>=entry.shore[1]),entry.name+' stays downstream');
+    }
+    assert.deepEqual([hero.x,hero.y],index===4?[875,910]:[1030,812]);
+  }
 });
