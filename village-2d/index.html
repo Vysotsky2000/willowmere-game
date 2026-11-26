@@ -2111,6 +2111,7 @@
     // It keeps its existing ground/hiding rules, but has no second raised plant.
     const fringes=window.WillowmereFoliageFringes;
     const tavernBough=fringes && shrubCrowns.find(t=>t.x===694 && t.y===299);
+    const healerBriar=shrubCrowns.find(t=>t.x===372 && t.y===545);
     const crownLayers=new Map();
     const treeLayer=document.createElement('canvas');treeLayer.width=W;treeLayer.height=H;
     let treePixelsReady=false;
@@ -2164,12 +2165,12 @@
           const leaves=g>40&&g>r*1.14&&g>b*.72&&g-r>7;
           const golden=r>90&&g>65&&r>b*1.25&&g>b*1.20;
           if((kind==='pink'&&petals)||(kind==='pine'&&needles)||
-             (kind==='shrub'&&(petals||leaves||golden)))out[i+3]=255;
+             (kind==='shrub'&&(petals||((!fringes||t!==healerBriar)&&(leaves||golden)))))out[i+3]=255;
         }
         // Composite each masked patch. putImageData directly on the shared
         // layer erases previously cut petals wherever shrub rectangles and
         // tree crowns overlap, producing conspicuous rectangular holes.
-        const contour=kind!=='shrub'&&fringes?.outlines[t.x];
+        const contour=(kind!=='shrub'||t===healerBriar)&&fringes?.outlines[t.x];
         if(contour){
           fringes.refine(contour,out,width,height,left,top);
           const crown=document.createElement('canvas');crown.width=width;crown.height=height;
@@ -2561,7 +2562,8 @@
     }
     const leafActor=document.createElement('canvas'),leafInk=leafActor.getContext('2d');
     function behindCrown(actor,t) {
-      return Math.abs(actor.x-t.x)<=t.rx+22 && actor.y>=t.y-t.ry && actor.y<=t.front;
+      const reach=t===healerBriar?12:22;
+      return Math.abs(actor.x-t.x)<=t.rx+reach && actor.y>=t.y-t.ry && actor.y<=t.front;
     }
     function drawHero(g,now){
       let behind=false;
@@ -2577,9 +2579,12 @@
       leafInk.setTransform(m.a,0,0,m.d,m.e-x,m.f-y);
       leafInk.imageSmoothingEnabled=g.imageSmoothingEnabled;
       drawHeroBody(leafInk,now);
-      leafInk.save();leafInk.globalCompositeOperation='destination-out';leafInk.globalAlpha=.89;
+      leafInk.save();leafInk.globalCompositeOperation='destination-out';
+      const canopy=forest.canopyAt(hero);
       for(const [t,crown] of crownLayers){
-        if(behindCrown(hero,t))leafInk.drawImage(crown,t.x-t.rx,t.y-t.ry);
+        if(!behindCrown(hero,t))continue;
+        leafInk.globalAlpha=t===healerBriar?.86:canopy?.x===t.x?.97:.89;
+        leafInk.drawImage(crown,t.x-t.rx,t.y-t.ry);
       }
       leafInk.restore();
       g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(leafActor,x,y);g.restore();
@@ -2659,6 +2664,8 @@
     function paintShrub(g,t){
       const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
       const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
+      const crown=crownLayers.get(t);
+      if(crown){g.drawImage(crown,x,y);return;}
       if(t===tavernBough){
         const owner=blossomCrowns[0],crown=crownLayers.get(owner);
         if(crown)g.drawImage(crown,x-owner.x+owner.rx,y-owner.y+owner.ry,w,h,x,y,w,h);
@@ -2667,7 +2674,7 @@
     function drawShrubOcclusion(actor=hero){
       if(!treePixelsReady)return;
       for(const t of shrubCrowns){
-        if(t===tavernBough||Math.abs(actor.x-t.x)>t.rx+12||actor.y<t.y-t.ry||actor.y>t.front)continue;
+        if(t===tavernBough||(actor===hero&&crownLayers.has(t))||Math.abs(actor.x-t.x)>t.rx+12||actor.y<t.y-t.ry||actor.y>t.front)continue;
         ctx.save();ctx.globalAlpha=.86;
         paintShrub(ctx,t);
         ctx.restore();
