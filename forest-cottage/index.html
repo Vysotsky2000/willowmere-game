@@ -166,7 +166,7 @@ function interactHere(){if(!near||!shade.hidden)return;switch(near.id){case'jour
 interact.onclick=interactHere;
 document.querySelector('#character').onclick=()=>{const s=read();openDialog(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),
  'Level '+(s.level||1)+' · Health '+(s.hp??4)+' / '+(s.maxHp||4)+' · '+(s.gold||0)+' gold.\nThe Bell That Stole a Name: '+(s.story.cottageComplete?'complete':s.story.cottageShadeDefeated?'speak to Ilya':s.story.cottageBellTuned?'fight the Bellwraith':s.story.cottageMirrorHeard?'inspect the blue handbell':s.story.cottageClockSet?'inspect the mirror':s.story.cottageJournalRead?'repair the clock':'read the workbench journal')+'.',
- [{label:'Continue',primary:true}],art.keeper);};
+ [{label:'Continue',primary:true},{label:'Attributes and skills',act:()=>window.WillowmereInventoryUI.open('hero')}],art.keeper);};
 function move(dx,dy){const moved=geometry.move(hero,dx,dy);
  if(moved&&performance.now()-lastSave>5000){lastSave=performance.now();persist();}return moved;}
 function walkTo(p){if(!ready||!shade.hidden)return;route=geometry.findPath(hero,p)||[];

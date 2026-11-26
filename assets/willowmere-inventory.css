@@ -127,3 +127,10 @@
 .wc-actions{margin:10px 0 0}
 .wc-actions button[aria-pressed="true"]{background:#344a39}
 @media(max-width:350px){.wmi-veil{padding-inline:5px}.wmi-tabs{padding-inline:10px}.wc-hero{grid-template-columns:80px 1fr;gap:0 12px}.wc-portrait{height:82px}.wc-skills{gap:0 9px}.wc-skills dt{font-size:14px}.wc-shelf{gap:3px}.wc-gear-row .wc-art{width:47px}}
+
+.wm-attributes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 14px;text-align:left}
+.wm-attributes>div{padding:8px 9px;border:1px solid #8e805168;border-radius:5px;background:#17241c0e}
+.wm-attributes dt{font:600 16px/1.2 Georgia,serif}.wm-attributes dt small{font:650 10px/1 system-ui,sans-serif;white-space:nowrap}
+.wm-attributes dd{margin:3px 0 0;font:12px/1.35 system-ui,sans-serif}.wm-attributes dd b{font-size:16px}
+.wm-training-schedule{display:flex;flex-wrap:wrap;gap:3px 12px;line-height:1.4}.wm-training-schedule span,.wm-trained{font-size:13px}
+.wm-training-schedule span:first-child{font-weight:700}

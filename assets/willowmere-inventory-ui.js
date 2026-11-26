@@ -146,7 +146,7 @@
         });
       }
     }else if(tab==='hero'){
-      content.innerHTML=cabinet.heroView(s,profiles.classes.Fighter.skills,c,inVillage,portrait(s));
+      content.innerHTML=cabinet.heroView(s,(profiles.classes[s.className]||profiles.classes.Fighter).skills,c,inVillage,portrait(s));
       content.querySelector('.wc-hero p').insertAdjacentHTML('afterend',dressingButton);
       paintPreview();
     }else if(tab==='equipped'){

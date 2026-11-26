@@ -1,3 +1,4 @@
+import './hero-training.js';
 // Presentation only. Collection membership always comes from the existing game models.
 const studies = new Map([
   ['legacy-torso-0', 0], ['legacy-weapon-0', 1], ['worn-iron', 2], ['legacy-weapon-2', 2],
@@ -11,10 +12,6 @@ const gearPlate = id => id === 'legacy-torso-1' ? 1 : id === 'legacy-torso-2' ? 
 const relics = ['bellkeeperCharm','gardenSurveySketch','libraryRootMap','millRootToken','sluiceSeal','duke-needle','riverBoot','riverFishSoup','legacy-weapon-3'];
 const medals = ['riddlekeeper','friend-of-moth','thread-hunter','garden-cartographer','sevens-scout',
   'table-explorer','roadwarden','bellbreaker','mill-gatekeeper'];
-const skills = [
-  ['Climb','Scale walls'], ['Swim','Cross water'], ['Ride','Balance on horseback'],
-  ['Open Lock','Pick locked doors'], ['Spot','Find hidden things'], ['Hide','Slip out of sight']
-];
 const hearth = ['mothHearthBell','mothMoonButton','mothHearthDrawing'];
 const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const number = (v, fallback) => Number.isFinite(Number(v)) ? Math.floor(Number(v)) : fallback;
@@ -23,13 +20,13 @@ export function describeHero(s, defaults) {
   const level = Math.max(1, number(s.level, 1));
   const xp = number(s.xp, 0), target = 70 + 30 * level;
   return {level, xp, target, pending: !!s.pendingLevel, ready: xp >= target,
-    skills: skills.map(([name, help]) => {
-      const rank = number(s.skills?.[name], defaults[name]);
+    skills: globalThis.WillowmereTraining.skillChoices(s,defaults).map(({name,value:rank,help,bonus}) => {
+      help = help.replace(/\.$/, '');
       if (name === 'Swim') {
         help = rank < 2 ? 'Clean dive at rank 2.'
           : rank < 4 ? 'Flip at rank 4 from the deep bank.' : 'Flip from the deep bank by the garden.';
       }
-      return {name, help, rank};
+      return {name, help, rank, bonus};
     })};
 }
 
@@ -96,10 +93,12 @@ export function heroView(s, defaults, c, canLevel, canvas) {
     '<div class="wc-xp"><div><strong>Experience</strong><span>'+h.xp+' / '+h.target+' XP</span></div>'+
     '<progress aria-label="Experience toward level '+(h.level+1)+'" value="'+Math.min(h.target,Math.max(0,h.xp))+'" max="'+h.target+'"></progress>'+
     ((h.pending||h.ready) ? (canLevel ? '<button data-wc-level>'+levelAction+'</button>' : '<small>'+levelAction+' from Hero in the village.</small>') :
-    '<small>'+ (h.target-h.xp) +' XP to level '+(h.level+1)+'</small>')+'</div></section>'+
+    '<small>'+ (h.target-h.xp) +' XP to level '+(h.level+1)+'</small>')+globalThis.WillowmereTraining.scheduleSheet(s)+'</div></section>'+
     '<h3 class="wc-title">Showcase <small>On this device</small></h3><div class="wc-shelf">'+
       shelfSlot('Item',c.shelf.item,'bag')+shelfSlot('Letter',c.shelf.letter,'letters')+shelfSlot('Badge',c.shelf.badge,'badges')+'</div>'+
-    '<h3 class="wc-title">Skill ranks</h3><dl class="wc-skills">'+h.skills.map(k=>'<div><dt>'+k.name+' <b>Rank '+k.rank+'</b></dt><dd>'+k.help+'</dd></div>').join('')+'</dl>'+
+    '<h3 class="wc-title">Attributes</h3>'+globalThis.WillowmereTraining.attributeSheet(s)+
+    '<h3 class="wc-title">Skill ranks</h3><dl class="wc-skills">'+h.skills.map(k=>'<div><dt>'+escape(k.name)+' <b>Rank '+k.rank+'</b></dt><dd>'+escape(k.help)+(k.bonus==null?'':' · Check '+globalThis.WillowmereTraining.signed(k.bonus))+'</dd></div>').join('')+'</dl>'+
+    globalThis.WillowmereTraining.specialtySheet(s)+
     (s.story?.riverDiveLearned?'<p class="wc-learned">Dive · Learned</p>':'');
 }
 

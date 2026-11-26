@@ -619,7 +619,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
-<script src="/profile-saves.js"></script>
+<link rel="stylesheet" href="/combat/level-training.css"><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=boardpacks1"></script>
 <script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
@@ -662,14 +662,17 @@ var s=Object.assign(M.newSave(),data);
 if(!M.CLASSES[s.className]||!s.stats||!s.skills||!Array.isArray(s.feats))return M.newSave();
 function integer(value,fallback,min,max){return Number.isFinite(Number(value))?Math.max(min,Math.min(max,Math.floor(Number(value)))):fallback;}
 s.weapon=integer(s.weapon,0,0,M.WEAPONS.length-1);s.armor=integer(s.armor,0,0,2);
-s.level=integer(s.level,1,1,1000);s.maxHp=integer(s.maxHp,4,1,4000);s.hp=integer(s.hp,1,1,s.maxHp);
+// The older load limits predate earned attribute points. Keep validation for
+// old saves while allowing a recorded level to carry its actual rolled health.
+const trained=s.pendingLevel?.training==='alternating'||s.lastTraining?.level===s.level;
+s.level=integer(s.level,1,1,trained?Math.floor((Number.MAX_SAFE_INTEGER-70)/30):1000);s.maxHp=integer(s.maxHp,4,1,trained?Number.MAX_SAFE_INTEGER:4000);s.hp=integer(s.hp,1,1,s.maxHp);
 ["xp","gold","roamWins","winCount","lossCount","steps"].forEach(function(k){s[k]=integer(s[k],0,0,100000000);});
 s.streetWins=integer(data.streetWins,s.roamWins,0,100000000);s.questWins=integer(data.questWins,0,0,100000000);
 s.questStage=integer(s.questStage,0,0,3);s.jobProgress=integer(s.jobProgress,0,0,2);
 if(![0,1,2].includes(s.activeJob))s.activeJob=null;
-s.stats=Object.assign({},M.CLASSES[s.className].stats,s.stats);s.skills=Object.assign({},M.CLASSES[s.className].skills,s.skills);
-Object.keys(M.CLASSES[s.className].stats).forEach(function(k){s.stats[k]=integer(s.stats[k],10,1,99);});
-Object.keys(M.SKILL_ABILITY||M.CLASSES[s.className].skills).forEach(function(k){s.skills[k]=integer(s.skills[k],0,0,1000);});
+s.stats=Object.assign({},M.CLASSES[s.className].stats,data.stats);s.skills=Object.assign({},M.CLASSES[s.className].skills,data.skills);
+Object.keys(M.CLASSES[s.className].stats).forEach(function(k){s.stats[k]=integer(s.stats[k],10,1,trained?99+Math.floor(s.level/2):99);});
+Object.keys(M.SKILL_ABILITY||M.CLASSES[s.className].skills).forEach(function(k){s.skills[k]=integer(s.skills[k],0,0,trained?1001+Math.floor((s.level-1)/2):1000);});
 s.feats=Array.from(new Set(s.feats.filter(function(f){return f==="combo"||f==="combo2";})));
 s.completed=s.completed||{};s.answeredSkills=s.answeredSkills||{};
 s.story=Object.assign({},M.newSave().story,s.story&&typeof s.story==="object"?s.story:{});
@@ -794,10 +797,11 @@ var cost=Math.min(M.s.gold,2);M.s.gold-=cost;M.s.hp=M.s.maxHp;M.save();M.hud();M
 M.sheet=function(){
 var s=M.s,c=M.CLASSES[s.className];
 var html='<span class="badge">D&D 3.5-INSPIRED CHARACTER</span><h2>'+c.icon+' '+s.className+' · Level '+s.level+'</h2><p><b>HP:</b> '+s.hp+'/'+s.maxHp+' quarter-heart units · <b>Gold:</b> '+s.gold+' · <b>Weapon:</b> '+M.esc(M.equippedWeaponName(s))+'</p>';
-html+='<div class="progress-shell"><div style="width:'+Math.min(100,100*s.xp/M.xpTarget())+'%"></div></div><p><small>XP '+s.xp+' / '+M.xpTarget()+'</small></p><div class="sheet-grid">';
-Object.keys(s.stats).forEach(function(k){html+='<div class="ability"><small>'+k+'</small><strong>'+s.stats[k]+'</strong><em>'+M.signed(M.mod(k))+'</em></div>';});
-html+='</div><h3>Skills</h3>';
-Object.keys(s.skills).forEach(function(k){html+='<div class="skill-row"><span>'+M.esc(k)+' · rank '+s.skills[k]+'</span><b>'+M.signed(M.skillBonus(k))+'</b></div>';});
+html+='<div class="progress-shell"><div style="width:'+Math.min(100,100*s.xp/M.xpTarget())+'%"></div></div><p><small>XP '+s.xp+' / '+M.xpTarget()+'</small></p>';
+const training=window.WillowmereTraining;
+html+=training.scheduleSheet(s)+'<h3>Attributes</h3>'+training.attributeSheet(s)+'<h3>Skills</h3>';
+training.skillChoices(s).forEach(function(row){html+='<div class="skill-row"><span>'+M.esc(row.name)+' · rank '+row.value+'</span><b>'+(row.bonus==null?'':training.signed(row.bonus))+'</b></div>';});
+html+=window.WillowmereTraining.specialtySheet(s);
 html+='<h3>Armour and equipment</h3><p>'+M.esc(M.equippedArmourName(s))+'</p>';
 var e=s.equipment||{},names={'patched-boots':'Patched boots','hobnail-boots':'Hobnailed boots','cloth-wraps':'Cloth hand wraps','worn-gauntlets':'Worn iron gauntlets','leather-greaves':'Leather greaves','rusty-greaves':'Rusted iron greaves','leather-cap':'Stiff leather cap','dented-helm':'Dented iron helm'};
 ['boots','gauntlets','greaves','helm'].forEach(function(k){if(e[k])html+='<p>'+k.charAt(0).toUpperCase()+k.slice(1)+': '+M.esc(names[e[k]]||e[k])+'</p>';});
@@ -818,40 +822,14 @@ html+='<div class="feature"><strong>'+(i+1)+'. '+titles[i]+'</strong><small>'+st
 }
 var story={locked:"The missing-cat story is held back until later.",none:"Talk to Mara at the Old Stag when ready.",search:"Visit Selene for a scent-tracking potion.",tonic:"Follow Bramble's trail into the forest.",found:"Return Bramble to the tavern.",done:"Completed! Bramble is safe."};
 html+='<div class="feature"><strong>The Missing Cat</strong><small>'+M.esc(story[q]||story.locked)+'</small></div>';
-html+='<div class="feature"><strong>Combat Combination</strong><small>At level 2 you can gain two strikes per correct answer. A later feat adds a third strike.</small></div>';
+html+='<div class="feature"><strong>Combat Combination</strong><small>From level 3, spend a skill rank to strike twice after two correct answers. From level 5, train for a third strike.</small></div>';
 html+='<div class="row line"><span>Battle victories</span><b>'+s.winCount+'</b></div><div class="row line"><span>Defeats</span><b>'+s.lossCount+'</b></div>';
 html+='<div class="options"><button class="muted" data-action="reset-prompt">Start a new adventure</button></div>';
 M.open(html,true);
 };
 M.resetPrompt=function(){M.open('<h2>Start over?</h2><p>This erases this device’s saved character, coins, quests and equipment.</p>'+M.options([{text:"Keep progress",action:"close"},{text:"Erase and start again",action:"reset",muted:true}]),false);};
 M.reset=function(){M.levelling=false;M.s=M.newSave();M.save();M.close();M.hud();M.intro();};
-M.maybeLevel=function(){
-if(M.levelling||M.battle||!M.s.started||(!M.s.pendingLevel&&M.s.xp<M.xpTarget()))return;
-var s=M.s,die,roll,con,gain;
-if(!s.pendingLevel){
- s.xp-=M.xpTarget();s.level++;die=M.CLASSES[s.className].hitDie;roll=M.dice(die);con=M.mod("CON");gain=Math.max(1,Math.ceil((roll+con)/4));
- s.maxHp+=gain;s.hp=Math.min(s.maxHp,s.hp+gain);s.pendingLevel={die:die,roll:roll,con:con,gain:gain};
-}else{die=s.pendingLevel.die;roll=s.pendingLevel.roll;con=s.pendingLevel.con;gain=s.pendingLevel.gain;}
-M.levelling=true;M.save();M.hud();
-var html='<div class="intro"><div class="mark">🎲</div><span class="badge">LEVEL UP</span><h2>Level '+s.level+' '+s.className+'</h2><p>Your hit die rolled <b>d'+die+': '+roll+'</b>, with Constitution '+M.signed(con)+'. The result is scaled to quarter-heart HP.</p><div class="result">+'+gain+' HP units ('+M.frac(gain)+')</div><p>Choose one more improvement:</p></div><div class="options"><button class="option" data-action="level-vitality">♥ Vitality — +1 whole heart</button><button class="option" data-action="level-skill">🎲 Train a skill — +1 rank</button>';
-if(s.level>=3&&!s.feats.includes("combo"))html+='<button class="option" data-action="level-feat" data-value="combo">⚔ Combat Combination — double strike after two correct answers in a row</button>';
-else if(s.level>=5&&s.feats.includes("combo")&&!s.feats.includes("combo2"))html+='<button class="option" data-action="level-feat" data-value="combo2">⚔ Improved Combination — triple strike after two correct answers in a row</button>';
-html+='</div><p><small>D&D 3.5-inspired; feat choices are simplified for this game.</small></p>';
-M.open(html,false);
-};
-M.finishLevel=function(){delete M.s.pendingLevel;M.levelling=false;M.save();M.hud();M.close();if(M.s.xp>=M.xpTarget())setTimeout(M.maybeLevel,160);else M.toast("Level "+M.s.level+" reached!");};
-M.trainSkill=function(){
-var html='<span class="badge">SKILL TRAINING</span><h2>Spend one skill rank</h2><p>Each rank adds +1 to the skill check.</p>';
-Object.keys(M.s.skills).forEach(function(k){html+='<div class="skill-row"><span>'+M.esc(k)+' · '+M.signed(M.skillBonus(k))+'</span><button class="muted" data-action="train-skill" data-value="'+M.esc(k)+'">+1 rank</button></div>';});
-M.open(html,false);
-};
-M.chooseLevel=function(action,value){
-if(!M.levelling)return;
-if(action==="level-vitality"){M.s.maxHp+=4;M.s.hp+=4;M.finishLevel();}
-else if(action==="level-skill")M.trainSkill();
-else if(action==="train-skill"&&Object.prototype.hasOwnProperty.call(M.s.skills,value)){M.s.skills[value]++;M.finishLevel();}
-else if(action==="level-feat"&&((value==="combo"&&M.s.level>=3&&!M.s.feats.includes("combo"))||(value==="combo2"&&M.s.level>=5&&M.s.feats.includes("combo")&&!M.s.feats.includes("combo2")))){M.s.feats.push(value);M.finishLevel();}
-};
+window.WillowmereLevelTraining.install(M);
 })();
 
 </script>
@@ -1737,7 +1715,6 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
 (function(M){
 "use strict";
 function action(key,val){
-if(["level-vitality","level-skill","train-skill","level-feat"].includes(key)){M.chooseLevel(key,val);return;}
 switch(key){
 case "close":if(M.pendingSwim){M.cancelRiverSwim();}else{M.close();M.maybeLevel();}break;
 case "class":M.selectClass(val);break;
@@ -1913,8 +1890,9 @@ if(villageEncounter){
  M.maybeLevel();
  if(!M.levelling)returnToIllustratedVillage();
 }else if(!M.s.started)M.intro();else M.maybeLevel();
-window.addEventListener('pagehide',function(){if(!restoredPack)M.save();});
-document.addEventListener('visibilitychange',function(){if(document.hidden&&!restoredPack){M.save();if(M.explore){M.explore.keys={};M.explore.releaseTouch();}}});
+window.addEventListener('pageshow',function(e){if(e.persisted&&villageLevel)location.reload();});
+window.addEventListener('pagehide',function(){if(!restoredPack&&!villageLevel&&!M.levelling)M.save();});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!restoredPack){if(!villageLevel&&!M.levelling)M.save();if(M.explore){M.explore.keys={};M.explore.releaseTouch();}}});
 window.MathQuestDebug={
 getState:function(){return JSON.parse(JSON.stringify(M.s));},
 getEnemy:function(){return M.battle?M.battle.id:null;}

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
+import training from '../assets/hero-training.js';
 import loot from '../assets/willowmere-loot.js';
 import pacing from '../village-2d/encounter-pacing.js';
 import workshop from '../alchemist-workshop/quest.js';
@@ -50,7 +51,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
   M.victory();
  };
  const scene=(file,a,b,others={})=>{
-  const scope={read:()=>s,save:t=>{s=t;},write:t=>{s=t;},story:t=>t.story,
+  const scope={read:()=>s,save:t=>{s=t;return true;},write:t=>{s=t;},story:t=>t.story,
     openDialog:say,say,dialogue:say,toast(){},close(){},...others};
   vm.runInNewContext(segment(page(file),a,b),scope);
   return scope;
@@ -106,9 +107,9 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('library',/open book on the left table/);
  let choices=[];
  const library=scene('house-books','function tornPage(){','function battle(enemy,foe){',{
-  inkArt:'',shadeArt:'',faceLibrarian:'Face the Librarian',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
+  key:'campaign-slot',inkArt:'',shadeArt:'',faceLibrarian:'Face the Librarian',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
   stopWalking(){},books:{chronicle:()=>library.recordPage()},
-  window:{WillowmereSkillChallenge:{openQuick:o=>o.onComplete({success:true})}}
+  window:{WillowmereTraining:training,WillowmereProfiles:{saveKey:()=>'campaign-slot'},WillowmereSkillChallenge:{openQuick:o=>o.onComplete({success:true})}}
  });
  const beforePageXP=s.xp;
  library.chronicle();assert.equal(s.xp,beforePageXP+4);
