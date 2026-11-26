@@ -1,0 +1,47 @@
+.river-entry-beat {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  width: min(88vw, 360px);
+  aspect-ratio: 32 / 15;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #7e7963;
+  border-radius: 10px;
+  background: #142528;
+  box-shadow: 0 6px 25px #080f17a6;
+  touch-action: manipulation;
+}
+
+.sheet .river-entry-beat.in-scene {
+  padding: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+.river-entry-beat canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.river-entry-beat::after {
+  content: 'Skip';
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #101c24bd;
+  color: #e2dfcb;
+  font: 12px Georgia, serif;
+}

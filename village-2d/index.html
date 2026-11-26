@@ -148,6 +148,9 @@
   <script src="./lane-woman.js?v=1"></script>
   <script src="./lamp-lighting.js?v=tiny2"></script>
   <script src="./bridge-boundaries.js?v=2"></script>
+  <script src="./river-depth.js?v=1"></script>
+  <script src="./river-entry.js?v=1"></script>
+  <link rel="stylesheet" href="./river-entry.css?v=1">
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -658,6 +661,7 @@
           if(xp||gold){s.xp+=xp;s.gold+=gold;saveProgress(s);}
           if(q.success){
             if(riverSwim.begin(place.index)){
+              window.WillowmereRiverEntry?.play({rank:s.skills.Swim,deepBank:!!diveHere(),map:litCanvas});
               roadFollower.escapeRiver();
               horrorDirector.cancel();
             }
@@ -2217,7 +2221,7 @@
       light.addColorStop(.18,`rgba(252,144,61,${.38+flicker*.7-.19*gust.dip+.05*gust.rebound})`);
       light.addColorStop(.5,`rgba(220,111,48,${.17+flicker*.35-.08*gust.dip+.025*gust.rebound})`);
       light.addColorStop(1,'rgba(169,68,27,0)');
-      g.save();g.globalAlpha=bridgeHorror.torch();g.globalCompositeOperation='screen';g.fillStyle=light;
+      g.save();g.globalAlpha=bridgeHorror.torch()*window.WillowmereRiverDepth.torchVisibility(x,y,hero,riverSwim);g.globalCompositeOperation='screen';g.fillStyle=light;
       g.fillRect(x-radius,y-radius,radius*2,radius*2);g.restore();
     }
     // Every lamp owns a continuously fading shadow; changing nearest lamps
@@ -2450,6 +2454,7 @@
       for(const [x,y] of lampPosts){
         if(Math.abs(actor.x-x)>29||actor.y>=y-3||actor.y<y-64)continue;
         const onBridge=bridgeLamps.has(`${x},${y}`);
+        if(onBridge&&actor===hero&&riverSwim.isActive())continue;
         const headY=lampGlassY.get(`${x},${y}`);
         if(headY===undefined)continue;
         ctx.save();ctx.beginPath();
@@ -2503,7 +2508,7 @@
       if(frontFog)drawFog(g,now,true);
     }
     function drawBridgeParapetOcclusion(actor,now,frontFog=true){
-      bridgeParapets.draw(ctx,actor,now,frontFog);
+      if(actor!==hero||!riverSwim.isActive())bridgeParapets.draw(ctx,actor,now,frontFog);
       // Fence rails and posts are clipped separately to avoid copying ground
       // through the gaps between rails over the player.
       for(const line of fenceLines)for(let i=1;i<line.length;i++){
@@ -2589,6 +2594,8 @@
       if(!searchAvailable()||!diveHere())return;
       saveVillagePosition(); // Reload or a closed tab returns to this dry bank.
       showDive({key:profiles.saveKey(),level:dive.begin()});
+      window.WillowmereRiverEntry?.play({rank:readProgress().skills.Swim,deepBank:true,map:litCanvas,
+        host:sheetContent.querySelector('.dive-scene')});
     }
     function diveScene(depth){
       return '<div class="dive-scene" aria-hidden="true"><svg viewBox="0 0 310 160" preserveAspectRatio="xMidYMid slice">'+
@@ -3225,8 +3232,7 @@
       if(laneWoman?.actor()?.y<hero.y)drawLaneWoman();
       if(pilgrim.actor()?.y<hero.y)drawPilgrim(now,false);
       if(riverSwim.isActive()){
-        ctx.save();ctx.beginPath();ctx.rect(hero.x-45,hero.y-71,90,59);ctx.clip();drawHero(ctx,now);ctx.restore();
-        riverSwim.draw(ctx,now);
+        window.WillowmereRiverDepth.draw(ctx,hero,now,drawHero,riverSwim);
       }else if(!heroBehindHouse){
         ctx.save();ctx.globalAlpha=forestCanopy ? .57 : 1;drawHero(ctx,now);ctx.restore();
       }
