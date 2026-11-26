@@ -15,6 +15,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 #scene{display:block;width:100vw;height:100dvh;touch-action:none}
 .heading{position:fixed;z-index:2;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:flex-end;gap:8px;pointer-events:none}
 .heading button{pointer-events:auto}
+#next-shop{position:fixed;z-index:3;top:calc(62px + env(safe-area-inset-top));left:12px;max-width:calc(100% - 24px);background:linear-gradient(145deg,#705331,#233331);border-color:#debb7e}
+#next-shop[hidden]{display:none}
 .bottom{position:fixed;left:0;right:0;bottom:calc(11px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 11px;pointer-events:none}
 .actions{display:flex;flex-direction:column;gap:8px;pointer-events:auto}.actions button{min-width:78px}#interact{background:linear-gradient(145deg,#806033,#263b39);box-shadow:0 0 17px #d5a34d43}
 #interact[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;bottom:calc(170px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
@@ -34,6 +36,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <script src="./shelf-glimpse.js"></script>
 <canvas id="scene" aria-label="Explore the House of Books. Move with the circular joystick, arrow keys, or tap the painted floor."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
+<button type="button" id="next-shop" hidden>Find the Worn Shield</button>
 <p id="hint" role="status" aria-live="polite"></p>
 <button id="objective-marker" type="button" hidden>!</button>
 <div class="note" id="note" role="status"></div>
@@ -48,6 +51,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 const W=1024,H=1536,profiles=window.WillowmereProfiles,key=profiles.saveKey();
 const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false}),hint=document.querySelector('#hint'),interact=document.querySelector('#interact'),note=document.querySelector('#note');
 const objectiveMarker=document.querySelector('#objective-marker');
+const nextShop=document.querySelector('#next-shop');
 const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
 const map=new Image();const foregroundEngine=window.WillowmereLibraryForeground;let foreground=[];const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
 const shelfGlimpse=window.WillowmereShelfGlimpse.create(foregroundEngine);
@@ -79,7 +83,8 @@ const things=[
 ];
 const faceLibrarian='Face the Librarian';
 function objective(story){
- if(story.libraryQuestComplete)return {text:story.outfitterQuestComplete?'Tap Village to go back.':'Tap Village, then find the Worn Shield on Village Map.'};
+ if(story.libraryQuestComplete)return story.outfitterQuestComplete?{text:'Tap Village to go back.'}:
+  {text:'Take the Root Map to Torren.',shop:true};
  if(story.libraryCabinetOpen)return {text:'Face the Librarian at the archive cabinet.',target:'archive'};
  if(story.libraryShadeDefeated)return {text:'Open the archive cabinet at the back right.',target:'archive'};
  if(story.libraryPageRead)return {text:'Listen at the whispering shelf past the tables.',target:'shelf'};
@@ -107,8 +112,9 @@ function dialogue(heading,line,choices=[{label:'Continue',primary:true,act:()=>{
  }
 }
 function closeDialogue(){shade.hidden=true;actions.replaceChildren();}
-function leave(){if(bookOpen()||fighting)return;persist();location.assign('/village-2d/');}
+function leave(toShop=false){if(bookOpen()||fighting)return;persist();location.assign(toShop===true?'/village-2d/?route=worn-shield':'/village-2d/');}
 document.querySelector('#leave').onclick=leave;
+nextShop.onclick=()=>leave(true);
 let chainedHandoff=false;
 const curseImage=new Image();curseImage.src=shadeArt;
 const books=window.WillowmereLibraryBooks.create(document.querySelector('#book-dialog'),{
@@ -181,7 +187,7 @@ function archive(){
  }
  if(s.story.libraryQuestComplete){
   dialogue('Root Map','Take the Root Map to Torren at the Worn Shield.',[
-   {label:'Got it',primary:true},
+   s.story.outfitterQuestComplete?{label:'Got it',primary:true}:{label:'Find the Worn Shield',primary:true,act:()=>leave(true)},
    {label:'Read the Root Map',act:()=>dialogue('Root Map','Blue ink marks a tangle of roots below the garden.',[{label:'Back',act:archive}],inkArt)}
   ],inkArt);return;
  }
@@ -273,6 +279,8 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)re
  const s=read(),next=objective(s.story);
  near=closest();interact.hidden=!near;if(near)interact.textContent=actionLabel(near,s.story);
  if(hint.textContent!==next.text)hint.textContent=next.text;
+ nextShop.hidden=!next.shop||!shade.hidden||bookOpen()||fighting;
+ hint.hidden=!nextShop.hidden;
  const marker=things.find(thing=>thing.id===next.target)?.marker;
  objectiveMarker.hidden=!marker||!shade.hidden||bookOpen()||fighting;
  if(!objectiveMarker.hidden){
