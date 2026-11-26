@@ -26,6 +26,7 @@
   // Finds belong to the same save-backed equipment catalogue, but are never
   // sold by Torren or accidentally granted to a newly created character.
   const FOUND_GEAR=[
+    {id:'shortbow',slot:'weapon',name:'Field shortbow',rank:0,attackMode:'ranged',detail:'Shoots road rats in either lane. As strong as a wooden sword.'},
     {id:'duke-needle',slot:'weapon',name:'Duke Gnaw’s Needle',rank:1,detail:'A wicked little blade recovered from the tavern cellar. Deals the same damage as a stone sword.'},
     {id:'whisper-ring',slot:'ring',name:'Whisper Ring',detail:'Ilya’s copper ring. Grants +1 to Spot checks while equipped.'}
   ];

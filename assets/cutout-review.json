@@ -86,6 +86,7 @@
         "notes": "Inspected full-resolution and 512px checkerboard composites. Only manuscript pages, clawed hands, crown, robes and trailing roots remain; transparent gaps surround the figure and separate dangling paper fragments. No floor shadow or backdrop."
       }
     },
+    {"path":"assets/field-shortbow-v1.svg","role":"cutout","kind":"prop","usage":"Held equipment for a hero carrying the field shortbow. The rat-pack battle also uses the same bow.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted wood, leather grip and taut linen string only. The gap between string and stave and the four-pixel margins contain clear alpha."}},
     {
       "path": "assets/hero-fittings-v1.svg",
       "role": "cutout",

@@ -15,6 +15,27 @@
     return isEarly(s)&&Number(s?.level)===1&&source==='roam'&&eligible&&
       ['slime','rat','beetle','crow'].includes(foe)?16:0;
   }
+  function ratPackSize(s,foe,natural,random=Math.random){
+    if(foe!=='rat'||!natural||s?.testKit)return 1;
+    if(!s?.story?.firstBattleLootClaimed&&!(s?.inventory?.healerCottageMap&&s.inventory.lockpickTools))return 1;
+    if(Number.isInteger(s.activeJob)&&s.activeJob===s.questStage)return 1;
+    const roll=random();
+    return roll<.60?1:roll<.90?2:3;
+  }
+  // Consume only the pack part of the village ticket. The existing adventure
+  // proof still belongs to the victory/loot path. Refresh or Forward cannot
+  // start the same pack again and pay out a second time.
+  function takeRatPack(storage,saveKey,foe,token,size){
+    if(foe!=='rat'||!token||(size!=='2'&&size!=='3'))return 0;
+    try{
+      const key='willowmere-first-battle-origin';
+      const ticket=JSON.parse(storage.getItem(key));
+      if(!Array.isArray(ticket)||ticket[0]!==saveKey||ticket[1]!==foe||
+        ticket[2]!==token||ticket[3]!==true||ticket[4]!==Number(size))return 0;
+      storage.setItem(key,JSON.stringify(ticket.slice(0,4)));
+      return Number(size);
+    }catch{return 0;}
+  }
   function advanceDistance(walked,moved,eligible,weight=1){
     return eligible?walked+moved*weight:Math.max(0,walked-moved*2);
   }
@@ -34,7 +55,7 @@
     }
     return peak;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,advanceDistance,patrolReach};
+  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

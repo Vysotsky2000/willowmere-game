@@ -132,12 +132,12 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=mara1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=mill-medal1"></script><script src="/badges/art.js?v=mill-medal1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
+  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=ratwatch1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -284,7 +284,7 @@
       encounter.walked=0;encounter.next=pacing.nextDistance(state);
       encounter.readyAt=performance.now()+pacing.openingGrace(state,result);
     }
-    let encounterTimer=0;
+    let encounterTimer=0,leavingRatPack=false;
     let witnessTransition=false;
     let zoom=1.12,camera={x:hero.x,y:hero.y},view={w:innerWidth,h:innerHeight,dpr:1},last=0,ready=false;
     let route=[],destination=null,toastTimer=0,nearby=null,horrorPreview=null;
@@ -350,8 +350,13 @@
           if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
           else{
             const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify([saveKey,foe,token,typeof forcedFoe!=='string']));
-            adventure='&adventure='+encodeURIComponent(token);
+            const natural=typeof forcedFoe!=='string';
+            const pack=pacing.ratPackSize(readProgress(),foe,natural);
+            const ticket=[saveKey,foe,token,natural];
+            if(pack>1)ticket.push(pack);
+            sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify(ticket));
+            leavingRatPack=pack>1;
+            adventure='&adventure='+encodeURIComponent(token)+(leavingRatPack?'&ratPack='+pack:'');
           }
         }catch(e){}
         location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure);
@@ -561,7 +566,7 @@
     let healerLockCheck=null,healerAmbushLeaving=false;
     window.addEventListener('pageshow',e=>{
       // Back can restore the pre-combat document with a spent navigation timer.
-      if(e.persisted&&healerAmbushLeaving)location.reload();
+      if(e.persisted&&(healerAmbushLeaving||leavingRatPack))location.reload();
     });
     function resumeHealerAmbush(s=readProgress()){
       if(encounter.pending||campaign.healerLock(s)!=='check'||campaign.healerLockProgress(s).ambush!=='pending')return false;
