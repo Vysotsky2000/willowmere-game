@@ -137,11 +137,11 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=pockets1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=mill-medal1"></script><script src="/badges/art.js?v=mill-medal1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
   <script src="./reedglass/shore.js"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
@@ -2898,23 +2898,25 @@
       const candidate=searchAvailable()?currentSearchSite():null;
       searchButton.hidden=!candidate;
       if(candidate){
+        const label=candidate.trace?'⌕ Search · '+candidate.trace:'⌕ Search';
+        if(searchButton.textContent!==label)searchButton.textContent=label;
         const text='Search '+candidate.name;
-        searchButton.setAttribute('aria-label',text);
+        searchButton.setAttribute('aria-label',candidate.trace?text+' · '+candidate.trace:text);
         searchButton.title=candidate.hint;
       }
     }
     function startSearch(){
       if(!searchAvailable())return;
       const state=readProgress(),site=currentSearchSite(state);
-      if(!site)return;
+      if(!site||(site.item&&profiles.saveKey()!==saveKey))return;
       const token={key:profiles.saveKey()};
       searchCheck=token;searchButton.hidden=true;
       route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();
       const complete=q=>{
         if(searchCheck!==token)return;searchCheck=null;
         if(profiles.saveKey()!==token.key||!searchAvailable())return;
-        const latest=readProgress();
-        if(currentSearchSite(latest)?.id!==site.id)return;
+        const latest=site.item?profiles.readSlot(profiles.activeSlot()):readProgress();
+        if(!latest||currentSearchSite(latest)?.id!==site.id)return;
         if(!q?.success){
           toast('You found nothing this time. You can Search here again.',3400);refreshSearchButton();return;
         }
@@ -2925,6 +2927,14 @@
         }
         refreshSearchButton();
         const items=window.WillowmereInventory.KEEPSAKES,item=items[reward.itemId];
+        if(site.item){
+          openSheet('<div class="letter-pickup pocket-find"><p class="letter-pickup-badge" role="status">Collectible found</p>'+
+            '<img class="pocket-portrait" data-pocket="'+escapeText(site.item)+'" src="'+escapeText(item.picture)+'" alt="" width="170" height="170">'+
+            '<h2>'+escapeText(item.name)+'</h2><p>'+escapeText(item.detail)+'</p>'+
+            '<p class="letter-pickup-filed"><strong>Added to Pack → Finds</strong></p>'+
+            '<button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+          return;
+        }
         const note=window.WillowmereLetters.describe(latest,items).find(entry=>entry.id===reward.itemId&&entry.original);
         openSheet('<div class="letter-pickup"><p class="letter-pickup-badge" role="status"><span aria-hidden="true">✦</span> Collectible found</p>'+
           (note?letterScroll({name:note.name,text:note.text}):'<div class="rune">'+escapeText(item.symbol)+'</div><h2>'+escapeText(item.name)+'</h2><p>'+escapeText(item.detail)+'</p>')+
@@ -2933,7 +2943,7 @@
           '<div class="skill-actions"><button class="primary" data-sheet-action="show-letters">Read your letters</button><button data-sheet-action="close">Keep exploring</button></div></div>');
       };
       window.WillowmereSkillChallenge.openQuick({
-        title:'Search · '+site.name,description:site.hint+' Answer one multiplication question, then roll a d20 Spot check.',
+        title:'Search · '+site.name,description:(site.item?'Optional find. ':'')+site.hint+' Answer one multiplication question, then roll a d20 Spot check.',
         skillName:'Spot',skillBonus:skillBonus(state,'Spot'),dc:site.dc,
         onCancel:()=>{if(searchCheck===token){searchCheck=null;refreshSearchButton();}},onComplete:complete
       });
