@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"shop/paid-repairs.svg","role":"scene","usage":"Four overhead commission work surfaces at Torren’s bench.","reason":"Painted still lifes include hands, tools, materials and the entire work surface."},
+    {"path":"shop/paid-orders.svg","role":"scene","usage":"Finished commissions packed by Torren.","reason":"Each full workshop vignette depicts the delivered order on its painted surroundings."},
     {"path":"house-books/chronicle-table-v1.svg","role":"scene","usage":"Painted close-up of the chronicle for matching page scraps.","reason":"The two open pages, leather, candle and dark wood form the backplate for the countable ink marks."},
     {"path":"house-books/chained-spread-v1.svg","role":"scene","usage":"Open chained book on its desk during the five seals.","reason":"The open volume, lantern, chains and tabletop form the background for the seal interaction."},
     {"path":"house-books/chained-desk-v1.svg","role":"scene","usage":"The same chained-book tabletop exposed as the cover swings shut.","reason":"The wood, lantern and loose chains are revealed only inside the book close-up backdrop."},

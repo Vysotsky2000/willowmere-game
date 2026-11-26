@@ -52,3 +52,8 @@ No new playable mechanics were added.
 - `shop/torren-ring.svg` and `shop/torren-rivet.svg` are separate 112×112 iron fittings. The ring has a transparent centre. Both pieces have transparent margins and retain their painted metal contours at 18, 24 and 30 pixels.
 
 The close views appear in the repair dialog. The moving hero and room furniture use their original layers.
+
+## Optional paid repairs
+
+- `shop/paid-repairs.svg` holds four overhead workshop scenes. Hands, bench, cloth and metal form each full background. The mail and plate stations overlay the reviewed ring and rivet fittings.
+- `shop/paid-orders.svg` shows Torren folding, stacking or packing the finished order. Each painting fills the bench view after payment.
