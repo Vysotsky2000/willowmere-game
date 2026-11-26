@@ -6,11 +6,7 @@
   <meta name="theme-color" content="#111b20">
   <title>Math Quest · Willowmere by Night</title>
   <link rel="preload" href="/assets/hero-walk-cloth-v2.webp" as="image">
-  <!-- Warm the battle images in the background while the player explores. -->
-  <link rel="prefetch" href="/assets/asset-142e3e8a69ca36dc.webp" as="image">
-  <link rel="prefetch" href="/assets/asset-7e8e866e56555c1b.webp" as="image">
-  <link rel="prefetch" href="/assets/asset-bfaaf01d04c7676e.webp" as="image">
-  <link rel="prefetch" href="/assets/carved-d20-still.webp">
+  <link rel="preload" href="./willowmere-overworld-lamps-v2.png" as="image" fetchpriority="high">
   <style>
     :root { color-scheme: dark; --gold:#eed5a6; --muted:#c0b9a7; --edge:#a98d5d; }
     * { box-sizing:border-box; }
@@ -178,6 +174,7 @@
     const interact=document.querySelector('#interact');
     // Versioned raster keeps the original reference available for rollback.
     const img=new Image();
+    img.fetchPriority='high';
     const villageMapButton=document.querySelector('#village-map');
     const campaign=window.WillowmereCampaign;
     const mapSource='./willowmere-overworld-lamps-v2.png';
