@@ -44,7 +44,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         touch=page.locator("#interact")
         expect(touch).to_have_text("Inspect door",timeout=25000)
         touch.tap()
-        expect(page.locator("#dialog-text")).to_have_text("Find Mara at the Lantern Tavern. Open Village Map outside.")
+        expect(page.locator("#alden-line")).to_have_text("Find Mara at the Lantern Tavern.")
         back=button("Back to village")
         expect(back).to_be_in_viewport()
         if shots := os.getenv("WM_ALDEN_SHOTS"):
@@ -55,8 +55,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         expect(touch).to_have_text("Talk to Alden")
         touch.tap()
         expect(button("Let me rest")).to_be_visible()
-        expect(button("Talk about the village")).to_be_visible()
-        button("Find Mara at the tavern").tap()
+        expect(button("Ask about the village")).to_be_visible()
+        first = page.locator("#alden-bedside").get_by_role("button").first
+        expect(first).to_have_text("I need to open the tavern")
+        first.tap()
+        expect(page.locator("#alden-line")).to_have_text(
+            "Pull the boards off the tavern door, or try your lockpicks on its iron lock.")
+        assert not read()["story"].get("tavernDoorOpen")
         back.tap()
         expect(page).to_have_url(base+"/village-2d/")
         world=page.locator("#world")

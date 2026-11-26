@@ -14,6 +14,15 @@ clipped-background redraw to actual foreground objects with transparent alpha.
 - `healer/moth-freed-portrait-v1.webp` — talking-cat portrait (scene)
 - `healer/moth-possessed-portrait-v1.webp` — possessed-cat portrait (scene)
 
+## Alden’s bedside memories
+
+The dialogue shows each of these painted scenes in a small oval beside Alden.
+
+- `healer/alden-memory-bed.svg` shows the quilt and pillow in the candlelit cottage.
+- `healer/alden-memory-bell.svg` shows the bronze bell against the village at dusk.
+- `healer/alden-memory-seal.svg` shows the closed eye pressed into black wax on the wooden door.
+- `healer/alden-memory-stranger.svg` shows the cloaked visitor holding a page on the library steps.
+
 ## Standalone sprites — require transparent alpha
 
 - `healer/healer-npc-v1.webp` — transparent NPC with boots, cloak and no floor

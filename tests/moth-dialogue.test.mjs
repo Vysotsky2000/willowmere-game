@@ -30,7 +30,7 @@ test('Real room handlers offer talk before rescue but keep Shadecat fight indepe
   openDialog:(title,text,choices,portrait,effect)=>{dialogShade.hidden=false;dialog={title,text,choices,portrait,effect};},read:()=>hero,save:()=>{saves++;},
   closeDialog:()=>{dialogShade.hidden=true;mothTalk.hidden=true;},curedMoth(){curedVisits++;},toast(){},encounter:m=>{foe=m;},get fighting(){return fighting;}};
  const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
- vm.runInNewContext(take(' let mothConversation=', ' function askAldenQuestion(')+take(' function speakCat(', ' function skillCheck('),ctx);
+ vm.runInNewContext(take(' let mothConversation=', ' function leave(){')+take(' function speakCat(', ' function skillCheck('),ctx);
  ctx.speakCat();assert.deepEqual(Array.from(dialog.choices,c=>c.label),['I’ll find him','Talk to Moth']);
  dialog.choices[1].act();assert.equal(mothTalk.hidden,false);assert.equal(dialog.effect,'talk');
  mothPrompts.children.find(button=>button.textContent==='Where are the shadows?').listeners.click();
