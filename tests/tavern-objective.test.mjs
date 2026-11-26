@@ -14,6 +14,7 @@ test('a Last Candle objective stays concise and tracks the real progression',()=
   assert.match(objective(story).hint,/cellar/);
   story.tavernRatScoutsDefeated=true;
   assert.match(objective(story).hint,/sacks.*bottom right/);
+  assert.equal(objective(story).target,'pantry');
   story.tavernRatsCleared=true;
   assert.equal(objective(story).target,'cellar');
   story.tavernClueRead=true;
