@@ -21,10 +21,13 @@ test('Only the recovered Workshop sketch opens chapter seven; older garden erran
  assert.equal(campaign.describe(save).next,'gardenRoots');
  assert(campaign.canEnter(save,'gardenRoots'));
  const old=structuredClone(save);
- assert.equal(quest.answer(save,7),'incorrect');assert.deepEqual(save,old);
- assert.equal(quest.answer(save,12),'solved');
+ assert.equal(quest.answer(save,10),'covered');assert.deepEqual(save,old);
+ for(const i of [2,0,3,1])assert(quest.brush(save,i));
+ const brushed=structuredClone(save);
+ for(const wrong of [8,12]){assert.equal(quest.answer(save,wrong),'incorrect');assert.deepEqual(save,brushed);}
+ assert.equal(quest.answer(save,10),'solved');
  assert.deepEqual(save,{...old,story:{...old.story,gardenRootsComplete:true},inventory:{...old.inventory,millRootToken:true}});
- assert.equal(quest.answer(save,12),'complete');assert.equal(campaign.describe(save).next,null);
+ assert.equal(quest.answer(save,10),'complete');assert.equal(campaign.describe(save).next,null);
  assert.match(quest.clue,/Old Mill.+stairs under the waterwheel/);
  assert.equal(campaign.chapters.length,7);
 });
@@ -62,12 +65,22 @@ test('All nine native foreground masks exclude the central corridor, stair tread
  for(const [x,y] of [[191,759],[200,880],[804,839],[310,1425]])assert.equal(combined.getImageData(x,y,1,1).data[3],0);
 });
 
-test('Illustrated root marks share group and mark counts with the existing quest puzzle',()=>{
- const room=read('garden-roots/index.html');
- assert.match(room,/const \{groups,perGroup,choices\}=quest\.puzzle/);
- assert.match(room,/Array.from\(\{length:groups\}/);
- assert.match(room,/i<perGroup/);
- assert.match(room,/aria-label',groups\+' stones. '\+perGroup\+' marks on each stone.'/);
- assert.match(room,/\.root-tablets\[hidden\]\{display:none\}/);
- assert.match(room,/Count each stone, then add the groups\./);
+test('A brushed knot survives serialization and can only reveal its own marks once',()=>{
+ const save={story:{alchemistErrand:3},inventory:{gardenRoot:true},xp:17};
+ assert.equal(quest.brushed(save),0);
+ assert(quest.brush(save,2));const resumed=JSON.parse(JSON.stringify(save));
+ assert.equal(quest.brushed(resumed),4);
+ for(const invalid of [2,-1,4,1.5,'2'])assert.equal(quest.brush(resumed,invalid),false);
+ assert.equal(quest.answer(resumed,10),'covered');assert.deepEqual(resumed,save);
+ assert.equal(quest.copyMissingRubbing(resumed),false);
+ for(const invalid of [-1,16,'15',null])assert.equal(quest.brushed({story:{gardenRootsBrushed:invalid}}),0);
+});
+
+test('Completed legacy saves can copy a missing rubbing once when they revisit the mark',()=>{
+ const save={story:{gardenRootsComplete:true},inventory:{villagerFlower:true},gold:12,xp:4};
+ const before=structuredClone(save);
+ assert(campaign.canEnter(save,'gardenRoots'));
+ assert.equal(quest.brush(save,0),false);assert.equal(quest.answer(save,10),'complete');
+ assert(quest.copyMissingRubbing(save));assert.equal(quest.copyMissingRubbing(save),false);
+ assert.deepEqual(save,{...before,inventory:{...before.inventory,millRootToken:true}});
 });

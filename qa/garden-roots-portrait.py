@@ -1,92 +1,344 @@
-"""Phone-size UI smoke of the real root marks, with a disposable unlocked chapter."""
+"""Play the Workshop-to-mill handoff with touch, using disposable local heroes."""
 import json
 import os
+import re
 from functools import partial
-from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright, expect
+
+from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
+KEY = 'math-quest-willowmere-v3'
+CHAPTERS = ('healerRescued', 'tavernQuestComplete', 'libraryQuestComplete',
+            'outfitterQuestComplete', 'cottageComplete', 'tavernDoorOpen', 'shopDoorOpen')
+
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as server, sync_playwright() as p:
-    Thread(target=server.serve_forever, daemon=True).start()
-    browser = p.chromium.launch(executable_path=os.getenv('WM_CHROME'))
-    width=int(os.getenv('WM_ROOTS_WIDTH','393'))
-    page = browser.new_context(viewport={'width':width,'height':680 if width==320 else 852},has_touch=True,is_mobile=True).new_page()
-    errors = []
-    page.on('pageerror', lambda e: errors.append(str(e)))
-    seed = {'started': True, 'story': dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete'),True), 'inventory': {'gardenSurveySketch': True}, 'gold': 14, 'xp': 9}
-    key = 'math-quest-willowmere-v3'
-    page.add_init_script(f"""if(!sessionStorage.seeded){{
-        sessionStorage.seeded=1;
+
+def button(page, label):
+    return page.get_by_role('button', name=label, exact=True)
+
+
+def seed(page, xy, story=None, inventory=None, contract=False):
+    state = {'started': True, 'hp': 7, 'gold': 17, 'xp': 14, 'horrorQuiet': True,
+             'story': {**dict.fromkeys(CHAPTERS, True), **(story or {})},
+             'inventory': {'libraryRootMap': True, **(inventory or {})},
+             'villagePosition': {'x': xy[0], 'y': xy[1], 'face': 'up'}}
+    if contract:
+        # A normal beetle contract keeps incidental road battles reproducible.
+        state.update(questStage=2, activeJob=2, weapon=2, maxHp=7)
+    page.add_init_script(f"""if(!sessionStorage.gardenFixture){{
+        sessionStorage.gardenFixture=1;
         localStorage.setItem('willowmere-selected-character-v1','1');
-        localStorage.setItem('{key}',JSON.stringify({json.dumps(seed)}));
+        localStorage.setItem('{KEY}',{json.dumps(json.dumps(state))});
     }}""")
-    page.goto(f'http://127.0.0.1:{server.server_port}/garden-roots/')
-    def button(name):
-        return page.get_by_role('button', name=name, exact=True)
-    def read():
-        return page.evaluate('key=>JSON.parse(localStorage.getItem(key))', key)
-    def approach():
-        panel = button('Inspect the root marks').or_(button('Read the Old Mill mark'))
-        if not panel.is_visible():
-            page.keyboard.down('ArrowUp')
-            try:
-                panel.wait_for(timeout=6000)
-            finally:
-                page.keyboard.up('ArrowUp')
-    approach()
-    button('Inspect the root marks').tap()
-    chart = page.get_by_role('img', name='4 stones. 3 marks on each stone.')
-    expect(chart).to_be_visible()
-    rubbing = page.locator('#mill-rubbing')
-    expect(rubbing).not_to_be_visible()
-    expect(chart.locator('.root-tablet')).to_have_count(4)
-    for tile in chart.locator('.root-tablet').all():
-        expect(tile.locator('.root-incision')).to_have_count(3)
-    expect(page.get_by_text('How many marks in all?')).to_be_visible()
-    before = read()
-    if os.getenv('WM_ROOTS_SHOT'):
-        page.screenshot(path=os.environ['WM_ROOTS_SHOT'])
-    for n in (7, 9, 12, 16):
-        assert button(f'{n} marks').bounding_box()['height'] >= 44
-    button('7 marks').tap()
-    expect(page.get_by_text('Count each stone, then add the groups.')).to_be_visible()
-    expect(chart).to_be_visible()
-    assert read() == before
-    button('Try again').tap()
-    button('Step back').tap()
-    assert read() == before
-    button('Inspect the root marks').tap()
-    button('12 marks').tap()
-    expect(page.get_by_role('heading', name='A trail to the Old Mill')).to_be_visible()
-    expect(chart).not_to_be_visible()
-    expect(rubbing).to_be_visible()
-    expect(rubbing.get_by_role('img', name='Blue marks lead to stairs under a mill waterwheel.')).to_be_visible()
-    expect(rubbing).to_contain_text('Quest item · In your Bag')
-    expect(page.get_by_text('Optional: Find the Old Mill on Village Map.', exact=False)).to_be_visible()
-    if os.getenv('WM_MILL_RUBBING_SHOT'):
-        page.screenshot(path=f'{os.environ["WM_MILL_RUBBING_SHOT"]}-{width}.png')
-    after = read()
-    assert after == {**before, 'story': {**before['story'], 'gardenRootsComplete': True}, 'inventory': {**before['inventory'], 'millRootToken': True}}
+
+
+def save(page):
+    return page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
+
+
+def story_items(page):
+    state = save(page)
+    return {k: state.get(k) for k in ('story', 'inventory', 'gold', 'xp', 'hp', 'badges')}
+
+
+def shot(page, name):
+    if folder := os.getenv('WM_GARDEN_SHOTS'):
+        page.screenshot(path=Path(folder) / f"{page.viewport_size['width']}-{name}.png")
+
+
+def map_open(page):
+    page.locator('#village-map').tap(timeout=45000)
+    return page.get_by_label('Current objective')
+
+
+def at_door(page, xy):
+    page.wait_for_function("""([x,y])=>{const w=document.querySelector('#world')?.dataset;
+        const h=w?.hero?.split(',').map(Number);return h&&w.route==='0'&&Math.hypot(h[0]-x,h[1]-y)<25}""",
+                           arg=xy, timeout=55000)
+
+
+def road_arrival(page, xy):
+    return page.wait_for_function("""([x,y])=>{
+        if(location.pathname==='/combat/')return 'encounter';
+        const w=document.querySelector('#world')?.dataset,h=w?.hero?.split(',').map(Number);
+        return h&&w.route==='0'&&Math.hypot(h[0]-x,h[1]-y)<25?'arrived':false;
+    }""", arg=xy, timeout=55000).json_value()
+
+
+def finish_beetle(page):
+    # Use only the multiplication and buttons shown in the actual encounter.
+    end = button(page, 'Continue the adventure')
+    for _ in range(15):
+        if end.is_visible():
+            end.tap()
+            expect(page).to_have_url(re.compile(r'/village-2d/'))
+            return
+        question = page.locator('#combat-question .question')
+        question.or_(end).first.wait_for()
+        if end.is_visible():
+            continue
+        a, b = map(int, re.findall(r'\d+', question.inner_text()))
+        old_question = question.element_handle()
+        button(page, str(a * b)).tap()
+        page.wait_for_function("""old=>!old.isConnected||!!document.querySelector('[data-action="end-battle"]')""",
+                               arg=old_question)
+    raise AssertionError('The optional road encounter did not finish')
+
+
+def follow(page, chapter, xy):
+    for _ in range(4):
+        map_open(page).get_by_role('button', name=re.compile('^Follow road to .*' + chapter)).tap()
+        if road_arrival(page, xy) == 'arrived':
+            page.locator('#interact').tap()
+            return
+        finish_beetle(page)
+    raise AssertionError('The garden road did not reach its door')
+
+
+def tap_point(page, canvas, x, y):
+    sx, sy = page.locator(canvas).evaluate("""(c,p)=>{
+        const q=c.getContext('2d').getTransform().transformPoint({x:p[0],y:p[1]});
+        return [q.x*c.clientWidth/c.width,q.y*c.clientHeight/c.height];
+    }""", [x, y])
+    assert 0 < sx < page.viewport_size['width'] and 0 < sy < page.viewport_size['height']
+    page.touchscreen.tap(sx, sy)
+
+
+def room_marks(page):
+    ring = button(page, 'Touch the copper ring')
+    expect(ring).to_be_visible(timeout=20000)
+    ring.tap()
+    expect(page.locator('#dialog-shade')).to_be_visible()
+
+
+def chapter(page, base):
+    seed(page, [1215, 354])
+    page.goto(base + '/village-2d/', wait_until='domcontentloaded')
+    follow(page, 'Workshop', [1215, 354])
+    button(page, 'Enter the workshop').tap()
+    expect(page.locator('#hint')).to_contain_text('Measure the extract', timeout=20000)
+    tap_point(page, '#scene', 512, 449)
+    button(page, 'Measure the extract').tap()
+    button(page, '12 mL').tap()
+    expect(page.get_by_role('heading', name='The garden survey sketch')).to_be_visible()
+    button(page, 'Return to village').tap()
+    follow(page, 'Garden', [926, 721])
+    expect(page.get_by_role('img', name='The survey sketch shows stairs under the wall.')).to_be_visible()
+    page.locator('.garden-painting img').evaluate('(image)=>image.decode()')
+    shot(page, 'garden-wall')
+    button(page, 'Enter beneath the garden').tap()
+    expect(page.locator('#hint')).to_have_text('Tap the copper ring.', timeout=20000)
+    music, hint = page.locator('#battle-music-button'), page.locator('#hint')
+    assert hint.bounding_box()['y'] >= music.bounding_box()['y'] + music.bounding_box()['height']
+    expect(music).to_have_attribute('title', 'Green Beneath the Stone')
+    # A real gesture starts the score. Its own toggle mutes the water sounds too.
+    music.tap()
+    if page.evaluate('WillowmereBattleMusic.status().enabled'):
+        music.tap()
+    expect(music).to_have_text('♫ Off')
+    original = story_items(page)
+    room_marks(page)
+    expect(page.get_by_text('Tap each mossy knot.')).to_be_visible()
+    expect(page.locator('#root-equation')).not_to_be_visible()
+    expect(page.locator('#root-buttons button')).to_have_count(4)
+    shot(page, 'knots')
+    for name in ('upper right', 'lower left'):
+        knot = button(page, 'Brush the ' + name + ' knot')
+        assert min(knot.bounding_box()['height'], knot.bounding_box()['width']) >= 44
+        knot.tap()
+    halfway = story_items(page)
+    assert halfway == {**original, 'story': {**original['story'], 'gardenRootsBrushed': 6}}
+    button(page, 'Step back').tap()
     page.reload()
-    approach()
-    button('Read the Old Mill mark').tap()
-    expect(page.get_by_role('heading', name='The Old Mill mark')).to_be_visible()
-    expect(chart).not_to_be_visible()
-    assert read()['story'] == after['story']
-    assert read()['inventory'] == after['inventory']
-    expect(rubbing).to_be_visible()
-    button('Return to village').tap()
-    expect(page).to_have_url(f'http://127.0.0.1:{server.server_port}/village-2d/')
-    page.locator('#village-map').tap()
-    goal = page.get_by_label('Current objective')
-    expect(goal).to_contain_text('Village quests complete')
-    expect(goal.get_by_role('button',name='Follow road to the Old Mill · Optional')).to_be_visible()
-    assert not errors, errors
-    print(f'PASS: {width}px portrait, visible groups, no wrong-answer write, single rubbing, reopen, return and optional Old Mill map route.')
+    expect(music).to_have_text('♫ Off')
+    room_marks(page)
+    expect(page.locator('#root-buttons button')).to_have_count(2)
+    for name in ('upper left', 'lower right'):
+        button(page, 'Brush the ' + name + ' knot').tap()
+    expect(page.locator('#root-equation')).to_have_text('4 × 3 − 2 = ?')
+    expect(page.locator('#mill-rubbing')).not_to_be_visible()
+    expect(page.get_by_text('How many dry marks need a drop?')).to_be_visible()
+    for n in (8, 10, 12):
+        b = button(page, f'{n} drops').bounding_box()
+        assert b['width'] >= 44 and b['height'] >= 44
+    shot(page, 'choice')
+    before = story_items(page)
+    button(page, '12 drops').tap()
+    expect(page.get_by_text('Leave out the two wet marks. Try again.')).to_be_visible()
+    assert story_items(page) == before
+    button(page, 'Step back').tap()
+    expect(hint).to_have_text('Tap the ring to add water.')
+    page.reload()
+    room_marks(page)
+    expect(page.locator('#root-equation')).to_be_visible()
+    button(page, '8 drops').tap()
+    button(page, '10 drops').tap()
+    expect(page.get_by_role('heading', name='The stone lifts')).to_be_visible()
+    expect(page.get_by_role('img', name=re.compile('raised stone reveals'))).to_be_visible()
+    page.wait_for_timeout(1850)  # Allow the stone and its camera to settle.
+    shot(page, 'stone-lifted')
+    solved = story_items(page)
+    assert solved == {**original, 'story': {**original['story'], 'gardenRootsComplete': True},
+                      'inventory': {**original['inventory'], 'millRootToken': True}}
+    button(page, 'See the rubbing').tap()
+    expect(page.locator('#mill-rubbing')).to_be_visible()
+    expect(page.get_by_text('Optional: Find the Old Mill on Village Map.', exact=False)).to_be_visible()
+    shot(page, 'rubbing')
+    button(page, 'Keep exploring').tap()
+    expect(hint).to_have_text('For the Old Mill, tap Village.')
+    page.reload()
+    button(page, 'Read the Old Mill mark').or_(button(page, 'Inspect the Old Mill mark')).first.tap()
+    expect(page.locator('#mill-rubbing')).to_be_visible()
+    assert story_items(page) == solved
+    button(page, 'Return to village').tap()
+    follow(page, 'Old Mill', [978, 554])
+    expect(page.get_by_text('The rubbing marks a separate stair under the waterwheel.')).to_be_visible()
+    shot(page, 'mill-handoff')
+    button(page, 'Follow the rubbing · Face the Sluice Warden').tap()
+    expect(page).to_have_url(base + '/sluice-warden/')
+    assert save(page)['gold'] == solved['gold'] and save(page)['xp'] == solved['xp']
+
+
+def gate(page, base):
+    seed(page, [926, 721], {'alchemistWorkshopComplete': True, 'alchemistErrand': 3})
+    page.goto(base + '/garden-roots/')
+    expect(page).to_have_url(base + '/village-2d/')
+    at_door(page, [926, 721])
+    page.locator('#interact').tap()
+    expect(button(page, 'Enter beneath the garden')).to_have_count(0)
+    expect(page.get_by_text('Survey sketch', exact=True)).to_have_count(0)
+    button(page, 'Take the fallen root-thread').tap()
+    expect(page.get_by_role('heading', name='A fallen root-thread')).to_be_visible()
+    state = save(page)
+    assert state['inventory']['gardenRoot'] and not state['inventory'].get('villagerFlower')
+    assert not state['inventory'].get('millRootToken') and state['story']['alchemistErrand'] == 3
+
+
+def older(page, base):
+    seed(page, [926, 721], {'gardenRootsComplete': True, 'lastMorningStage': 2},
+         {'gardenPetal': True, 'villagerFlower': True})
+    page.goto(base + '/village-2d/')
+    at_door(page, [926, 721])
+    page.locator('#interact').tap()
+    expect(page.get_by_text('Survey sketch', exact=True)).to_have_count(0)
+    button(page, 'Enter beneath the garden').tap()
+    button(page, 'Inspect the Old Mill mark').tap()
+    expect(button(page, 'Take the rubbing')).to_be_visible()
+    before = story_items(page)
+    button(page, 'Take the rubbing').tap()
+    after = {**before, 'inventory': {**before['inventory'], 'millRootToken': True}}
+    assert story_items(page) == after
+    button(page, 'Keep exploring').tap()
+    page.reload()
+    button(page, 'Inspect the Old Mill mark').tap()
+    expect(page.locator('#mill-rubbing')).to_be_visible()
+    assert story_items(page) == after
+    button(page, 'Keep exploring').tap()
+    # Drag the real on-screen stick down to the painted exit staircase.
+    stick = page.locator('#joystick').bounding_box()
+    x, y = stick['x'] + stick['width']/2, stick['y'] + stick['height']/2
+    finger = page.context.new_cdp_session(page)
+    finger.send('Input.dispatchTouchEvent', {'type':'touchStart', 'touchPoints':[{'x':x,'y':y}]})
+    finger.send('Input.dispatchTouchEvent', {'type':'touchMove', 'touchPoints':[{'x':x,'y':y+41}]})
+    try:
+        expect(button(page, 'Return to Garrick')).to_be_visible(timeout=12000)
+    finally:
+        finger.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
+        finger.detach()
+    button(page, 'Return to Garrick').tap()
+    expect(page).to_have_url(base + '/village-2d/')
+    at_door(page, [926, 721])
+
+
+def flowers(page, base):
+    seed(page, [201, 429], {'alchemistWorkshopComplete': True, 'alchemistErrand': 1},
+         {'gardenSurveySketch': True}, contract=True)
+    page.goto(base + '/village-2d/')
+    at_door(page, [201, 429])
+    page.locator('#interact').tap()
+    button(page, 'Ask about Garrick’s flowers').tap()
+    button(page, 'I’ll find you a flower').tap()
+    button(page, 'I’ll visit Garrick’s garden').tap()
+    follow(page, 'Garden', [926, 721])
+    button(page, 'Visit the flower bed · Optional').tap()
+    button(page, 'Ask Garrick about the stems').tap()
+    button(page, 'Back to the flowers').tap()
+    button(page, 'Take the loose petal').tap()
+    state = story_items(page)
+    assert state['inventory']['gardenPetal'] and not state['inventory'].get('villagerFlower')
+    assert not state['story'].get('lastMorningStage') and not state['story'].get('villagerMotiveKnown')
+    button(page, 'Pick a whole flower for Nell').tap()
+    expect(page.get_by_text('Take the whole flower to Nell at West Cottage.')).to_be_visible()
+    assert save(page)['inventory']['villagerFlower']
+    shot(page, 'flower')
+    button(page, 'Leave the garden').tap()
+    page.reload()
+    at_door(page, [926, 721])
+    page.locator('#interact').tap()
+    button(page, 'Visit the flower bed · Optional').tap()
+    expect(button(page, 'Pick a whole flower for Nell')).to_have_count(0)
+    expect(page.locator('.garden-words')).to_have_text('Take Nell’s flower to West Cottage.')
+    button(page, 'Follow road to West Cottage').tap()
+    if road_arrival(page, [201, 429]) == 'encounter':
+        finish_beetle(page)
+        # From a roaming interruption use the nearest known road, then tap
+        # the visible cottage (normal zoom and touch input).
+        map_open(page)
+        page.locator('[data-map-row="healer"]').tap()
+        page.locator('[data-sheet-action="village-map-follow-healer"]').first.tap()
+        at_door(page, [438, 563])
+        for _ in range(6):
+            page.locator('#zoomout').tap()
+        page.wait_for_timeout(600)
+        tap_point(page, '#world', 201, 397)
+        page.wait_for_function("""()=>{const h=document.querySelector('#world').dataset.hero.split(',').map(Number);
+                                  return Math.hypot(h[0]-201,h[1]-429)<62}""", timeout=40000)
+    before_payment = story_items(page)
+    page.locator('#interact').tap()
+    button(page, 'Keep the flower').tap()
+    assert save(page)['inventory']['villagerFlower']
+    page.locator('#interact').tap()
+    button(page, 'Give her the flower').tap()
+    expect(page.get_by_role('heading', name='Nell · Four gold coins')).to_be_visible()
+    earned = story_items(page)
+    assert earned['gold'] == before_payment['gold'] + 4 and earned['xp'] == before_payment['xp']
+    assert not earned['inventory']['villagerFlower'] and earned['inventory']['gardenPetal']
+    assert not earned['story'].get('lastMorningStage') and not earned['inventory'].get('lastMorningLetter')
+    button(page, 'Go back into the night').tap()
+    page.locator('#interact').tap()
+    expect(button(page, 'Give her the flower')).to_have_count(0)
+    button(page, 'Enter West Cottage').tap()
+    expect(page).to_have_url(base + '/west-cottage/')
+    expect(page.locator('.dawn-story')).to_have_count(0)
+    assert story_items(page) == earned
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
+        Thread(target=host.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{host.server_port}'
+        browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
+        for width, height in ((393, 852), (320, 680)):
+            for test in (chapter, gate, older, flowers):
+                with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True,
+                                         has_touch=True, reduced_motion='reduce' if width == 320 else 'no-preference') as ctx:
+                    page = ctx.new_page()
+                    errors = []
+                    page.on('pageerror', lambda e: errors.append(str(e)))
+                    page.set_default_timeout(18000)
+                    try:
+                        test(page, base)
+                        assert not errors, errors
+                    except Exception:
+                        print(page.url, page.locator('body').inner_text()[:2500], errors, flush=True)
+                        shot(page, f'failure-{test.__name__}')
+                        raise
+                    print(f'PASS {width}×{height} {test.__name__}', flush=True)
+        browser.close()

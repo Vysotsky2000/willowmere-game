@@ -155,8 +155,9 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(workshop.answer(s,7),'incorrect');next('alchemistWorkshop',/measure/);
  assert.equal(workshop.answer(s,12),'solved');
  next('gardenRoots',/Enter beneath the garden/);assert(campaign.canEnter(s,'gardenRoots'));
- assert.equal(roots.answer(s,7),'incorrect');next('gardenRoots',/carved root marks/);
- assert.equal(roots.answer(s,12),'solved');next(null,/Optional.*Old Mill/);
+ for(let i=0;i<roots.puzzle.groups;i++)assert(roots.brush(s,i));
+ assert.equal(roots.answer(s,12),'incorrect');next('gardenRoots',/carved root marks/);
+ assert.equal(roots.answer(s,10),'solved');next(null,/Optional.*Old Mill/);
  assert(sluice.canEnter(s));
  assert.equal(campaign.describe(fresh).next,'healer','source hero untouched');
 });
