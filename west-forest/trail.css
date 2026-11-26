@@ -342,3 +342,28 @@ dialog p {
 .shadow-knot:disabled {
   opacity: 0.95;
 }
+
+#forest-light {
+  width: 100%;
+  margin-top: 14px;
+}
+#forest-light::after {
+  content: ' · Off';
+}
+#forest-light[aria-pressed="true"]::after {
+  content: ' · On';
+}
+#forest-light[data-loading="true"]::after {
+  content: none;
+}
+#forest-light[aria-pressed="true"] {
+  border-color: #b8cbe4;
+  color: #e2efff;
+}
+
+.moonlit-forest .horse-light {
+  position: absolute;
+  inset: 0;
+  filter: saturate(0.76) brightness(0.85);
+  pointer-events: none;
+}
