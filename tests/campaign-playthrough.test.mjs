@@ -120,15 +120,15 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(s.inventory.libraryRootMap,true);
 
  next('shop',/pick the lock/);s.story.shopDoorOpen=true;
- next('shop',/Speak to Torren/);
+ next('shop',/Talk to Torren/);
  const shop=scene('shop',' function acceptQuest(){',' function questHint(){');
- shop.acceptQuest();next('shop',/sword stand/);
+ shop.acceptQuest();next('shop',/chipped swords on the left/);
  let bench;
  const repair=scene('shop',' function trial(place){',' function interactAt(point){',{
   window:{WillowmereRepairBench:{open:options=>{bench=options;}}},trade(){},leave(){}
  });
  repair.trial('racks');assert.equal(bench.place,'racks');
- bench.onComplete();next('shop',/armour shelf/);
+ bench.onComplete();next('shop',/old armour on the right/);
  repair.trial('shelf');assert.equal(bench.place,'shelf');
  bench.onComplete();assert.match(text,/Bellkeeper’s Cottage/);
 
