@@ -76,6 +76,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         expect(dial).to_be_visible()
         clock = page.locator('dialog.clock-echo')
         session = ctx.new_cdp_session(page)
+        # Chrome can omit its synthetic mouse click on the tap following a drag.
+        # Make that browser outcome deterministic for just the first catch.
+        clock.locator('.echo-seat').evaluate('''button=>button.addEventListener('touchend',
+            event=>event.preventDefault(), {once:true, passive:false})''')
 
         def finger(event, point=None):
             touches = [] if point is None else [dict(x=point[0], y=point[1], id=1)]
