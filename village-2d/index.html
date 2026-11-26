@@ -150,6 +150,7 @@
   <script src="./village-life.js?v=life1"></script>
   <script src="./lane-woman.js?v=1"></script>
   <script src="./lamp-lighting.js?v=tiny2"></script>
+  <script src="./bridge-boundaries.js?v=1"></script>
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -1466,6 +1467,10 @@
     maskCtx.lineWidth=41;maskCtx.beginPath();maskCtx.moveTo(1370,682);
     maskCtx.lineTo(1398,681);maskCtx.lineTo(1425,675);
     maskCtx.lineTo(1457,668);maskCtx.lineTo(1492,659);maskCtx.lineTo(1521,650);maskCtx.stroke();
+    // The dry north approach projects behind the upper stonework.
+    maskCtx.fillStyle='#fff';
+    trace(maskCtx,poly([1175,609],[1205,608],[1233,611],[1250,615],
+      [1250,639],[1220,637],[1191,643],[1175,642]));maskCtx.fill();
     // Avoid opening a shortcut through the cottage at the bridge approach.
     for(const p of [buildings[5].footprint,buildings[6].footprint]){maskCtx.fillStyle='#000';trace(maskCtx,p);maskCtx.fill();}
     // These are painted into the map but physically solid: a sprite should
@@ -1493,10 +1498,14 @@
     maskCtx.fillStyle='#000';
     for(const p of solidProps){maskCtx.beginPath();maskCtx.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2);maskCtx.fill();}
     // Apply barriers LAST: bridge deck/approach fills must never erase walls.
-    const bridgeWalls=[
-      [[1144,647],[1174,637],[1208,628],[1245,625],[1281,631],[1318,641],[1340,650]],
-      [[1146,704],[1177,694],[1210,684],[1245,681],[1280,686],[1316,697],[1340,706]]
-    ];
+    const northBridgeRear=[[1131,643],[1156,649],[1184,640],[1215,634],[1243,632],
+      [1250,632],[1260,621],[1274,624],[1306,634],[1333,646],[1358,651]];
+    const northBridgeBase=[[1131,658],[1156,658],[1184,649],[1215,643],[1243,642],
+      [1274,648],[1306,658],[1333,670],[1358,670]];
+    trace(maskCtx,[...northBridgeRear,...northBridgeBase.slice().reverse()]);maskCtx.fill();
+    // The south-facing masonry hangs above the river. Its cap meets the deck.
+    const bridgeWalls=[[[1123,705],[1152,701],[1177,688],[1210,681],
+      [1245,679],[1280,684],[1315,698],[1331,706],[1357,713]]];
     const fenceLines=[
       [[205,477],[218,449],[325,450],[344,482],[348,537]],
       [[205,478],[202,542],[252,555],[299,553]],
@@ -1982,6 +1991,7 @@
       {x:166,y:683,r:128},{x:392,y:877,r:132}
     ];
     const litCanvas=document.createElement('canvas');litCanvas.width=W;litCanvas.height=H;
+    const bridgeParapets=window.WillowmereBridgeBoundaries.create(northBridgeBase);
     function prepareTreeForeground(){
       // Work on the five crown rectangles only. A full-world readback and two
       // 6 MB ImageData buffers used to block every village/battle return.
@@ -2483,12 +2493,7 @@
       }
     }
     function drawBridgeParapetOcclusion(actor=hero){
-      // The bridge parapets are painted into the base scene and have solid
-      // collision strokes above. A previous quadrilateral clipped 20 pixels
-      // ABOVE each wall and recopied the dirt path over the hero's boots,
-      // creating an opaque rectangular seam at the north bridge approach.
-      // No such rectangle is a verified foreground alpha mask, so do not
-      // redraw it. Hero feet remain outside both masonry collision lines.
+      bridgeParapets.draw(ctx,actor);
       // Fence rails and posts are clipped separately to avoid copying ground
       // through the gaps between rails over the player.
       for(const line of fenceLines)for(let i=1;i<line.length;i++){
@@ -3226,7 +3231,7 @@
     }
     img.onload=()=>{
       const imagePrepAt=performance.now();
-      prepareLitMap();scarecrow.prepare(litCanvas);prepareTreeForeground();ready=true;
+      prepareLitMap();bridgeParapets.prepare(litCanvas);scarecrow.prepare(litCanvas);prepareTreeForeground();ready=true;
       diagnostics.imagePrepMs=Math.round(performance.now()-imagePrepAt);
       diagnostics.readyMs=Math.round(performance.now()-bootAt);
       canvas.dataset.imagePrepMs=String(diagnostics.imagePrepMs);
