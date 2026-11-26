@@ -9,6 +9,7 @@
 <link rel="preload" href="/assets/hero-walk-painterly-v1.webp" as="image">
 <link rel="preload" href="/assets/moon-shade-hollow-choir-v1.webp" as="image">
 <link rel="stylesheet" href="/moon-scare.css">
+<link rel="stylesheet" href="./alden-bedside.css">
 <style>
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#071018;color:#ead6aa;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
 button{color:#f7e4be;background:linear-gradient(150deg,#28404cdd,#0b1a27e8);border:1px solid #b89b70;border-radius:12px;min-height:45px;padding:9px 14px;font:650 13px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
@@ -160,8 +161,18 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <div class="note" id="note" role="status"></div>
 <div class="bottom">
   <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-  <div class="actions"><button id="interact" aria-label="Interact with nearby object" hidden>Investigate</button><button id="character">✦ Hero</button></div>
+  <div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div>
 </div>
+<dialog id="alden-bedside" class="alden-bedside" aria-labelledby="alden-name">
+ <h2 id="alden-name" class="alden-name">Alden</h2>
+ <div class="alden-scene">
+   <img class="alden-portrait" src="./healer-portrait-v1.webp" alt="">
+   <img class="alden-memory" alt="">
+   <p id="alden-line" class="alden-speech" tabindex="-1"></p>
+ </div>
+ <p id="alden-detail" class="alden-objective" hidden></p>
+ <div class="alden-choices"></div>
+</dialog>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img id="portrait" class="portrait" src="./healer-portrait-v1.webp" alt="The rescued healer" hidden><div><div class="moth-eyeline" id="moth-eyeline" hidden>Two voices, one cat</div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div>
 <div class="moth-full-art" id="moth-full-art" aria-hidden="true" hidden><img src="./moth-possessed-portrait-v1.webp" alt=""></div>
 <div class="moth-full-anchors" id="moth-full-anchors" aria-hidden="true" hidden><span class="moth-full-anchor" id="moth-mouth-anchor"></span><span class="moth-full-anchor" id="moth-shadow-anchor"></span></div>
@@ -220,15 +231,18 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./haunting.js?v=1"></script>
 <script src="/moon-scare.js"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
+<script src="./alden-dialogue.js"></script>
+<script src="./alden-trust.js"></script>
+<script src="./alden-bedside.js"></script>
 <script>
 (()=>{'use strict';
  const W=1122,H=1402;
  const key=window.WillowmereProfiles.saveKey();
- let cachedProgress=null;
- const read=()=>{if(cachedProgress)return cachedProgress;let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
+ let cachedProgress=null,rescuedHint='';
+ const read=()=>{if(cachedProgress)return cachedProgress;rescuedHint='';let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
    s.story={healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,healerDoorOpen:false,...(s.story||{})};
    s.inventory={lockpickTools:false,...(s.inventory||{})};cachedProgress=s;return s;};
- const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));cachedProgress=s;return true;}catch(e){cachedProgress=null;return false;}};
+ const save=s=>{rescuedHint='';try{localStorage.setItem(key,JSON.stringify(s));cachedProgress=s;return true;}catch(e){cachedProgress=null;return false;}};
  addEventListener('storage',e=>{if(e.key===key)cachedProgress=null;});
  // The Bag writes directly to the active save. Refresh the healer's cached
  // snapshot after an equipment swap so a later quest save cannot undo it.
@@ -262,11 +276,14 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const healerSprite=new Image();healerSprite.src='./healer-npc-v1.webp';
  const wake=(()=>{try{const v=sessionStorage.getItem('willowmere-healer-wake')==='1';sessionStorage.removeItem('willowmere-healer-wake');return v;}catch(e){return false;}})();
  let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-healer-return')||'null');sessionStorage.removeItem('willowmere-healer-return');}catch(e){}
- const hero={x:wake?330:returned?.x||560,y:wake?415:returned?.y||1160,face:'up'};
+ // Keep this visit at the cot on refresh. A new cottage entry starts at the door.
+ const bedsideVisit=current.story.healerRescued&&(wake||history.state?.aldenBedside===key);
+ if(wake&&bedsideVisit)history.replaceState({...history.state,aldenBedside:key},'');
+ const hero={x:bedsideVisit?330:returned?.x||560,y:bedsideVisit?415:returned?.y||1160,face:'up'};
  const shades=[{id:'shade-bed',bit:1,x:343,y:418,name:'the sickbed',foe:'moonshade',hint:'The blanket bulges as if someone is breathing beneath it.'},
    {id:'shade-table',bit:2,x:685,y:740,name:'the treatment table',foe:'moonshade',hint:'The shadows below the table seem deeper than the room allows.'},
    {id:'shade-corner',bit:4,x:918,y:848,name:'the dark corner',foe:'moonshade',hint:'Two pale points blink in a corner where no lamp reaches.'}];
- const healer={id:'healer',x:786,y:319,name:'The barred treatment room'};
+ const healer={id:'healer',x:bedsideVisit?444:786,y:bedsideVisit?385:319,name:'The barred treatment room'};
  const cat={id:'cat',x:553,y:894,name:'Alden’s cat'};
  const journal={id:'journal',x:542,y:307,name:'The healer’s journal'};
  const medicineChest={id:'medicineChest',x:152,y:421,name:'Old medicine chest'};
@@ -396,7 +413,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    else dialogTimer=setInterval(()=>{i=Math.min(text.length,i+1);dialogText.textContent=text.slice(0,i);if(i===text.length){clearInterval(dialogTimer);typing=false;}},26);
    for(const c of choices){const b=document.createElement('button');b.type='button';b.textContent=c.label;b.className=c.primary?'choice':'';
       b.addEventListener('click',()=>{if(typing){clearInterval(dialogTimer);typing=false;dialogText.textContent=completeText;return;}
-        closeDialog(true);if((c.ask||c.label.trim().endsWith('?'))&&c.act!==askAldenToTrust)askAldenQuestion(c);else c.act?.();});dialogActions.append(b);}
+        closeDialog(true);c.act?.();});dialogActions.append(b);}
    if(source===shadowedMothPortrait)dialogActions.firstElementChild?.focus();
  }
  function roomScore(override=''){
@@ -549,17 +566,6 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      }
    }
  });
- function askAldenQuestion(choice){
-   const s=read(),charisma=Math.floor(((Number(s.stats?.CHA)||10)-10)/2),diplomacy=Number(s.skills?.Diplomacy)||0;
-   window.WillowmereSkillChallenge.openQuick({title:'Charisma · Ask Alden',description:'“'+choice.label+'” Answer one math question to help him feel comfortable replying.',
-     skillName:'Diplomacy',skillBonus:charisma+diplomacy,dc:9,
-     onComplete:result=>{
-       if(result.success){choice.act?.();return;}
-       openDialog('Alden hesitates','He is still shaken. “I am sorry. Would you ask that a little more gently?”',
-         [{label:'Try asking again',primary:true,act:()=>askAldenQuestion(choice)},
-          {label:'Ask a different question',act:()=>healerStory(0)}],true);
-     },onCancel:()=>healerStory(0)});
- }
  function leave(){
    route=[];joystick?.reset();keys.clear();location.assign('/village-2d/');
  }
@@ -626,19 +632,22 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
          openDialog('The final lock opens','The last tumblers fall into place. A weak voice calls your name from inside the treatment room.',[{label:'Open the door',primary:true,act:talkHealer}]);}
      }});
  }
- function showTavernLead(){
-   openDialog('The healer, Alden','Find Mara at the Lantern Tavern. Open Village Map outside.',
-     [{label:'Back to village',primary:true,act:leave},
-      {label:'Keep exploring',act:()=>{}},
-      {label:'Hear Alden’s story',act:()=>healerStory(0)}],true);
- }
+ const bedside=window.WillowmereAldenBedside.create({
+   read,save,leave,heal,
+   stopMoving(){route=[];joystick?.reset();keys.clear();},
+   sameProfile:()=>window.WillowmereProfiles.saveKey()===key,
+   supper:()=>window.WillowmereSupper?.delivery('alden',{
+     read:()=>{cachedProgress=null;return read();},write:save,
+     open:openDialog,back:talkHealer,art:true,getKey:()=>window.WillowmereProfiles.saveKey()
+   })||[]
+ });
  function talkHealer(){
    const s=read();if(!s.story.healerRescued){
      if((s.story.healerShades&7)!==7){
-       openDialog('A voice behind the boards','“Is someone there? I can hear the creatures creeping. Be careful of the places where the moonlight cannot reach.”',[{label:'I will search the rooms',act:()=>{}}],true);return;
+       openDialog('A voice behind the boards','“I hear claws in the dark. Search for the Moon Shades.”',[{label:'I will search the rooms',act:()=>{}}],true);return;
      }
      if(!s.story.healerCatFreed){
-       openDialog('A voice behind the boards','“My cat Moth… I can hear him speak, but the words are not his. Please help him before you open my door!”',[{label:'I will save Moth',act:()=>{}}],true);return;
+       openDialog('A voice behind the boards','“That’s my cat, Moth. Please help him. That voice isn’t his.”',[{label:'I will save Moth',act:()=>{}}],true);return;
      }
      if(!s.story.healerBarricadeRemoved){
        openDialog('A heavy barricade','Thick wooden planks block the door. The Moon Shades are gone, but your hands must finish the job.',[{label:'Remove planks · Strength',primary:true,act:()=>skillCheck('strength')},{label:'Not yet',act:()=>{}}],'./healer-house-v1.webp');return;
@@ -648,72 +657,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      }
      s.story.healerRescued=true;s.story.nextHouse='tavern';s.story.healerDoorOpen=true;
      s.xp=(Number(s.xp)||0)+12;save(s);
-     showTavernLead();
-   }else openDialog('Alden the healer','You are welcome in my house whenever the darkness grows too heavy. Rest here, and I will tend your wounds.',
-      [{label:'Let me rest',primary:true,act:heal},
-       ...(window.WillowmereSupper?.delivery('alden',{read:()=>{cachedProgress=null;return read();},write:updated=>{
-         try{localStorage.setItem(key,JSON.stringify(updated));cachedProgress=updated;return true;}catch{return false;}
-       },open:openDialog,back:talkHealer,art:true,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
-       ...(!s.story.tavernQuestComplete?[{label:'Find Mara at the tavern',act:showTavernLead}]:[]),
-       {label:'Talk about the village',act:()=>healerStory(0)},
-       {label:read().story.aldenTrusted?'Ask about the mark on the door':'Is there anything you haven’t told me?',act:askAldenToTrust},
-       {label:'Thank you',act:()=>{}}],true);
- }
- function healerStory(part){
-   if(part===0)openDialog('Alden the healer',
-     'There has been no sunrise for many days. At first we told ourselves it was a storm. Then the creatures arrived, and the night simply would not end. Alden glances at the boarded window, as though deciding what to say next.',
-     [{label:'Why are all the doors locked?',act:()=>healerStory(1)},
-      {label:'Who else might need help?',act:()=>healerStory(3)},
-      {label:'What did you see on the last evening?',act:()=>healerStory(4)},
-      {label:'You seem afraid. Can you trust me?',primary:true,act:askAldenToTrust},
-      {label:'What should I do next?',act:()=>healerStory(2)}],true);
-   else if(part===1)openDialog('Alden · The barred doors',
-     'We barred every door. Some neighbours are still hiding; others fled. We thought stone and iron could keep the Moon Shades out—but they slipped in beneath beds and through the cracks. I locked the treatment room from within because I was frightened.',
-     [{label:'What frightened you most?',act:askAldenToTrust},
-      {label:'Who is still outside?',act:()=>healerStory(3)},
-      {label:'Tell me about the last evening',ask:true,act:()=>healerStory(4)},
-      {label:'Ask something else',act:()=>healerStory(0)}],true);
-   else if(part===3)openDialog('Alden · The neighbours',
-     'Mara Vell keeps the Lantern Tavern near the village square. I have seen a light in her window, even after the others failed. The House of Books is shut, and I fear for whoever is still inside. Start with Mara; she has never turned away someone in need.',
-     [{label:'I will visit Mara',primary:true,act:()=>healerStory(2)},
-      {label:'What about the House of Books?',act:()=>healerStory(4)},
-      {label:'Ask something else',act:()=>healerStory(0)}],true);
-   else if(part===4)openDialog('Alden · The last evening',
-     'I remember the old bell sounding after sunset. No one could find who had rung it. Then the horizon darkened, and the light did not come back. There is something else… but I am not yet ready to speak of it.',
-     [{label:'I won’t judge you. Please tell me.',primary:true,act:askAldenToTrust},
-      {label:'Where should I search?',act:()=>healerStory(2)},
-      {label:'Ask something else',act:()=>healerStory(0)}],true);
-   else openDialog('Alden · A promise of shelter',
-     'You have already done more than you know. The Lantern Tavern may hold the next answer. And if you fall to the monsters, you will not be abandoned. I will bring you here, treat your wounds, and keep a bed ready.',
-     [{label:'I will help the others',primary:true,act:()=>{toast('Sanctuary unlocked · The Lantern Tavern is your next lead.');}},
-      {label:'Ask another question',act:()=>healerStory(0)}],true);
- }
- function aldenConfession(){
-   openDialog('Alden · A frightened confession',
-     '“You are right. I did see something.” Alden lowers his voice. “The night the bell rang, someone pressed a black wax seal onto the House of Books door. It bore the shape of a closed eye. I watched from the lane, then ran home and shut myself in. I was ashamed to admit I had left them there.”',
-     [{label:'Who placed the seal?',act:()=>openDialog('Alden · The hidden figure',
-       '“A cloaked figure. I could not see a face, but I heard the rustle of paper. If you visit the House of Books, look for that closed-eye mark. And please, be careful.”',
-       [{label:'I will remember',primary:true,act:()=>healerStory(2)},{label:'Ask something else',act:()=>healerStory(0)}],true)},
-      {label:'You were frightened. I understand.',primary:true,act:()=>healerStory(2)},
-      {label:'Ask something else',act:()=>healerStory(0)}],true);
- }
- function askAldenToTrust(){
-   const s=read(),level=Math.max(1,Number(s.level)||1);
-   if(s.story.aldenTrusted){aldenConfession();return;}
-   if((Number(s.story.aldenTrustAttemptLevel)||0)>=level){
-     openDialog('Alden · A moment of silence','“Forgive me. I am not ready to say more yet.” Perhaps after you have grown in experience, he will find the courage to speak.',
-       [{label:'Ask about something else',primary:true,act:()=>healerStory(0)},{label:'Give him time',act:()=>{}}],true);return;
-   }
-   const charisma=Math.floor(((Number(s.stats?.CHA)||10)-10)/2),diplomacy=Number(s.skills?.Diplomacy)||0;
-   window.WillowmereSkillChallenge.open({title:'Charisma · Diplomacy check',
-     description:'Alden is clearly frightened. Speak gently and persuade him that you can be trusted with what he saw.',
-     skillName:'Diplomacy',skillBonus:charisma+diplomacy,dc:12,onComplete:result=>{
-       const updated=read();updated.story.aldenTrustAttemptLevel=Math.max(1,Number(updated.level)||1);
-       if(result.success){updated.story.aldenTrusted=true;updated.xp=(Number(updated.xp)||0)+3;save(updated);aldenConfession();}
-       else{save(updated);openDialog('Alden · Not yet ready',
-         'Alden’s fingers tighten around his cup. “I believe you mean well. But some memories still frighten me.” You may ask him other questions now, and try to earn his confidence again after gaining a level.',
-         [{label:'Ask about something else',primary:true,act:()=>healerStory(0)},{label:'Give him space',act:()=>{}}],true);}
-     }});
+     bedside.directions(true);
+   }else bedside.hub();
  }
  function heal(){const s=read();s.hp=s.maxHp;save(s);toast('Alden tends your wounds. Your health is fully restored.');}
  function examineMedicineChest(){
@@ -746,7 +691,13 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    setTimeout(()=>location.assign('/combat/?villageEncounter='+encodeURIComponent(m.foe)),290);
  }
  function healerObjective(story,cleared){
-   if(story.healerRescued)return story.tavernQuestComplete?'':'Tap Village, then find the Lantern Tavern on Village Map.';
+   if(story.healerRescued){
+     if(!rescuedHint){
+       const goal=window.WillowmereAldenDialogue.objective(read());
+       rescuedHint=goal.text.includes(goal.place)?goal.text:goal.place+' · '+goal.text;
+     }
+     return rescuedHint;
+   }
    if(!(cleared&2))return 'Search the treatment table on the right.';
    if(!(cleared&4))return 'Search the dark corner past the table.';
    if(!(cleared&1))return 'Search the sickbed on the left.';
@@ -764,7 +715,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  function interactHere(){
    if(!near)return;
    if(near.id==='exit'){leave();return;}
-   if(near.id==='cot'){heal();return;}
+   if(near.id==='cot'){if(bedsideVisit)talkHealer();else heal();return;}
    if(near.id==='healer'){talkHealer();return;}
    if(near.id==='journal'){checkMothKeepsake('journal',readJournal);return;}
    if(near.id==='medicineChest'){checkMothKeepsake('medicineChest',examineMedicineChest);return;}
@@ -830,7 +781,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
  const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
- addEventListener('keydown',e=>{if(!dialogShade.hidden)return;
+ addEventListener('keydown',e=>{if(!dialogShade.hidden||bedside.open)return;
+   if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('button'))return;
    const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}
    if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}
    if(e.key==='Escape')leave();});
@@ -839,14 +791,14 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release();last=performance.now();});
  let firstTouch=null,ready=false;
  function worldPoint(x,y){return{x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y};}
- canvas.addEventListener('pointerdown',e=>{if(!ready||!dialogShade.hidden)return;firstTouch={x:e.clientX,y:e.clientY,id:e.pointerId};});
+ canvas.addEventListener('pointerdown',e=>{if(!ready||!dialogShade.hidden||bedside.open)return;firstTouch={x:e.clientX,y:e.clientY,id:e.pointerId};});
  canvas.addEventListener('pointerup',e=>{if(!firstTouch||firstTouch.id!==e.pointerId)return;
    const d=Math.hypot(e.clientX-firstTouch.x,e.clientY-firstTouch.y);firstTouch=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});
  canvas.addEventListener('pointercancel',()=>firstTouch=null);
  function render(now){requestAnimationFrame(render);if(document.hidden||!ready||document.querySelector('#moth-hearth[open]'))return;
    if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
    const dt=Math.min(.06,(now-last)/1000||0);last=now;
-   if(dialogShade.hidden){
+   if(dialogShade.hidden&&!bedside.open){
      let dx=joystick.x,dy=joystick.y;const dirs=keys;
      if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
      if(dx||dy){const len=Math.hypot(dx,dy),speed=Math.min(1,len);hit(dx/len*170*dt*speed,dy/len*170*dt*speed);hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
@@ -919,7 +871,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    atmosphere(g,now);
    paintTorchBounce(g,hero,now,calm);
    near=nearestThing();interact.hidden=!near;
-   if(near){interact.textContent=near.id==='exit'?'Leave':near.id==='cot'?'Rest':near.id==='healer'?(progress.healerRescued?'Talk to Alden':'Inspect door'):near.id==='cat'?'Speak to Moth':near.id==='journal'?'Read journal':`Search ${near.name}`;}
+   if(near){interact.textContent=near.id==='exit'?'Leave':near.id==='cot'?(bedsideVisit?'Talk to Alden':'Rest'):near.id==='healer'?(progress.healerRescued?'Talk to Alden':'Inspect door'):near.id==='cat'?'Speak to Moth':near.id==='journal'?'Read journal':`Search ${near.name}`;}
    const nextHint=healerObjective(progress,cleared);
    if(hint.textContent!==nextHint)hint.textContent=nextHint;
    hint.hidden=!nextHint;
@@ -927,7 +879,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  map.onload=()=>{foreground=window.WillowmereHealerForeground.create(map,indoorLayout.cutouts);ready=true;hint.textContent='Enter quietly. Something is moving inside…';last=performance.now();requestAnimationFrame(render);
    if(read().story.healerCatFreed)window.WillowmereHearthArt.preload();
-   if(wake){talkHealer();toast('You wake fully healed in Alden’s cottage.');}
+   if(wake&&bedsideVisit)toast('You wake in Alden’s bed. He’s here beside you.');
    else if(read().story.healerShades===0)toast('The floorboards creak. Something hides beneath the furniture.');
  };
  map.onerror=()=>{hint.textContent='The house illustration failed to load. Refresh to try again.';toast('The cottage illustration failed to load. Refresh to retry.');};

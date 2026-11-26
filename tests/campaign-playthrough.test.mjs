@@ -75,16 +75,18 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('healer',/Return to Moth/);
  run('shadecat','healer','healer-monster','shadecat');
  next('healer',/Strength check/);
- let healerLeaves=0,healerChoices=[];
- const healer=scene('healer',' function skillCheck(which){',' function healerStory(part){',{
-  window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}},
-  leave:()=>{healerLeaves++;},openDialog:(title,line,choices)=>{say(title,line);healerChoices=choices;}
+ const visits=[];
+ const healer=scene('healer',' function skillCheck(which){',' function heal(){',{
+  window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})},
+   WillowmereAldenBedside:{create:()=>({directions:first=>visits.push(first?'rescue':'directions'),hub:()=>visits.push('talk')})}},
+  heal(){},leave(){}
  });
  healer.skillCheck('strength');next('healer',/inner door/);
- healer.skillCheck('lock');healer.talkHealer();assert.match(text,/Lantern Tavern/);
- assert.deepEqual(Array.from(healerChoices,c=>c.label),['Back to village','Keep exploring','Hear Alden’s story']);
- healerChoices[1].act();assert.equal(healerLeaves,0);
- healerChoices[0].act();assert.equal(healerLeaves,1);
+ healer.skillCheck('lock');
+ const beforeRescue=s.xp;
+ healer.talkHealer();healer.talkHealer();
+ assert.deepEqual(visits,['rescue','talk']);
+ assert.equal(s.xp,beforeRescue+12);
  next('tavern',/pick the lock/);
  s.story.tavernDoorOpen=true;
  run('cellar-rats','tavern','tavern-foe','tavern-rat-scouts');next('tavern',/bottom-right/);

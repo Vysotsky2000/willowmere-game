@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import alden from '../healer/alden-dialogue.js';
+
+test('Alden follows the saved chapter and the next unfinished interaction in each room', () => {
+  const save = {story: {}, inventory: {}, hp: 4, xp: 9};
+  function expectNext(place, words) {
+    const before = structuredClone(save);
+    const clue = alden.objective(save);
+    assert.equal(clue.place, place);
+    assert.match(clue.text, words);
+    assert.ok(clue.art && clue.alt);
+    assert.match(clue.intent, /^I (need|want) /);
+    assert.notEqual(clue.clue, clue.text, 'Alden adds a clue beyond the room objective');
+    assert.ok(clue.intent.length <= 38, clue.intent);
+    assert.ok(clue.clue.length > 0 && clue.clue.length <= 90, clue.clue);
+    assert.deepEqual(save, before, 'Reading a clue must not advance a quest or award anything');
+  }
+
+  expectNext('Western lane', /battle.*lockpicks/);
+  save.inventory.lockpickTools = true;
+  expectNext('Healer’s Cottage', /lockpicks.*door/);
+  save.story.healerDoorOpen = true;
+  expectNext('Healer’s Cottage', /treatment table/);
+  save.story.healerShades = 2;
+  expectNext('Healer’s Cottage', /dark corner/);
+  save.story.healerShades = 6;
+  expectNext('Healer’s Cottage', /sickbed/);
+  save.story.healerShades = 7;
+  expectNext('Healer’s Cottage', /Moth/);
+  save.story.healerCatFreed = true;
+  expectNext('Healer’s Cottage', /boards/);
+  save.story.healerBarricadeRemoved = true;
+  expectNext('Healer’s Cottage', /lock/);
+  save.story.healerInnerLockOpened = true;
+  expectNext('Healer’s Cottage', /Open.*treatment-room/);
+
+  const transitions = [
+    ['healerRescued', 'Lantern Tavern', /Find Mara/],
+    ['tavernDoorOpen', 'Lantern Tavern', /cellar door/],
+    ['tavernVisited', 'Lantern Tavern', /cellar door/],
+    ['tavernRatScoutsDefeated', 'Lantern Tavern', /pantry sacks/],
+    ['tavernRatsCleared', 'Lantern Tavern', /cellar door/],
+    ['tavernClueRead', 'Lantern Tavern', /candle.*table/],
+    ['tavernShadeCleared', 'Lantern Tavern', /Tell Mara/],
+    ['tavernQuestComplete', 'House of Books', /open book/],
+    ['libraryPageRead', 'House of Books', /whispering shelf/],
+    ['libraryShadeDefeated', 'House of Books', /Open the archive cabinet/],
+    ['libraryCabinetOpen', 'House of Books', /Face the Librarian/],
+    ['libraryWraithDefeated', 'House of Books', /Visit the House/],
+    ['libraryQuestComplete', 'Worn Shield', /barred door/],
+    ['shopDoorOpen', 'Worn Shield', /Torren/],
+    ['outfitterQuest', 'Worn Shield', /chipped swords/],
+    ['outfitterStage', 'Worn Shield', /armour/],
+    ['outfitterQuestComplete', 'Bellkeeper’s Cottage', /journal/],
+    ['cottageJournalRead', 'Bellkeeper’s Cottage', /stopped clock/],
+    ['cottageClockSet', 'Bellkeeper’s Cottage', /mirror/],
+    ['cottageMirrorHeard', 'Bellkeeper’s Cottage', /handbell by the door/],
+    ['cottageBellTuned', 'Bellkeeper’s Cottage', /handbell again/],
+    ['cottageShadeDefeated', 'Bellkeeper’s Cottage', /Talk to Ilya/],
+    ['cottageComplete', 'Alchemist’s Workshop', /Measure the extract/],
+    ['alchemistWorkshopComplete', 'Alchemist’s Workshop', /survey sketch/]
+  ];
+  for (const [flag, place, words] of transitions) {
+    save.story[flag] = true;
+    expectNext(place, words);
+  }
+
+  save.inventory.gardenSurveySketch = true;
+  expectNext('Beneath Garrick’s Garden', /root marks/);
+  save.story.gardenRootsComplete = true;
+  expectNext('Village quests complete', /Village Map/); // An old save can lack the rubbing.
+  save.inventory.millRootToken = true;
+  expectNext('Old Mill · Optional', /rubbing under the waterwheel/);
+  save.story.sluiceWardenDefeated = true;
+  expectNext('Village quests complete', /Village Map/);
+});
+
+test('old saves with grandfathered access and an unfinished earlier chapter keep the real objective', () => {
+  assert.match(alden.objective({story: {healerRescued: true, tavernClueRead: true}}).text, /candle.*table/);
+  assert.match(alden.objective({story: {healerRescued: true, libraryPageRead: true}}).text, /Find Mara/);
+  assert.match(alden.objective({story: {healerRescued: true, tavernQuestComplete: true,
+    libraryQuestComplete: true, outfitterQuest: 'active', outfitterStage: 1}}).text, /armour/);
+});
+
+test('the first choice and reply show the current landmark without revealing a later library step', () => {
+  const story = {healerRescued: true, tavernQuestComplete: true};
+  const read = () => alden.objective({story});
+  const page = read();
+  assert.equal(page.intent, 'I need the torn page');
+  assert.match(page.clue, /open book on the left table.*numbers/);
+  assert.doesNotMatch(page.clue, /whisper|shade|cabinet|librarian/i);
+
+  story.libraryPageRead = true;
+  const shelf = read();
+  assert.match(shelf.intent, /face the Moon Shade/);
+  assert.match(shelf.clue, /past the tables.*whispering shelf/);
+  assert.doesNotMatch(shelf.clue, /cabinet|librarian/i);
+
+  story.libraryShadeDefeated = true;
+  const cabinet = read();
+  assert.match(cabinet.intent, /open the archive cabinet/);
+  assert.match(cabinet.clue, /brass lock.*back right/);
+  assert.doesNotMatch(cabinet.clue, /librarian/i);
+  assert.equal(new Set([page.crop, shelf.crop, cabinet.crop]).size, 3);
+
+  // The shipped archive handler honors an open cabinet even without earlier flags.
+  delete story.libraryPageRead;
+  delete story.libraryShadeDefeated;
+  story.libraryCabinetOpen = true;
+  assert.match(read().intent, /face the Librarian/);
+});
+
+test('old saves follow the real door and the earliest unfinished chapter on Village Map', () => {
+  const story = {healerRescued: true};
+  assert.match(alden.objective({story}).clue, /Strength/);
+  assert.doesNotMatch(alden.objective({story}).clue, /your lockpicks/);
+  assert.match(alden.objective({story, inventory: {lockpickTools: true}}).clue, /your lockpicks/);
+  // The library allowed old visitors through early, even if Mara still needs help.
+  story.libraryQuestComplete = true;
+  assert.match(alden.objective({story}).intent, /open the tavern/);
+  story.tavernDoorOpen = true;
+  assert.match(alden.objective({story}).intent, /find the cellar rats/);
+  story.tavernQuestComplete = true;
+  assert.match(alden.objective({story}).intent, /open the Worn Shield/);
+});
+
+test('a finished bench or clock puzzle gives its handoff instead of repeating work', () => {
+  const story = {healerRescued: true, tavernQuestComplete: true, libraryQuestComplete: true,
+    outfitterQuest: 'active', outfitterBench: {place: 'racks', size: 2, groups: 3}};
+  const read = () => alden.objective({story});
+  assert.match(read().intent, /return the buckles/);
+  story.outfitterStage = 1;
+  assert.match(read().intent, /mend the chain shirt/);
+  story.outfitterBench = {place: 'shelf', size: 4, groups: 3};
+  assert.match(read().intent, /lift the mended mail/);
+  story.outfitterQuestComplete = true;
+  story.cottageJournalRead = true;
+  story.cottageClockEcho = {catches: 3, careful: 1, missed: false};
+  assert.match(read().intent, /wind the clock/);
+  story.cottageClockEcho.missed = true;
+  assert.match(read().intent, /fix the stopped clock/);
+  story.cottageClockSet = true;
+  assert.match(read().intent, /find the mirror/);
+});

@@ -1,0 +1,155 @@
+/* Alden's 560 px square portrait puts his mouth at (289, 220).
+   The portrait and speech tail use the same scale as the painted scene. */
+dialog.alden-bedside {
+  width: min(440px, calc(100vw - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  color: #f3e6cf;
+  background: #231e1b;
+  border: 1px solid #b1976f;
+  border-radius: 12px;
+  box-shadow: 0 18px 65px #070604d9, 0 0 0 3px #221d18;
+}
+.alden-bedside::backdrop {
+  background: rgb(10 11 14 / 78%);
+}
+.alden-bedside .alden-name {
+  margin: 0;
+  padding: 9px 15px 8px;
+  color: #f5dfb7;
+  background: linear-gradient(90deg, #33251f, #201d1c);
+  border-bottom: 1px solid #726147;
+  font: normal 23px/1.08 Georgia, serif;
+}
+.alden-scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 63cqi;
+  padding: 32cqi 3cqi 12px 43cqi;
+  background: radial-gradient(ellipse at 75% 24%, #655046 0%, #382c29 28%, #261e1d 57%, #231e1b 76%);
+}
+.alden-portrait {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 64cqi;
+  height: 64cqi;
+  object-fit: contain;
+  mask-image: linear-gradient(90deg, black 66%, transparent 100%),
+              linear-gradient(180deg, black 80%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* A pair of small glints joins the painted memory to Alden's temple. */
+.alden-scene::before,
+.alden-scene::after {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  content: "";
+  border: 1px solid #bea47ba6;
+  border-radius: 50%;
+  background: #5a4939;
+}
+.alden-scene::before { left: 53cqi; top: 16cqi; width: 4px; height: 4px; }
+.alden-scene::after { left: 57cqi; top: 13.6cqi; width: 6px; height: 6px; }
+
+.alden-memory {
+  position: absolute;
+  top: 3cqi;
+  right: 4cqi;
+  width: 34cqi;
+  height: 25cqi;
+  object-fit: cover;
+  border: 1px solid #b49b72;
+  border-radius: 48% 45% 44% 39% / 45% 45% 44% 47%;
+  background: #2a292a;
+  box-shadow: 0 0 0 3px #362c2580, 0 3px 12px #0e0c0ad9;
+}
+.alden-bedside .alden-speech {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  color: #322219;
+  background: #f1dfba;
+  border-radius: 11px 13px 13px 5px;
+  box-shadow: inset 0 0 0 1px #aa8e64, 0 3px 9px #110e0bd9;
+  font: normal clamp(17px, 4.6cqi, 20px)/1.28 Georgia, serif;
+  overflow-wrap: break-word;
+}
+.alden-speech::before {
+  position: absolute;
+  /* 43cqi - 9.4cqi and 32cqi - 6.8cqi land at the lip. */
+  left: -9.4cqi;
+  top: -6.8cqi;
+  width: calc(9.4cqi + 2px);
+  height: calc(6.8cqi + 20px);
+  background: #f1dfba;
+  clip-path: polygon(0 0, 100% calc(100% - 16px), 100% 100%);
+  content: "";
+}
+.alden-bedside .alden-objective {
+  margin: 1px 14px 5px;
+  padding: 4px 9px;
+  border-left: 2px solid #b69560;
+  color: #eed3a5;
+  font: 600 14px/1.35 system-ui, sans-serif;
+}
+.alden-bedside .alden-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 10px 12px 12px;
+  background: linear-gradient(180deg, #231e1b, #1b1816);
+}
+.alden-choices button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid #857257;
+  border-radius: 6px;
+  background: linear-gradient(155deg, #453a30, #2c2722);
+  color: #faeed6;
+  box-shadow: inset 0 1px #f0d4aa17;
+  font: 600 14px/1.24 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+.alden-choices button[data-primary] {
+  background: linear-gradient(155deg, #745932, #51402c);
+  border-color: #d9b980;
+  color: #fff2d8;
+}
+.alden-choices button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.alden-choices.has-intent button:last-child {
+  grid-column: auto;
+}
+.alden-choices.has-intent [data-alden-intent],
+.alden-choices.has-intent button:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+.alden-choices button[data-quiet] {
+  color: #dfd3c1;
+  border-color: #716456;
+  background: #292522;
+}
+.alden-choices button:focus-visible {
+  outline: 2px solid #ffe7ad;
+  outline-offset: 1px;
+}
+.alden-choices button:active {
+  background: #776044;
+}
+@media (max-width: 350px) {
+  .alden-bedside .alden-speech { padding: 9px 10px; }
+  .alden-bedside .alden-choices { padding: 8px 9px 10px; gap: 6px; }
+}
