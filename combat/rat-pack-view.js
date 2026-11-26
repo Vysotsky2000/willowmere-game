@@ -12,7 +12,7 @@
   const heroRects = [[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
   const quiet = root.matchMedia('(prefers-reduced-motion: reduce)');
   const buttons = new Map();
-  let current, ui, ratImage, archer, bow, lastCue;
+  let current, ui, ratImage, archer, bow, lastCue, textReadyAt;
 
   function getUI(M) {
     if (ui) return ui;
@@ -35,6 +35,7 @@
 
   function mount(M, pack) {
     current = pack;
+    textReadyAt = performance.now() + 1200;
     showField(true);
     lastCue = null;
     buttons.clear();
@@ -276,9 +277,9 @@
     }
     if (!heroDrawn) paintHero();
     if (pack.bow && anim === 'attack') arrow(c, hx + heroW * .26, hy - heroW * .94, tx, ty, travel, scale);
-    // Enable aiming and math after the first painted frame. If the request
-    // failed, the named lane buttons still offer a playable text fallback.
-    if (ui.field.inert && (image || B.images.foes?.complete)) showField(false);
+    // Prefer the first painted frame. A failed or stalled request still leaves
+    // the named targets and math playable, and late art can appear in place.
+    if (ui.field.inert && (image || B.images.foes?.complete || now >= textReadyAt)) showField(false);
     cue(b, now, b.busy || M.battleDone);
   }
   function drawSoloBow(M, B, x, floor, width, targetX, targetY, progress) {
