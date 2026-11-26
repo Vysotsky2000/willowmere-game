@@ -27,13 +27,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     browser = pw.chromium.launch(**options)
     for width, height in ((393, 852), (320, 680)):
         ctx = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True,
-                                  has_touch=True, reduced_motion='reduce')
+                                  has_touch=True, reduced_motion='no-preference' if width == 393 else 'reduce')
         page = ctx.new_page()
         page.set_default_timeout(12000)
         seed = {'started': True, 'className': 'Fighter', 'level': 1, 'hp': 4, 'maxHp': 4,
                 'stats': {'STR': 14, 'DEX': 12}, 'skills': {'Spot': 1}, 'feats': [],
                 'inventory': {'lockpickTools': True, 'healerCottageMap': True},
-                'xp': 6 if width == 393 else 24, 'gold': 0, 'horrorQuiet': True, 'tavernPosition': {'x': 646, 'y': 515},
+                'xp': 6, 'gold': 0, 'horrorQuiet': True, 'tavernPosition': {'x': 646, 'y': 515},
                 'villagePosition': {'x': 557, 'y': 308, 'face': 'down'},
                 'story': {'healerRescued': True, 'tavernDoorOpen': True, 'tavernVisited': True,
                           'tavernRatScoutsDefeated': True, 'tavernRatsCleared': True,
@@ -41,6 +41,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         page.add_init_script(f'''if(!sessionStorage.wmLibrarySeed){{
             sessionStorage.wmLibrarySeed=1;
             localStorage.setItem('willowmere-selected-character-v1','1');
+            if ({width}===320)localStorage.setItem('willowmere-overworld-music-enabled-v1','0');
             localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});
         }}''')
 
@@ -75,6 +76,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         marker = page.locator('#objective-marker')
         leave = page.locator('#leave')
         panel = page.locator('.wm-check-overlay')
+        book = page.locator('#book-dialog')
+
+        def watch_impact():
+            page.evaluate('''() => {
+                const music=window.WillowmereBattleMusic, effect=music.effect;
+                window.bookImpacts=0;
+                music.effect=play=>effect((audio,bus)=>{window.bookImpacts++;play(audio,bus);});
+            }''')
+
+        def photo(label):
+            if shots := os.getenv('WM_LIBRARY_SHOTS'):
+                page.screenshot(path=f'{shots}-{width}-{label}.png')
+
 
         def objective(text, step, glyph=None):
             expect(hint).to_have_text(text)
@@ -148,41 +162,85 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         objective(book_hint, 'book', '!' if width == 393 else '↑')
         walk(534, 1050)
         expect(interact).to_have_text('Chained book (optional)')
+        watch_impact()
         interact.tap()
         button('Read the warning').tap()
         button('Back').tap()
         button('Read aloud').tap()
+        expect(book.get_by_role('heading', name='Chained book')).to_be_visible()
+
+        def read_seal():
+            a, b = map(int, re.findall(r'\d+', page.locator('#curse-question').inner_text()))
+            page.locator('#curse-answer').fill(str(a*b))
+            button('Read the next line').tap()
+
+        read_seal()
         button('Close the book').tap()
         objective(book_hint, 'book-after-optional')
-        assert not read()['story'].get('cursedBookCleansed')
-        optional_wins = 0
+        assert page.evaluate('window.bookImpacts') == 0
+        assert not read()['story'].get('cursedBookBattle')
+        page.reload()
+        expect(book).not_to_be_visible()
+        assert not read()['story'].get('cursedBookBattle')
+        watch_impact()
+
+        expect(interact).to_have_text('Chained book (optional)')
+        interact.tap()
+        button('Read aloud').tap()
+        for _ in range(4):
+            read_seal()
+        expect(book.locator('.book-seals')).to_have_attribute('aria-label', '4 of 5 seals open')
+        expect(book.locator('.chained-cover')).not_to_be_visible()
+        expect(book.locator('.chained-spread')).to_be_visible()
+        photo('chained-open')
         if width == 393:
-            interact.tap()
-            button('Read aloud').tap()
-            for _ in range(5):
-                a, b = map(int, re.findall(r'\d+', page.locator('#curse-question').inner_text()))
-                page.locator('#curse-answer').fill(str(a*b))
-                button('Read the next line').tap()
-            button('Skip scare').tap()
-            fight('moonshade', 'You found a Silver Bookmark. Check your next step in the House of Books.')
-            objective(book_hint, 'book-after-optional-victory')
-            assert read()['inventory']['silverBookmark'] and not read()['story'].get('libraryPageRead')
-            optional_wins = 1
+            page.wait_for_function("WillowmereBattleMusic.status().contextState==='running'")
+        read_seal()
+        if width == 393:
+            expect(book.locator('.chained-stage')).to_have_class(re.compile(r'\bshutting\b'))
+            page.wait_for_function("getComputedStyle(document.querySelector('.chained-cover')).transform!=='none'")
+        expect(book.locator('.chained-stage')).to_have_class(re.compile(r'\bclosed\b'))
+        expect(book.locator('.chained-cover')).to_be_visible()
+        expect(book.locator('.book-feedback')).to_have_text('The book slams shut.')
+        if width == 320:
+            assert 'shutting' not in book.locator('.chained-stage').get_attribute('class')
+        assert page.evaluate('window.bookImpacts') == (1 if width == 393 else 0)
+        photo('chained-shut')
+        button('Skip scare').tap()
+        expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=moonshade'))
+        assert page.evaluate("sessionStorage.getItem('willowmere-library-foe')") == 'library-cursed-book'
+        fight('moonshade', 'You found a Silver Bookmark. Check your next step in the House of Books.')
+        objective(book_hint, 'book-after-optional-victory')
+        assert read()['inventory']['silverBookmark'] and not read()['story'].get('libraryPageRead')
 
         walk(489, 861)
         expect(interact).to_have_text('Read the open book')
         interact.tap()
+        expect(book.get_by_role('heading', name='Find the torn page')).to_be_visible()
         expect(marker).not_to_be_visible()
-        button('Study the numbers').tap()
-        button('Cancel check').tap()
+        expect(panel).not_to_be_visible()
+        expect(book.get_by_role('img', name='2 rows of 3 marks')).to_be_visible()
+        button('4 marks').tap()
+        expect(book.locator('.book-feedback')).to_have_text('Try again. Count each row.')
+        expect(book.locator('.ink-groups')).to_have_class(re.compile('recount'))
+        photo('page-wrong')
+        button('6 marks').tap()
+        expect(book.get_by_role('img', name='3 rows of 4 marks')).to_be_visible()
+        photo('page-second-beat')
+        page.keyboard.press('Escape')
+        expect(book).not_to_be_visible()
         objective(book_hint, 'book-after-cancel')
         assert read()['xp'] == 38 and not read()['story'].get('libraryPageRead')
+
         interact.tap()
-        button('Study the numbers').tap()
-        quick_check('fail')
-        button('Try again').tap()
-        button('Study the numbers').tap()
-        quick_check('pass')
+        button('6 marks').tap()
+        expect(book.get_by_role('img', name='3 rows of 4 marks')).to_be_visible()
+        button('12 marks').tap()
+        expect(book.locator('.scrap-slot')).to_have_class(re.compile('torn-page'))
+        expect(book.locator('.book-instruction')).to_have_text('Torn page found.')
+        expect(book.locator('.book-feedback')).to_have_text('+4 XP')
+        page.wait_for_function("Number(getComputedStyle(document.querySelector('.torn-page'),'::before').opacity)>.95")
+        photo('page-found')
         button('Got it').tap()
         objective(shelf_hint, 'shelf', '↑')
         whisper = page.locator('#note')
@@ -197,6 +255,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         interact.tap()
         button('Read the note in the margin').tap()
         button('Back').tap()
+        button('Close the book').tap()
+        assert read()['xp'] == 42
+        page.reload()
+        objective(shelf_hint, 'shelf-after-reload')
+        interact.tap()
+        expect(page.get_by_role('heading', name='The torn page', exact=True)).to_be_visible()
+        expect(book).not_to_be_visible()
         button('Close the book').tap()
         assert read()['xp'] == 42
 
@@ -215,7 +280,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         interact.tap()
         button('Fight the Moon Shade').tap()
         fight('moonshade', archive_hint)
-        objective(archive_hint, 'archive', '→')
+        objective(archive_hint, 'archive')
         assert read()['story']['libraryShadeDefeated'] and not read()['story'].get('libraryCabinetOpen')
 
         follow_marker('Open the archive cabinet', 'Walk to the archive cabinet')
@@ -258,7 +323,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         objective(exit_hint, 'exit')
         reward = read()
         assert not reward.get('testKit') and reward['story']['libraryQuestComplete'] and reward['inventory']['libraryRootMap']
-        assert (reward['gold'], reward['xp'], reward['winCount']) == (21 + optional_wins * 3, 87, 2 + optional_wins)
+        assert (reward['gold'], reward['xp'], reward['winCount']) == (24, 87, 3)
 
         interact.tap()
         button('Read the Root Map').tap()

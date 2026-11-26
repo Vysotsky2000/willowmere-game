@@ -23,3 +23,9 @@ The pre-existing character drawing with a full library background was incorrectl
 
 **Static result:** One real background-as-sprite defect found and repaired in this location PR; original portrait deliberately preserved.
 
+
+## Book close-ups
+
+- `house-books/chronicle-table-v1.svg` is the painted desk and open book behind the torn-page puzzle.
+- `house-books/chained-spread-v1.svg` and `house-books/chained-desk-v1.svg` are the open volume and its matching tabletop behind the closing cover.
+- `house-books/chained-cover-v1.svg` is a separate beveled leather and iron cover. The corners and margins are transparent on the checkerboard. The light, wood and chains belong to the tabletop layer.

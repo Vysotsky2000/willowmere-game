@@ -1,6 +1,10 @@
 {
   "version": 1,
   "assets": [
+    {"path":"house-books/chronicle-table-v1.svg","role":"scene","usage":"Painted close-up of the chronicle for matching page scraps.","reason":"The two open pages, leather, candle and dark wood form the backplate for the countable ink marks."},
+    {"path":"house-books/chained-spread-v1.svg","role":"scene","usage":"Open chained book on its desk during the five seals.","reason":"The open volume, lantern, chains and tabletop form the background for the seal interaction."},
+    {"path":"house-books/chained-desk-v1.svg","role":"scene","usage":"The same chained-book tabletop exposed as the cover swings shut.","reason":"The wood, lantern and loose chains are revealed only inside the book close-up backdrop."},
+    {"path":"house-books/chained-cover-v1.svg","role":"cutout","kind":"prop","usage":"Leather grimoire cover that turns over the open pages.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the painted leather and metal fittings occupy the near-rectangular silhouette. Inspected on checkerboard and in the close-up; the tabletop is a different layer."}},
     {"path": "shop/torren-mail-bench.svg", "role": "scene", "usage": "Close view of the damaged mail on the leather work pad.", "reason": "The joined iron links and the leather visible through the torn patch form the fixed background for the player’s twelve repair rings."},
     {"path": "shop/torren-bench.svg", "role": "scene", "usage": "Torren’s repair bench during The Missing Buckles.", "reason": "The stitched work pad, folded mail, tools, and oak are one painted background for the fitting game. The scene draws behind the independent repair pieces."},
     {"path": "shop/torren-strap.svg", "role": "cutout", "kind": "prop", "usage": "The leather tab the player fastens on Torren’s bench.", "review": {"checkerboard": true, "noTerrain": true, "notes": "Only the leather strap, iron buckle and tongue are opaque. Both buckle openings and the entire border are transparent."}},
