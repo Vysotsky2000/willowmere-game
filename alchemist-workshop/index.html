@@ -91,7 +91,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   controls.querySelector?.('button')?.focus?.({preventScroll:true});
  }
  function showClue(title='The garden survey sketch',line=quest.clue){
-  dialogue(title,line,[['Keep exploring',close,true]]);
+  dialogue(title,line,[['Return to village',leave,true],['Keep exploring',close]]);
  }
  function showMeasurement(){
   if(completed){
