@@ -89,7 +89,7 @@
   if(move.kind==='ignore')return;
   if(move.kind==='wrong'){
    wrong=move.attempt;status.textContent='Not a match. Try again; you haven’t lost anything.';
-   errorTimer=root.setTimeout(()=>{wrong=[];render();},360);
+   errorTimer=root.setTimeout(()=>{wrong=[];render();},1100);
   }else if(move.kind==='select'){
    const select=battle.snapshot().selected;
    status.textContent=select?(side==='equation'?'Choose its answer from the Answers column.':'Choose its problem from the Problems column.'):'Select a problem and its answer.';
