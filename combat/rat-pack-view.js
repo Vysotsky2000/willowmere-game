@@ -17,7 +17,7 @@
   function getUI(M) {
     if (ui) return ui;
     ui = {
-      stage:M.$('battle'), field:M.$('rat-pack-field'), hud:M.$('rat-pack-hud'), cue:M.$('rat-pack-cue'),
+      stage:M.$('battle'), field:M.$('rat-pack-field'), question:M.$('combat-question'), hud:M.$('rat-pack-hud'), cue:M.$('rat-pack-cue'),
       tell:M.$('rat-pack-tell'), hint:M.$('rat-pack-hint'), hp:M.$('rat-hero-hp'), count:M.$('rat-alive'),
       pace:document.querySelector('[data-rat-pace]'), track:document.querySelector('.pack-rush-track i')
     };
@@ -27,8 +27,15 @@
     return ui;
   }
 
+  function showField(loading) {
+    ui.field.inert = ui.question.inert = loading;
+    ui.field.style.visibility = loading ? 'hidden' : '';
+    ui.field.setAttribute('aria-busy', String(loading));
+  }
+
   function mount(M, pack) {
     current = pack;
+    showField(true);
     lastCue = null;
     buttons.clear();
     ui.field.replaceChildren();
@@ -81,6 +88,10 @@
       const feedback = document.getElementById('battle-message');
       if (feedback.classList.contains('is-visible') && feedback.textContent !== 'Tap a rat to aim.') hint = feedback.textContent;
     }
+    if (ui.field.inert) {
+      tell = 'Road rats';
+      hint = 'Loading rats…';
+    }
     const key = [tell, hint, pack.chargeId, active, timed].join('|');
     if (key !== lastCue) {
       ui.tell.textContent = tell;
@@ -98,7 +109,7 @@
     getUI(M);
     ui.stage.classList.toggle('is-rat-pack', !!pack);
     ui.hud.hidden = ui.field.hidden = ui.cue.hidden = !pack;
-    if (!pack) { current = null; return; }
+    if (!pack) { current = null; showField(false); return; }
     if (current !== pack) mount(M, pack);
     const live = pack.members.filter(rat => rat.hp > 0).length;
     ui.hp.textContent = M.s.hp + ' / ' + M.s.maxHp + ' HP';
@@ -129,15 +140,18 @@
   }
 
   function cutRat(atlas) {
-    if (ratImage || !atlas?.naturalWidth) return ratImage;
+    // A streamed WebP can report its dimensions before drawImage can paint.
+    // An early crop would stay transparent even after the atlas finishes.
+    if (ratImage || !atlas?.complete || !atlas.naturalWidth) return ratImage;
     // The slime's edge enters the lower left of this atlas cell. In the
     // transparent gap at source x=439 no rat pixels touch the removed corner.
-    ratImage = document.createElement('canvas');
-    ratImage.width = 478;
-    ratImage.height = 307;
-    const c = ratImage.getContext('2d');
+    const crop = document.createElement('canvas');
+    crop.width = 478;
+    crop.height = 307;
+    const c = crop.getContext('2d');
     c.drawImage(atlas, 375, 255, 478, 307, 0, 0, 478, 307);
     c.clearRect(0, 210, 65, 97);
+    ratImage = crop;
     return ratImage;
   }
 
@@ -262,6 +276,9 @@
     }
     if (!heroDrawn) paintHero();
     if (pack.bow && anim === 'attack') arrow(c, hx + heroW * .26, hy - heroW * .94, tx, ty, travel, scale);
+    // Enable aiming and math after the first painted frame. If the request
+    // failed, the named lane buttons still offer a playable text fallback.
+    if (ui.field.inert && (image || B.images.foes?.complete)) showField(false);
     cue(b, now, b.busy || M.battleDone);
   }
   function drawSoloBow(M, B, x, floor, width, targetX, targetY, progress) {
