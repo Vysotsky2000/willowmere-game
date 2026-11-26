@@ -75,11 +75,16 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('healer',/Return to Moth/);
  run('shadecat','healer','healer-monster','shadecat');
  next('healer',/Strength check/);
+ let healerLeaves=0,healerChoices=[];
  const healer=scene('healer',' function skillCheck(which){',' function healerStory(part){',{
-  window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
+  window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}},
+  leave:()=>{healerLeaves++;},openDialog:(title,line,choices)=>{say(title,line);healerChoices=choices;}
  });
  healer.skillCheck('strength');next('healer',/inner door/);
  healer.skillCheck('lock');healer.talkHealer();assert.match(text,/Lantern Tavern/);
+ assert.deepEqual(Array.from(healerChoices,c=>c.label),['Back to village','Keep exploring','Hear Alden’s story']);
+ healerChoices[1].act();assert.equal(healerLeaves,0);
+ healerChoices[0].act();assert.equal(healerLeaves,1);
  next('tavern',/pick the lock/);
  s.story.tavernDoorOpen=true;
  run('cellar-rats','tavern','tavern-foe','tavern-rat-scouts');next('tavern',/bottom-right/);
