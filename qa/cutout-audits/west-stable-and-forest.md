@@ -19,3 +19,20 @@ The lane sign opens a separate stable yard. The western gate opens the forest. E
 | `west-forest/fork-pines-moonlit.svg` | The existing pine alpha with needle colors sampled from the moonlit map at (438, 444). |
 
 The ground, hoofprints, and baked shadows are drawn before the actors. Only the transparent object images are eligible for a later pass.
+
+## Woodland understory
+
+Both 1536 × 1024 paintings share their world coordinates. An individual native alpha image picks out the raised material for each plant. At initialization `woodland-layers.mjs` samples its colors once from the selected original painting. The forest draws the resulting transparent object onto the overlapping actor at that actor’s screen transform. Its feet set the order. The last nine world units behind a plant ease the crossing at the side of a branch. This applies to the rider, horse and followers. The existing fork needles retain their original day and night assets.
+
+| Part of the forest | Independently registered raised subjects |
+|---|---|
+| Hut yard | `west-forest/woodland/hut-stump.svg`, `west-forest/woodland/hut-spruce.svg`, `west-forest/woodland/glade-spruce.svg` |
+| Fern glade | `west-forest/woodland/glade-blossom.svg`, `west-forest/woodland/west-blossom.svg`, `west-forest/woodland/glade-alder.svg`, `west-forest/woodland/fork-brush.svg`, `west-forest/woodland/fork-fern.svg` |
+| Oak and eastern lane | `west-forest/woodland/split-oak.svg`, `west-forest/woodland/lane-maple.svg`, `west-forest/woodland/lane-hazel.svg`, `west-forest/woodland/lane-fern.svg`, `west-forest/woodland/east-sapling.svg` |
+| Slate pool and shelf | `west-forest/woodland/slate-spruce.svg`, `west-forest/woodland/slate-fern.svg`, `west-forest/woodland/bank-bracken.svg`, `west-forest/woodland/bank-fern.svg`, `west-forest/woodland/shelf-pine.svg`, `west-forest/woodland/shelf-juniper.svg`, `west-forest/woodland/shelf-juniper-east.svg`, `west-forest/woodland/shelf-log.svg` |
+
+The white images expose the alpha for direct inspection. The paired painted checkerboards show the isolated original colors in both modes. Check the gaps between the blossom clusters, fern leaflets and split oak limbs at native size. Grass, fallen leaves, small ground flowers and shadows belong to the base scene. The contact map in `woodland-ground.mjs` describes the open understory, tree feet, roots, boulders and deep water independently.
+
+The focused tests in `tests/west-forest-woodland.test.mjs` check route connectivity, four-sided trunk contacts, registration of every alpha pixel in both paints, ground beside the sprite, fractional camera compositing and recovery of an old position at the hut sill.
+
+[Portrait playtest frames from the fern glade](west-forest-walk-review.svg)

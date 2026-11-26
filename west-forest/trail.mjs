@@ -1,4 +1,5 @@
-import { maps, places, distance, feetFree, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
+import { woodlandLayers, prepareWoodland, drawWoodlandActor } from './woodland-layers.mjs';
+import { maps, places, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs';
@@ -26,9 +27,10 @@ if (fromVillage) history.replaceState(null, '', '/west-forest/');
 else {
   try {
     const draft = JSON.parse(localStorage.getItem(positionKey));
-    if (draft && maps[draft.scene] && feetFree(draft.scene, draft.x, draft.y)) {
+    const position = draft && resumeFeet(draft.scene, draft.x, draft.y);
+    if (position) {
       scene = draft.scene;
-      hero = { x: draft.x, y: draft.y, face: draft.face || 'left' };
+      hero = { ...position, face: draft.face || 'left' };
       entryOpening = Number.isInteger(draft.entryOpening) && stallOpenings[draft.entryOpening] ? draft.entryOpening : 0;
       lesson = draft.lesson === true && quest.home.length === 3 && !quest.trained && scene !== 'forest';
       mounted = scene !== 'inside' && draft.mounted === true && (quest.trained || lesson);
@@ -77,11 +79,24 @@ function savedMoonlight() {
   }
 }
 const images = {};
-async function image(name, src) {
+const woodlandMasks = {};
+const actorCanvas = document.createElement('canvas');
+function woodlandPaint(map, pine) {
+  const colors = prepareWoodland(map, woodlandMasks, (width, height) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  });
+  const pieces = woodlandLayers.map(p => ({ ...p, image: colors[p.asset] }));
+  const fork = raised.forest.find(p => p.asset === 'fork-pines');
+  return [...pieces, { ...fork, image: pine, depthAt: x => baseAt(fork, x) }].sort((a, b) => (a.depth ?? a.base[0][1]) - (b.depth ?? b.base[0][1]));
+}
+async function image(name, src, collection = images) {
   const bitmap = new Image();
   bitmap.src = src;
   await bitmap.decode();
-  images[name] = bitmap;
+  collection[name] = bitmap;
 }
 async function sceneImage(name, manifest) {
   const bitmap = new Image();
@@ -134,7 +149,7 @@ function lightNotice(message) {
 }
 async function setMoonlight(on, persist) {
   const request = ++lightRequest;
-  lightLoading = on && !(images.moonlit && images.moonPines);
+  lightLoading = on && !images.moonWoodland;
   sync();
   try {
     if (lightLoading) {
@@ -142,6 +157,7 @@ async function setMoonlight(on, persist) {
         sceneImage('moonlit', 'moonlit-art/scene-raster.json'),
         image('moonPines', 'fork-pines-moonlit.svg')
       ]);
+      images.moonWoodland = woodlandPaint(images.moonlit, images.moonPines);
     }
   } catch {
     if (request === lightRequest) {
@@ -560,10 +576,10 @@ function move(dt) {
   return true;
 }
 const moonShade = 'saturate(.76) brightness(.85)';
-function horse(h, x, y, face = 'left', height = 54) {
-  ctx.save();
-  ctx.translate(x, y);
-  if (face === 'right') ctx.scale(-1, 1);
+function horse(h, x, y, face = 'left', height = 54, brush = ctx) {
+  brush.save();
+  brush.translate(x, y);
+  if (face === 'right') brush.scale(-1, 1);
   const coat = h.cursed
     ? 'grayscale(1) brightness(.48) sepia(.8) hue-rotate(220deg) saturate(3) drop-shadow(0 0 2px #b197ef)'
     : h.coat === 'silver'
@@ -571,9 +587,9 @@ function horse(h, x, y, face = 'left', height = 54) {
       : h.coat === 'dark'
         ? 'grayscale(.65) brightness(.7)'
         : '';
-  ctx.filter = [coat, scene === 'forest' && moonlit ? moonShade : ''].filter(Boolean).join(' ') || 'none';
-  ctx.drawImage(images.pony, -height * 0.54, -height, height * 1.08, height);
-  ctx.restore();
+  brush.filter = [coat, scene === 'forest' && moonlit ? moonShade : ''].filter(Boolean).join(' ') || 'none';
+  brush.drawImage(images.pony, -height * 0.54, -height, height * 1.08, height);
+  brush.restore();
 }
 function drawTracks() {
   if (scene === 'inside' || !quest.started || quest.trained || quest.home.length === 3) return;
@@ -627,13 +643,13 @@ function drawTracks() {
   }
   ctx.restore();
 }
-function drawPlayer(now) {
+function drawPlayer(now, brush) {
   const facing = hero.face,
     frame = walking ? [1, 0, 1, 2][Math.floor(now / (mounted ? 110 : 150)) % 4] : 1;
-  if (mounted) horse(herd[0], hero.x, hero.y, facing, 62);
-  ctx.save();
-  if (scene === 'forest' && moonlit) ctx.filter = moonShade;
-  window.WillowmereAppearance.draw(ctx, {
+  if (mounted) horse(herd[0], hero.x, hero.y, facing, 62, brush);
+  brush.save();
+  if (scene === 'forest' && moonlit) brush.filter = moonShade;
+  window.WillowmereAppearance.draw(brush, {
     x: hero.x + (mounted ? (facing === 'right' ? -3 : 3) : 0),
     y: hero.y - (mounted ? 24 : 0),
     face: mounted ? (facing === 'right' ? 'right' : 'left') : facing,
@@ -642,7 +658,7 @@ function drawPlayer(now) {
     height: 49.6,
     fallback: images.hero
   });
-  ctx.restore();
+  brush.restore();
 }
 function render(now) {
   const m = maps[scene],
@@ -665,33 +681,36 @@ function render(now) {
   const night = scene === 'forest' && moonlit;
   ctx.drawImage(night ? images.moonlit : images[scene], 0, 0, m.width, m.height);
   drawTracks();
-  const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: () => horse(h, h.x, h.y) }));
+  const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
   quest.following.forEach((id, i) => {
     const pos = trailHistory[(i + 1) * 11];
     if (pos)
       actors.push({
         x: pos.x,
         y: pos.y,
-        draw: () =>
+        draw: (brush) =>
           horse(
             herd.find((h) => h.id === id),
             pos.x,
             pos.y,
             pos.face,
-            49
+            49, brush
           )
       });
   });
-  actors.push({ x: hero.x, y: hero.y, draw: () => drawPlayer(now) });
+  actors.push({ x: hero.x, y: hero.y, draw: (brush) => drawPlayer(now, brush) });
   actors
     .sort((a, b) => a.y - b.y)
     .forEach((a) => {
-      a.draw();
+      if (scene === 'forest') {
+        drawWoodlandActor(ctx, actorCanvas, a, night ? images.moonWoodland : images.dayWoodland);
+        return;
+      }
+      a.draw(ctx);
       for (const prop of raised[scene]) {
         if (a.x + 36 < prop.x || a.x - 36 > prop.x + prop.w || a.y < prop.y || a.y >= baseAt(prop, a.x))
           continue;
-        const overlay = night && prop.asset === 'fork-pines' ? images.moonPines : images[prop.asset];
-        ctx.drawImage(overlay, prop.x, prop.y, prop.w, prop.h);
+        ctx.drawImage(images[prop.asset], prop.x, prop.y, prop.w, prop.h);
       }
     });
   canvas.dataset.feet = Math.round(hero.x) + ',' + Math.round(hero.y);
@@ -721,11 +740,13 @@ async function start() {
       .map((p) => image(p.asset, p.asset + '.svg'));
     await Promise.all([
       ...cutouts,
+      ...woodlandLayers.map(p => image(p.asset, 'woodland/' + p.asset + '.svg', woodlandMasks)),
       sceneImage('stable', maps.stable.image),
       sceneImage('forest', maps.forest.image),
       image('pony', 'pony.svg'),
       image('hero', '/assets/hero-walk-painterly-v1.webp')
     ]);
+    images.dayWoodland = woodlandPaint(images.forest, images['fork-pines']);
     if (scene === 'inside') {
       try {
         await loadRoom();
