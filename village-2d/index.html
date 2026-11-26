@@ -141,6 +141,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
+  <script src="./reedglass/shore.js"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=ratwatch1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -2758,6 +2759,12 @@
       sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
     }
     diveButton.onclick=startDive;
+    const caveShore=window.WillowmereReedglass?.attach({
+      beside:diveButton, available:()=>profiles.saveKey()===saveKey&&searchAvailable()&&diveHere(),
+      read:readProgress, write:saveProgress, key:profiles.saveKey, saveBank:saveVillagePosition,
+      open:()=>{openSheet('<div class="rg-room" aria-label="Reedglass Caves"><p>Following the glint…</p><button data-sheet-action="close">Surface</button></div>');return sheetContent.firstElementChild;},
+      close:closeSheet
+    });
     const fishing=window.WillowmereFishing;
     const fishButton=document.querySelector('#fish-button');
     function fishHere(state=readProgress()){
@@ -2833,6 +2840,7 @@
       refreshSearchButton();
       refreshFishButton();
       diveButton.hidden=!searchAvailable()||!diveHere();
+      caveShore?.show(!diveButton.hidden,livedState);
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);
       swimButton.hidden=!swimNear;
