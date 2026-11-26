@@ -156,13 +156,20 @@
     knight:cue('The Iron Oath',92,8,[38,46,43,45],[[62,0,69,0,74,0,0,0],[70,0,77,0,74,0,0,0],[67,0,74,0,79,0,77,0],[69,0,76,0,73,0,61,0]],'reed','strings',[0,2,4,6]),
     guardian:cue('Ancient Stone',64,8,[36,37,39,35],[[60,0,67,0,0,66,0,0],[61,0,68,0,0,67,0,0],[63,0,70,0,0,69,0,0],[59,0,66,0,0,62,0,0]],'strings','bell',[0,4])
   };
+  const cueBookmarks=new Map();
+  function level(){return (kind==='battle'?.88:.42)*mix*(getCue()?.level?.()??1);}
+  function refreshLevel(){
+    if(master&&unlocked&&enabled)master.gain.setTargetAtTime(level(),context.currentTime,.12);
+  }
+  const colors={voice,strike};
   const getCue=()=>Object.hasOwn(cues,battle)?cues[battle]:null;
   const score=()=>battle==='duke'?duke:battle==='shades'?moon:ordinary;
   const pulse=()=>{
     const c=getCue();
-    return c?60/c.tempo/(c.meter===6?3:2):60/score().tempo/(battle==='duke'?3:2);
+    return c?60/c.tempo/(c.subdivision||(c.meter===6?3:2)):60/score().tempo/(battle==='duke'?3:2);
   };
   function scheduleCue(c,n,when){
+    if(c.render){c.render(n,when,pulse(),colors);return;}
     const bar=Math.floor(n/c.meter),idx=bar%c.roots.length,pos=n%c.meter,dt=pulse();
     const r=c.roots[idx],note=c.line[idx][pos],half=c.meter/2,answer=bar%c.roots.length!==bar%(2*c.roots.length);
     const ambient=kind!=='battle';
@@ -236,7 +243,7 @@
       if(quiet()||requested!==battle||!master)return;
       unlocked=context.state==='running';
       if(unlocked){
-        master.gain.setTargetAtTime((kind==='battle'?.88:.42)*mix,context.currentTime,.12);
+        refreshLevel();
         nextTime=Math.max(nextTime,context.currentTime+.045);
         if(!clock)clock=setInterval(scheduleAhead,100);
         scheduleAhead();
@@ -251,7 +258,9 @@
       if(embedded&&preference()!==enabled)sync();
       return;
     }
-    silence();battle=selected;step=0;embedded=isEmbedded;mix=1;
+    const bookmark=getCue()?.resumeKey;
+    if(bookmark)cueBookmarks.set(bookmark,step);
+    silence();battle=selected;step=cueBookmarks.get(getCue()?.resumeKey)||0;embedded=isEmbedded;mix=1;
     kind=sceneIds.has(selected)?'ambient':'battle';
     enabled=preference();unlocked=!!context&&context.state==='running';
     if(battle)interfaceButton();
@@ -270,7 +279,7 @@
     updateButton();
   }
   function stop(){silence();battle='';step=0;updateButton();}
-  function onGesture(e){if(e.target!==button&&!e.target?.closest?.('#music-toggle')&&battle&&enabled&&!unlocked)void resume();}
+  function onGesture(e){if(e.target!==button&&!e.target?.closest?.('#music-toggle,[data-west-mute]')&&battle&&enabled&&!unlocked)void resume();}
   document.addEventListener('pointerdown',onGesture,{capture:true,passive:true});
   document.addEventListener('click',onGesture,{capture:true,passive:true});
   document.addEventListener('keydown',onGesture);
@@ -284,6 +293,15 @@
   const sceneIds=new Set(['healer','healer-haunted','tavern','mara-counter','shop','forest-cottage','house-books',
     'west-cottage','alchemist-workshop','garden-roots','sluice-chamber','forest','fishing','swimming','diving','moth-talk']);
   root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,setEnabled,
+    registerScores(scores){
+      for(const score of scores){
+        if(!Object.hasOwn(cues,score.id)){
+          cues[score.id]=score;
+          if(score.ambient)sceneIds.add(score.id);
+        }
+      }
+    },
+    refreshLevel,
     // Short room effects share the score's mute, visibility and fade bus.
     effect(play){if(!quiet()&&master&&context?.state==='running')play(context,master);},
     duck(value){
@@ -291,7 +309,7 @@
       const next=1-Math.max(0,Math.min(.95,value));
       if(Math.abs(next-mix)<.025&&!(next===1&&mix!==1))return;
       mix=next;
-      if(master&&unlocked&&enabled)master.gain.setTargetAtTime((kind==='battle'?.88:.42)*mix,context.currentTime,.16);
+      if(master&&unlocked&&enabled)master.gain.setTargetAtTime(level(),context.currentTime,.16);
     },
     status:()=>({battle,enabled,unlocked,contextState:context?.state||'none'})};
   const room=(root.location?.pathname||'').split('/')[1];
