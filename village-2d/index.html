@@ -1340,23 +1340,17 @@
     }
     function inspectMill(){
       const s=readProgress(),hasSluice=window.WillowmereSluice?.canEnter(s);
-      const sluice=hasSluice?'<button data-sheet-action="mill-sluice-warden">'+
-        (s.story.sluiceWardenDefeated?'Revisit the sluice · Sluice Warden':'Follow the rubbing · Face the Sluice Warden')+'</button>':'';
-      const sluiceHint=hasSluice?'<p>The rubbing marks a separate stair under the waterwheel.</p>':'';
-      if(s.story.candlegrinDefeated){
-        openSheet('<div class="rune">◇</div><h2>The old mill · After the bells</h2><p>'+
-          (s.story.millBellFound?'The little bell rests in your pouch. The mill itself is silent. Perhaps someone at the House of Books recognizes its root-shaped crack.':
-          'The Candlegrin has vanished. The mill is silent except for something scratching deep beneath the boards. One cracked little bell lies on the doorstep.')+
-          '</p>'+sluiceHint+'<div class="skill-actions">'+sluice+(s.story.millBellFound?'':'<button class="primary" data-sheet-action="mill-collect-bell">Examine the fallen bell</button>')+
-          '<button data-sheet-action="close">Leave the mill</button></div>');return;
-      }
-      const line=s.story.candlegrinDefeated?'The old mill is still. A little tarnished bell lies on the doorstep, although you never saw it fall. Something scratches beneath the boards.':
-        s.story.candlegrinSeen?'A solitary bell rings from inside the mill. You recognize the sound. Someone has been following you.':
-        'The mill has stood silent for years. Tonight a little bell rings behind the boarded shutters. You hear a laugh that stops whenever you listen.';
-      openSheet('<div class="rune">☾</div><h2>The old mill</h2><p>'+line+'</p><p>Do you dare listen at the shutters?</p>'+sluiceHint+'<div class="skill-actions">'+sluice+
-        '<button class="primary" data-sheet-action="mill-listen">Listen carefully · Spot check</button>'+
-        (s.story.candlegrinSeen&&!s.story.candlegrinDefeated?'<button data-sheet-action="mill-encounter">Call to the stranger</button>':'')+
-        '<button data-sheet-action="close">Keep walking</button></div>');
+      const stairs=hasSluice?'<button class="primary" data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel</button>':'';
+      const bell=s.story.candlegrinDefeated&&!s.story.millBellFound?
+        '<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-collect-bell">Examine the fallen bell</button>':'';
+      const listen=!s.story.candlegrinDefeated?'<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-listen">Listen at the shutters · Spot check</button>':'';
+      const stranger=s.story.candlegrinSeen&&!s.story.candlegrinDefeated?
+        '<button data-sheet-action="mill-encounter">Call to the stranger</button>':'';
+      const clue=hasSluice?'Your rubbing shows stairs under the waterwheel.':
+        s.story.candlegrinDefeated?(s.story.millBellFound?'Take the cracked bell to the House of Books.':'A cracked bell lies by the door.'):
+        s.story.candlegrinSeen?'You hear that bell again.':'A bell rings behind the shutters.';
+      openSheet('<div class="rune">☾</div><h2>The Old Mill</h2><p>'+clue+'</p><div class="skill-actions">'+
+        stairs+bell+listen+stranger+'<button data-sheet-action="close">Leave the mill</button></div>');
     }
     const horrorVeil=document.querySelector('#horror-veil');
     function startMillCheck(){
@@ -1903,7 +1897,11 @@
       return 'Tap Village Map, then Find battles to get lockpicks.';
     }
     function mapQuestHint(state,active){
-      if(!active)return 'The seven chapters are complete. Optional: take the rubbing to the Old Mill.';
+      if(!active){
+        if(state.story?.sluiceWardenDefeated)return 'Optional: revisit the stairs under the Old Mill’s waterwheel.';
+        if(!state.inventory?.millRootToken)return 'Optional: return to Garrick’s root wall to pick up the Old Mill rubbing.';
+        return 'Optional: take the rubbing to the Old Mill. Take the stairs under the waterwheel.';
+      }
       const story=state.story||{},tools=!!state.inventory?.lockpickTools;
       const atBarredDoor=()=>tools?'At the door, pick the lock or use a Strength check on the boards.':'At the door, use a Strength check on the planks, or return with lockpicks.';
       switch(active.id){
@@ -1982,14 +1980,16 @@
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
+      const missingRubbing=!active&&!state.inventory?.millRootToken&&!state.story?.sluiceWardenDefeated;
       const objective=active?'Next: '+active.number+'. '+active.name:'Village quests complete';
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong><p>'+mapQuestHint(state,active)+'</p>'+
         (battleFirst?battleButton:topRoute?routeButton(active,true):!active?
-          '<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>':'')+'</section>'+
+          (missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):
+          '<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>'):'')+'</section>'+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
-        (!active?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
+        (!active&&!missingRubbing?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
         (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
@@ -2919,14 +2919,15 @@
       if(Math.hypot(hero.x-bridlePost.x,hero.y-bridlePost.y)<32){
         nearby={id:'westStable'};interact.hidden=false;interact.textContent='Enter West Stable';interact.setAttribute('aria-label','Enter West Stable');return;
       }
-      if(nearby?.id==='westStable')interact.setAttribute('aria-label','Inspect a nearby place');
+      const inspectName=candidate?.id==='mill'?'Inspect the Old Mill':'Inspect a nearby place';
+      if(interact.getAttribute('aria-label')!==inspectName)interact.setAttribute('aria-label',inspectName);
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         const state=readProgress();
         interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.id==='forestNest'?'Inspect the crow’s nest':candidate.skill?'Try '+candidate.skill:
           (candidate.id==='shop'||candidate.id==='tavern')?
             (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
-          candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':'Inspect';
+          candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':candidate.id==='mill'?inspectName:'Inspect';
       }
     }
     const swimButton=document.querySelector('#swim-button');

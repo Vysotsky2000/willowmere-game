@@ -166,5 +166,27 @@ test('Only the finished campaign offers a shortcut to the optional mill',()=>{
  const action=segment(village,"if(action==='village-map-optional-mill'){","      if(action.startsWith('village-map-select-')");
  assert.match(action,/if\(campaign.describe\(readProgress\(\)\).next\)return/);
  assert.match(action,/planVillageMapRoute\('mill'\)/);
- assert.match(village,/!active\?\s*'<button type="button" data-sheet-action="village-map-optional-mill"/);
+ assert.match(village,/<button type="button" data-sheet-action="village-map-optional-mill"/);
+});
+
+test('Old Mill puts the waterwheel stairs first only when the existing gate opens',()=>{
+ const inspect=segment(village,'    function inspectMill(){','    const horrorVeil=');
+ let markup='',state={story:{},inventory:{}};
+ const scope={window:{WillowmereSluice:sluice},readProgress:()=>state,openSheet:html=>{markup=html;}};
+ vm.runInNewContext(inspect,scope);
+ scope.inspectMill();
+ assert.doesNotMatch(markup,/mill-sluice-warden/);
+ assert.match(markup,/class="primary" data-sheet-action="mill-listen"/);
+ for(const {complete} of campaign.chapters)state.story[complete]=true;
+ assert.match(guidance(state),/Garrick’s root wall.+pick up the Old Mill rubbing/);
+ state.inventory.millRootToken=true;
+ assert.match(guidance(state),/Take the stairs under the waterwheel/);
+ scope.inspectMill();
+ assert.match(markup,/class="primary" data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel/);
+ assert.ok(markup.indexOf('mill-sluice-warden')<markup.indexOf('mill-listen'));
+ state.story.candlegrinDefeated=true;scope.inspectMill();
+ assert.match(markup,/mill-collect-bell/);
+ assert.doesNotMatch(markup,/mill-listen/);
+ state.story.millBellFound=true;scope.inspectMill();
+ assert.doesNotMatch(markup,/mill-collect-bell/);
 });
