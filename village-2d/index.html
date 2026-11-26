@@ -3347,6 +3347,13 @@
     document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
     if(!profiles.selectedExplicitly()||new URLSearchParams(location.search).get('characters')==='1')
       openCharacters();
+    else if(new URLSearchParams(location.search).get('route')==='worn-shield'){
+      const state=readProgress();
+      if(campaign.describe(state).next==='shop')showVillageMap('shop');
+      const url=new URL(location.href);
+      url.searchParams.delete('route');
+      history.replaceState(history.state,'',url);
+    }
   })();
   </script>
 </body>
