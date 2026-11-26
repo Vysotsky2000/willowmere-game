@@ -121,7 +121,7 @@ function openDialog(heading,line,choices,art){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
  else{let i=0;dialogTimer=setInterval(()=>{i=Math.min(line.length,i+1);speech.textContent=line.slice(0,i);if(i===line.length){clearInterval(dialogTimer);typing=false;}},25);}
  for(const c of choices){const b=document.createElement('button');b.textContent=c.label;if(c.primary)b.className='primary';
-  b.onclick=()=>{if(typing){clearInterval(dialogTimer);speech.textContent=fullLine;typing=false;return;}
+  b.onclick=()=>{if(typing&&!c.immediate){clearInterval(dialogTimer);speech.textContent=fullLine;typing=false;return;}
    closeDialog();if(c.label.trim().endsWith('?'))askMaraQuestion(c);else c.act?.();};actions.append(b);}
 }
 function closeDialog(){clearInterval(dialogTimer);shade.hidden=true;typing=false;actions.innerHTML='';}
@@ -185,7 +185,7 @@ function battle(foe,origin){if(fighting)return;fighting=true;persistPosition();
 function interactHere(){if(!near)return;if(near.id==='exit')leave();else if(near.id==='mara')mara();else if(near.id==='pantry')pantry();else if(near.id==='cellar')cellar();else candle();}
 interact.onclick=interactHere;
 document.querySelector('#character').onclick=()=>{const s=read();openDialog(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),'Level '+(s.level||1)+' · Health '+(s.hp??4)+' / '+(s.maxHp||4)+' · '+(s.gold||0)+' gold.\nLast Candle: '+(s.story.tavernQuestComplete?'completed':s.story.tavernShadeCleared?'return to Mara':s.story.tavernClueRead?'defend the candle':s.story.tavernRatsCleared?'search the cellar':s.story.tavernRatScoutsDefeated?'defeat Duke Gnaw in the bottom-right pantry':'defeat the rats at the cellar door')+'.'+(s.testKit?'\nTest Kit: one-hit sword ACTIVE.':''),
-  [{label:'Continue',primary:true,act:()=>{}},
+  [{label:'Continue',primary:true,act:()=>{}},{label:'Attributes and skills',immediate:true,act:()=>window.WillowmereInventoryUI.open('hero')},
    {label:s.testKit?'Turn off Test Kit':'Enable Test Kit',act:()=>{s.testKit=!s.testKit;save(s);toast(s.testKit?'Test Kit enabled for this character.':'Normal equipment restored.');}}],maraPortrait);};
 function closest(){let result=null,d=136;for(const t of things){const distance=Math.hypot(hero.x-t.x,hero.y-t.y);if(distance<d){d=distance;result=t;}}return result;}
 function move(dx,dy){

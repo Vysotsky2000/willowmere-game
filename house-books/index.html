@@ -43,7 +43,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag the joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-text"><div class="dialog-top"><img id="portrait" class="portrait" alt="Illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <dialog id="book-dialog" aria-labelledby="book-title"></dialog>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/skill-challenge.js"></script><script src="/indoor-joystick.js"></script><script src="/indoor-atmosphere.js"></script><script src="/indoor-geometry.js"></script><script src="/indoor-layouts.js"></script><script src="./library-movement.js"></script><script src="./foreground-alpha.js?v=desk-contact1"></script><script src="/moon-scare.js"></script><script src="/listener-encounter.js"></script>
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/skill-challenge.js"></script><script src="/indoor-joystick.js"></script><script src="/indoor-atmosphere.js"></script><script src="/indoor-geometry.js"></script><script src="/indoor-layouts.js"></script><script src="./library-movement.js"></script><script src="./foreground-alpha.js?v=desk-contact1"></script><script src="/moon-scare.js"></script><script src="/listener-encounter.js"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
 <script src="./books.js"></script>
 <script>
@@ -193,16 +193,24 @@ function archive(){
  }
  if(s.story.libraryCabinetOpen){librarian();return;}
  if(!s.story.libraryShadeDefeated){dialogue('The archive cabinet',objective(s.story).text);return;}
- const bonus=(Number(s.skills?.['Open Lock'])||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);
- dialogue('The archive cabinet','Pick the lock to open the archive cabinet.',[
-  {label:'Pick the lock',primary:true,act:()=>window.WillowmereSkillChallenge.openQuick({
-   title:'Open Lock · The archive cabinet',description:'Answer one math question, then roll the die.',skillName:'Open Lock',skillBonus:bonus,dc:10,
+ const training=window.WillowmereTraining;
+ function check(name,bonus){
+  window.WillowmereSkillChallenge.openQuick({
+   title:name+' · The archive cabinet',description:'Answer one math question, then roll the die.',skillName:name,skillBonus:bonus,dc:10,
    onComplete:result=>{
+    if(window.WillowmereProfiles.saveKey()!==key)return;
     if(!result.success){dialogue('Still locked','You can try the lock again.',[{label:'Try again',primary:true,act:archive},{label:'Later'}]);return;}
-    const t=read();t.story.libraryCabinetOpen=true;save(t);librarian();
+    const t=read();if(!t.story.libraryCabinetOpen){t.story.libraryCabinetOpen=true;if(!save(t))return;}librarian();
    }
-  })},
-  {label:'Read the lock',act:()=>dialogue('The brass lock','Three tiny teeth on the lock are shaped like roots.',[{label:'Back',act:archive}])},
+  });
+ }
+ const dexBonus=training.rank(s,'Open Lock')+training.modifier(training.score(s,'DEX'));
+ const intBonus=training.modifier(training.score(s,'INT'));
+ dialogue('The archive cabinet','Pick the lock or read its pattern.',[
+  {label:'Pick the lock',primary:true,act:()=>check('Open Lock',dexBonus)},
+  {label:'Read the lock',act:()=>dialogue('The brass lock','Three tiny teeth on the lock are shaped like roots. Follow their pattern.',[
+   {label:'Work out the pattern · INT '+training.signed(intBonus),primary:true,act:()=>check('Intelligence',intBonus)},
+   {label:'Back',act:archive}])},
   {label:'Step back'}]);
 }
 function battle(enemy,foe){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-library-combat','1');sessionStorage.setItem('willowmere-library-foe',foe);sessionStorage.setItem('willowmere-library-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}document.body.style.transition='filter .25s';document.body.style.filter='brightness(.25)';setTimeout(()=>location.assign('/combat/?villageEncounter='+enemy),260);}
@@ -220,7 +228,7 @@ function scareSettings(){const scare=window.WillowmereMoonScare;dialogue('Moon S
  {label:'Gentle',act:()=>{scare.setMode('soft');toast('Moon Shade scares: GENTLE.');}},
  {label:'Off',act:()=>{scare.setMode('off');toast('Sudden scares disabled.');}},
  {label:'Preview',act:()=>scare.play({omen:'Something watches you.'})}],shadeArt);}
-document.querySelector('#character').onclick=()=>{const s=read();dialogue(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),'Level '+(s.level||1)+' · '+(s.gold||0)+' gold.\n'+objective(s.story).text,[{label:'Continue',primary:true,act:()=>{}},{label:'Scare settings',act:scareSettings}],inkArt);};
+document.querySelector('#character').onclick=()=>{const s=read();dialogue(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),'Level '+(s.level||1)+' · '+(s.gold||0)+' gold.\n'+objective(s.story).text,[{label:'Continue',primary:true,act:()=>{}},{label:'Attributes and skills',act:()=>window.WillowmereInventoryUI.open('hero')},{label:'Scare settings',act:scareSettings}],inkArt);};
 function closest(){let best=null,range=142;for(const thing of things){const d=Math.hypot(hero.x-thing.x,hero.y-thing.y);if(d<range&&(thing.id!=='exit'||d<94)){range=d;best=thing;}}return best;}
 function move(dx,dy){
  const moved=movement.move(hero,dx,dy);

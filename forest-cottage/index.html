@@ -75,7 +75,7 @@ function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null)
  title.textContent=heading;speech.textContent='';actions.innerHTML='';clearInterval(dialogTimer);typing=true;fullLine=line;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
  else{let i=0;dialogTimer=setInterval(()=>{i=Math.min(line.length,i+1);speech.textContent=line.slice(0,i);if(i===line.length){clearInterval(dialogTimer);typing=false;}},24);}
- for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.className=c.primary?'primary':'';b.onclick=()=>{if(typing){clearInterval(dialogTimer);typing=false;speech.textContent=fullLine;return;}closeDialog();c.act?.();};actions.append(b);}
+ for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.className=c.primary?'primary':'';b.onclick=()=>{if(typing&&!c.immediate){clearInterval(dialogTimer);typing=false;speech.textContent=fullLine;return;}closeDialog();c.act?.();};actions.append(b);}
 }
 function closeDialog(){clearInterval(dialogTimer);typing=false;shade.hidden=true;actions.innerHTML='';}
 function skill(which,onSuccess,onFail){const s=read();
@@ -166,7 +166,7 @@ function interactHere(){if(!near||!shade.hidden)return;switch(near.id){case'jour
 interact.onclick=interactHere;
 document.querySelector('#character').onclick=()=>{const s=read();openDialog(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),
  'Level '+(s.level||1)+' · Health '+(s.hp??4)+' / '+(s.maxHp||4)+' · '+(s.gold||0)+' gold.\nThe Bell That Stole a Name: '+(s.story.cottageComplete?'complete':s.story.cottageShadeDefeated?'speak to Ilya':s.story.cottageBellTuned?'fight the Bellwraith':s.story.cottageMirrorHeard?'inspect the blue handbell':s.story.cottageClockSet?'inspect the mirror':s.story.cottageJournalRead?'repair the clock':'read the workbench journal')+'.',
- [{label:'Continue',primary:true}],art.keeper);};
+ [{label:'Continue',primary:true},{label:'Attributes and skills',immediate:true,act:()=>window.WillowmereInventoryUI.open('hero')}],art.keeper);};
 function move(dx,dy){const moved=geometry.move(hero,dx,dy);
  if(moved&&performance.now()-lastSave>5000){lastSave=performance.now();persist();}return moved;}
 function walkTo(p){if(!ready||!shade.hidden)return;route=geometry.findPath(hero,p)||[];

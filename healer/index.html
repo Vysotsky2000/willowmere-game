@@ -412,7 +412,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(instant){dialogText.textContent=text;typing=false;}
    else dialogTimer=setInterval(()=>{i=Math.min(text.length,i+1);dialogText.textContent=text.slice(0,i);if(i===text.length){clearInterval(dialogTimer);typing=false;}},26);
    for(const c of choices){const b=document.createElement('button');b.type='button';b.textContent=c.label;b.className=c.primary?'choice':'';
-      b.addEventListener('click',()=>{if(typing){clearInterval(dialogTimer);typing=false;dialogText.textContent=completeText;return;}
+      b.addEventListener('click',()=>{if(typing&&!c.immediate){clearInterval(dialogTimer);typing=false;dialogText.textContent=completeText;return;}
         closeDialog(true);c.act?.();});dialogActions.append(b);}
    if(source===shadowedMothPortrait)dialogActions.firstElementChild?.focus();
  }
@@ -734,7 +734,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    openDialog('Adventurer · Level '+(s.level||1),'Health: '+(s.hp||1)+' / '+(s.maxHp||4)+' HP units. Gold: '+(s.gold||0)+'.\n'+
       'Moon Shades driven away: '+[1,2,4].filter(bit=>s.story.healerShades&bit).length+' / 3. Cat freed: '+(s.story.healerCatFreed?'yes':'no')+'.\nHealer: '+(s.story.healerRescued?'rescued':'still captive')+'.'+
       '\nOpen Lock: rank '+(s.skills?.['Open Lock']||0)+'.'+(s.testKit?'\nTest Kit: temporary tools and one-hit sword ACTIVE.':''),
-      [{label:'Continue exploring',primary:true,act:()=>{}},
+      [{label:'Continue exploring',primary:true,act:()=>{}},{label:'Attributes and skills',immediate:true,act:()=>window.WillowmereInventoryUI.open('hero')},
        {label:'Scare settings',act:scareSettings},
        {label:s.testKit?'Turn off Test Kit':'Enable Test Kit',act:()=>{s.testKit=!s.testKit;save(s);toast(s.testKit?'Test Kit enabled for this character.':'Normal equipment restored.');}}]);};
  let walkedSinceHaunt=0;

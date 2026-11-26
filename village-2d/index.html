@@ -137,7 +137,7 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=mill-medal1"></script><script src="/badges/art.js?v=mill-medal1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -394,17 +394,16 @@
     const profiles=window.WillowmereProfiles;
     let changingCharacter=false;
     const skillAbility={Climb:'STR',Swim:'STR',Ride:'DEX','Open Lock':'DEX',Spot:'WIS',Hide:'DEX'};
-    const fighterStats={STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10};
-    const fighterSkills={Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1,Hide:0};
     function readProgress(){
       let saved=null;
       try{saved=JSON.parse(localStorage.getItem(saveKey)||'null');}catch(e){}
       if(!saved||typeof saved!=='object')saved={};
+      const baseline=profiles.classes[saved.className]||profiles.classes.Fighter;
       return {...{started:true,className:'Fighter',level:1,xp:0,hp:4,maxHp:4,
-        gold:12,stats:fighterStats,skills:fighterSkills,feats:[],
+        gold:12,feats:[],
         completed:{},answeredSkills:{},story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false},inventory:{lockpickTools:false}},...saved,
-        stats:{...fighterStats,...(saved.stats||{})},
-        skills:{...fighterSkills,...(saved.skills||{})},
+        stats:{...baseline.stats,...(saved.stats||{})},
+        skills:{...baseline.skills,...(saved.skills||{})},
         completed:{...(saved.completed||{})},
         answeredSkills:{...(saved.answeredSkills||{})},
         story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false,...(saved.story||{})},
@@ -505,20 +504,21 @@
       html+='<p>Experience: <b>'+xp+' / '+target+' XP</b></p>';
       const stepHint=window.WillowmereThirdStep?.hint(s);
       if(stepHint)html+='<p><b>The Third Step · Optional</b><br>'+escapeText(stepHint)+'</p>';
-      if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
+      if(levelReady(s))html+='<button class="primary" data-sheet-action="level">'+(s.pendingLevel?'Finish level '+level:'Level up')+'</button>';
       else html+='<p>Win battles and complete skill checks to earn your next level.</p>';
+      const training=window.WillowmereTraining;
+      if(training)html+=training.scheduleSheet(s)+'<h3>Attributes</h3>'+training.attributeSheet(s);
       html+='<h3>Skills · d20 + bonus</h3>';
       if(window.WillowmereDive?.learned(s))html+='<div class="stat-row"><span>Dive</span><b>Learned</b></div>';
-      for(const name of Object.keys(skillAbility)){
-        const rank=statNumber(s.skills[name]);
-        const label=name==='Open Lock'?'Open Lock':name;
-        html+='<div class="stat-row"><span>'+label+' · rank '+rank+
-          '</span><b>'+(skillBonus(s,name)>=0?'+':'')+skillBonus(s,name)+'</b></div>';
+      for(const row of training?.skillChoices(s)||[]){
+        html+='<div class="stat-row"><span>'+escapeText(row.name)+' · rank '+row.value+
+          '</span><b>'+(row.bonus==null?'':training.signed(row.bonus))+'</b></div>';
       }
+      if(training)html+=training.specialtySheet(s);
       html+='<h3>Combat feats</h3><p>'+
         (feats.includes('combo2')?'Improved Combination — three strikes after a correct-answer streak.':
          feats.includes('combo')?'Combat Combination — two strikes after a correct-answer streak.':
-         'Combat Combination can be chosen from level 3; improved strikes from level 5.')+'</p>';
+         'Train Combat Combination on skill levels from level 3. Train improved strikes from level 5.')+'</p>';
       html+='<h3>The healer’s cottage</h3><p>'+(s.testKit?'Test Kit ready: the cottage lock and quest-entry requirements are bypassed for this hero.':
         s.story.healerRescued?'Alden is free. His home is now a sanctuary where you awaken after defeat.':
         s.story.healerDoorOpen?'The door is open. Search the furniture for Moon Shades, rescue Moth the cat, and free Alden.':
@@ -580,6 +580,9 @@
       heroButton.textContent='✦ Lv '+level;
     }
     let healerLockCheck=null,healerAmbushLeaving=false;
+    window.addEventListener('pageshow',event=>{
+      if(event.persisted&&!sheetShade.hidden&&sheetContent.querySelector('#hero-next-title'))showCharacter();
+    });
     window.addEventListener('pageshow',e=>{
       // Back can restore the pre-combat document with a spent navigation timer.
       if(e.persisted&&(healerAmbushLeaving||leavingRatPack))location.reload();
