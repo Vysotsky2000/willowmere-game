@@ -33,7 +33,21 @@ try{if(sessionStorage.getItem('willowmere-cottage-combat')==='1')document.docume
 <style>
 html.encounter-route #world,html.village-level-route #world{display:none!important}
 @media(max-width:430px){
- html.inkbound-encounter #battle-music-button{top:calc(max(13px,env(safe-area-inset-top)) + 102px)!important}
+ html.inkbound-encounter .battle:not(.hidden){
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;
+  align-content:start;row-gap:8px;padding-top:max(13px,env(safe-area-inset-top));
+ }
+ html.inkbound-encounter .battle .battle-top{
+  position:relative;inset:auto;grid-row:1;margin-inline:12px;
+ }
+ html.inkbound-encounter .battle .battle-top small{overflow-wrap:anywhere}
+ html.inkbound-encounter .battle #battle-music-button{
+  position:relative!important;inset:auto!important;transform:none!important;
+  grid-row:2;justify-self:center;
+ }
+ html.inkbound-encounter .battle .battle-message{
+  position:relative;inset:auto;bottom:auto!important;grid-row:3;justify-self:center;
+ }
 }
 .battle-math-hint{margin:0 0 8px;color:#e0c592;font:600 13px/1.4 system-ui,sans-serif;text-align:center}
 html.encounter-route .top-actions,html.village-level-route .top-actions{display:none!important}
@@ -951,6 +965,18 @@ clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
 window.WillowmereBattleMusic?.start(id);
+if(id==='ink-wraith'){
+ const music=M.$('battle-music-button');
+ if(music){
+  const narrow=window.matchMedia('(max-width:430px)');
+  const placeMusic=()=>{
+   if(narrow.matches)M.$('battle-message').before(music);
+   else document.body.append(music);
+  };
+  placeMusic();
+  narrow.addEventListener('change',placeMusic);
+ }
+}
 if(id==='candlegrin'){
  // A successful three-match Spot roll at the mill reveals the intruder's
  // weak spots. Consume the one-time advantage before battle begins.
