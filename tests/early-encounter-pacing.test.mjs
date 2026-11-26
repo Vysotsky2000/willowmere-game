@@ -21,7 +21,7 @@ test('Starter cadence is gentle, distance driven and retires after Alden’s res
  assert.equal(pacing.openingGrace(returned,'defeat'),12000);
  assert.equal(pacing.openingGrace(newHero,'victory'),12000);
  assert.equal(pacing.openingGrace(newHero,''),0);
- assert.match(village,/walkEncounterWeight\(hero.x,hero.y,livedState,forestCanopy\)[\s\S]+now>=encounter.readyAt\)launchEncounter/);
+ assert.match(village,/walkEncounterWeight\(hero.x,hero.y,livedState,forestCanopy\)[\s\S]+encounter.walked>=encounter.next&&now>=encounter.readyAt[\s\S]+launchEncounter/);
  assert.match(village,/data-sheet-action="find-battles"/);
  assert.match(village,/if\(!main\|\|!free\(target.x,target.y\)\|\|!lineFree\(main.end,target\)\)continue;/);
 });
@@ -119,6 +119,37 @@ test('Only eligible natural encounters roll a pack. A first or scripted fight ne
   [hero,'rat',false],[hero,'cellar-rats',true],[hero,'rat-duke',true],[hero,'ink-wraith',true]
  ])assert.equal(pacing.ratPackSize(s,id,natural,noRoll),1);
  assert.equal(pacing.ratPackSize({inventory:{healerCottageMap:true,lockpickTools:true}},'rat',true,()=>.9),3);
+});
+
+test('Western tracks recognize a normal win on old saves and prioritize unfinished non-rat contracts',()=>{
+ for(const s of [{story:{firstBattleLootClaimed:true}},{roamWins:1},{story:{healerRescued:true}},{inventory:{healerCottageMap:true,lockpickTools:true}}]){
+  assert.equal(pacing.canTrackRatPacks(s),true);
+  assert.equal(pacing.firstWesternPack(s),2);
+  assert.equal(pacing.firstWesternPack({...s,shopOwned:{shortbow:true}}),0);
+  assert.equal(pacing.firstWesternPack({...s,testKit:true}),0);
+  for(const [stage,required] of [[0,1],[1,2],[2,1]]){
+   const job={...s,activeJob:stage,questStage:stage,jobProgress:0};
+   assert.equal(pacing.firstWesternPack(job),required);
+   assert.equal(pacing.firstWesternPack({...job,jobProgress:1}),2);
+  }
+ }
+ for(const s of [{},{level:4,winCount:7},{story:{healerDoorOpen:true}},{inventory:{lockpickTools:true}}]){
+  assert.equal(pacing.canTrackRatPacks(s),false);
+  assert.equal(pacing.firstWesternPack(s),0);
+ }
+});
+
+test('Only an outward step well down the painted western road shortcuts the first-pack wait',()=>{
+ const start=village.indexOf('    const westernHunt='),end=village.indexOf('    function followHuntingLane()');
+ const hero={}, scope={hero,projectRoad:()=>({d:5})};
+ vm.runInNewContext(village.slice(start,end)+'this.outbound=fartherDownWesternLane;',scope);
+ for(const [x,y,previousX,previousY,expected] of [
+  [303,578,310,578,false],[229,575,233,575,true],[229,575,224,575,false],
+  [355,664,355,660,true],[355,664,355,668,false],[200,320,206,322,false]
+ ]){
+  Object.assign(hero,{x,y});assert.equal(scope.outbound(previousX,previousY),expected);
+ }
+ Object.assign(hero,{x:229,y:575});scope.projectRoad=()=>({d:35});assert.equal(scope.outbound(233,575),false);
 });
 
 test('A matching encounter launches its pack once and leaves the original victory proof intact',()=>{

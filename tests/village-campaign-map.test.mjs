@@ -47,7 +47,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
  assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
  let state={story:{}}, rendered='', focusSelector='';
- const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,closeSheet(){},fishHere:()=>false,toast(){},
+ const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
   buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
@@ -57,6 +57,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  context.showVillageMap();
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);
+ assert.doesNotMatch(rendered,/track-rat-packs/);
  assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
  assert.match(rendered,/data-fishing-pin transform="translate\(1301 574\)"/);
  assert.match(rendered,/data-sheet-action="village-map-fishing">Find fishing spot/);
@@ -75,6 +76,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  context.followVillageMap('healer');assert.equal(JSON.stringify(context.destination),'{"x":438,"y":563}');
  state={story:{healerRescued:true},inventory:{healerCottageMap:true}};
  context.showHealerMap();assert.match(rendered,/Next: 2\. Lantern Tavern/);
+ assert.match(rendered,/data-sheet-action="track-rat-packs">Track rat packs/);
  assert.match(rendered,/village-map-select-healer" aria-pressed="true"/);
  assert.match(rendered,/use a Strength check on the planks, or return with lockpicks/);
  assert.doesNotMatch(rendered,/House of Books|Worn Shield|Bellkeeper/);
@@ -96,6 +98,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  context.lineFree=(a,b)=>a!==context.hero&&b.x!==422.1;
  assert.equal(context.planVillageMapRoute('forestCottage'),null);
  state={testKit:true};context.showVillageMap('forestCottage');
+ assert.doesNotMatch(rendered,/track-rat-packs/);
  for(const [id,[x,y]] of Object.entries(placements))assert(rendered.includes(`data-campaign-pin="${id}" transform="translate(${x} ${y})"`));
  assert.match(rendered,/No clear route from here/);
  assert.doesNotMatch(rendered,/village-map-follow-forestCottage/);

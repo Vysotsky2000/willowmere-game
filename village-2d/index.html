@@ -143,7 +143,7 @@
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
   <script src="./reedglass/shore.js"></script>
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=boardpacks1"></script>
+  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -339,31 +339,31 @@
       }catch(e){}
       return foe;
     }
-    function launchEncounter(forcedFoe){
-      if(encounter.pending)return;
+    function launchEncounter(forcedFoe,trailSize=0){
+      if(encounter.pending||changingCharacter||profiles.saveKey()!==saveKey)return;
       encounter.pending=true;encounter.count++;
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
-      toast('Something rustles in the dark…');
+      toast(trailSize===2?'Two rats leap onto the lane!':'Something rustles in the dark…');
       document.body.classList.add('encountering');
-      try{
-        sessionStorage.setItem(encounterReturnKey,JSON.stringify({
-          x:hero.x,y:hero.y,face:hero.face,at:Date.now()
-        }));
-      }catch(e){}
-      let foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
+      let foe=typeof forcedFoe==='string'?forcedFoe:trailSize===2?'rat':encounterFoe();
       const zone=forest.zoneAt(hero);
       const biome=zone&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest&villageForestZone='+encodeURIComponent(zone.id):'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
       // save with the RPG; no duplicate combat engine or separate progression.
       encounterTimer=setTimeout(()=>{
         encounterTimer=0;
+        if(changingCharacter||profiles.saveKey()!==saveKey){
+          encounter.pending=false;document.body.classList.remove('encountering');return;
+        }
+        keepPlace();
         let adventure='';
         try{
           if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
           else{
             const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
             const natural=typeof forcedFoe!=='string';
-            const pack=pacing.ratPackSize(readProgress(),foe,natural);
+            const state=readProgress();
+            const pack=trailSize&&natural&&pacing.canTrackRatPacks(state)?trailSize:pacing.ratPackSize(state,foe,natural);
             if(pack>1)foe='rat';
             const ticket=[saveKey,foe,token,natural];
             if(pack>1)ticket.push(pack);
@@ -435,7 +435,7 @@
     function openSheet(html){
       fishingCheck?.destroy();fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
-      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      cancelWalk();joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
       sheetClose.hidden=false;
       sheetContent.innerHTML=html;sheetShade.hidden=false;
@@ -792,6 +792,7 @@
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='west-stable'){followStableLane();return;}
       if(action==='find-battles'){followHuntingLane();return;}
+      if(action==='track-rat-packs'){followRatTracks();return;}
       if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){
         if(campaign.describe(readProgress()).next)return;
@@ -1810,7 +1811,12 @@
     function toast(text,duration=2600){note.textContent=text;note.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>note.classList.remove('show'),duration);}
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
+    function cancelWalk(){
+      if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
+      route=[];destination=null;
+    }
     function walkTo(point){
+      if(destination?.ratTracks)cancelWalk();
       let building=buildings.find(b=>within(point,b.footprint));
       if(building)point={x:building.entry[0],y:building.entry[1]};
       if(!building&&free(point.x,point.y)&&lineFree(hero,point)){route=[point];destination=point;message.textContent='Walking across open ground';return;}
@@ -1825,9 +1831,14 @@
       const building=campaignBuilding(id);
       if(!building)return null;
       const [x,y]=building.entry,target={x,y};
-      if(free(x,y)&&lineFree(hero,target))return [target];
-      const road=exactRoadRoute(hero,target,true);
+      return planMapWalk(target,id);
+    }
+    function planMapWalk(target,id){
+      const {x,y}=target;
+      if(id&&free(x,y)&&lineFree(hero,target))return [target];
+      const road=exactRoadRoute(hero,target,true,id?48:160);
       if(road&&free(x,y)&&lineFree(road.end,target))return [...road.points,target];
+      if(!id&&free(x,y)&&lineFree(hero,target))return [target];
       // The southern forest spur has an older broken survey segment around
       // roots and props. Validate the short detour in both directions, so
       // Ilya’s door can lead to the next chapter as well as be reached.
@@ -1879,6 +1890,34 @@
         if(reach>bestReach){best=planned;bestReach=reach;}
       }
       return best;
+    }
+    function ratTrackGoal(){
+      return Math.hypot(hero.x-westernHunt.x,hero.y-westernHunt.y)<85?westernPatrolEnds[1]:westernHunt;
+    }
+    function followRatTracks(){
+      if(developerMode||encounter.pending||!pacing.canTrackRatPacks(readProgress()))return;
+      const hint=document.querySelector('#rat-tracks-status');
+      if(roadFollower.isActive()){
+        hint.textContent='Escape the Night Witness first, then follow the rat tracks.';return;
+      }
+      // Always walk a stretch of real road, including when hunting again from the junction.
+      const goal=ratTrackGoal();
+      const planned=planMapWalk(goal);
+      if(!planned){
+        hint.textContent='Walk onto the nearest road, then tap Track rat packs again.';
+        return;
+      }
+      closeSheet();route=planned;destination={...goal,ratTracks:true};
+      message.textContent='Following rat tracks on the western lane…';
+      toast('Follow the tracks. Move the thumbstick to stop.');
+    }
+    function onWesternLane(){
+      return hero.x>=140&&hero.x<=410&&hero.y>=550&&hero.y<=785&&projectRoad(hero).d<=24;
+    }
+    function fartherDownWesternLane(priorX,priorY){
+      const west=hero.x<=westernHunt.x-70&&hero.x<priorX;
+      const south=hero.y>=westernHunt.y+70&&hero.y>priorY;
+      return (west||south)&&onWesternLane();
     }
     function followHuntingLane(){
       const state=readProgress();
@@ -1955,6 +1994,8 @@
     }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
       const state=readProgress(),guide=campaign.describe(state),hunt=pacing.isEarly(state);
+      const tracks=!developerMode&&pacing.canTrackRatPacks(state);
+      const huntPin=tracks?ratTrackGoal():westernHunt;
       const active=guide.houses.find(h=>h.current);
       // Do not reveal undiscovered chapters. Older saves can still see and
       // revisit buildings that were independently opened in their playthrough.
@@ -1997,11 +2038,12 @@
         (battleFirst?battleButton:topRoute?routeButton(active,true):!active?
           (missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):
           '<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>'):'')+'</section>'+
+        (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button></div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
         (!active&&!missingRubbing?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
-        (hunt?'<g data-western-hunt aria-hidden="true" transform="translate('+westernHunt.x+' '+westernHunt.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
+        (hunt||tracks?'<g data-western-hunt aria-hidden="true" transform="translate('+huntPin.x+' '+huntPin.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
@@ -2956,13 +2998,13 @@
     };
     document.querySelector('#zoomin').onclick=()=>zoom=Math.min(2.6,zoom*1.18);
     document.querySelector('#zoomout').onclick=()=>zoom=Math.max(.42,zoom/1.18);
-    joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y){route=[];destination=null;}});
+    joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)cancelWalk();});
     const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
     addEventListener('keydown',e=>{
       if(e.key==='Escape'&&!sheetShade.hidden){e.preventDefault();closeSheet();return;}
       if(!horrorVeil.hidden&&keyMap[e.key]){e.preventDefault();return;}
       if(keyMap[e.key]&&!sheetShade.hidden){e.preventDefault();return;}
-      if(keyMap[e.key]){e.preventDefault();keyDirs.add(keyMap[e.key]);route=[];destination=null;}
+      if(keyMap[e.key]){e.preventDefault();keyDirs.add(keyMap[e.key]);cancelWalk();}
     });
     addEventListener('keyup',e=>{if(keyMap[e.key]){e.preventDefault();keyDirs.delete(keyMap[e.key]);}});
     addEventListener('blur',()=>{joystick.reset();pressed.clear();keyDirs.clear();});
@@ -3201,11 +3243,11 @@
       else if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
-        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length)destination=null;}
+        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)destination=null;}
         else {
           const target={x:hero.x+vx/d*step,y:hero.y+vy/d*step};
           if(lineFree(hero,target)){hero.x=target.x;hero.y=target.y;}
-          else {route=[];destination=null;toast('Road blocked. Use the thumbstick here.');}
+          else {cancelWalk();toast('Road blocked. Use the thumbstick here.');}
         }
         dx=vx;dy=vy;
       }
@@ -3230,17 +3272,30 @@
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
       const earlyEncounters=pacing.isEarly(livedState);
+      const atTracks=destination?.ratTracks&&!route.length&&Math.hypot(hero.x-destination.x,hero.y-destination.y)<1;
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
         !pilgrim.actor()&&!roadFollower.isActive()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&
-        sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&moved>.01){
-        const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
-        encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
-        if(weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt)launchEncounter();
+        sheetShade.hidden&&horrorVeil.hidden&&witnessVeil.hidden&&(moved>.01||atTracks)){
+        if(atTracks)launchEncounter(undefined,2);
+        else if(!destination?.ratTracks){
+          const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
+          encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
+          if(weight>0){
+            const firstPack=developerMode?0:pacing.firstWesternPack(livedState);
+            // An outbound patrol can find its first duo during the opening rest.
+            // Walking back from the fork toward the healer keeps the normal rest.
+            if(firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
+            else if(encounter.walked>=encounter.next&&now>=encounter.readyAt){
+              const keepTarget=firstPack===1&&onWesternLane();
+              launchEncounter(undefined,keepTarget?1:0);
+            }
+          }
+        }
       }
       // A scripted pursuit pauses starter practice rather than erasing the
       // distance already walked. Post-healer encounter behavior is unchanged.
       if(roadFollower.isActive()&&!earlyEncounters)encounter.walked=0;
-      roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden);
+      roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden||!!destination?.ratTracks);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
       const horrorFrame=horrorState(moved);
