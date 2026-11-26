@@ -161,7 +161,7 @@ function pantry(){const s=read();
 }
 function cellar(){const s=read();
  if(!s.story.tavernRatsCleared&&!s.story.tavernRatScoutsDefeated){battle('cellar-rats','tavern-rat-scouts');return;}
- if(!s.story.tavernRatsCleared){openDialog('The rats fled!','The rats fled to the sacks at the bottom right. Their king is there.',[{label:'Follow the rats',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
+ if(!s.story.tavernRatsCleared){openDialog('The rats fled!','The rats fled to the sacks at the bottom right. Their king is there.',[{label:'Follow the rats',primary:true,act:followRatTrail}],'./tavern-interior-v1.webp');return;}
  if(s.story.tavernClueRead){openDialog('Beneath the cellar latch','The silver trail leads to the candle on the middle table.',[{label:'Inspect the candle',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
  const bonus=(Number(s.skills?.Spot)||0)+Math.floor(((Number(s.stats?.WIS)||10)-10)/2);
  window.WillowmereSkillChallenge.open({title:'The cellar · Spot check',
@@ -193,6 +193,12 @@ function move(dx,dy){
  if(moved){walkDistance+=Math.hypot(hero.x-x,hero.y-y);if(performance.now()-lastSaveAt>4500){lastSaveAt=performance.now();persistPosition();}}
  return moved;
 }
+function followRatTrail(){
+ const sacks=things.find(t=>t.id==='pantry');
+ if(!sacks)return;
+ ratFlight=null; // This choice skips only the optional camera guide.
+ walkTo(sacks);
+}
 function walkTo(p){
  if(!ready||!shade.hidden||ratFlight)return;
  route=movement.findPath(hero,p)||[];
@@ -213,7 +219,7 @@ function tavernObjective(story){
  if(story.tavernShadeCleared)return {hint:'Speak to Mara.',target:'mara',visible:true};
  if(story.tavernClueRead)return {hint:'Inspect the candle on the middle table.',target:'candle',visible:true};
  if(story.tavernRatsCleared)return {hint:'Search the cellar door at the back.',target:'cellar',visible:true};
- if(story.tavernRatScoutsDefeated)return {hint:'Search the sacks at the bottom right.',target:null,visible:true};
+ if(story.tavernRatScoutsDefeated)return {hint:'Search the sacks at the bottom right.',target:'pantry',visible:true};
  return {hint:'Search the cellar door at the back.',target:null,visible:true};
 }
 function render(now){requestAnimationFrame(render);if(document.hidden||!ready||document.querySelector("#mara-counter").open)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
@@ -260,7 +266,7 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||d
  const goal=tavernObjective(s.story);
  hint.classList.toggle('tavern-next',goal.visible);
  hint.classList.toggle('screen-reader-only',!goal.visible);
- tavernMarker.hidden=!goal.target||!shade.hidden;
+ tavernMarker.hidden=!goal.target||!shade.hidden||!!ratFlight;
  if(!tavernMarker.hidden){
   const place=things.find(t=>t.id===goal.target);
   const x=innerWidth/2+(place.x-cam.x)*zoom,y=innerHeight/2+(place.y-40-cam.y)*zoom;
