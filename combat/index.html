@@ -1337,7 +1337,7 @@ var dagger=tavernFoe==='tavern-rat-duke'?window.WillowmereLoot.award(M.s,window.
 if(b.source==='roam'){
  if(b.pack&&b.id==='rat'&&!M.s.testKit&&firstBattleEligible&&origin?.[3]===true){
    var bow=window.WillowmereLoot.award(M.s,'shortbow');
-   if(bow)itemNotice+='<div class="feature"><strong>Found: Field shortbow</strong><small>Equip it in your Bag to shoot far rats.</small></div>';
+   if(bow)itemNotice+='<div class="feature"><strong>Found: Field shortbow</strong><small>Open Pack → Gear to equip it and shoot far rats.</small></div>';
  }
  if(b.id==='crow'&&!M.s.testKit){
    window.WillowmereInventory.changeIngredient(M.s,'crowMeat',1);
@@ -1347,7 +1347,7 @@ if(b.source==='roam'){
  var dropped=window.WillowmereLoot.rollDrop(M.s,{
    source:b.source,foe:b.id,biome:params.get('villageBiome'),zone:params.get('villageForestZone')
  });
- if(dropped)itemNotice+='<div class="feature"><strong>Recovered: '+M.esc(dropped.name)+'</strong><small>The creature left behind a piece of old equipment. Open Bag to inspect or equip it.</small></div>';
+ if(dropped)itemNotice+='<div class="feature"><strong>Recovered: '+M.esc(dropped.name)+'</strong><small>Open Pack → Gear to inspect or equip it.</small></div>';
 }
 var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,eligible:firstBattleEligible});
 if(firstBattleLoot?.lockpicks)itemNotice+='<div class="feature"><img class="reward-art" src="/healer/lockpicks-discovery-v1.webp" alt="A leather roll of lockpicks" width="205" height="138"><strong>Found: Leather roll of lockpicks</strong><small>In your Bag. You can try the cottage lock now. Open Lock training helps, but is not required.</small></div>';
