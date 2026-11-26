@@ -600,9 +600,9 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
   <div class="pack-rush-track" aria-hidden="true"><i></i></div>
  </div>
  <div class="battle-land"></div>
- <div class="battle-top"><div><small>ADVENTURER</small><div id="battle-player-hp" class="hearts"></div></div><div class="enemy-panel"><small id="enemy-name">FOREST RAT</small><div id="battle-enemy-hp" class="hearts"></div></div></div>
+ <div class="battle-top"><div><small>ADVENTURER</small><div id="battle-player-hp" class="hearts"></div></div><div class="enemy-panel"><small id="enemy-name"></small><div id="battle-enemy-hp" class="hearts"></div></div></div>
  <div id="fighter" class="combatant fighter"><div class="combatant-figure">🧝</div><div class="shadow"></div></div>
- <div id="monster" class="combatant monster"><div id="monster-figure" class="combatant-figure">🐀</div><div class="shadow"></div></div>
+ <div id="monster" class="combatant monster"><div id="monster-figure" class="combatant-figure"></div><div class="shadow"></div></div>
  <div class="damage-pop" id="damage-pop"></div>
  <div class="battle-message" id="battle-message">A creature blocks the path.</div>
  <div class="boss-speech" id="boss-speech" aria-live="polite" aria-atomic="true"><strong>Duke Gnaw</strong><span id="boss-speech-line"></span></div>
@@ -623,7 +623,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=mara1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=ratwatch1"></script>
-<script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=2"></script><script src="/badges/progress.js?v=moth-hearth1"></script>
+<script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=stableart1"></script><script src="/badges/progress.js?v=moth-hearth1"></script>
 <script>
 
 (function () {
@@ -981,6 +981,8 @@ if(M.dismissToast)M.dismissToast();
 clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
+M.battle.shelfShade=id==='moonshade'&&source==='library'&&document.documentElement.dataset.libraryShade==='library-shade';
+M.BattleArt?.loadEnemy?.(M.battle);
 var roadRat=id==='rat'&&source==='roam'&&!M.s.testKit;
 if(roadRat){
  var inventory=window.WillowmereInventory;
@@ -1018,7 +1020,6 @@ M.$("world").classList.add("hidden");M.$("battle").classList.remove("hidden");
 M.$("battle").dataset.foe=id;
 M.$("fighter").className="combatant fighter";M.$("monster").className="combatant monster";
 M.$("monster-figure").textContent=enemy.icon;M.$("enemy-name").textContent=enemy.name.toUpperCase();
-M.battle.shelfShade=id==='moonshade'&&source==='library'&&document.documentElement.dataset.libraryShade==='library-shade';
 if(M.battle.shelfShade&&M.s.story.cursedBookCleansed===true)M.fightMessage('“You banished my brother.”',3400);
 else M.fightMessage(M.battle.pack?"Tap a rat to aim.":enemy.name+" blocks your path.",950);
 M.clearDukeSpeech();if(id==='rat-duke')M.dukeSpeak(M.battle);if(id==='candlegrin')M.candleSpeak(M.battle);
@@ -1543,11 +1544,43 @@ var B=M.BattleArt={canvas:null,ctx:null,w:0,h:0,images:{},lastDraw:0};
 var heroRects=[[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
 var beetleRects=[[0,550,385,420],[390,550,430,420],[825,550,330,420],[1160,550,376,420]];
 var foes={slime:[0,190,420,370],rat:[385,250,465,310],goblin:[855,40,399,520],bandit:[0,610,420,590],knight:[385,590,475,610],guardian:[865,590,389,610]};
-function image(name,path){var im=new Image();B.images[name]=im;im.src=path;im.onerror=function(){M.toast('Combat artwork could not load. Please reload.',3000);};}
+function artUnavailable(){M.toast('Battle art unavailable. You can keep answering.',3000);}
+function image(name,path){
+ var im=new Image();B.images[name]=im;im.onerror=artUnavailable;im.src=path;
+}
 B.pixelRatio=function(){var mobile=window.innerWidth<700||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);return Math.min(window.devicePixelRatio||1,mobile?1.5:2);};
 B.resize=function(){if(!B.canvas)return;var box=B.canvas.getBoundingClientRect(),d=B.pixelRatio();B.w=Math.round(box.width*d);B.h=Math.round(box.height*d);B.canvas.width=B.w;B.canvas.height=B.h;};
-B.init=function(){B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;B.ctx=B.canvas.getContext('2d');image('combat','/assets/asset-7e8e866e56555c1b.webp');image('foes','/assets/asset-bfaaf01d04c7676e.webp');var roam=new URLSearchParams(location.search).get('villageEncounter');var hauntKit=window.WillowmereHauntFoes;if(hauntKit?.known(roam)){var hauntImage=new Image();B.images[roam]=hauntImage;hauntImage.onerror=()=>M.toast('Creature artwork could not load. Please reload.',3000);hauntKit.loadArt(hauntImage,roam).then(ok=>{if(!ok)hauntImage.onerror();});}if(['moonshade','shadecat'].includes(roam)){image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');image('shadecat','/healer/shadecat-v1.webp');}if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');if(document.documentElement.dataset.libraryShade==='library-shade')image('shelfShade','/house-books/shelf-shade-v1.svg');if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);};
-function draw(im,r,x,y,width,alpha,flip,rotation){if(!im||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
+B.init=function(){
+ B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;
+ B.ctx=B.canvas.getContext('2d');
+ image('combat','/assets/asset-7e8e866e56555c1b.webp');
+ image('foes','/assets/asset-bfaaf01d04c7676e.webp');
+ window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);
+};
+B.loadEnemy=function(battle){
+ var roam=battle.id,hauntKit=window.WillowmereHauntFoes;
+ if(B.images[battle.shelfShade?'shelfShade':roam])return;
+ if(hauntKit?.known(roam)){
+  var hauntImage=new Image();B.images[roam]=hauntImage;hauntImage.onerror=artUnavailable;
+  hauntKit.loadArt(hauntImage,roam).then(ok=>{if(!ok)artUnavailable();});
+ }
+ if(roam==='moonshade'){
+  if(battle.shelfShade)image('shelfShade','/house-books/shelf-shade-v1.svg');
+  else image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');
+ }
+ if(roam==='shadecat')image('shadecat','/healer/shadecat-v1.webp');
+ if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');
+ if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');
+ if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');
+ if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');
+ if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');
+ if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');
+ if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');
+ if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');
+ if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');
+ if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');
+};
+function draw(im,r,x,y,width,alpha,flip,rotation){if(!im?.complete||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
 B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||document.hidden||M.$('battle').classList.contains('hidden'))return;
  // startBattle and resize events size the canvas; avoid a layout read and
  // accidental reallocation each frame when CSS widths are fractional.
@@ -1626,17 +1659,14 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
  else if(b.id==='candlegrin'){
   var masked=B.images.candlegrin;
   if(masked?.naturalWidth)draw(masked,[0,0,masked.naturalWidth,masked.naturalHeight],0,0,ew,dead?.16:1,false,dead?-.24:0);
-  else draw(B.images.foes,foes.goblin,0,0,ew,dead?.35:1,false,0);
  }
  else if(b.id==='crow'||b.id==='hound'){
   var roamingCreature=B.images[b.id];if(roamingCreature?.naturalWidth)draw(roamingCreature,[0,0,roamingCreature.naturalWidth,roamingCreature.naturalHeight],0,0,ew*(b.id==='crow'?1.2:1.27),dead?.2:1,false,dead?-.18:0);
-  else draw(B.images.foes,foes.rat,0,0,ew,dead?.35:1,false,0);
  }
  else if(b.id==='veilmoth'||b.id==='briar-revenant'){
   var forestCreature=B.images[b.id];
   if(forestCreature?.naturalWidth)draw(forestCreature,[0,0,forestCreature.naturalWidth,forestCreature.naturalHeight],0,0,
     ew*(b.id==='veilmoth'?1.45:1.24),dead?.17:1,false,dead?-.21:0);
-  else draw(B.images.foes,foes.goblin,0,0,ew,dead?.35:1,false,0);
  }
  else if(b.id==='ink-wraith'){
   if(librarian?.naturalWidth)draw(librarian,[0,0,librarian.naturalWidth,librarian.naturalHeight],0,0,librarianWidth,dead?.18:1,false,dead?-.2:0);
@@ -1661,19 +1691,17 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   }
  }
  else if(b.id==='moonshade'||b.id==='shadecat'){
-  var shelfArt=b.shelfShade&&B.images.shelfShade?.naturalWidth?B.images.shelfShade:null;
-  var creature=shelfArt||B.images[b.id];
+  var creature=b.shelfShade?B.images.shelfShade:B.images[b.id];
   if(creature?.naturalWidth)draw(creature,[0,0,creature.naturalWidth,creature.naturalHeight],0,0,
-   b.id==='shadecat'?ew*.84:shelfArt?ew*1.08:ew,dead?.20:shelfArt?.88:1,false,dead?-.22:0);
+   b.id==='shadecat'?ew*.84:b.shelfShade?ew*1.08:ew,dead?.20:b.shelfShade?.88:1,false,dead?-.22:0);
  }else if(b.id==='rat-duke'){
   var duke=B.images['rat-duke'];if(duke?.naturalWidth)draw(duke,[0,0,duke.naturalWidth,duke.naturalHeight],0,0,ew*1.47,dead?.2:1,false,dead?-.18:0);
-  else draw(B.images.foes,foes.rat,0,0,ew,dead?.35:1,false,dead?-.22:0);
  }else if(b.id==='rat'&&b.source==='roam'){
   window.WillowmereRatPackView.drawRoadRat(B,ew,dead);
  }else if(b.id==='cellar-rats'){
   var count=dead?1:b.hp>4?3:b.hp>2?2:1;
   for(var k=0;k<count;k++)draw(B.images.foes,foes.rat,(k-(count-1)/2)*ew*.55,0,ew*.62,dead?.24:1,k%2===1,dead?-.15:0);
- }else draw(B.images.foes,foes[b.id]||foes.rat,0,0,ew,dead?.35:1,false,dead?-.22:0);
+ }else if(foes[b.id])draw(B.images.foes,foes[b.id],0,0,ew,dead?.35:1,false,dead?-.22:0);
  c.restore();
  if(hit&&!soloBow&&age<230){
   // The sword stays buried briefly, then pulls free as the creature recoils.
