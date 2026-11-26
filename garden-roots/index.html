@@ -14,36 +14,26 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 #interact[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;top:88px;left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
 #dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#020814da;backdrop-filter:blur(4px)}
 .dialog{width:min(540px,100%);max-height:92dvh;overflow-y:auto;padding:15px;border:1px solid #bfa577;border-radius:15px;background:linear-gradient(155deg,#1e3036,#0b1722);box-shadow:0 24px 58px #000d}
-.dialog-top{display:flex;align-items:flex-start;gap:13px}.portrait{width:105px;height:125px;flex:none;object-fit:cover;object-position:center 25%;border:1px solid #957750;border-radius:10px}.portrait[hidden]{display:none}
-.dialog h2{margin:0 0 9px;color:#f8e4bc;font-size:20px}.dialog p{min-height:84px;margin:0;color:#e8ddce;white-space:pre-line;font:14px/1.6 system-ui,sans-serif}.dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}.dialog-actions button{flex:1;min-width:112px}.dialog-actions .primary{background:linear-gradient(145deg,#765a31,#364445)}
-@media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:99px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
-
-.workshop-hint{position:fixed;top:calc(11px + env(safe-area-inset-top));left:10px;max-width:57%;padding:7px 9px;border:1px solid #ae986a;border-radius:8px;background:#132128eb;font:700 12px/1.4 system-ui,sans-serif;color:#f3ddad;pointer-events:none}
-.measurements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
-.measurements button{min-height:46px}.measurements button:focus-visible{outline:2px solid #d7bd80}
-.root-tablets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 2px}
-.root-tablets[hidden]{display:none}
-.root-tablet{display:flex;justify-content:center;align-items:center;gap:14px;min-height:59px;padding:6px;border:1px solid #777660;border-radius:11px 5px 9px 6px;background:radial-gradient(circle at 21% 28%,#181f24aa 1px,transparent 2px),radial-gradient(circle at 74% 64%,#7d7e6188 1px,transparent 2px),radial-gradient(ellipse at 25% 12%,#53605d88,transparent 72%),linear-gradient(163deg,#404946,#222a2c 71%,#343e39);box-shadow:inset 0 1px #f0d6a139,inset 0 -4px #101715,0 3px 5px #0008}
-.root-tablet:nth-child(even){border-radius:7px 12px 5px 9px}
-.root-incision{display:block;flex:none;width:6px;height:29px;border-radius:47% 33% 40% 30%;background:linear-gradient(90deg,#151b1c 0%,#282729 35%,#d5be8c 70%,#a08962 85%,#716850);transform:rotate(16deg);box-shadow:-1px 0 #151b1c}
-.root-incision:nth-child(2n){transform:translateY(2px) rotate(11deg);height:25px}
-.root-incision:nth-child(3n){transform:translateY(-2px) rotate(20deg);height:28px}
-.dialog.root-math .portrait{display:none}.dialog.root-math p{min-height:0}.measurements .root-exit{grid-column:1/-1}
+#hint{position:fixed;left:10px;padding:7px 9px;border:1px solid #ae986a;border-radius:8px;font:650 13px/1.4 system-ui,sans-serif;pointer-events:none}
 /* The reward is a readable paper copy, not a second puzzle. */
-.dialog.root-reward .portrait{display:none}.dialog.root-reward p{min-height:0}
+
 .mill-rubbing{position:relative;margin:14px 3px 3px;padding:9px 12px 11px;color:#33251b;background:radial-gradient(ellipse at 47% 39%,#f6dd9a86,transparent 68%),repeating-linear-gradient(11deg,#67421a0a 0 1px,transparent 1px 4px),linear-gradient(109deg,#a67c48,#dbbe80 20%,#d5b77a 78%,#a77945);border:1px solid #b68c55;border-radius:18px 6px 12px 7px;box-shadow:inset 0 0 14px #4c321c85,0 5px 8px #0007}
 .mill-rubbing[hidden]{display:none}
 .mill-rubbing svg{display:block;width:min(100%,270px);height:74px;margin:0 auto;color:#443525}
 .mill-rubbing figcaption{display:grid;justify-items:center;gap:2px;text-align:center}
 .mill-rubbing figcaption strong{font-size:16px}.mill-rubbing figcaption small{font:700 12px/1.3 system-ui,sans-serif;color:#3e3026}
-</style></head>
+</style><link rel="stylesheet" href="./root-wall.css?v=1"></head>
 <body>
 <canvas id="scene" aria-label="Walk in the chamber beneath Garrick’s garden with the joystick, arrow keys, or by tapping the floor."></canvas>
-<div id="hint" class="workshop-hint" role="status">Loading beneath the stone wall…</div>
+<button type="button" id="wall-target" aria-label="Touch the copper ring" hidden></button>
+<div id="hint" role="status">Loading beneath the stone wall…</div>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Inspect</button></div></div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-gardener-quest-v1.webp" alt="Garrick"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="root-tablets" id="root-tablets" role="img" hidden></div><figure class="mill-rubbing" id="mill-rubbing" hidden><svg viewBox="0 0 250 80" role="img" aria-label="Blue marks lead to stairs under a mill waterwheel.">
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><h2 id="dialog-title" tabindex="-1"></h2>
+<div class="wall-detail" id="wall-detail" hidden><canvas id="wall-view" width="748" height="478" role="img" aria-label="The root wall"></canvas><div id="root-buttons"></div></div>
+<div id="root-key" hidden><span><i class="root-drop" aria-hidden="true"></i>Dry</span><span><i class="root-drop wet" aria-hidden="true"></i>Wet</span></div>
+<p id="dialog-text" aria-live="polite"></p><div id="root-equation" hidden></div><figure class="mill-rubbing" id="mill-rubbing" hidden><svg viewBox="0 0 250 80" role="img" aria-label="Blue marks lead to stairs under a mill waterwheel.">
 <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
 <path stroke-width="2" d="M27 6Q38 21 24 34L19 49l4 19m2-31Q14 40 11 51L6 56m17-14 13 11 4 14m-18-10-6 9m19-15 10 2 5 6M138 36l29-21 23 18m-43-2v25m29-33 17 11v22m-37-18h11v16m-30 4h60m-55 8h17m44-5h10"/>
 <path stroke-width="2" d="M74 23l-8 17m30-13-8 19m28-12-8 17" stroke="#315964"/>
@@ -56,23 +46,27 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/village-campaign.js?v=healerLock1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
-<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=mill-rubbing1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
+<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=root-cistern1"></script><script src="./root-wall.js?v=1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
 <script>
 (()=>{'use strict';
  const profiles=window.WillowmereProfiles,key=profiles.saveKey(),campaign=window.WillowmereCampaign;
  const movement=window.WillowmereGardenRootsMovement,objects=window.WillowmereGardenRootsObjects,quest=window.WillowmereGardenRootsQuest;
  const $=id=>document.getElementById(id);
  const scene=$('scene'),g=scene.getContext('2d',{alpha:false}),shade=$('dialog-shade'),actions=$('dialog-actions');
- const note=$('note'),hint=$('hint'),interact=$('interact'),tablets=$('root-tablets'),rubbing=$('mill-rubbing');
+ const note=$('note'),hint=$('hint'),interact=$('interact'),rubbing=$('mill-rubbing');
+ const detail=$('wall-detail'),wallCanvas=$('wall-view'),rootButtons=$('root-buttons'),wallTarget=$('wall-target');
+ const wallArt=window.WillowmereRootWall,reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'gardenRoots')){location.replace('/village-2d/');return;}
  const entry=read(),saved=entry.gardenRootsPosition;
- let completed=!!entry.story?.gardenRootsComplete;
+ let completed=!!entry.story?.gardenRootsComplete,hasRubbing=!!entry.inventory?.millRootToken;
+ let mask=quest.brushed(entry),wall,ringWalk=false,openedAt=null,detailStamp='';
  const hero={...(saved&&movement.walkable(saved.x,saved.y)?saved:objects.spawn),face:saved?.face||'up'};
- let camera={x:hero.x,y:hero.y},route=[],last=performance.now(),lastSave=0,near=null,ready=false,zoom=.84,notice=0;
+ const lookAhead=()=>innerWidth<600?115:0;
+ let camera={x:hero.x,y:hero.y-lookAhead()},route=[],last=performance.now(),lastSave=0,near=null,ready=false,zoom=.84,notice=0;
  const pressed=new Set(),keys={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]};
- const joystick=window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if(x||y)route=[];});
+ const joystick=window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if(x||y){route=[];ringWalk=false;}});
  const foreground=window.WillowmereGardenRootsForeground;let layers=[];
  const map=new Image(),atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
  const items=[{...objects.roots,id:'roots'},{...objects.exit,id:'exit'}];
@@ -80,55 +74,116 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function persist(){const s=read();s.gardenRootsPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};store(s);}
  function leave(){persist();location.assign('/village-2d/');}
  $('leave').onclick=leave;
- function disableMotion(){route=[];pressed.clear();joystick.reset();}
- function close(){shade.hidden=true;actions.textContent='';interact.focus?.({preventScroll:true});}
- function dialogue(title,speech,buttons,grid=false,showMarks=grid,showRubbing=false){
-  disableMotion();shade.hidden=false;tablets.hidden=!showMarks;rubbing.hidden=!showRubbing;
-  const dialog=tablets.closest('.dialog');
-  dialog.classList.toggle('root-math',showMarks);dialog.classList.toggle('root-reward',showRubbing);$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
-  const controls=grid?document.createElement('div'):actions;
-  if(grid){controls.className='measurements';actions.append(controls);}
-  for(const [name,act,primary] of buttons){
-   const b=document.createElement('button');b.type='button';b.textContent=name;if(primary)b.className='primary';if(grid&&name==='Step back')b.classList.add('root-exit');b.onclick=act;controls.append(b);
+ function disableMotion(){route=[];ringWalk=false;pressed.clear();joystick.reset();}
+ function close(){
+  shade.hidden=true;actions.replaceChildren();rootButtons.replaceChildren();
+  (near?.id==='roots'?interact:$('leave')).focus({preventScroll:true});
+ }
+ function panel(title,line,buttons,{wallView=false,math=false,paper=false}={}){
+  disableMotion();
+  shade.hidden=false;detail.hidden=!wallView;rubbing.hidden=!paper;
+  $('dialog-title').textContent=title;$('dialog-text').textContent=line;
+  $('root-key').hidden=!math;$('root-equation').hidden=!math;
+  rootButtons.replaceChildren();actions.replaceChildren();detailStamp='';
+  for(const {label,act,kind,aria} of buttons){
+    const b=document.createElement('button');b.type='button';b.textContent=label;
+    if(kind)b.className=kind;if(aria)b.setAttribute('aria-label',aria);
+    b.onclick=act;actions.append(b);
   }
-  controls.querySelector?.('button')?.focus?.({preventScroll:true});
+  // Never suggest a numerical answer with initial focus.
+  $('dialog-title').focus({preventScroll:true});
  }
- function showClue(title='The Old Mill mark'){
-  dialogue(title,quest.clue,[['Return to village',leave,true],['Keep exploring',close]],false,false,!!read().inventory?.millRootToken);
+ const back={label:'Step back',act:close,kind:'step-back'};
+ function showClue(){
+  if(!read().inventory?.millRootToken){showStone();return;}
+  panel('The Old Mill rubbing',quest.clue,[
+    {label:'Return to village',act:leave,kind:'primary'},{label:'Keep exploring',act:close}
+  ],{paper:true});
  }
- function inspectRoots(){
+ function liftRubbing(){
+  const s=read();
+  if(quest.copyMissingRubbing(s)&&!store(s)){toast('Could not save the rubbing. Try again.');return;}
+  hasRubbing=true;showClue();
+ }
+ function showStone(){
+  panel('The stone lifts','A wheel. Steps beneath it. Your paper takes the blue mark.',[
+    {label:read().inventory?.millRootToken?'See the rubbing':'Take the rubbing',act:liftRubbing,kind:'primary'},back
+  ],{wallView:true});
+ }
+ function inspectRoots(feedback=''){
+  const s=read();completed=!!s.story?.gardenRootsComplete;mask=quest.brushed(s);
   if(completed){showClue();return;}
-  const {groups,perGroup,choices}=quest.puzzle;
-  tablets.setAttribute('aria-label',groups+' stones. '+perGroup+' marks on each stone.');
-  tablets.replaceChildren(...Array.from({length:groups},()=>{
-   const stone=document.createElement('span');stone.className='root-tablet';
-   for(let i=0;i<perGroup;i++){const mark=document.createElement('i');mark.className='root-incision';stone.append(mark);}
-   return stone;
-  }));
-  dialogue('Count the root marks','How many marks in all?',[
-   ...choices.map(n=>[n+' marks',()=>answerRoots(n)]),['Step back',close]
-  ],true);
- }
- function answerRoots(n){
-  const s=read(),result=quest.answer(s,n);
-  if(result==='incorrect'){
-   dialogue('Not quite','Count each stone, then add the groups.',[['Try again',inspectRoots,true],['Step back',close]],false,true);
-   return;
+  const {groups,perGroup,wetMarks,choices}=quest.puzzle;
+  if(mask===quest.allRoots){
+    panel('Water the roots',feedback||'How many dry marks need a drop?',[
+      ...choices.map(n=>({label:String(n),aria:n+' drops',act:()=>pour(n),kind:'drop-choice'})),back
+    ],{wallView:true,math:true});
+    $('root-equation').textContent=groups+' × '+perGroup+' − '+wetMarks.length+' = ?';
+    wallCanvas.setAttribute('aria-label',groups+' roots with '+perGroup+' marks each. '+wetMarks.length+' marks are wet.');
+    return;
   }
-  if(result==='complete'){completed=true;showClue();return;}
-  if(!store(s)){dialogue('Progress not saved','This browser would not save your answer. Try again when storage is available.',[['Try again',inspectRoots,true],['Step back',close]]);return;}
-  completed=true;
-  showClue('A trail to the Old Mill');
+  panel('The root knots','Tap each mossy knot.',[back],{wallView:true});
+  const traced=wallArt.roots.filter((_,i)=>mask&(1<<i)).length;
+  wallCanvas.setAttribute('aria-label',traced+' of '+groups+' root knots uncovered.');
+  wallArt.roots.forEach((root,i)=>{
+    if(mask&(1<<i))return;
+    const b=document.createElement('button');b.type='button';b.className='root-touch';
+    b.setAttribute('aria-label','Brush the '+root.name+' knot');
+    b.style.left=(root.x-wallArt.view.x)/wallArt.view.w*100+'%';
+    b.style.top=(root.y-wallArt.view.y)/wallArt.view.h*100+'%';
+    b.onclick=()=>brush(i);rootButtons.append(b);
+  });
  }
+ function waterSound(hz){
+  window.WillowmereBattleMusic?.effect((audio,bus)=>{
+    const tone=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+    tone.frequency.setValueAtTime(hz,now);tone.frequency.exponentialRampToValueAtTime(hz*.68,now+.19);
+    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.43);
+    tone.connect(gain);gain.connect(bus);tone.onended=()=>{tone.disconnect();gain.disconnect();};
+    tone.start(now);tone.stop(now+.45);
+  });
+ }
+ function brush(index){
+  const s=read();
+  if(quest.brush(s,index)){
+    if(!store(s)){toast('Could not save. Tap the knot again.');return;}
+    waterSound([294,392,330,440][index]);
+  }
+  inspectRoots();
+ }
+ function pour(n){
+  const s=read(),result=quest.answer(s,n);
+  if(result==='incorrect'){inspectRoots('Leave out the two wet marks. Try again.');return;}
+  if(result!=='solved'){inspectRoots();return;}
+  if(!store(s)){inspectRoots('Could not save. Try your number again.');return;}
+  completed=true;hasRubbing=true;openedAt=performance.now();waterSound(220);showStone();
+ }
+ function walkToRing(){
+  if(!ready||!shade.hidden)return;
+  if(near?.id==='roots'){inspectRoots();return;}
+  route=movement.findPath(hero,objects.roots)||[];ringWalk=route.length>0;
+ }
+ wallTarget.onclick=walkToRing;
  function doInteract(){
-  if(!shade.hidden||!near)return;
+  if(!shade.hidden)return;
+  if(!near){walkToRing();return;}
   if(near.id==='exit')leave();else inspectRoots();
  }
  interact.onclick=doInteract;
  addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!shade.hidden){close();return;}
-  if(!shade.hidden)return;
-  if(keys[e.key]){e.preventDefault();pressed.add(e.key);route=[];}
+  if(!shade.hidden){
+   if(e.key==='Tab'){
+    const controls=Array.from(shade.querySelectorAll('button'));
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('dialog-title'))){e.preventDefault();last?.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
+   }
+   return;
+  }
+  if(e.target.closest?.('button')&&(e.key==='Enter'||e.key===' '))return;
+  if(keys[e.key]){e.preventDefault();pressed.add(e.key);route=[];ringWalk=false;}
   if(e.key==='Enter'&&near){e.preventDefault();doInteract();}
  });
  addEventListener('keyup',e=>pressed.delete(e.key));addEventListener('blur',disableMotion);
@@ -138,7 +193,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  scene.addEventListener('pointerup',e=>{
   if(!pointer||pointer.id!==e.pointerId)return;const start=pointer;pointer=null;
   if(!shade.hidden||Math.hypot(e.clientX-start.x,e.clientY-start.y)>13)return;
-  route=movement.findPath(hero,{x:camera.x+(e.clientX-innerWidth/2)/zoom,y:camera.y+(e.clientY-innerHeight/2)/zoom})||[];
+  ringWalk=false;route=movement.findPath(hero,{x:camera.x+(e.clientX-innerWidth/2)/zoom,y:camera.y+(e.clientY-innerHeight/2)/zoom})||[];
  });
  function frame(now){
   requestAnimationFrame(frame);if(document.hidden||!ready)return;
@@ -159,22 +214,45 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
   zoom=w<600?.84:Math.max(.68,Math.min(1.2,h/1480));
   const hx=Math.min(movement.W/2,w/(2*zoom)),hy=Math.min(movement.H/2,h/(2*zoom));
-  camera.x+= (hero.x-camera.x)*Math.min(1,dt*9);camera.y+=(hero.y-camera.y)*Math.min(1,dt*9);
+  camera.x+= (hero.x-camera.x)*Math.min(1,dt*9);camera.y+=(hero.y-lookAhead()-camera.y)*Math.min(1,dt*9);
   camera.x=Math.max(hx,Math.min(movement.W-hx,camera.x));camera.y=Math.max(hy,Math.min(movement.H-hy,camera.y));
   if(scene.width!==Math.round(w*dpr)||scene.height!==Math.round(h*dpr)){scene.width=Math.round(w*dpr);scene.height=Math.round(h*dpr);}
   g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#111719';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-camera.x,-camera.y);
   g.drawImage(map,0,0,movement.W,movement.H);
+  const elapsed=openedAt===null||reducedMotion.matches?Infinity:Math.max(0,now-openedAt);
+  const {groups,perGroup,wetMarks}=quest.puzzle,missing=groups*perGroup-wetMarks.length;
+  const watered=completed?Math.min(missing,Math.floor(elapsed/74)):0;
+  const lift=completed?Math.max(0,Math.min(1,(elapsed-630)/820)):0;
+  wall.paint(g,mask,watered,lift);
+  const ringX=(512-camera.x)*zoom+w/2,ringY=((completed?411:369)-camera.y)*zoom+h/2;
   const row=hero.face==='up'?2:hero.face==='down'?0:1;
   window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:walking?[1,0,1,2][Math.floor(now/160)%4]:1,height:290,fallback:atlas,shadow:true});
   foreground.draw(g,layers,hero,290,257);
   let best=null,dist=110;for(const item of items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
-  near=best;interact.hidden=!near;
-  if(near)interact.textContent=near.id==='exit'?'Return to Garrick':completed?'Read the Old Mill mark':'Inspect the root marks';
-  const hintText=completed?'Read the Old Mill mark.':'Inspect the roots ahead';
+  near=best;
+  const markOnScreen=ringY>112&&ringY<h-58&&ringX>=22&&ringX<=w-22;
+  interact.hidden=!near&&(markOnScreen||ringWalk);
+  if(!interact.hidden)interact.textContent=near?.id==='exit'?'Return to Garrick':near?.id==='roots'?(completed?'Read the Old Mill mark':'Inspect the root marks'):'Walk to the root wall';
+  wallTarget.hidden=!shade.hidden||!markOnScreen;
+  if(!wallTarget.hidden){
+    wallTarget.style.left=ringX+'px';wallTarget.style.top=ringY+'px';
+    wallTarget.setAttribute('aria-label',completed?'Inspect the Old Mill mark':'Touch the copper ring');
+  }
+  const hintText=completed&&hasRubbing?'For the Old Mill, tap Village.':
+    !markOnScreen?(near?.id==='roots'?'Inspect the mark on the wall.':'Walk to the root wall.'):completed?'Tap the Old Mill mark.':mask===quest.allRoots?'Tap the ring to add water.':'Tap the copper ring.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
+  if(ringWalk&&near?.id==='roots'){inspectRoots();}
+  if(!shade.hidden&&!detail.hidden){
+    const zoom=completed?Math.max(0,Math.min(1,(elapsed-700)/950)):0;
+    const stamp=[mask,watered,lift,zoom,wall.reliefReady,wallCanvas.clientWidth,wallCanvas.clientHeight].join(',');
+    if(stamp!==detailStamp){
+      wall.detail(wallCanvas,mask,watered,lift,zoom*zoom*(3-2*zoom));detailStamp=stamp;
+      if(completed)wallCanvas.setAttribute('aria-label','Water fills the roots. The raised stone reveals a wheel above a flight of steps.');
+    }
+  }
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
  }
- map.onload=()=>{layers=foreground.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(frame);};
+ map.onload=()=>{wall=wallArt.create(map,quest.puzzle);layers=foreground.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(frame);};
  map.onerror=()=>{hint.textContent='The roots painting could not load.';};
  window.WillowmereSceneRaster.load(map,'./scene-raster.json');
  document.addEventListener('visibilitychange',()=>{if(document.hidden){disableMotion();persist();}last=performance.now();});

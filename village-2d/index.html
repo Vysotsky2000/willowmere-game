@@ -116,6 +116,7 @@
     #horror-preview-stop[hidden]{display:none}
   </style>
 <link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge4"><link rel="stylesheet" href="./river-dive.css?v=2">
+<link rel="stylesheet" href="./garrick-garden.css?v=1">
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
@@ -852,17 +853,28 @@
       if(action.startsWith('preview-horror-')){startHorrorPreview(action.slice('preview-horror-'.length));return;}
       if(action==='garden-gather-petal'||action==='garden-gather-root'||action==='garden-gather-villager'){
         const s=readProgress(),stage=s.story.alchemistErrand||0;
-        if(action==='garden-gather-petal'&&stage===1)s.inventory.gardenPetal=true;
-        if(action==='garden-gather-root'&&stage===3)s.inventory.gardenRoot=true;
-        if(action==='garden-gather-villager'&&s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone)s.inventory.villagerFlower=true;
-        saveProgress(s);inspectGarden();
+        let item='';
+        if(action==='garden-gather-petal'&&stage===1)item='gardenPetal';
+        if(action==='garden-gather-root'&&stage===3)item='gardenRoot';
+        if(action==='garden-gather-villager'&&s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone)item='villagerFlower';
+        if(!item||s.inventory[item]){inspectGarden(true);return;}
+        s.inventory[item]=true;
+        if(saveProgress(s))inspectGarden(true,item);else toast('Could not save. Try picking it again.');
       }
       if(action==='garden-warning'){
         const s=readProgress();s.story.gardenerWarningHeard=true;saveProgress(s);
-        questPanel('The gardener’s warning','“You may take a petal, but never pull a stem with its roots. The ground moves sometimes. I have watched it breathe.” His hands tighten around the basket.',
-          '/assets/portrait-gardener-quest-v1.webp',[{label:'Leave the flowers alone',action:'close'},{label:'Back to the garden',action:'garden-return'}]);
+        questPanel('The gardener’s warning','“Take a loose petal. Leave the stems. I have felt the ground breathe.”',
+          '/assets/portrait-gardener-quest-v1.webp',[{label:'Leave the flowers alone',action:'close'},{label:'Back to the flowers',action:'garden-flower-bed'}]);
       }
       if(action==='garden-return')inspectGarden();
+      if(action==='garden-flower-bed')inspectGarden(true);
+      if(action==='garden-follow-nell'){
+        const s=readProgress();
+        if(!s.story.villagerFlowerAsked||s.story.villagerFlowerDone||!s.inventory.villagerFlower)return;
+        const planned=planVillageMapRoute('flowerVillager');
+        if(!planned){toast('Find the cobbled road beside the garden.');return;}
+        closeSheet();route=planned;destination=planned.at(-1);message.textContent='Following the road to West Cottage…';
+      }
       if(action==='garden-enter-roots')enterGardenRoots();
       if(action==='enter-west-cottage'){
         if(!readProgress().story.healerRescued)return;
@@ -1234,24 +1246,46 @@
       try{sessionStorage.setItem(rootsVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
       location.assign('/garden-roots/');
     }
-    function inspectGarden(){
-      const s=readProgress(),stage=s.story.alchemistErrand||0,choices=[];
-      if(campaign.canEnter(s,'gardenRoots'))choices.push({label:'Enter beneath the garden',action:'garden-enter-roots',primary:true});
-      if(stage===1&&!s.inventory.gardenPetal)choices.push({label:'Take one loose petal for the alchemist',action:'garden-gather-petal',primary:true});
-      if(stage===3&&!s.inventory.gardenRoot)choices.push({label:'Gather a fallen black root-thread',action:'garden-gather-root',primary:true});
-      if(s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone&&!s.inventory.villagerFlower)
-        choices.push({label:'Pick a flower for the woman',action:'garden-gather-villager'});
-      if(!s.story.gardenerWarningHeard)choices.push({label:'Why are the flowers so strange?',action:'garden-warning'});
-      if(!s.testKit)choices.push({label:'Gather garden vegetables',action:'gather-counter-gardenVegetables'});
-      choices.push({label:'Leave the garden',action:'close'});
-      let line='The gardener stands beside flowers pale as bone. Their petals shine faintly in the night. “They used to close at dusk,” he whispers. “Now there is no dusk to close against.”';
-      if(campaign.canEnter(s,'gardenRoots'))line+=' Garrick lifts the ivy at the survey mark. A low stair descends beneath the old border wall.';
-      if(s.inventory.gardenPetal)line+=' You have a moonwhite petal in your pouch.';
-      if(s.inventory.gardenRoot)line+=' The loose root-thread in your pouch feels strangely warm.';
-      if(s.inventory.villagerFlower)line+=' You carry a whole pale flower for the woman at West Cottage.';
-      if(s.story.gardenerWarningHeard)line+=' He watches your hands whenever you approach the stems.';
-      if(s.story.villagerFlowerDone)line+=' “A trader came looking for more of my flowers,” he says. “Someone has been taking them to market. They are not for sale.”';
-      questPanel('Garrick · The riverbank garden',line,gardenerArt,choices);
+    function inspectGarden(flowerBed=false,found=''){
+      const s=readProgress(),open=campaign.canEnter(s,'gardenRoots'),stage=s.story.alchemistErrand||0;
+      const flowers=flowerBed||!open,choices=[];
+      let title='Garrick’s garden',line='',item='';
+      if(!flowers){
+        const hasRubbing=s.story.gardenRootsComplete&&s.inventory.millRootToken;
+        line=hasRubbing?'“The wheel on your rubbing belongs to the Old Mill.”':s.inventory.gardenSurveySketch?'“Here. The stairs on your sketch run under this wall.”':'“The stairs are here, under the wall.”';
+        if(hasRubbing)choices.push(['Open Village Map','show-village-map',true]);
+        choices.push(['Enter beneath the garden','garden-enter-roots',!hasRubbing],['Visit the flower bed · Optional','garden-flower-bed']);
+      }else{
+        title=found==='gardenPetal'?'A loose petal':found==='gardenRoot'?'A fallen root-thread':found==='villagerFlower'?'A whole moonwhite flower':'The moonwhite flowers';
+        if(found){
+          item='In your Bag';
+          line=found==='villagerFlower'?'Take the whole flower to Nell at West Cottage.':found==='gardenPetal'?'Take the loose petal to the alchemist.':'Take the loose root-thread to the alchemist.';
+        }else if(s.inventory.villagerFlower){line='Take Nell’s flower to West Cottage.';}
+        else if(stage===1){line=s.inventory.gardenPetal?'Take the loose petal to the alchemist.':'A single petal has fallen onto the moss.';}
+        else if(stage===3){line=s.inventory.gardenRoot?'Take the loose root-thread to the alchemist.':'A black root-thread lies loose by the wall.';}
+        else if(s.story.villagerFlowerDone){line='“A trader came for more of my flowers. They are not for sale.”';}
+        else if(s.story.gardenerWarningHeard){line='Garrick watches your hands near the stems.';}
+        else{line='“They used to close at dusk,” says Garrick.';}
+        if(s.inventory.villagerFlower&&s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone)choices.push(['Follow road to West Cottage','garden-follow-nell',true]);
+        if(stage===1&&!s.inventory.gardenPetal)choices.push(['Take the loose petal','garden-gather-petal',true]);
+        if(stage===3&&!s.inventory.gardenRoot)choices.push(['Take the fallen root-thread','garden-gather-root',true]);
+        if(s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone&&!s.inventory.villagerFlower){
+          choices.push(['Pick a whole flower for Nell','garden-gather-villager']);
+        }
+        if(!s.story.gardenerWarningHeard)choices.push(['Ask Garrick about the stems','garden-warning']);
+        if(!s.testKit)choices.push(['Gather garden vegetables','gather-counter-gardenVegetables']);
+        if(open)choices.push(['Back to the stone wall','garden-return']);
+      }
+      choices.push(['Leave the garden','close']);
+      const sketch=!flowers&&s.inventory.gardenSurveySketch?
+        '<figure class="wall-survey"><svg viewBox="0 0 114 63" role="img" aria-label="The survey sketch shows stairs under the wall.">'+
+        '<g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="2.2" d="M5 23l101-3M9 31l30-1m46-1 20-1M18 22l1 8m15-8 1 7m57-9 1 9M40 30q1-16 20-16t19 15l-1 14M40 30l12-1v6h9v6h10v6h11v6h13"/>'+
+        '<path stroke-dasharray="3 4" d="M21 39q19-6 32 2t31 15"/><path d="m78 51 7 5-8 2"/></g></svg><figcaption>Survey sketch</figcaption></figure>':'';
+      const art=flowers?'Moonwhite flowers at Garrick’s wall':'Garrick standing beside the stone garden wall';
+      const controls=choices.map(([label,action,primary])=>'<button type="button" '+(primary?'class="primary" ':'')+'data-sheet-action="'+action+'">'+label+'</button>').join('');
+      openSheet('<section class="garden-visit"><h2>'+title+'</h2><div class="garden-painting '+(flowers?'flower-bed':'garden-wall')+'">'+
+        '<img src="'+gardenerArt+'" alt="'+art+'">'+sketch+(item?'<span class="garden-keepsake">'+item+'</span>':'')+
+        '</div><p class="garden-words" role="status">'+line+'</p><div class="garden-actions">'+controls+'</div></section>');
     }
     function inspectFlowerVillager(){
       const s=readProgress();
@@ -1906,7 +1940,7 @@
           if(story.cottageJournalRead)return 'Examine the stopped clock and repair it.';
           return 'Read Ilya’s journal on the workbench.';
         case 'alchemistWorkshop':return 'Enter the workshop and measure the extract at the bench.';
-        case 'gardenRoots':return active.enter?'At Garrick’s garden wall, choose “Enter beneath the garden.” Inside, count the carved root marks.':'Revisit the Alchemist’s Workshop and inspect the bench to recover the sketch.';
+        case 'gardenRoots':return active.enter?'At Garrick’s garden wall, choose “Enter beneath the garden.” Inside, tap the copper ring by the carved root marks.':'Revisit the Alchemist’s Workshop and inspect the bench to recover the sketch.';
         default:return active.detail||'Open the village map for directions.';
       }
     }

@@ -1,0 +1,10 @@
+.garden-visit h2{padding-right:31px}
+.garden-painting{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.58;background:#16221a;border:1px solid #99825c;border-radius:8px}
+.garden-painting>img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.garden-painting.flower-bed>img{transform-origin:16% 38%;transform:scale(2.35)}
+.wall-survey{position:absolute;bottom:6px;right:6px;transform:rotate(-4deg);margin:0;width:30%;padding:3px 5px 5px;background:repeating-linear-gradient(12deg,#654c220b 0 1px,transparent 1px 4px),linear-gradient(113deg,#bd9e66,#e6cf96 47%,#c1a16d 49%,#d6bd86);color:#453c30;border-radius:2px 6px 3px 3px;box-shadow:1px 3px 6px #112014}
+.wall-survey svg{display:block;width:100%;height:auto}.wall-survey figcaption{text-align:center;font:italic 600 12px Georgia,serif}
+.garden-keepsake{position:absolute;bottom:8px;left:8px;padding:5px 8px;color:#f2e7c2;background:#1c332aeb;border:1px solid #a59b72;border-radius:5px;font:650 12px/1.2 system-ui,sans-serif}
+.sheet .garden-words{margin:13px 0 15px;color:#f0e5ce;font:16px/1.38 Georgia,serif}
+.garden-actions{display:grid;gap:7px}.sheet .garden-actions button{text-align:left;background:#263a31;min-height:45px}.sheet .garden-actions button.primary{background:linear-gradient(110deg,#775e36,#4a482f)}
+@media(max-height:700px){.garden-painting{aspect-ratio:1.9}.sheet:has(.garden-visit){padding:15px}.sheet .garden-words{margin:9px 0 10px}}

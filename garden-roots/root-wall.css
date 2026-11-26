@@ -1,0 +1,25 @@
+/* The encounter is a close view of the painted wall. */
+#wall-target{position:fixed;z-index:1;padding:0;width:56px;height:56px;min-height:48px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:transparent;touch-action:manipulation}
+#wall-target:focus-visible{outline:2px solid #ffe4b3}
+#hint{top:calc(60px + env(safe-area-inset-top));max-width:calc(100% - 20px);background:#172820ed;color:#f5e6c7}
+#note{z-index:31}
+#dialog-shade{padding:12px;background:#0a120ee0;backdrop-filter:blur(3px)}
+.dialog{width:min(476px,100%);max-height:calc(100dvh - 24px);padding:16px;border-color:#9c8760;background:linear-gradient(153deg,#2a392b,#17251f 45%,#101c19);box-shadow:0 20px 65px #040907, inset 0 1px #d6cd9f2a}
+.dialog h2{margin:0 0 11px;font-size:clamp(22px,6.2vw,29px);line-height:1.1;font-weight:500;color:#f5e4b9}
+.dialog #dialog-text{min-height:0;margin:11px 0 0;color:#f2e7cf;font:500 15px/1.4 system-ui,sans-serif}
+.wall-detail{position:relative;overflow:hidden;border-radius:8px;border:1px solid #8f7b56;background:#242b20;box-shadow:0 4px 12px #0006}
+.wall-detail[hidden],#root-equation[hidden],#root-key[hidden]{display:none}
+.wall-detail canvas{display:block;width:100%;height:auto;aspect-ratio:748/478}
+.root-touch{position:absolute;transform:translate(-50%,-50%);width:52px;height:52px;padding:0;min-width:44px;min-height:44px;background:transparent;border:0;border-radius:50%;box-shadow:none}
+.root-touch:active{background:#d6da8f24}.root-touch:focus-visible{outline:2px dashed #f5dfae;outline-offset:-3px}
+#root-key{display:flex;gap:16px;justify-content:center;padding:6px 0 0;font:650 12px/1.4 system-ui,sans-serif;color:#e1d8bd}
+#root-key span{display:inline-flex;align-items:center;gap:5px}
+.root-drop{display:inline-block;width:9px;height:12px;transform:rotate(25deg);border-radius:2px 80% 80% 80%;border:1.5px solid #d3bd8d;background:#25271e}
+.root-drop.wet{background:#70c7be;border-color:#b7ead8}
+#root-equation{margin:7px 0 0;color:#fbedd1;font:600 clamp(21px,6.5vw,28px)/1.2 Georgia,serif;letter-spacing:.03em}
+.dialog-actions{margin-top:13px;display:flex;gap:8px;flex-wrap:wrap}
+.dialog-actions button{min-height:46px;min-width:95px;flex:1;background:#263930;border-color:#8e8568;border-radius:8px;color:#f5e9d0}
+.dialog-actions button.primary{background:linear-gradient(145deg,#705537,#403c28);border-color:#c8a979}
+.dialog-actions .drop-choice{min-width:0;font:600 24px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.dialog-actions .step-back{flex-basis:100%;font-size:13px;background:transparent}
+@media(max-width:360px){.dialog{padding:12px}.dialog #dialog-text{font-size:14px}.dialog-actions{gap:6px;margin-top:10px}}
