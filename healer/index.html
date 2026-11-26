@@ -17,11 +17,12 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .heading{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:flex-end;gap:7px;pointer-events:none}
 .screen-reader-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .heading button{pointer-events:auto;white-space:nowrap}
+#hint{position:fixed;top:calc(62px + env(safe-area-inset-top));left:12px;max-width:min(330px,calc(100% - 24px));margin:0;padding:8px 10px;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;background:#10202aed;font:700 13px system-ui,sans-serif;pointer-events:none}
 .bottom{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:7px;padding:0 11px;pointer-events:none}
 .actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}.actions button{min-width:67px}
 #interact[hidden],#dialog-shade[hidden]{display:none}
 #interact{border-color:#e1c58f;background:linear-gradient(145deg,#725a36,#2e2b28);box-shadow:0 0 20px #e4b85e4a}
-.note{position:fixed;top:84px;left:50%;transform:translateX(-50%);max-width:85%;min-width:170px;text-align:center;background:#081923eb;border:1px solid #b49a6d;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}
+.note{position:fixed;bottom:calc(170px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:85%;min-width:170px;text-align:center;background:#081923eb;border:1px solid #b49a6d;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}
 .note.show{opacity:1}
 #dialog-shade{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;background:#030911ab;backdrop-filter:blur(2px)}
 .dialog{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(155deg,#1b303b,#0d1b28);color:#f1dbb5;border:1px solid #b79a6c;outline:2px solid #10151c;border-radius:15px;padding:16px;box-shadow:0 26px 65px #000d}
@@ -155,7 +156,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <body>
 <canvas id="scene" aria-label="Overhead exploration of the healer's cottage. Move with the circular joystick, arrow keys, or tap a floor position."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
-<p id="hint" class="screen-reader-only" role="status" aria-live="polite">Loading the darkened house…</p>
+<p id="hint" role="status" aria-live="polite">Loading the darkened house…</p>
 <div class="note" id="note" role="status"></div>
 <div class="bottom">
   <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
@@ -744,6 +745,14 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    document.body.style.transition='filter .3s';document.body.style.filter='brightness(.28)';
    setTimeout(()=>location.assign('/combat/?villageEncounter='+encodeURIComponent(m.foe)),290);
  }
+ function healerObjective(story,cleared){
+   if(story.healerRescued)return story.tavernQuestComplete?'':'Tap Village, then find the Lantern Tavern on Village Map.';
+   if(!(cleared&2))return 'Search the treatment table on the right.';
+   if(!(cleared&4))return 'Search the dark corner past the table.';
+   if(!(cleared&1))return 'Search the sickbed on the left.';
+   if(!story.healerCatFreed)return 'Speak to Moth in the middle.';
+   return 'Inspect door at the back right.';
+ }
  function nearestThing(){
    const s=read(),cleared=Number(s.story.healerShades)||0;
    const candidates=[...shades.filter(m=>!(cleared&m.bit)),journal,medicineChest,cat,healer,exit];
@@ -911,9 +920,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    paintTorchBounce(g,hero,now,calm);
    near=nearestThing();interact.hidden=!near;
    if(near){interact.textContent=near.id==='exit'?'Leave':near.id==='cot'?'Rest':near.id==='healer'?(progress.healerRescued?'Talk to Alden':'Inspect door'):near.id==='cat'?'Speak to Moth':near.id==='journal'?'Read journal':`Search ${near.name}`;}
-   const accessibleHint=read().story.healerRescued?'Sanctuary · Your wounds can be treated here':
-     (cleared===7?'The Moon Shades are gone · Find Moth and free Alden':'Investigate beds, tables and dark corners · thumbstick or tap');
-   if(hint.textContent!==accessibleHint)hint.textContent=accessibleHint;
+   const nextHint=healerObjective(progress,cleared);
+   if(hint.textContent!==nextHint)hint.textContent=nextHint;
+   hint.hidden=!nextHint;
    canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.cleared=String(cleared);canvas.dataset.catFreed=String(!!progress.healerCatFreed);
  }
  map.onload=()=>{foreground=window.WillowmereHealerForeground.create(map,indoorLayout.cutouts);ready=true;hint.textContent='Enter quietly. Something is moving inside…';last=performance.now();requestAnimationFrame(render);

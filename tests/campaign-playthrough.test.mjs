@@ -101,15 +101,15 @@ test('Fresh campaign advances through real reward and room handlers, with action
  run('moonshade','tavern','tavern-foe','tavern-shade');next('tavern',/Speak to Mara/);
  tavern.mara();assert.match(text,/House of Books/);
 
- next('library',/open chronicle/);
+ next('library',/open book on the left table/);
  let choices=[];
- const library=scene('house-books','function chronicle(){','function battle(enemy,foe){',{
-  inkArt:'',shadeArt:'',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
+ const library=scene('house-books','function tornPage(){','function battle(enemy,foe){',{
+  inkArt:'',shadeArt:'',faceLibrarian:'Face the Librarian',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
   window:{WillowmereSkillChallenge:{openQuick:o=>o.onComplete({success:true})}}
  });
- library.chronicle();choices[0].act();next('library',/whispering bookshelf/);
- run('moonshade','library','library-foe','library-shade');next('library',/Pick the lock/);
- s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/face the Inkbound Librarian/);
+ library.chronicle();choices[0].act();next('library',/whispering shelf/);
+ run('moonshade','library','library-foe','library-shade');next('library',/Open the archive cabinet/);
+ s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/Face the Librarian/);
  run('ink-wraith','library','library-foe','library-inkbound');assert.match(text,/Find Torren/);
  assert.equal(s.inventory.libraryRootMap,true);
 
@@ -117,15 +117,20 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('shop',/Speak to Torren/);
  const shop=scene('shop',' function acceptQuest(){',' function questHint(){');
  shop.acceptQuest();next('shop',/sword stand/);
- const shopAnswers=scene('shop',' function answerTrial(place,correct){',' function interactAt(point){',{trade(){}});
- shopAnswers.answerTrial('racks',true);next('shop',/armour shelf/);
- shopAnswers.answerTrial('shelf',true);assert.match(text,/Bellkeeper’s Cottage/);
+ let bench;
+ const repair=scene('shop',' function trial(place){',' function interactAt(point){',{
+  window:{WillowmereRepairBench:{open:options=>{bench=options;}}},trade(){},leave(){}
+ });
+ repair.trial('racks');assert.equal(bench.place,'racks');
+ bench.onComplete();next('shop',/armour shelf/);
+ repair.trial('shelf');assert.equal(bench.place,'shelf');
+ bench.onComplete();assert.match(text,/Bellkeeper’s Cottage/);
 
  next('forestCottage',/Read Ilya’s journal/);
  const bell=scene('forest-cottage','function skill(which,','function battle(){',{
   art:{},window:{WillowmereLoot:loot,WillowmereInventory:{skillBonus:()=>0},
    WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}},
-  openDialog:(name,line,buttons)=>{say(name,line);choices=buttons||[];},battle(){}
+  openDialog:(name,line,buttons)=>{say(name,line);choices=buttons||[];},battle(){},leave(){}
  });
  bell.journal();next('forestCottage',/stopped clock/);
  bell.clock();choices[0].act();next('forestCottage',/covered mirror/);
@@ -133,6 +138,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bell.handbell();choices[0].act();next('forestCottage',/fight the Bellwraith/);
  run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Speak to Ilya/);
  bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
+ assert.deepEqual(Array.from(choices,c=>c.label),['Back to village','Ask about the forest']);
 
  next('alchemistWorkshop',/measure the extract/);
  assert.equal(workshop.answer(s,7),'incorrect');next('alchemistWorkshop',/measure/);

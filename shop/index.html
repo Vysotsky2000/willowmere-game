@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#131b20"><title>The Worn Shield · Willowmere</title>
+<link rel="stylesheet" href="./repair-bench.css">
 <link rel="preload" href="./village-outfitter-v1.webp" as="image">
 <style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101519;color:#f3dcb7;font-family:Georgia,serif;overscroll-behavior:none}
   #world{width:100vw;height:100dvh;display:block;touch-action:none}
-  .hud{position:fixed;top:calc(9px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
-  .plaque{background:#07151ce7;border:1px solid #b89d6f;border-radius:14px;padding:12px 15px;box-shadow:0 8px 24px #000c;max-width:65vw}.plaque strong{font-size:17px;letter-spacing:.13em}.plaque small{display:block;font:13px/1.5 system-ui,sans-serif;color:#e1cfb2;margin-top:4px}
+  .hud{position:fixed;top:calc(9px + env(safe-area-inset-top));left:12px;right:12px;display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:start;gap:8px;pointer-events:none}
+  .plaque{justify-self:start;background:#07151ce7;border:1px solid #b89d6f;border-radius:14px;padding:12px 15px;box-shadow:0 8px 24px #000c;max-width:65vw}.plaque strong{font-size:17px;letter-spacing:.13em}.plaque small{display:block;font:13px/1.5 system-ui,sans-serif;color:#e1cfb2;margin-top:4px}
+  #objective{grid-column:1/-1;justify-self:start;max-width:min(330px,100%);margin:0;padding:8px 10px;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;background:#10202aed;font:700 13px system-ui,sans-serif}
   button{font-family:Georgia,serif;cursor:pointer}.hud button,.bottom button{pointer-events:auto;color:#f2d9ae;background:linear-gradient(145deg,#294149,#101c24);border:1px solid #b59a71;border-radius:13px;padding:13px 16px;min-height:46px;font:700 14px system-ui,sans-serif;box-shadow:0 5px 18px #0009;touch-action:manipulation}
   .bottom{position:fixed;left:15px;right:15px;bottom:calc(15px + env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;gap:10px;pointer-events:none}.actions{pointer-events:auto;display:grid;gap:8px;justify-items:end}
-  .note{position:fixed;left:50%;top:95px;transform:translateX(-50%);background:#091820e9;color:#eddaae;border:1px solid #bea372;border-radius:11px;padding:10px 14px;font:13px system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none;max-width:85vw;text-align:center}.note.show{opacity:1}
+  .note{position:fixed;left:50%;bottom:calc(170px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#091820e9;color:#eddaae;border:1px solid #bea372;border-radius:11px;padding:10px 14px;font:13px system-ui,sans-serif;opacity:0;transition:opacity .2s;pointer-events:none;max-width:85vw;text-align:center}.note.show{opacity:1}
   .veil{position:fixed;inset:0;display:grid;place-items:center;padding:14px;background:#01060ebd;backdrop-filter:blur(3px);z-index:20}.veil[hidden]{display:none}
   .dialog{width:min(490px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;position:relative;background:linear-gradient(#24363d,#101c25 78%);border:1px solid #bf9f70;border-radius:16px;padding:18px 18px 20px;box-shadow:0 25px 95px #000e}
   .dialog header{display:flex;align-items:center;gap:12px;margin-bottom:10px}.portrait{width:94px;height:107px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 9px #000c);background:radial-gradient(#c6824438,transparent 72%);flex:none}
@@ -21,17 +23,25 @@
   .gear-icon{display:block;width:44px;height:44px;border:1px solid #a9865766;border-radius:9px;background:radial-gradient(ellipse at 46% 36%,#6c604b,#20292d 76%);box-shadow:inset 0 0 8px #18232a}
   @media(max-width:360px){.gear{grid-template-columns:38px minmax(0,1fr) auto;column-gap:7px}.gear-icon{width:38px;height:38px}.gear button{min-width:78px;padding-inline:6px}}
   .coins{display:flex;justify-content:space-between;border:1px solid #b89b6b66;border-radius:9px;padding:10px;margin:10px 0 8px;background:#0a1d23b8;font:14px system-ui,sans-serif}.notice{font:12px/1.5 system-ui,sans-serif;color:#c1b9a7;margin-top:10px}
-  @media(max-width:450px){.plaque{padding:10px 12px}.plaque strong{font-size:13px}.plaque small{font-size:11px}.hud button,.bottom button{padding:10px 12px;font-size:13px}.dialog{padding:15px}.dialog h2{font-size:20px}.portrait{width:81px;height:95px}.bottom{left:10px;right:10px}}
+  @media(max-width:450px){.plaque{padding:8px}.plaque strong{font-size:12px;letter-spacing:.02em}.plaque small{font-size:11px}.hud button,.bottom button{padding:10px 12px;font-size:13px}.dialog{padding:15px}.dialog h2{font-size:20px}.portrait{width:81px;height:95px}.bottom{left:10px;right:10px}}
+  .dialog header{padding-right:38px}.dialog header div{min-width:0}.dialog h2{margin-right:0}
+  .hud #leave{justify-self:end}
+  .hud #objective{grid-column:1;max-width:100%;padding:0;pointer-events:auto}
+  .hud #repair-guide{display:block;width:100%;min-height:44px;padding:8px 10px;border:0;background:none;box-shadow:none;text-align:left;color:inherit;font:inherit}
+  #repair-guide:focus-visible{outline:2px solid #ffe1a1;outline-offset:2px}
+  #battle-music-button{top:calc(63px + env(safe-area-inset-top))!important;left:auto!important;right:12px;transform:none!important}
+  .veil{z-index:30}
 </style>
 </head>
 <body>
 <canvas id="world" aria-label="Walk around the village outfitter using the joystick, arrow keys, or by tapping the floor"></canvas>
-<div class="hud"><div class="plaque"><strong>THE WORN SHIELD</strong><small id="status">Torren Ash · Secondhand equipment</small></div><button id="leave">↶ Village</button></div>
+<div class="hud"><div class="plaque"><strong>Worn Shield</strong><small id="status">Secondhand equipment</small></div><button id="leave">↶ Village</button><p id="objective" role="status" aria-live="polite"><button type="button" id="repair-guide"></button></p></div>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div id="joystick" class="wm-joystick" role="group" tabindex="0" aria-label="Walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="inspect">Talk to Torren</button><button id="trade">🛡 Browse gear</button></div></div>
-<div id="veil" class="veil" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Shop conversation"><button id="close" class="close" aria-label="Close dialogue">✕</button><header><img class="portrait" src="./torren-blacksmith-v1.webp" alt="Torren Ash, the village blacksmith"><div><small id="speaker-label">The blacksmith</small><h2 id="speaker">Torren Ash</h2></div></header><p id="speech" aria-live="polite"></p><div id="extra"></div><div id="choices" class="choices"></div></section></div>
+<div id="veil" class="veil" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Shop conversation"><button id="close" class="close" aria-label="Close dialogue">✕</button><header><img class="portrait" src="./torren-blacksmith-v1.webp" alt="Torren Ash, the village blacksmith"><div><small id="speaker-label">The blacksmith</small><h2 id="speaker" tabindex="-1">Torren Ash</h2></div></header><p id="speech" aria-live="polite"></p><div id="extra"></div><div id="choices" class="choices"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=stock1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
+<script src="./repair-bench.js"></script>
 <script>
 (()=>{'use strict';
  const W=1024,H=1024,canvas=document.querySelector('#world'),g=canvas.getContext('2d'),bg=new Image(),atlas=new Image(),smith=new Image();
@@ -44,7 +54,7 @@
  const weaponNames=['Wooden sword','Stone sword','Iron sword','Steel sword','Knight’s sword','Runeblade'];
  const veil=document.querySelector('#veil'),speech=document.querySelector('#speech'),choices=document.querySelector('#choices'),extra=document.querySelector('#extra'),status=document.querySelector('#status'),inspect=document.querySelector('#inspect'),note=document.querySelector('#note');
  const saveKey=window.WillowmereProfiles.saveKey();
- let route=null,joystick=null,typing=null,typingFull='',typingDone=null,last=performance.now(),lastWrite=0,noticeTimer=0,leaving=false;
+ let route=null,guidedRoute=null,joystick=null,typing=null,typingFull='',typingDone=null,last=performance.now(),lastWrite=0,noticeTimer=0,leaving=false;
  function read(){try{return JSON.parse(localStorage.getItem(saveKey)||'{}')||{};}catch(e){return {};}}
  function write(s){try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){}window.WillowmereAppearance.invalidate();updateHUD();}
  function story(s){if(!s.story||typeof s.story!=='object')s.story={};return s.story;}
@@ -54,16 +64,39 @@
    location.replace('/village-2d/');return;
  }
  let ledgerStage=ledger.stage(read());
- function updateHUD(){const s=read();ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`Torren Ash · ${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
+ const questObjective=document.querySelector('#objective'),guide=document.querySelector('#repair-guide'),bench=window.WillowmereRepairBench;
+ function outfitterObjective(f){
+  if(f.outfitterQuestComplete)return f.cottageComplete?'':'Find the Bellkeeper’s Cottage on Village Map.';
+  if(!f.outfitterQuest)return 'Talk to Torren.';
+  return f.outfitterStage?'Inspect the old armour on the right.':'Inspect the chipped swords on the left.';
+ }
+ function repairStop(f){
+  if(f.outfitterQuestComplete)return f.cottageComplete?null:'village';
+  return f.outfitterQuest?(f.outfitterStage?'shelf':'racks'):'merchant';
+ }
+ function visitStop(id){
+  if(id==='village'){leave();return;}
+  const point=room.points.find(p=>p.id===id);
+  if(!point)return;
+  close();
+  if(room.nearest(hero)?.id===id){interactAt(point);return;}
+  route=room.findPath(hero,point);
+  if(route?.length)guidedRoute={path:route,point};
+ }
+ guide.onclick=()=>visitStop(repairStop(story(read())));
+ function updateHUD(){const s=read(),next=outfitterObjective(story(s));if(guide.textContent!==next)guide.textContent=next;questObjective.hidden=!next;ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>note.classList.remove('show'),2900);}
  function close(){veil.hidden=true;if(typing)clearInterval(typing);typing=null;}
  function say(title,text,actions=[],detail=''){
   if(typing)clearInterval(typing);typing=null;veil.hidden=false;
-  document.querySelector('#speaker').textContent=title;document.querySelector('#speaker-label').textContent=detail||'The Worn Shield';
+  document.querySelector('#speaker').textContent=title;document.querySelector('#speaker').focus({preventScroll:true});document.querySelector('#speaker-label').textContent=detail||'The Worn Shield';
   speech.textContent='';choices.replaceChildren();extra.replaceChildren();typingFull=text;
-  const populate=()=>{typing=null;choices.replaceChildren();for(const action of actions){const b=document.createElement('button');b.textContent=action.text;b.disabled=!!action.disabled;if(action.primary)b.className='primary';b.onclick=action.do;choices.append(b);}const end=document.createElement('button');end.textContent='Close';end.onclick=close;choices.append(end);};
-  let i=0;typing=setInterval(()=>{i=Math.min(typingFull.length,i+2);speech.textContent=typingFull.slice(0,i);if(i===typingFull.length){clearInterval(typing);populate();}},25);
-  speech.onclick=()=>{if(typing){clearInterval(typing);speech.textContent=typingFull;populate();}};
+  for(const action of actions){const b=document.createElement('button');b.textContent=action.text;b.disabled=!!action.disabled;if(action.primary)b.className='primary';b.onclick=action.do;choices.append(b);}
+  const end=document.createElement('button');end.textContent='Close';end.onclick=close;choices.append(end);
+  const finishLine=()=>{clearInterval(typing);typing=null;speech.textContent=text;};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)finishLine();
+  else{let i=0;typing=setInterval(()=>{i+=2;if(i>=text.length){finishLine();return;}speech.textContent=text.slice(0,i);},25);}
+  speech.onclick=finishLine;
  }
  function owned(s,id){return !!(s.shopOwned&&s.shopOwned[id]);}
  function equipped(s,item){return !!(s.shopEquip&&s.shopEquip[item.slot]===item.id);}
@@ -93,13 +126,16 @@
   write(s);say('Torren Ash','Thank you. I can count what they took now. The shelves will have to wait.',
    [{text:'Talk to Torren',primary:true,do:speak}],'Ledger returned · +'+ledger.reward+' gold');
  }
- function speak(){const f=story(read()),actions=[{text:'Show me what you have salvaged',primary:true,do:trade},{text:'What happened to the shelves?',do:brokenShelves}];
-  if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',do:f.outfitterQuest?questHint:acceptQuest});
-  actions.push(...ledgerOptions());
-  say('Torren Ash',f.outfitterQuestComplete?'That old chain has another life now. It still will not withstand a knight’s sword, but it will help you survive the road.':f.outfitterQuest?'Count the sword rivets first, then the rings missing from the chain shirt. I cannot fix it by guesswork.':'There is no great forge here. I mend whatever the village can spare: cracked leather, old mail, boots and chipped blades. Strong steel is for richer towns.',actions,'Village secondhand outfitter');
+ function speak(){const f=story(read()),actions=[];
+  if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
+  actions.push({text:'Show me what you have salvaged',primary:!!f.outfitterQuestComplete,do:trade},{text:'What happened to the shelves?',do:brokenShelves},...ledgerOptions());
+  say('Torren Ash',f.outfitterQuestComplete?'I can pull that seam with both hands now. Good work.':f.outfitterQuest?'A loose ring can open a whole seam. Let’s mend it.':'See the light through this shirt? A ring has come loose.',actions,'Village secondhand outfitter');
  }
- function acceptQuest(){const s=read(),f=story(s);f.outfitterQuest='active';f.outfitterStage=0;write(s);say('Torren Ash','Help me count the missing fittings. First inspect the sword stand to sort the loose rivets. Then examine the old armour shelf to repair the torn chain shirt. I will pay you and let you buy the repaired iron.',[{text:'I will count them',primary:true,do:()=>{close();toast('Find the old swords on the left wall.');}}],'Quest · The Missing Buckles');}
- function questHint(){const f=story(read());say('Torren Ash',f.outfitterStage?'Now examine the armour and boots on the right wall. Count the missing chain rings.':'The damaged sword rack is on the left. Count its rivets first.',[{text:'Browse the shelves',do:trade}],'Quest · The Missing Buckles');}
+ function acceptQuest(){const s=read(),f=story(s);if(f.outfitterQuestComplete||f.outfitterQuest){speak();return;}
+  f.outfitterQuest='active';f.outfitterStage=0;write(s);
+  say('Torren Ash','Inspect the chipped swords on the left.',[{text:'I will count them',primary:true,do:close}],'Quest · The Missing Buckles');
+ }
+ function questHint(){const f=story(read());say('Torren Ash',outfitterObjective(f),[{text:'Browse the shelves',do:trade}],'Quest · The Missing Buckles');}
  function buy(id){const item=stock.find(x=>x.id===id);if(!item)return;const s=read(),f=story(s);if(item.quest&&!f.outfitterQuestComplete&&!s.testKit)return;
   if(!s.shopOwned)s.shopOwned={};if(!s.shopEquip)s.shopEquip={};if(!s.equipment)s.equipment={};
   if(!owned(s,id)){if((Number(s.gold)||0)<item.cost)return;s.gold-=item.cost;s.shopOwned[id]=true;}
@@ -127,16 +163,32 @@
   const back=document.createElement('button');back.textContent='Speak with Torren';back.onclick=speak;choices.append(back);
   const dismiss=document.createElement('button');dismiss.textContent='Continue exploring';dismiss.onclick=close;choices.append(dismiss);
  }
- function trial(place){const s=read(),f=story(s);if(!f.outfitterQuest){say('Old Goods','The buckles are missing. Torren might have a use for help counting them.',[{text:'Speak with Torren',do:speak}],'Inspect');return;}
+ function trial(place){const f=story(read());
   if(f.outfitterQuestComplete){say('Mended Goods','The repaired chain shirt hangs beside the worn iron sword.',[{text:'Browse stock',do:trade}],'Quest complete');return;}
-  if(place!==(f.outfitterStage?'shelf':'racks')){questHint();return;}
-  const a=place==='racks'?7:6,b=place==='racks'?4:8,correct=a*b;
-  const answers=[correct,correct-6,correct+6].sort(()=>Math.random()-.5);
-  say(place==='racks'?'The Sword Stand':'Rusted Chain',place==='racks'?'Seven broken sword hilts need four rivets each. How many are missing?':'Six damaged strips of mail each need eight new rings. How many rings must Torren mend?',answers.map(n=>({text:`${a} × ${b} = ${n}`,primary:n===correct,do:()=>answerTrial(place,n===correct)})),'Repair check · Multiplication');
+  if(!f.outfitterQuest){say('Old Goods','A buckle hangs loose. Ask Torren if he needs a hand.',[{text:'Talk to Torren',do:()=>visitStop('merchant')}],'Inspect');return;}
+  if(activeRepair(f)!==place){questHint();return;}
+  close();
+  window.WillowmereRepairBench.open({place,progress:f.outfitterBench,
+   onProgress:progress=>rememberRepair(place,progress),onComplete:()=>finishRepair(place),
+   onClose:()=>{inspect.focus({preventScroll:true});}});
  }
- function answerTrial(place,correct){if(!correct){say('Torren Ash','One of the fittings is still loose. Count again; the armour cannot hold until every ring is accounted for.',[{text:'Try again',primary:true,do:()=>trial(place)}],'Failed check');return;}
-  const s=read(),f=story(s);if(place==='racks'){f.outfitterStage=1;write(s);say('The Sword Stand','You sort the rivets correctly. Torren nods toward the rusted chain hanging by the boots.',[{text:'Inspect the armour shelf',primary:true,do:close}],'First check passed');}
-  else{f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);say('Torren Ash','Find Ilya at the Bellkeeper’s Cottage in the southern woods. I’ve marked the way on your Village Map.',[{text:'Browse repaired gear',primary:true,do:trade}],'Quest complete · +20 gold · +10 XP');}
+ function activeRepair(f){return f.outfitterQuest&&!f.outfitterQuestComplete?(f.outfitterStage?'shelf':'racks'):null;}
+ function rememberRepair(place,progress){const s=read(),f=story(s);
+  if(activeRepair(f)!==place)return;
+  f.outfitterBench=progress;write(s);
+ }
+ function finishRepair(place){const s=read(),f=story(s);
+  if(activeRepair(f)!==place)return;
+  delete f.outfitterBench;
+  if(place==='racks'){
+   f.outfitterStage=1;write(s);
+   say('Torren Ash','The rivets fit. Inspect the old armour on the right.',
+    [{text:'Got it',primary:true,do:close}],'Sword stand repaired');return;
+  }
+  f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';
+  s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);
+  say('Torren Ash','“The seam holds. Hear that?” A bell answers from the woods.\n\nFind Ilya at the Bellkeeper’s Cottage in the southern woods. I’ve marked the way on your Village Map.',
+   [{text:'Back to village',primary:true,do:leave},{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
  }
  function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'stock-ledger':inspectLedger();break;case'exit':leave();break;}}
  function nearest(){const point=ledger.point;return ledgerStage==='looking'&&Math.hypot(hero.x-point.x,hero.y-point.y)<point.r?point:room.nearest(hero);}
@@ -146,7 +198,7 @@
  inspect.onclick=()=>{const p=nearest();if(p)interactAt(p);};
  joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=null;});
  const mapping={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
- addEventListener('keydown',e=>{if(e.key==='Escape'&&!veil.hidden){close();return;}const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir){keys.add(dir);route=null;e.preventDefault();}});
+ addEventListener('keydown',e=>{if(bench.isOpen())return;if(e.key==='Escape'&&!veil.hidden){close();return;}const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir){keys.add(dir);route=null;e.preventDefault();}});
  addEventListener('keyup',e=>{const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir)keys.delete(dir);});
  addEventListener('blur',()=>{keys.clear();joystick.reset();});
  function move(dx,dy){return room.move(hero,dx,dy);}
@@ -158,10 +210,13 @@
  });
  let foreground=[];
  function drawForeground(part){g.drawImage(part.canvas,part.x,part.y);}
- function frame(now){requestAnimationFrame(frame);if(document.hidden){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
+ function frame(now){requestAnimationFrame(frame);if(document.hidden||bench.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
   if(veil.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
    if(dx||dy){const m=Math.hypot(dx,dy);dx=dx/m*185*dt*Math.min(1,m);dy=dy/m*185*dt*Math.min(1,m);move(dx,dy);}
-   else if(route?.length){const next=route[0],dx=next.x-hero.x,dy=next.y-hero.y,d=Math.hypot(dx,dy);if(d<.001){route.shift();if(!route.length)route=null;}else{const v=Math.min(d,158*dt);if(!move(dx/d*v,dy/d*v))route=null;}}
+   else if(route?.length){const next=route[0],dx=next.x-hero.x,dy=next.y-hero.y,d=Math.hypot(dx,dy);if(d<.001){route.shift();if(!route.length){
+    const arrived=guidedRoute?.path===route?guidedRoute.point:null;route=null;guidedRoute=null;
+    if(arrived)interactAt(arrived);
+   }}else{const v=Math.min(d,158*dt);if(!move(dx/d*v,dy/d*v))route=null;}}
    if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>.01)hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.01)hero.face=dy<0?'up':'down';
   }
   const zoom=cameraZoom(),w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,innerWidth<650?1.35:1.7);
@@ -184,7 +239,7 @@
   fore.draw(g,foreground,hero);
   const p=nearest();inspect.hidden=!p;if(p)inspect.textContent=p.name;
  }
- bg.onload=()=>{foreground=window.WillowmereShopForeground.makeLayers(bg);updateHUD();toast('The Worn Shield is open. Torren mends old gear.');};
+ bg.onload=()=>{foreground=window.WillowmereShopForeground.makeLayers(bg);updateHUD();};
  bg.onerror=()=>toast('The shop illustration could not load. Refresh the page.');
  updateHUD();
  requestAnimationFrame(frame);

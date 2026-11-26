@@ -7,6 +7,10 @@
   const src=root.WillowmereBadgeArt?.url(id);
   return src?'<img class="'+cls+'" src="'+escape(src)+'" alt="" width="44" height="44">':'';
  }
+ function study(id){
+  const at=P.catalog.findIndex(x=>x.id===id);
+  return '<span aria-hidden="true" class="badge-study" style="background-position:'+((at%3)*50)+'% '+(Math.floor(at/3)*50)+'%"></span>';
+ }
  function pinnedMarkup(save){
   const id=P.describe(save).pinned;
   if(!id)return '';
@@ -14,11 +18,15 @@
   return '<span class="badge-favorite" role="img" aria-label="'+label+'" title="'+label+'">'+icon(id,'badge-pin-image')+'</span>';
  }
  function mount({root:host,read,write,onExit,onChange=()=>{},name='Hero'}){
-  let alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='';
+  let justEarned=[],alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='';
   const item=id=>P.catalog.find(x=>x.id===id);
   function commit(change){
    const s=read();
-   if(change(s)){write(s);onChange(s);}
+   const before=P.describe(s).pending;
+   if(change(s)){
+    write(s);onChange(s);
+    justEarned=P.describe(s).pending.filter(id=>!before.includes(id));
+   }
    return s;
   }
   function closeEcho(){if(echo){echoUntimed=echo.battle?.legacyUntimed;echo.battle=null;}echo=null;}
@@ -53,9 +61,9 @@
    const save=commit(P.sync),state=P.describe(save);
    const fresh=state.items.filter(x=>state.pending.includes(x.id));
    const reveal=fresh.length?'<section class="badge-reveal"><div class="badge-unlock-message" role="status"><span>'+
-    (fresh.length===1?'Badge unlocked':'Badges unlocked')+'</span>'+fresh.map(x=>'<strong>'+icon(x.id)+escape(x.name)+'</strong>').join('')+
+    (fresh.length===1?'Badge unlocked':'Badges unlocked')+'</span>'+fresh.map(x=>'<strong'+(justEarned.includes(x.id)?' class="badge-first"':'')+'>'+study(x.id)+escape(x.name)+'</strong>').join('')+
     '</div>'+button('Keep exploring','dismiss-earned')+'</section>':'';
-   const title='<header class="badge-book-title"><h2>Badge Book</h2><p>'+escape(typeof name==='function'?name():name)+pinnedMarkup(save)+' · '+state.items.filter(x=>x.earned).length+' / '+state.items.length+' earned</p></header>';
+   const title='<header class="badge-book-title"><h2>Badge Book</h2><p>'+escape(typeof name==='function'?name():name)+pinnedMarkup(save)+' · '+state.items.filter(x=>x.earned).length+' / '+state.items.length+' earned</p>'+(root.WillowmereInventoryUI?button('View my showcase','showcase'):'')+'</header>';
    let body;
    if(riddlePractice){
     const progress=state.items.find(x=>x.id==='riddlekeeper'),r=riddlePractice;
@@ -84,7 +92,7 @@
       const practiceable=(x.kind==='Math'&&!x.earned&&!save.testKit);
       const riddleReplay=x.id==='riddlekeeper'&&!x.earned&&!save.testKit&&save.story?.healerCatFreed&&root.WillowmereMothDialogue;
       const replay=x.id==='bellbreaker'&&!x.earned&&!save.testKit&&save.story?.cottageShadeDefeated;
-      return '<li data-badge-id="'+x.id+'" class="'+(x.earned?'earned':'locked')+'">'+icon(x.id)+
+      return '<li data-badge-id="'+x.id+'" class="'+(x.earned?'earned':'locked')+'">'+(x.earned?study(x.id):icon(x.id))+
        '<div><strong>'+escape(x.name)+'</strong><small>'+escape(x.kind)+' · '+(x.earned?'Earned':x.count+' / '+x.goal)+'</small><p>'+escape(x.description)+'</p>'+
        (x.id==='sevens-scout'&&!x.earned?'<p>Try next: '+P.missing(save,x.id).slice(0,5-x.count).map(([a,b])=>a+' × '+b).join(', ')+'</p>':'')+
        (practiceable?button('Practise missing facts','practice-'+x.id):'')+
@@ -96,7 +104,7 @@
       (save.testKit?'<p>Test Kit is on. Badges can be viewed and pinned, but no new progress is recorded.</p>':'')+
       next+'<ul class="badge-list">'+rows+'</ul>'+button('Back to hero','exit');
    }
-   host.innerHTML=title+body;
+   host.innerHTML=title+body;justEarned=[];
   }
   async function startEcho(){
    const s=read();
@@ -117,6 +125,10 @@
   function action(e){
    const action=e.target.closest?.('[data-badge-action]')?.dataset.badgeAction;
    if(!alive||!action)return;
+   if(action==='showcase'){
+    root.WillowmereInventoryUI?.open('hero',()=>{if(alive){render();host.querySelector('[data-badge-action="showcase"]')?.focus();}});
+    return;
+   }
    if(action==='exit'){destroy();onExit?.();return;}
    if(action==='dismiss-earned'){
     commit(s=>{

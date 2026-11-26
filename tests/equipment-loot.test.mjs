@@ -52,6 +52,23 @@ test('loot equipment can be equipped, replaced, removed, and survives JSON saves
  assert.equal(I.owns(restored,'whisper-ring'),true);
 });
 
+test('a pack shortbow is a manual, one-time find and rank-zero bow use preserves owned swords',()=>{
+ const s={...save(),weapon:2,armor:1};
+ assert.equal(I.equip(s,'shortbow'),false);
+ assert.equal(I.STOCK.some(item=>item.id==='shortbow'),false);
+ assert.equal(L.award(s,'shortbow')?.name,'Field shortbow');
+ assert.equal(I.wornId(s,'weapon'),'legacy-weapon-2','finding it leaves the sword equipped');
+ assert.equal(I.equip(s,'shortbow'),true);
+ const restored=JSON.parse(JSON.stringify(s));
+ assert.equal(I.wornId(restored,'weapon'),'shortbow');
+ assert.equal(restored.weapon,0);
+ assert.equal(restored.armor,1);
+ assert.equal(I.weaponMax(restored),2);
+ assert.equal(L.award(restored,'shortbow'),null);
+ assert.equal(I.equip(restored,'legacy-weapon-2'),true);
+ assert.equal(I.owns(restored,'shortbow'),true);
+});
+
 test('road, forest and deep forest drop odds are appropriately rare',()=>{
  assert.equal(L.rollDrop(save(),{source:'roam'},()=>.08),null,'roads fail at 8%');
  assert.equal(L.rollDrop(save(),{source:'roam',biome:'forest'},()=>.15),null,'outer forest fails at 15%');

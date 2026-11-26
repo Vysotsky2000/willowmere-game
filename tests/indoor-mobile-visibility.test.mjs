@@ -16,7 +16,8 @@ for(const room of ['tavern','house-books','forest-cottage']){
      assert.match(html,/\.note\{grid-row:3;justify-self:center/,'toast stays below the clue even when it wraps');
      assert.match(html,/<div class="top">[^]*?<button id="leave">[^<]+<\/button><div id="note" class="note" role="status"><\/div><\/div>/);
    }else{
-     assert.match(html,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
+     if(room==='house-books')assert.match(html,/<p id="hint" role="status" aria-live="polite"/);
+     else assert.match(html,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
      assert.match(html,/justify-content:flex-end/,'keep the compact Village button on the right');
    }
    assert.match(html,/innerWidth<600\?\.84/,'slightly wider mobile scene');
@@ -24,7 +25,7 @@ for(const room of ['tavern','house-books','forest-cottage']){
    const overlay=room==='forest-cottage'?/fore\.draw\(g,foreground,hero,290,255\)/:/foregroundEngine\.draw\(g,foreground,hero,290,257\)/;
    assert.match(html,overlay,'occlusion uses unchanged matching hero dimensions');
    assert.doesNotMatch(html,/geometry\.foreground\(g,map/,'the original painting is never drawn over the hero');
-   assert.match(html,/if\(hint\.textContent!==nextHint\)/,'screen readers should announce a quest hint only when it changes');
+   assert.match(html,/if\(hint\.textContent!==(?:nextHint|next\.text)\)/,'screen readers should announce a quest hint only when it changes');
    assert.match(html,/map\.onerror=\(\)=>\{[^}]*toast\(/,'scene-load failures must remain visible');
    for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
      if(match[1].trim())new Script(match[1]);

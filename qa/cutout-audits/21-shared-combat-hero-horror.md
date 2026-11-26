@@ -7,6 +7,7 @@
   - `assets/hero-walk-mail-v2.webp`
   - `assets/hero-walk-painterly-v1.webp`
   - `assets/hero-fittings-v1.svg`
+  - `assets/field-shortbow-v1.svg` carries a painted WebP cutout of the stave, leather grip and string. Checkerboard review confirmed clear space inside the bow and along its edges. Walking poses and road-rat shots were checked at 320×680 and 393×852.
   - `assets/creature-candlegrin-v1.webp`
   - `assets/night-witness-face-v1.webp`
   - `assets/moon-shade-hollow-choir-v1.webp`
@@ -32,3 +33,7 @@ The artwork was visually categorized with a checkerboard review of the original 
 
 **Static result:** No newly introduced rectangular cutout or terrain-backed sprite found in the listed location. This is an audit-only change; maps, gameplay, saves and the 49.6-unit overworld hero remain untouched.
 
+
+### Hero collection
+
+The framed still lifes in `assets/collection-cabinet-v1.svg`, `assets/collection-gear-v1.svg`, `assets/collection-relics-v1.svg` and `assets/collection-medals-v1.svg` are original raster paintings. The cabinet uses the wood, cloth and object together inside each UI tile. All four are inventory scenes with no world occlusion.
