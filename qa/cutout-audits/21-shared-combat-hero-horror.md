@@ -32,3 +32,7 @@ The artwork was visually categorized with a checkerboard review of the original 
 
 **Static result:** No newly introduced rectangular cutout or terrain-backed sprite found in the listed location. This is an audit-only change; maps, gameplay, saves and the 49.6-unit overworld hero remain untouched.
 
+
+### Hero collection
+
+The framed still lifes in `assets/collection-cabinet-v1.svg`, `assets/collection-gear-v1.svg`, `assets/collection-relics-v1.svg` and `assets/collection-medals-v1.svg` are original raster paintings. The cabinet uses the wood, cloth and object together inside each UI tile. All four are inventory scenes with no world occlusion.

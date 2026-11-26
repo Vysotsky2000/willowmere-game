@@ -33,3 +33,9 @@
 .sheet .letter-pickup-filed{padding:8px 12px;margin:13px 0 9px;border-left:3px solid #afbf91;background:#203a37;border-radius:4px;color:#e3f1d6}
 .sheet .letter-pickup-filed small{display:block;color:#c5dabf;line-height:1.35}
 .sheet .letter-pickup .skill-actions{gap:6px}
+
+/* The search result is opened only after the first successful, persisted find. */
+@media(prefers-reduced-motion:no-preference){
+  .letter-pickup .letter-pickup-badge{animation:letter-filed .6s ease-out}
+  @keyframes letter-filed{from{transform:translateY(-4px);box-shadow:0 0 15px #d8b87999}to{transform:none;box-shadow:none}}
+}

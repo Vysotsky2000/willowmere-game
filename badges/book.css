@@ -36,3 +36,11 @@
 .badge-unlock-message strong{display:flex;align-items:center;gap:5px}
 .badge-unlock-message img{width:34px;height:34px}
 .badge-next button{min-height:44px;margin-top:8px}
+
+.badge-study{display:inline-block;flex:none;width:44px;height:44px;background-image:url(/assets/collection-medals-v1.svg);background-size:300% 300%;border:1px solid #a08758;border-radius:4px;box-shadow:0 2px 5px #0005}
+.badge-list li.earned{background:linear-gradient(115deg,#3a3528,#22312b);border-color:#a18860}
+.badge-book-title button{min-height:44px}
+.badge-unlock-message .badge-study{width:52px;height:52px}
+.badge-first .badge-study{animation:willowmere-file-medal .7s ease-out}
+@keyframes willowmere-file-medal{0%{transform:translateY(-6px) rotate(-6deg);filter:brightness(1.7)}65%{transform:translateY(1px) rotate(1deg)}100%{transform:none;filter:none}}
+@media(prefers-reduced-motion:reduce){.badge-first .badge-study{animation:none}}
