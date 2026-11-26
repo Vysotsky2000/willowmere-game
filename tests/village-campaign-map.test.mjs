@@ -130,6 +130,15 @@ test('Hero gives the same short current step as Village Map before the collectio
  assert.match(show(),/House of Books.*Open the archive cabinet at the back right\./);
  state.story.libraryQuestComplete=true;
  assert.match(show(),/Worn Shield.*use a Strength check on the planks/);
+ state.story.shopDoorOpen=true;
+ assert.match(show(),/Worn Shield.*Talk to Torren/);
+ state.story.outfitterQuest='active';
+ assert.match(show(),/Worn Shield.*Inspect the chipped swords on the left/);
+ assert.match(view,/The Missing Buckles: Inspect the chipped swords on the left/);
+ state.story.outfitterStage=1;
+ assert.match(show(),/Worn Shield.*Inspect the old armour on the right/);
+ assert.match(view,/The Missing Buckles: Inspect the old armour on the right/);
+ assert.doesNotMatch(view,/Count missing chain rings/);
  for(const {complete} of campaign.chapters)state.story[complete]=true;
  assert.match(show(),/Village quests complete.*Optional: take the rubbing to the Old Mill/);
 });
