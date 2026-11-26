@@ -1,3 +1,4 @@
+import { buildForestGround } from './woodland-ground.mjs';
 import { stableRoom, roomForeground, stallOpenings } from './stable-room.mjs';
 /* Map coordinates follow the dry painted ground. Actors are placed by their feet. */
 export const maps = {
@@ -244,7 +245,12 @@ export function baseAt(prop, x) {
   }
   return prop.base.at(-1)[1];
 }
+let forestGround;
 export function ground(id, x, y) {
+  if (id === 'forest') {
+    forestGround ??= buildForestGround(maps.forest);
+    return forestGround(x, y);
+  }
   const m = maps[id];
   if (
     raised[id].some(
@@ -260,6 +266,24 @@ export function ground(id, x, y) {
     y < m.height - 5 &&
     (m.clearings.some((p) => inside(x, y, p)) || m.lanes.some((l) => onLane(x, y, l)))
   );
+}
+export function resumeFeet(id, x, y) {
+  if (!Object.hasOwn(maps, id) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  if (ground(id, x, y)) return { x, y };
+  if (id !== 'forest') return null;
+  const { clearings, lanes } = maps.forest;
+  if (!clearings.some(p => inside(x, y, p)) && !lanes.some(l => onLane(x, y, l))) return null;
+  // Some old saves sit a few pixels inside the newly traced hut sill.
+  // Settle on the closest dry foot position without touching the profile.
+  let nearest = null, best = Infinity;
+  for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) {
+    const squared = dx * dx + dy * dy;
+    if (squared < best && ground(id, x + dx, y + dy)) {
+      best = squared;
+      nearest = { x: x + dx, y: y + dy };
+    }
+  }
+  return nearest;
 }
 export function feetFree(id, x, y, props = []) {
   return ground(id, x, y) && !props.some((p) => ((x - p.x) / p.rx) ** 2 + ((y - p.y) / p.ry) ** 2 < 1);
