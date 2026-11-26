@@ -17,6 +17,10 @@
  // the top-left of each frame. The caller mirrors this space for left travel.
  const headX=[[80,79,80,79],[84,83,84,83],[75,76,76,77]];
  const beltX=[[67,67,68,68],[80,77,80,78],[93,92,93,92]];
+ // The bow travels in the free hand opposite the lit torch, with its grip
+ // anchored to each painted walking pose in the same 150-unit frame space.
+ const bowHandX=[[104,104,103,103],[86,84,86,85],[53,51,54,52]];
+ let fieldBow;
  const fittings=new Image();
  fittings.decoding='async';
  fittings.src='/assets/hero-fittings-v1.svg';
@@ -37,7 +41,17 @@
   const weapon=window.WillowmereInventory?.wornId(s,'weapon')||
    (s.testKit?'tester-sword':gear.weapon||s.weaponVariant||'legacy-weapon-'+(s.weapon||0));
   // The wooden starter is already painted on the walking atlas.
-  if(weapon!=='legacy-weapon-0'){
+  if(weapon==='shortbow'){
+   if(!fieldBow){
+    fieldBow=new Image();fieldBow.decoding='async';fieldBow.src='/assets/field-shortbow-v1.svg';
+   }
+   if(fieldBow.complete&&fieldBow.naturalWidth){
+    ctx.translate(bowHandX[row][frame],row===0?80:87);
+    if(row===0)ctx.scale(-1,1);
+    ctx.rotate(row===1?.40:.13);
+    ctx.drawImage(fieldBow,-23,-41,26,82);
+   }
+  }else if(weapon!=='legacy-weapon-0'){
    const stone=weapon==='stone-sword'||weapon==='legacy-weapon-1';
    const copper=weapon==='copper-sword';
    const needle=weapon==='duke-needle';

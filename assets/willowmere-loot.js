@@ -9,6 +9,7 @@
   'use strict';
   const FIXED={healerChest:'patched-boots',forestCamp:'dented-helm',tavernDuke:'duke-needle',bellkeeper:'whisper-ring'};
   const LABELS={
+    shortbow:'Field shortbow',
     'patched-boots':'Patched boots',
     'dented-helm':'Dented iron helm',
     'duke-needle':'Duke Gnaw’s Needle',
