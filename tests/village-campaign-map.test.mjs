@@ -106,3 +106,30 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
   assert.match(page,/(?:WillowmereCampaign|campaign)\.canEnter\(/);
  }
 });
+
+test('Hero gives the same short current step as Village Map before the collections and stats',()=>{
+ const start=html.indexOf('    function showCharacter(){');
+ const end=html.indexOf('\n    }',start)+6;
+ const hint=html.indexOf('    function mapQuestHint(');
+ const hintEnd=html.indexOf('    function showVillageMap(',hint);
+ let view='',state={story:{},inventory:{},skills:{}};
+ const context={campaign,window:{},profiles:{activeSlot:()=>1,displayName:()=>'Scout'},escapeText:x=>String(x),
+  readProgress:()=>state,xpTarget:()=>100,statNumber:(x,d=0)=>Number(x)||d,skillAbility:{},levelReady:()=>false,
+  houseChapterReady:(s,id)=>campaign.chapterReady(s,id),doorIsOpen:(s,id)=>campaign.canEnter(s,id),
+  developerMode:false,heroButton:{},openSheet:markup=>view=markup};
+ vm.runInNewContext(html.slice(start,end)+'\n'+html.slice(hint,hintEnd),context);
+ const show=()=>{context.showCharacter();return view.match(/<section class="campaign-objective hero-objective"[^>]*>.*?<\/section>/)?.[0];};
+ const opening=show();
+ assert.match(opening,/Healer’s Cottage/);
+ assert.match(opening,/Your first outdoor win gives you lockpicks/);
+ assert.ok(view.indexOf(opening)<view.indexOf('Badge Book'));
+ assert.match(opening,/data-sheet-action="show-village-map"/);
+ state.story={healerRescued:true,tavernQuestComplete:true,libraryPageRead:true};
+ assert.match(show(),/House of Books.*Listen at the whispering shelf past the tables\./);
+ state.story.libraryShadeDefeated=true;
+ assert.match(show(),/House of Books.*Open the archive cabinet at the back right\./);
+ state.story.libraryQuestComplete=true;
+ assert.match(show(),/Worn Shield.*use a Strength check on the planks/);
+ for(const {complete} of campaign.chapters)state.story[complete]=true;
+ assert.match(show(),/Village quests complete.*Optional: take the rubbing to the Old Mill/);
+});

@@ -87,6 +87,9 @@
     .campaign-objective strong{color:#ffe3a4}
     .campaign-objective p{margin:4px 0 7px;line-height:1.4}
     .campaign-objective button{min-height:44px;font-size:13px}
+    .hero-objective{margin-bottom:10px}
+    .hero-objective h3{margin:2px 0 5px}
+    .hero-collections{display:flex;gap:6px;flex-wrap:wrap}
     .village-letters{padding:0;list-style:none;display:grid;gap:8px}
     .village-letters li{padding:8px;border:1px solid #9a805777;border-radius:8px;background:#222a2b}
     .village-letters small{display:block;color:#dfc59b;margin:4px 0}
@@ -484,15 +487,18 @@
       const feats=Array.isArray(s.feats)?s.feats:[];
       let html='<div class="rune">✦</div><h2>'+escapeText(profiles.displayName(profiles.activeSlot()))+
         (window.WillowmereBadgeBook?.pinnedMarkup(s)||'')+'</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
-      html+='<button type="button" data-sheet-action="show-badge-book">Badge Book'+(window.WillowmereBadgeProgress?.describe(s).nextReveal?' · New':'')+'</button>';
-      html+=' <button type="button" data-sheet-action="show-letters">Willowmere Letters</button>';
+      const nextHouse=campaign.describe(s).houses.find(h=>h.current);
+      html+='<section class="campaign-objective hero-objective" aria-labelledby="hero-next-title">'+
+        '<h3 id="hero-next-title">What to do next</h3>'+
+        '<p><strong>'+escapeText(nextHouse?nextHouse.name:'Village quests complete')+'</strong></p>'+
+        '<p>'+escapeText(mapQuestHint(s,nextHouse))+'</p>'+
+        '<button type="button" data-sheet-action="show-village-map">⌖ Open Village Map</button></section>';
+      html+='<div class="hero-collections"><button type="button" data-sheet-action="show-badge-book">Badge Book'+(window.WillowmereBadgeProgress?.describe(s).nextReveal?' · New':'')+'</button>';
+      html+='<button type="button" data-sheet-action="show-letters">Willowmere Letters</button></div>';
       html+='<p>HP '+statNumber(s.hp,4)+' / '+statNumber(s.maxHp,4)+
         ' quarter-heart units · '+statNumber(s.gold,12)+' gold</p>';
       html+='<div class="progress-track"><i style="width:'+Math.min(100,100*xp/target)+'%"></i></div>';
       html+='<p>Experience: <b>'+xp+' / '+target+' XP</b></p>';
-      const guide=campaign.describe(s),nextHouse=guide.houses.find(h=>h.current);
-      html+='<h3>What to do next</h3><p>'+(nextHouse?nextHouse.name+': '+nextHouse.detail:'All seven chapters to date are complete. The roots point toward the Old Mill.')+'</p>'+
-        '<button data-sheet-action="show-village-map">⌖ Open Village Map</button>';
       const stepHint=window.WillowmereThirdStep?.hint(s);
       if(stepHint)html+='<p><b>The Third Step · Optional</b><br>'+escapeText(stepHint)+'</p>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Roll your level-up!</button>';
