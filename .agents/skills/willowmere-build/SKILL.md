@@ -1,0 +1,24 @@
+---
+name: willowmere-build
+description: "Build, fix, and verify Math Quest: The Village of Willowmere on Bitbucket. Use for Willowmere artwork, rooms, depth and collision, quest/dialogue flow, mobile gameplay, performance, and release checks. Not for unrelated games."
+---
+
+# Build Willowmere
+
+Start from the latest `main` of `willowm/willowm.bitbucket.io`. Read repository `AGENTS.md`, review overlapping changes, and use an isolated branch. The live game starts at `/village-2d/`. Preserve saves, original music, intended unlocks, existing terrain, and the 49.6-unit overworld hero. Keep fixes small; do not replace someone else's in-flight changes.
+
+## Appearance and movement
+
+- Keep the game richly textured, hand-painted dark fantasy. Preserve existing good art. New visible scene and character art should match its painterly texture and lighting, not look smooth, cartoony, or like a vector substitute. SVG packaging may contain the original raster unchanged. Utility interface icons are not scene illustrations.
+- Foreground art and physical collision solve different problems. Use isolated alpha silhouettes with original painted pixels for what can overlap the hero. Sort by the hero's feet. Floor and ground shadows never cover the hero. Do not use a rectangle or clip the flattened scene back over the character.
+- Draw solid boundaries at wall and object bases. Approach flush to the visible base from every walkable side, including approaching from above, while upper wall pixels cover the hero where appropriate. Never walk through walls, climb onto tables, or slip behind furniture where there's no physical gap. Filled furniture footprints are appropriate. Do not add collision for decor painted onto a wall.
+
+## Player guidance
+
+- Design for a 10-year-old learning English. Show one action per beat, in short, concrete words. Put lore on a separate optional beat. Match the noun in the clue to the label on the thing the player taps.
+- From a fresh or resumed save, the next required action must remain obvious after closing or skipping any dialogue. Prefer a short persistent objective and a visually accurate pointer when position matters. Keep the exit, action buttons, speech, and hint from covering one another. Label optional detours as optional without spoiling them.
+- Check that pressing the suggested action works and that success, failure, cancel, back and reload leave the player knowing what to do next. Never skip a required puzzle or gate just to simplify guidance.
+
+## Verification and release
+
+Choose the relevant procedure in [review passes](references/review-passes.md) for cutouts, performance, or progression. Inspect 393×852 Android portrait and a narrower 320×680 view. Use a fresh disposable hero and a representative old save, never the player's real save. Run focused tests and `npm test`; run `npm run verify:assets` and the cutout preview when applicable. For visuals, inspect actual screenshots and movement, not just tests or a concept. State what was and was not verified. Release only within the given authorization through a scoped Bitbucket PR, after inspecting the remote diff; test the live entry and report the exact build. Coordinate the existing independent +30-minute retest with Dot.
