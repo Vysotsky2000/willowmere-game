@@ -28,3 +28,8 @@ The artwork was visually categorized with a checkerboard review of the original 
 - `village-2d/bridge-north-parapet.svg` and `village-2d/bridge-south-parapet.svg` carry the original painted masonry as antialiased raster alpha.
 - The north span uses the rear stone edge and the seam on the deck side for collision. The south span follows the deck contact along the stone cap. Local depth follows the curvature of each span.
 - The alpha ends at the tower joins and keeps the banks, deck paving, river and ground shadows on the underlying scene.
+
+### Water traversal and entry
+
+- `village-2d/bridge-river-span.svg` contains the painted capstones, deck, lanterns and arch masonry. Its alpha removes only overlapping swimmer and wake pixels until the current carries them in front of the west pier.
+- `village-2d/river-entry-poses.svg` contains six transparent poses. The splash highlights leave gaps through which the bank painting shows. The river scene is drawn separately.
