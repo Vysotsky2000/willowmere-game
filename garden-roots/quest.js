@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const puzzle=Object.freeze({groups:4,perGroup:3,choices:Object.freeze([7,9,12,16])});
-  const clue='The mark matches the roots on the alchemist’s survey. Three blue strokes point to the Old Mill. Under the drawing are the words “waterwheel sluice”. Whatever feeds these roots runs through the mill.';
+  const clue='Optional: Find the Old Mill on Village Map. Look for stairs under the waterwheel.';
   function answer(save,count){
     if(save?.story?.gardenRootsComplete)return 'complete';
     if(count!==puzzle.groups*puzzle.perGroup)return 'incorrect';
