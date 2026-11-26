@@ -144,7 +144,8 @@
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
   <script src="./reedglass/shore.js"></script>
   <script src="./foliage-fringes.js"></script>
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
+  <script src="./woodland-foliage.js"></script>
+  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -1507,6 +1508,11 @@
       const mid=(a[2]+b[2])/2;maskCtx.lineWidth=mid;
       maskCtx.beginPath();maskCtx.moveTo(a[0],a[1]);maskCtx.lineTo(b[0],b[1]);maskCtx.stroke();
     }
+    if(typeof forest!=='undefined' && forest.eastLandingGrass){
+      maskCtx.fillStyle='#fff';
+      trace(maskCtx,forest.eastLandingGrass);maskCtx.fill();
+      maskCtx.fillStyle='#000';
+    }
     // The illustrated bank has a skinny, dry dirt strip just west of the
     // actual waterline. Restore only this surveyed ribbon; the coarse river
     // exclusion above otherwise swallowed most of it.
@@ -1586,6 +1592,13 @@
     ];
     maskCtx.strokeStyle='#000';maskCtx.lineCap='round';maskCtx.lineJoin='round';
     for(const line of [...bridgeWalls,...fenceLines]){maskCtx.lineWidth=bridgeWalls.includes(line)?9:5;maskCtx.beginPath();maskCtx.moveTo(...line[0]);for(const p of line.slice(1))maskCtx.lineTo(...p);maskCtx.stroke();}
+    if(typeof forest!=='undefined' && forest.trunkFeet){
+      maskCtx.fillStyle='#000';
+      for(const [x,y,rx,ry] of forest.trunkFeet){
+        maskCtx.beginPath();maskCtx.ellipse(x,y,rx,ry,0,0,Math.PI*2);maskCtx.fill();
+      }
+      trace(maskCtx,forest.hushwoodShore);maskCtx.fill();
+    }
     const pixels=maskCtx.getImageData(0,0,W,H).data;
     let surfacePixels=null;
     const inPaintedGround=(x,y)=>{
@@ -2100,11 +2113,9 @@
       {x:753,y:651,rx:105,ry:83,front:764},
       {x:435,y:699,rx:49,ry:38,front:768}
     ];
-    const pineCrowns=[
-      {x:815,y:790,rx:62,ry:85,front:852},
-      {x:946,y:789,rx:66,ry:84,front:863},
-      ...forest.crowns
-    ];
+    const riverbankPine={x:946,y:789,rx:66,ry:84,front:863};
+    const woods=window.WillowmereWoodlandFoliage;
+    const pineCrowns=[riverbankPine,...woods.trees];
     // Thin foliage cutouts are visual only; they never alter collision.
     const shrubCrowns=shrubClearings.map(([x,y,rx,ry])=>({x,y:y-5,rx,ry:ry+6,front:y+ry}));
     // The clearing beside the tavern lies inside its overhanging blossom.
@@ -2182,7 +2193,17 @@
         }
       }
       for(const t of blossomCrowns)selectCrown(t,'pink');
-      for(const t of pineCrowns)selectCrown(t,'pine');
+      selectCrown(riverbankPine,'pine');
+      for(const t of woods.trees){
+        const left=t.x-t.rx,top=t.y-t.ry,w=t.rx*2,h=t.ry*2;
+        source.width=colour.width=w;source.height=colour.height=h;
+        sc.drawImage(img,left,top,w,h,0,0,w,h);
+        lc.drawImage(litCanvas,left,top,w,h,0,0,w,h);
+        const paint=lc.getImageData(0,0,w,h),raw=sc.getImageData(0,0,w,h).data;
+        woods.rasterize(t,raw,paint.data,w,h,left,top);
+        const crown=document.createElement('canvas');crown.width=w;crown.height=h;
+        crown.getContext('2d').putImageData(paint,0,0);crownLayers.set(t,crown);
+      }
       for(const t of shrubCrowns)selectCrown(t,'shrub');
       treePixelsReady=true;
     }
@@ -2563,7 +2584,7 @@
     const leafActor=document.createElement('canvas'),leafInk=leafActor.getContext('2d');
     function behindCrown(actor,t) {
       const reach=t===healerBriar?12:22;
-      return Math.abs(actor.x-t.x)<=t.rx+reach && actor.y>=t.y-t.ry && actor.y<=t.front;
+      return Math.abs(actor.x-t.x)<=t.rx+reach && actor.y>=t.y-t.ry && (t.id?actor.y<t.front:actor.y<=t.front);
     }
     function drawHero(g,now){
       let behind=false;
@@ -2580,10 +2601,9 @@
       leafInk.imageSmoothingEnabled=g.imageSmoothingEnabled;
       drawHeroBody(leafInk,now);
       leafInk.save();leafInk.globalCompositeOperation='destination-out';
-      const canopy=forest.canopyAt(hero);
       for(const [t,crown] of crownLayers){
         if(!behindCrown(hero,t))continue;
-        leafInk.globalAlpha=t===healerBriar?.86:canopy?.x===t.x?.97:.89;
+        leafInk.globalAlpha=t.id?1:t===healerBriar?.86:.89;
         leafInk.drawImage(crown,t.x-t.rx,t.y-t.ry);
       }
       leafInk.restore();
@@ -2654,7 +2674,7 @@
         if(!behindCrown(actor,t)||(actor===hero && crownLayers.has(t)))continue;
         const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
         const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
-        ctx.save();ctx.globalAlpha=forest.canopyAt(actor)?.x===t.x ? .97 : .89;
+        ctx.save();ctx.globalAlpha=t.id?1:.89;
         const crown=crownLayers.get(t);
         if(crown)ctx.drawImage(crown,x,y);
         else ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
@@ -3196,7 +3216,9 @@
     // Stage One: observational events share the existing update and paint cycle.
     const horrorAudio=window.WillowmereHorrorAudio.create();
     const ambientHorror=window.WillowmereAmbientHorror.create({audio:horrorAudio,lamps:lightSources,buildings,shadow:shadowStamp});
-    const pilgrimHide=window.WillowmereHorrorHide.create({hero,buildings,trees:[...blossomCrowns,...pineCrowns],
+    const pilgrimHide=window.WillowmereHorrorHide.create({hero,buildings,
+      // Preserve the existing hiding affordances separately from the visible art.
+      trees:[...blossomCrowns,{x:815,y:790,rx:62,ry:85,front:852},riverbankPine,...forest.crowns],
       bonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},
       stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},
       challenge:window.WillowmereSkillChallenge,notify:toast});
@@ -3496,7 +3518,7 @@
       if(riverSwim.isActive()){
         window.WillowmereRiverDepth.draw(ctx,hero,now,drawHero,riverSwim);
       }else if(!heroBehindHouse){
-        ctx.save();ctx.globalAlpha=forestCanopy ? .57 : 1;drawHero(ctx,now);ctx.restore();
+        drawHero(ctx,now);
       }
       if(hero.y<bridlePost.y)drawBridlePost();
       if(laneWoman?.actor()?.y>=hero.y)drawLaneWoman();

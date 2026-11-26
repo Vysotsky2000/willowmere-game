@@ -28,6 +28,35 @@
     {x:810,y:919,rx:50,ry:64,front:991},
     {x:1455,y:774,rx:47,ry:67,front:842}
   ];
+  // Small contacts at the feet of the painted trees. The canopy can overlap a
+  // walker from behind without making all the ground underneath it solid.
+  const trunkFeet = [
+    // Western thicket, from the pine above the path to the low broadleaf.
+    [73,514,6,3], [104,586,5,3], [149,603,4,2],
+    // North pines, from the back of the grove toward the sawtooth lane.
+    [682,63,5,2], [722,87,7,3], [778,146,8,3],
+    // Southern Hushwood, from the cottage path toward the river.
+    [573,996,6,3], [634,978,5,3], [703,957,8,4], [752,933,8,3], [816,898,8,3],
+    // East bank. The smaller spruce disappears into the low bushes.
+    [1442,798,3,2], [1488,777,5,3]
+  ];
+  // Hushwood's rock shelf meets the bank above the broad river stroke.
+  // Follow the land-facing sides of the boulders, keeping the mossy pocket
+  // and the approach to the Listening Stones open on the inland side.
+  const hushwoodShore = [
+    [676,1024],[683,1014],[685,1004],[690,994],[700,990],[708,990],
+    [712,979],[723,973],[733,973],[737,959],[748,950],[757,949],
+    [764,943],[778,940],[792,943],[794,934],[799,929],[810,925],
+    [816,925],[819,916],[826,911],[838,910],[848,911],[858,902],
+    [868,892],[881,882],[899,872],[902,1024]
+  ];
+  // Dry grass from the eastern bridge landing to the pine roots, above the
+  // gray bank stone. The broad river stroke originally covered this shoulder.
+  const eastLandingGrass = [
+    [1385,693],[1395,686],[1446,680],[1460,682],[1466,702],[1458,729],
+    [1445,751],[1428,754],[1415,750],[1401,750],[1390,744],[1386,737],
+    [1387,727],[1383,714]
+  ];
   const hollow={x:709,y:943,radius:66};
   const campsite={x:534,y:921,radius:62};
   const crowNest={x:125,y:550,radius:58};
@@ -54,5 +83,5 @@
     const pool=level>=2?['veilmoth','veilmoth','briar-revenant']:['veilmoth'];
     return pool[Math.min(pool.length-1,Math.floor(Math.max(0,random())*pool.length))];
   }
-  return {zones,crowns,hollow,campsite,crowNest,within,zoneAt,canopyAt,nearHollow,nearCampsite,nearCrowNest,foeForLevel};
+  return {zones,crowns,trunkFeet,hushwoodShore,eastLandingGrass,hollow,campsite,crowNest,within,zoneAt,canopyAt,nearHollow,nearCampsite,nearCrowNest,foeForLevel};
 });
