@@ -13,7 +13,10 @@ test('Matching replenishes three unique pairs in two four-strike phases; wrong i
  const s=model.create(()=>.73);
  assert(s.begin());
  let first=s.snapshot(),a=first.equations[0].value,b=first.equations[1].value;
- assert.equal(s.pick('equation',a).kind,'select');assert.equal(s.pick('product',b).kind,'wrong');
+ assert.equal(s.pick('equation',a).kind,'select');
+ assert.deepEqual(s.pick('product',b),{kind:'wrong',attempt:[{side:'equation',value:a},{side:'product',value:b}]});
+ assert.equal(s.pick('product',a).kind,'select');
+ assert.deepEqual(s.pick('equation',b),{kind:'wrong',attempt:[{side:'product',value:a},{side:'equation',value:b}]});
  assert.deepEqual(s.snapshot().equations,first.equations);assert.equal(s.snapshot().matched,0);
  for(let phase=1;phase<=2;phase++){
   for(let hit=1;hit<=4;hit++){

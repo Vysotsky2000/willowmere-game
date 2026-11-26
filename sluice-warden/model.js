@@ -33,7 +33,7 @@
     return {kind:'select'};
    }
    const previous=s.selected;s.selected=null;
-   if(previous.value!==value)return {kind:'wrong',values:[previous.value,value]};
+   if(previous.value!==value)return {kind:'wrong',attempt:[previous,{side,value}]};
    s.hits++;s.matched++;
    if(s.hits===HITS){
     s.equations=[];s.products=[];s.ready=false;
