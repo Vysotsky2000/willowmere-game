@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#131b20"><title>The Worn Shield · Willowmere</title>
 <link rel="stylesheet" href="./repair-bench.css?v=mail-patches">
+<link rel="stylesheet" href="./paid-repairs.css">
 <link rel="preload" href="./village-outfitter-v1.webp" as="image">
 <style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101519;color:#f3dcb7;font-family:Georgia,serif;overscroll-behavior:none}
@@ -42,6 +43,9 @@
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=stock1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
 <script src="./repair-bench.js?v=buckle-orders"></script>
+<script src="/tavern/counter-ledger.js"></script>
+<script src="./paid-orders.js"></script>
+<script src="./paid-repairs.js"></script>
 <script>
 (()=>{'use strict';
  const W=1024,H=1024,canvas=document.querySelector('#world'),g=canvas.getContext('2d'),bg=new Image(),atlas=new Image(),smith=new Image();
@@ -128,8 +132,22 @@
  }
  function speak(){const f=story(read()),actions=[];
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
+  if(f.outfitterQuestComplete)actions.push({text:'Paid repairs · Optional',do:paidRepairs});
   actions.push({text:'Show me what you have salvaged',primary:!!f.outfitterQuestComplete,do:trade},{text:'What happened to the shelves?',do:brokenShelves},...ledgerOptions());
   say('Torren Ash',f.outfitterQuestComplete?'I can pull that seam with both hands now. Good work.':f.outfitterQuest?'A loose ring can open a whole seam. Let’s mend it.':'See the light through this shirt? A ring has come loose.',actions,'Village secondhand outfitter');
+ }
+ function paidRepairs(){
+  const returnFocus=document.activeElement;
+  window.TorrenPaidRepairs.open({read,back:()=>returnFocus?.focus(),commit:(id,index,value,isCurrent)=>{
+   function saveStep(){
+    if(!isCurrent()||window.WillowmereProfiles.saveKey()!==saveKey)return false;
+    const next=window.TorrenOrders.advance(read(),id,index,value);
+    if(!next)return false;
+    localStorage.setItem(saveKey,JSON.stringify(next));
+    window.WillowmereAppearance.invalidate();updateHUD();return true;
+   }
+   return navigator.locks?navigator.locks.request('mara-'+saveKey,saveStep):saveStep();
+  }});
  }
  function acceptQuest(){const s=read(),f=story(s);if(f.outfitterQuestComplete||f.outfitterQuest){speak();return;}
   f.outfitterQuest='active';f.outfitterStage=0;write(s);
@@ -198,7 +216,7 @@
  inspect.onclick=()=>{const p=nearest();if(p)interactAt(p);};
  joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=null;});
  const mapping={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
- addEventListener('keydown',e=>{if(bench.isOpen())return;if(e.key==='Escape'&&!veil.hidden){close();return;}const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir){keys.add(dir);route=null;e.preventDefault();}});
+ addEventListener('keydown',e=>{if(bench.isOpen()||window.TorrenPaidRepairs.isOpen())return;if(e.key==='Escape'&&!veil.hidden){close();return;}const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir){keys.add(dir);route=null;e.preventDefault();}});
  addEventListener('keyup',e=>{const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir)keys.delete(dir);});
  addEventListener('blur',()=>{keys.clear();joystick.reset();});
  function move(dx,dy){return room.move(hero,dx,dy);}
@@ -210,7 +228,7 @@
  });
  let foreground=[];
  function drawForeground(part){g.drawImage(part.canvas,part.x,part.y);}
- function frame(now){requestAnimationFrame(frame);if(document.hidden||bench.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
+ function frame(now){requestAnimationFrame(frame);if(document.hidden||bench.isOpen()||window.TorrenPaidRepairs.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
   if(veil.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
    if(dx||dy){const m=Math.hypot(dx,dy);dx=dx/m*185*dt*Math.min(1,m);dy=dy/m*185*dt*Math.min(1,m);move(dx,dy);}
    else if(route?.length){const next=route[0],dx=next.x-hero.x,dy=next.y-hero.y,d=Math.hypot(dx,dy);if(d<.001){route.shift();if(!route.length){

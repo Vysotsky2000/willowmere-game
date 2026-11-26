@@ -1,0 +1,63 @@
+.paid-bench {width:min(95vw,530px); background:#231e1a}
+.paid-bench .repair-header {padding:12px 15px}
+.paid-bench .repair-quest {color:#cfb68d}
+.paid-tickets {display:grid;gap:6px;padding:10px}
+.paid-bench button {color:#f5e7cc}
+.paid-ticket {display:grid;grid-template-columns:57px 1fr auto;align-items:center;gap:10px;text-align:left;padding:0 10px 0 0;border:1px solid #756852;border-radius:5px;background:#302d28}
+.paid-thumb {display:block;height:46px;border-radius:4px 0 0 4px;border-right:1px solid #786a54}
+.paid-thumb,.paid-scene {background-image:url('./paid-repairs.svg');background-size:200% 200%;background-position:var(--bench-x) var(--bench-y)}
+[data-kind=plate] {--bench-x:100%;--bench-y:0%}
+[data-kind=mail] {--bench-x:0%;--bench-y:0%}
+[data-kind=hilt] {--bench-x:0%;--bench-y:100%}
+[data-kind=polish] {--bench-x:100%;--bench-y:100%}
+.paid-job-name {font:600 16px/1.15 Georgia,serif}
+.paid-wage,.paid-stage {font:600 12px/1.3 system-ui,sans-serif;color:#d4d9cd}
+.paid-scene {position:relative;isolation:isolate;aspect-ratio:3/2;width:100%;overflow:hidden;background-color:#282522;border-bottom:1px solid #665944}
+.paid-scene.paid-delivered {background-image:url('./paid-orders.svg')}
+.paid-details {padding:12px 14px 10px}
+.paid-prompt {font:17px/1.35 Georgia,serif;color:#ffedcf;margin:0 0 9px;min-height:1.35em}
+.paid-equation {display:block;margin:0 0 4px;font:600 clamp(25px,7vw,35px)/1.2 Georgia,serif;color:#ffe4ab}
+.paid-tray {display:flex;gap:7px}
+.paid-tray button,.paid-back {min-height:44px;color:#fff0d7;border:1px solid #998467;border-radius:6px;background:linear-gradient(#423d34,#2c2924)}
+.paid-bench .paid-number {font:600 23px/1.1 Georgia,serif;flex:1}
+.paid-bench .paid-part {touch-action:none;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;min-height:60px;font:600 19px/1.1 Georgia,serif}
+.paid-part[aria-pressed=true] {box-shadow:inset 0 0 0 2px #ecce96;background:#4f4633}
+.paid-part-art {position:relative;display:block;width:47px;height:23px}
+.paid-footer {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #665944;margin-top:10px;padding-top:8px}
+.paid-back {min-width:105px;padding:3px 12px}
+.paid-bench .paid-target {position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;min-height:44px;min-width:44px;border:0;background:none;display:grid;place-items:center;padding:0;touch-action:manipulation}
+.paid-target:disabled {opacity:1}
+.paid-mark {display:block;position:relative;pointer-events:none}
+[data-kind=plate] .paid-mark {width:23px;height:23px;border:1px dashed #d9c6a8;border-radius:50%;box-shadow:0 0 1px 1px #21190d}
+[data-kind=plate] .fitted .paid-mark {width:27px;height:27px;border:0;background:url('./torren-rivet.svg') center/contain no-repeat;box-shadow:none}
+.pair::before,.pair::after {content:'';position:absolute;top:0;left:0;width:67%;height:100%;background:url('./torren-ring.svg') center/100% 100% no-repeat}
+.pair::after {left:34%;transform:rotate(-20deg)}
+.pair.down {transform:rotate(65deg)}
+[data-kind=mail] .paid-target {width:24%}
+[data-kind=mail] .paid-mark {width:100%;height:76%;opacity:.65;filter:grayscale(1) brightness(1.7)}
+[data-kind=mail] .fitted .paid-mark {opacity:1;filter:drop-shadow(1px 2px 1px #21180d)}
+.wood {border:1px solid #ba9768;border-radius:5px;background:#9b773f url('./paid-repairs.svg') 14% 75% / 1440px 960px;box-shadow:inset 0 2px 3px #eed4a14a,inset 0 -2px 3px #241612a1}
+.paid-part-art.wood {height:13px;margin:2px 0 5px;filter:sepia(.5)}
+[data-kind=hilt] .paid-target[data-n="0"] {width:21%}
+[data-kind=hilt] .paid-target[data-n="1"] {width:28%}
+[data-kind=hilt] .paid-mark {width:100%;height:clamp(20px,7vw,35px);background:none;border:1px dashed #ffe3a9;box-shadow:none}
+[data-kind=hilt] .fitted .paid-mark {border:1px solid #6a5435;background:#97753f url('./paid-repairs.svg') 14% 75% / 1440px 960px;box-shadow:inset 0 -4px 4px #33200b7d;filter:sepia(.8) saturate(1.3)}
+.paid-ruler {position:absolute;left:23%;top:59%;width:49%;border-top:1px solid #d9c9a2;display:flex;justify-content:space-between;color:#fff2cc;font:bold 13px/20px Georgia,serif;text-shadow:0 1px 2px #000}
+.paid-ruler span {position:relative;width:0;display:grid;justify-content:center}
+.paid-ruler span::before {content:'';position:absolute;top:-4px;height:6px;border-left:1px solid #e1d1aa}
+[data-kind=polish] .paid-mark {display:grid;place-items:center;width:44px;height:34px;color:#baa58a;font-size:25px;background:radial-gradient(ellipse,#443527f5 8%,#685342ac 42%,transparent 70%)}
+[data-kind=polish] .fitted .paid-mark {color:#dedcc8;text-shadow:0 1px 2px #201d1c;background:radial-gradient(ellipse,#96a9b398,transparent 66%)}
+.paid-hint .current .paid-mark,.paid-hint .fitted .paid-mark {outline:2px dashed #f1d39a;outline-offset:2px}
+@media(max-width:360px) {.paid-ticket{gap:7px;grid-template-columns:46px 1fr auto}.paid-wage{font-size:11px}.paid-details{padding:11px}.paid-thumb{height:44px}}
+
+.paid-drag {position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px #000)}
+.paid-drag.down {transform:translate(-50%,-50%) rotate(65deg)}
+[data-kind=polish] .paid-target {touch-action:none}
+[data-kind=polish] .rubbing .paid-mark {opacity:calc(1 - var(--rub,0)*.85)}
+
+.paid-scene[data-kind=polish]:not(.paid-delivered)::before {
+  content:'';position:absolute;inset:0;pointer-events:none;background:inherit;
+  filter:brightness(1.42) saturate(.66);
+  clip-path:polygon(9% 34%,81% 34%,91% 36%,99% 44%,97% 50%,92% 54%,83% 57%,9% 58%);
+  mask-image:linear-gradient(to right,#000 calc(var(--clean-end) - 4%),transparent var(--clean-end));
+}
