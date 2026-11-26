@@ -188,6 +188,8 @@
     const villageMapButton=document.querySelector('#village-map');
     const campaign=window.WillowmereCampaign;
     const mapSource='./willowmere-overworld-lamps-v2.png';
+    const bridleSign=new Image();
+    bridleSign.src='/west-forest/bridle-sign.svg';
     const boardingArt=new Image();boardingArt.src='/assets/boarded-door-planks-v1.svg';
     const hero={x:787,y:544,face:'down',pace:0};
     // Character positions are independent too. A recent battle/healer return
@@ -784,6 +786,7 @@
       if(action.startsWith('letter-guess-')){showLetters('',action.slice(13));return;}
       if(action==='return-hero-letters'){showCharacter();return;}
       if(action==='show-village-map'){showVillageMap();return;}
+      if(action==='west-stable'){followStableLane();return;}
       if(action==='find-battles'){followHuntingLane();return;}
       if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){
@@ -1513,6 +1516,7 @@
       [449,797],[503,631]
     ];
     const solidProps=[
+      {x:122,y:494,rx:3,ry:2,kind:'bridle post'},
       ...lampPosts.map(([x,y])=>({x,y,rx:4,ry:4,kind:'lamp'})),
       {x:452,y:331,rx:37,ry:18,kind:'table'},
       {x:523,y:344,rx:34,ry:18,kind:'table'},
@@ -1813,6 +1817,16 @@
     }
     // The short western lane is mapped from the certified existing roads.
     // A patrol heads farther west/south on repeat trips, not around the plaza.
+    const stableLane={x:137.6,y:500.8},bridlePost={x:122,y:494};
+    function drawBridlePost(){
+      if(bridleSign.complete&&bridleSign.naturalWidth)ctx.drawImage(bridleSign,bridlePost.x-15,bridlePost.y-54,30,55);
+    }
+    function followStableLane(){
+      const planned=exactRoadRoute(hero,stableLane,true);
+      if(!planned){toast('Reach the cobbled road, then follow the stable sign.');return;}
+      closeSheet();route=planned.points;destination=planned.end;
+      message.textContent='Follow the horseshoe sign to West Stable.';
+    }
     const westernHunt={x:303,y:578};
     const westernPatrolEnds=[westernHunt,{x:305.9,y:771.3},{x:231,y:436}];
     function walkEncounterWeight(x,y,state,inCanopy=forest.canopyAt({x,y})){
@@ -1947,6 +1961,7 @@
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
+        '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>'+
         '<ol class="campaign-rows">'+rows+'</ol>'+(hiddenCount?'<p class="campaign-unknown">'+hiddenCount+' more '+(hiddenCount===1?'location unlocks':'locations unlock')+' as the story continues.</p>':'')+
         '<div class="skill-actions"><button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
@@ -2867,6 +2882,10 @@
         const d=Math.hypot(hero.x-forestNest.entry[0],hero.y-forestNest.entry[1]);
         if(d<best+8){candidate=forestNest;best=d;}
       }
+      if(Math.hypot(hero.x-bridlePost.x,hero.y-bridlePost.y)<32){
+        nearby={id:'westStable'};interact.hidden=false;interact.textContent='Enter West Stable';interact.setAttribute('aria-label','Enter West Stable');return;
+      }
+      if(nearby?.id==='westStable')interact.setAttribute('aria-label','Inspect a nearby place');
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         const state=readProgress();
@@ -2881,6 +2900,10 @@
     swimButton.onclick=()=>startRiverSwim();
     interact.onclick=()=>{
       if(!nearby||searchCheck)return;
+      if(nearby.id==='westStable'){
+        if(!searchAvailable())return;
+        saveVillagePosition();location.assign('/west-forest/?from=village');return;
+      }
       if(nearby.skill==='Swim')startRiverSwim();
       else if(nearby.skill)startSkillCheck(nearby);
       else inspectBuilding(nearby);
@@ -3258,6 +3281,7 @@
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
       if(!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
+      if(hero.y>=bridlePost.y)drawBridlePost();
       if(laneWoman?.actor()?.y<hero.y)drawLaneWoman();
       if(pilgrim.actor()?.y<hero.y)drawPilgrim(now,false);
       if(riverSwim.isActive()){
@@ -3265,6 +3289,7 @@
       }else if(!heroBehindHouse){
         ctx.save();ctx.globalAlpha=forestCanopy ? .57 : 1;drawHero(ctx,now);ctx.restore();
       }
+      if(hero.y<bridlePost.y)drawBridlePost();
       if(laneWoman?.actor()?.y>=hero.y)drawLaneWoman();
       roadFollower.draw(ctx,now,litCanvas);
       westGardenFence.draw(ctx,hero,now);
