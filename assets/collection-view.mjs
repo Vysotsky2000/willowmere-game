@@ -23,7 +23,14 @@ export function describeHero(s, defaults) {
   const level = Math.max(1, number(s.level, 1));
   const xp = number(s.xp, 0), target = 70 + 30 * level;
   return {level, xp, target, pending: !!s.pendingLevel, ready: xp >= target,
-    skills: skills.map(([name, help]) => ({name, help, rank: number(s.skills?.[name], defaults[name])}))};
+    skills: skills.map(([name, help]) => {
+      const rank = number(s.skills?.[name], defaults[name]);
+      if (name === 'Swim') {
+        help = rank < 2 ? 'Clean dive at rank 2.'
+          : rank < 4 ? 'Flip at rank 4 from the deep bank.' : 'Flip from the deep bank by the garden.';
+      }
+      return {name, help, rank};
+    })};
 }
 
 export function collection(s, inventory, archive, progress) {
