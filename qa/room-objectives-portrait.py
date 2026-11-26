@@ -86,8 +86,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             goal = page.get_by_label('Current objective')
             expect(goal).to_contain_text('Worn Shield')
             button(goal, 'Follow road to Worn Shield').tap()
-            page.wait_for_function('''()=>{const p=document.querySelector('#world')?.dataset.hero?.split(',').map(Number);
-                                       return p&&Math.hypot(p[0]-602,p[1]-803)<17}''', timeout=43000)
+            page.wait_for_function('''()=>{const world=document.querySelector('#world')?.dataset;
+                                       const p=world?.hero?.split(',').map(Number);
+                                       return p&&world.route==='0'&&Math.hypot(p[0]-602,p[1]-803)<17}''', timeout=43000)
             page.locator('#interact').tap()
             button(page, 'Pick the iron lock · Open Lock').tap()
             check = page.locator('.wm-check-overlay')
@@ -118,15 +119,35 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             tap_shop_floor(page, 410, 550)
             tap_shop_floor(page, 282, 525)
             button(page, 'Inspect the chipped swords').tap()
-            button(page, '7 × 4 = 22').tap()
-            button(page, 'Try again').tap()
-            button(page, '7 × 4 = 28').tap()
+            bench = page.locator('.repair-bench')
+
+            def fit_group():
+                target = bench.locator('.repair-socket.target').first
+                expect(target).to_be_visible()
+                box = target.bounding_box()
+                page.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+
+            fit_group()  # Torren puts the first pair in your hand.
+            bench.locator('[data-size="1"]').tap()
+            fit_group()
+            expect(bench.locator('.repair-instruction')).to_contain_text('One hole')
+            expect(bench.locator('.repair-equation')).to_have_text('1 × 2 = 2')
+            bench.locator('[data-size="2"]').tap()
+            fit_group()
+            fit_group()
+            expect(bench.locator('.repair-equation')).to_have_text('3 × 2 = 6')
+            button(bench, 'Return the buckles').tap()
             button(page, 'Got it').tap()
             objective(page, '#objective', 'Inspect the old armour on the right.')
             for x, y in [(455, 545), (640, 545), (798, 526)]:
                 tap_shop_floor(page, x, y)
             button(page, 'Inspect the old armour').tap()
-            button(page, '6 × 8 = 48').tap()
+            group_size = 4 if width == 393 else 3
+            bench.locator(f'[data-size="{group_size}"]').tap()
+            for _ in range(12 // group_size):
+                fit_group()
+            expect(bench.locator('.repair-equation')).to_have_text(f'{12 // group_size} × {group_size} = 12')
+            button(bench, 'Lift the mended mail').tap()
             expect(button(page, 'Back to village')).to_be_visible()
             expect(button(page, 'Browse repaired gear')).to_be_visible()
             button(page, 'Close dialogue').tap()

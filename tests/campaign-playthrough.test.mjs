@@ -117,9 +117,14 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('shop',/Speak to Torren/);
  const shop=scene('shop',' function acceptQuest(){',' function questHint(){');
  shop.acceptQuest();next('shop',/sword stand/);
- const shopAnswers=scene('shop',' function answerTrial(place,correct){',' function interactAt(point){',{trade(){},leave(){}});
- shopAnswers.answerTrial('racks',true);next('shop',/armour shelf/);
- shopAnswers.answerTrial('shelf',true);assert.match(text,/Bellkeeper’s Cottage/);
+ let bench;
+ const repair=scene('shop',' function trial(place){',' function interactAt(point){',{
+  window:{WillowmereRepairBench:{open:options=>{bench=options;}}},trade(){},leave(){}
+ });
+ repair.trial('racks');assert.equal(bench.place,'racks');
+ bench.onComplete();next('shop',/armour shelf/);
+ repair.trial('shelf');assert.equal(bench.place,'shelf');
+ bench.onComplete();assert.match(text,/Bellkeeper’s Cottage/);
 
  next('forestCottage',/Read Ilya’s journal/);
  const bell=scene('forest-cottage','function skill(which,','function battle(){',{
