@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const recipe=Object.freeze({vials:3,volume:4,choices:Object.freeze([7,12,16,24])});
-  const clue='Beneath Garrick’s riverbank garden, the roots converge under the old stone border. A narrow maintenance opening is drawn beneath the wall. Someone has inked over it in blue.';
+  const clue='Open Village Map to find Garrick’s garden. The sketch shows an opening beneath the wall.';
   function answer(save,volume){
     if(save?.story?.alchemistWorkshopComplete)return 'complete';
     if(volume!==recipe.vials*recipe.volume)return 'incorrect';

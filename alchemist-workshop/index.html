@@ -19,6 +19,13 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 @media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:99px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 
 .workshop-hint{position:fixed;top:calc(11px + env(safe-area-inset-top));left:10px;max-width:57%;padding:7px 9px;border:1px solid #ae986a;border-radius:8px;background:#132128eb;font:700 12px/1.4 system-ui,sans-serif;color:#f3ddad;pointer-events:none}
+.dialog p{min-height:0}
+#vial-chart{display:flex;justify-content:center;gap:clamp(10px,6vw,24px);margin:13px 0 0;padding:10px 6px 8px;border:1px solid #6e6249;border-radius:10px;background:radial-gradient(ellipse at 50% 55%,#54463073,transparent 73%),linear-gradient(115deg,#241e18,#30251d 47%,#131d20);box-shadow:inset 0 2px 10px #0009}
+#vial-chart[hidden]{display:none}
+.vial-unit{display:grid;justify-items:center;gap:4px;color:#f2ddb8;font:750 12px/1.25 system-ui,sans-serif}
+.vial{position:relative;display:grid;align-content:space-evenly;justify-items:end;width:25px;height:46px;margin-top:7px;padding:3px 3px 2px;border:1px solid #c3c0a6;border-radius:3px 3px 7px 7px;background:linear-gradient(90deg,#172a2c,#92b9ae88 24%,#416d65 60%,#1f3738),linear-gradient(#193233,#80936a);box-shadow:inset 2px 0 #cae8d038,2px 3px 5px #0008}
+.vial::before{content:"";position:absolute;top:-8px;left:4px;right:4px;height:7px;border:1px solid #ad9162;border-radius:2px 2px 0 0;background:linear-gradient(130deg,#9a7043,#543c27)}
+.vial-tick{width:11px;height:1px;background:#ecd7a3;box-shadow:0 1px 1px #182d22}
 .measurements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
 .measurements button{min-height:46px}.measurements button:focus-visible{outline:2px solid #d7bd80}
 </style></head>
@@ -28,23 +35,23 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Inspect</button></div></div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div id="vial-chart" role="img" hidden></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/village-campaign.js?v=healerLock1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
-<script src="./room-layout.js?v=workshop1"></script><script src="./movement.js?v=workshop1"></script><script src="./quest.js?v=workshop1"></script><script src="/badges/progress.js?v=moth-hearth1"></script><script src="./foreground-alpha.js?v=workshop1"></script>
+<script src="./room-layout.js?v=workshop1"></script><script src="./movement.js?v=workshop1"></script><script src="./quest.js?v=workshop-vials1"></script><script src="/badges/progress.js?v=moth-hearth1"></script><script src="./foreground-alpha.js?v=workshop1"></script>
 <script>
 (()=>{'use strict';
  const profiles=window.WillowmereProfiles,key=profiles.saveKey(),campaign=window.WillowmereCampaign;
  const movement=window.WillowmereWorkshopMovement,objects=window.WillowmereWorkshopObjects,quest=window.WillowmereWorkshopQuest;
  const $=id=>document.getElementById(id);
  const scene=$('scene'),g=scene.getContext('2d',{alpha:false}),shade=$('dialog-shade'),actions=$('dialog-actions');
- const note=$('note'),hint=$('hint'),interact=$('interact');
+ const note=$('note'),hint=$('hint'),interact=$('interact'),chart=$('vial-chart');
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'alchemistWorkshop')){location.replace('/village-2d/');return;}
- const entry=read(),saved=entry.alchemistWorkshopPosition;
+ const entry=read(),saved=entry.alchemistWorkshopPosition,gardenDone=!!entry.story?.gardenRootsComplete;
  let completed=!!entry.story?.alchemistWorkshopComplete;
  const hero={...(saved&&movement.walkable(saved.x,saved.y)?saved:objects.spawn),face:saved?.face||'up'};
  let camera={x:hero.x,y:hero.y},route=[],last=performance.now(),lastSave=0,near=null,ready=false,zoom=.84,notice=0;
@@ -59,8 +66,23 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  $('leave').onclick=leave;
  function disableMotion(){route=[];pressed.clear();joystick.reset();}
  function close(){shade.hidden=true;actions.textContent='';interact.focus?.({preventScroll:true});}
- function dialogue(title,speech,buttons,grid=false){
-  disableMotion();shade.hidden=false;$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
+ function showVials(on){
+  chart.replaceChildren();
+  chart.hidden=!on;
+  if(!on)return;
+  const {vials,volume}=quest.recipe;
+  chart.setAttribute('aria-label',vials+' vials, '+volume+' mL in each.');
+  for(let i=0;i<vials;i++){
+   const unit=document.createElement('span'),glass=document.createElement('span'),label=document.createElement('span');
+   unit.className='vial-unit';glass.className='vial';label.textContent=volume+' mL';
+   for(let j=0;j<volume;j++){
+    const tick=document.createElement('i');tick.className='vial-tick';glass.append(tick);
+   }
+   unit.append(glass,label);chart.append(unit);
+  }
+ }
+ function dialogue(title,speech,buttons,grid=false,vials=grid){
+  disableMotion();showVials(vials);shade.hidden=false;$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
   const controls=grid?document.createElement('div'):actions;
   if(grid){controls.className='measurements';actions.append(controls);}
   for(const [name,act,primary] of buttons){
@@ -77,22 +99,22 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
    if(!s.inventory?.gardenSurveySketch){s.inventory=s.inventory||{};s.inventory.gardenSurveySketch=true;store(s);}
    showClue();return;
   }
-  const {vials,volume,choices}=quest.recipe;
-  dialogue('Measure the moonwhite extract','“I need '+vials+' small vials, with '+volume+' mL in each. How many millilitres should we measure altogether?”',[
+  const {choices}=quest.recipe;
+  dialogue('Measure the extract','How many mL in all?',[
    ...choices.map(n=>[n+' mL',()=>answerMeasurement(n)]),['Step back',close]
   ],true);
  }
  function answerMeasurement(n){
   const s=read(),result=quest.answer(s,n);
   if(result==='incorrect'){
-   dialogue('Not quite','“Set it down. Add the same amount for each vial, or multiply. Try again.”',[['Try again',showMeasurement,true],['Step back',close]]);
+   dialogue('Not quite','Add the amount in each vial.',[['Try again',showMeasurement,true],['Step back',close]],false,true);
    return;
   }
   if(result==='complete'){completed=true;showClue();return;}
   window.WillowmereBadgeProgress?.story(s,'garden-cartographer');
   if(!store(s)){dialogue('Progress not saved','This browser would not save your answer. Try again when storage is available.',[['Try again',showMeasurement,true],['Step back',close]]);return;}
   completed=true;
-  showClue('The sketch under the ledger','Take the survey sketch to Garrick’s riverbank garden. Use Village Map to find the entrance beneath the wall.');
+  showClue();
  }
  function doInteract(){
   if(!shade.hidden||!near)return;
@@ -144,7 +166,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   let best=null,dist=110;for(const item of items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
   near=best;interact.hidden=!near;
   if(near)interact.textContent=near.id==='exit'?'Leave workshop':completed?'Read survey sketch':'Measure the extract';
-  const hintText=completed?'Clue found · Beneath Garrick’s garden':'Measure the moonwhite extract';
+  const hintText=!completed?'Measure the extract at the bench.':gardenDone?'Read the survey sketch at the bench.':'Next: Open Village Map. Find Garrick’s garden.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
  }
