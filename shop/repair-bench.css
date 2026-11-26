@@ -162,6 +162,8 @@
   font: 500 clamp(15px, 4vw, 19px)/1.35 Georgia, serif;
 }
 .repair-trays { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 12px; }
+.repair-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.repair-plan .repair-tray { min-height: 56px; cursor: pointer; touch-action: manipulation; }
 .repair-bench .repair-tray {
   position: relative;
   min-width: 0;

@@ -4,6 +4,10 @@
   'use strict';
 
   let activeDialog = null;
+  const mailStock = 14;
+  const patchSize = 4;
+  const fullPatches = Math.floor(mailStock / patchSize);
+  const spareRings = mailStock % patchSize;
   const art = {
     rivet: './torren-rivet.svg',
     ring: './torren-ring.svg',
@@ -12,11 +16,13 @@
 
   function restoredGroups(place, saved) {
     const empty = {place, size: place === 'racks' ? 2 : 0, groups: 0};
-    if (!saved || saved.place !== place || !Number.isInteger(saved.groups) || saved.groups <= 0) return empty;
+    if (!saved || saved.place !== place || !Number.isInteger(saved.groups) || saved.groups < 0) return empty;
+    const planned = place === 'shelf' && saved.size === patchSize && saved.planned === true;
+    if (saved.groups === 0 && !planned) return empty;
     const legalSize = place === 'racks' ? saved.size === 2 : [3, 4].includes(saved.size);
     const maximum = place === 'racks' ? 3 : 12 / saved.size;
     if (!legalSize || saved.groups > maximum) return empty;
-    return {place, size: saved.size, groups: saved.groups};
+    return {place, size: saved.size, groups: saved.groups, ...(planned ? {planned:true} : {})};
   }
 
   function element(tag, cls, text) {
@@ -68,7 +74,10 @@
     const kind = mail ? 'ring' : 'rivet';
     const saved = restoredGroups(place, progress);
     const priorFocus = document.activeElement;
-    let selected = saved.groups ? saved.size : (mail ? 0 : 2);
+    let planned = !!saved.planned;
+    let planning = mail && !saved.groups && !planned ? 'patches' : '';
+    let planHint = '';
+    let selected = saved.groups || planned ? saved.size : (mail ? 0 : 2);
     let fittedSize = saved.size;
     let groups = saved.groups;
     let mismatch = false;
@@ -91,6 +100,7 @@
         <div class="repair-tools">
           <div class="repair-tally" role="status" aria-live="polite" aria-atomic="true"><span class="repair-count"></span><span class="repair-equation"></span></div>
           <p id="repair-instruction" class="repair-instruction" aria-live="polite" aria-atomic="true"></p>
+          <div class="repair-trays repair-plan" role="group" hidden></div>
           <div class="repair-trays" role="group"></div>
           <button class="repair-finish" type="button" hidden></button>
         </div>
@@ -99,7 +109,8 @@
     const title = find('#repair-title');
     const board = find('.repair-board');
     const pieces = find('.repair-pieces');
-    const trays = find('.repair-trays');
+    const trays = find('.repair-trays:not(.repair-plan)');
+    const plan = find('.repair-plan');
     const instruction = find('.repair-instruction');
     const equation = find('.repair-equation');
     const tally = find('.repair-count');
@@ -178,14 +189,20 @@
     function render(newGroup) {
       const done = complete();
       const size = activeSize();
-      const noun = mail ? (size === 3 ? 'column' : 'row') : 'buckle';
-      tally.textContent = mail && !selected && !groups ? '12 missing rings' : groups + ' of ' + maxGroups() + ' ' + noun + 's';
-      equation.textContent = (!mail || selected || groups) ? groups + ' × ' + size + ' = ' + (groups * size) : '';
-      instruction.textContent = prompt();
+      const countLabel = mail ? (size === 3 ? 'columns' : 'rows') : 'buckles';
+      tally.textContent = planning ? mailStock + ' rings · ' + patchSize + ' per patch' :
+        groups + ' of ' + maxGroups() + ' ' + (planned ? 'patches' : countLabel);
+      equation.textContent = planning ? (planning === 'patches' ? mailStock + ' ÷ ' + patchSize : mailStock + ' − ' + (fullPatches * patchSize)) :
+        mail ? (planned ? (mailStock - groups * patchSize) + ' left' : groups * size + ' fitted') :
+        groups + ' × ' + size + ' = ' + (groups * size);
+      instruction.textContent = planning ? planHint || (planning === 'patches' ? 'How many full patches?' : 'How many rings are left?') :
+        (planned && groups === 0 ? 'Tap the bright holes to fit the first patch.' : prompt());
       board.setAttribute('aria-label', done ? (mail ? 'Mended chain shirt' : 'Three fastened buckles') :
         (mail ? 'Fit rings into the chain shirt' : 'Fit rivets into the buckle'));
-      board.disabled = done;
-      trays.hidden = done;
+      board.disabled = done || !!planning;
+      pieces.hidden = !!planning;
+      trays.hidden = done || !!planning || planned;
+      plan.hidden = !planning;
       finish.hidden = !done;
       for (const button of buttons) {
         button.setAttribute('aria-pressed', String(+button.dataset.size === selected));
@@ -194,15 +211,41 @@
       benchPieces(newGroup);
     }
 
+    function renderPlan(takeFocus = false) {
+      if (!planning) return;
+      plan.setAttribute('aria-label', planning === 'patches' ? 'Choose the number of full patches' : 'Choose the number of rings left');
+      const choices = planning === 'patches' ? [2,3,4] : [0,1,2];
+      const buttons = choices.map(value => {
+        const btn = element('button', 'repair-tray');
+        btn.type = 'button';
+        btn.append(element('span', 'repair-tray-name', value + (planning === 'patches' ? ' patches' : ' left')));
+        btn.addEventListener('click', () => {
+          if (planning === 'patches' && value === fullPatches) {
+            planning = 'remainder'; planHint = ''; render(); renderPlan(true);
+          } else if (planning === 'remainder' && value === spareRings) {
+            planning = ''; planned = true; selected = fittedSize = patchSize; planHint = '';
+            onProgress?.({place, size: fittedSize, groups, planned:true});
+            render(); board.focus({preventScroll:true});
+          } else {
+            planHint = planning === 'patches' ? 'Try again. Each full patch needs 4 rings.' : 'Try again. Subtract the 12 rings you used.';
+            render();
+          }
+        });
+        return btn;
+      });
+      plan.replaceChildren(...buttons);
+      if (takeFocus) buttons[0].focus({preventScroll:true});
+    }
+
     function choose(size) {
-      if (complete() || (!mail && groups === 0 && size !== 2)) return;
+      if (complete() || planning || planned || (!mail && groups === 0 && size !== 2)) return;
       selected = size;
       mismatch = false;
       render();
     }
 
     function placeGroup() {
-      if (complete()) return;
+      if (complete() || planning) return;
       if (!selected) {
         instruction.textContent = mail ? 'Pick a handful below. Then tap the holes.' : 'Pick 2 rivets below. Then tap the holes.';
         buttons[0].focus({preventScroll: true});
@@ -219,7 +262,7 @@
       if (!mail && groups === 1) selected = 0; // The first pair was in Torren's hand.
       render(newGroup);
       ringMetal([[mail ? 1110 : 690, .045, .13], [mail ? 1783 : 1103, .02, .09]]);
-      onProgress?.({place, size: fittedSize, groups});
+      onProgress?.({place, size: fittedSize, groups, ...(planned ? {planned:true} : {})});
       if (complete()) finish.focus({preventScroll: true});
     }
 
@@ -323,6 +366,7 @@
     dialog.addEventListener('close', () => { if (!finished) end(false); });
 
     render();
+    renderPlan();
     activeDialog = dialog;
     document.body.append(dialog);
     dialog.showModal();
