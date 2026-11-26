@@ -1,0 +1,14 @@
+.wm-dressing{max-width:34rem;margin:auto}
+.dress-bar{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.dress-bar span{flex:1;color:#d7c6ae;font:12px system-ui,sans-serif}
+.wm-dressing figure{margin:0}
+.dress-frame{position:relative;aspect-ratio:2/3;width:min(100%,40dvh,400px);margin:0 auto;background:#24221e;box-shadow:0 0 0 1px #8b7657;overflow:hidden}
+.dress-frame img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dress-frame img[hidden],.dress-unavailable img{display:none}
+.dress-unavailable{display:grid;place-items:center}
+.wm-dressing figcaption{padding:8px 2px 2px;color:#e3d2b7;font:13px/1.4 system-ui,sans-serif}
+.dress-wardrobe{margin:8px 0 0;border:1px solid #827053;border-radius:5px;background:#282924}
+.dress-wardrobe section{padding:0 12px 10px}
+.wm-dressing .dress-choice{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid #84735766;font:15px/1.3 Georgia,serif}
+.dress-choice span{flex:1}
+.dress-choice small{color:#d7c6ae;font:12px/1.3 system-ui,sans-serif}
