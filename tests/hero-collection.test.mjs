@@ -69,3 +69,16 @@ test('all nine earned badges have painted studies, optional unknown finds keep r
   const c=view({inventory:{'<rare>Token':true}});
   assert.match(detail(c.finds[0],c.shelf,false),/&lt;rare&gt;/);
 });
+
+
+test('Swim rank explains the next painted move without changing other skill help', async () => {
+  const {describeHero} = await import('../assets/collection-view.mjs');
+  const records = rank => describeHero({skills: {Swim: rank}}, {Swim: 1}).skills;
+  const swim = rank => records(rank).find(skill => skill.name === 'Swim');
+  assert.deepEqual([swim(0).help, swim(1).help, swim(2).help, swim(3).help, swim(4).help], [
+    'Clean dive at rank 2.', 'Clean dive at rank 2.',
+    'Flip at rank 4 from the deep bank.', 'Flip at rank 4 from the deep bank.',
+    'Flip from the deep bank by the garden.'
+  ]);
+  assert.equal(records(2).find(skill => skill.name === 'Open Lock').help, 'Pick locked doors');
+});
