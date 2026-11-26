@@ -1,6 +1,12 @@
 {
   "version": 1,
   "assets": [
+    {
+      "path": "shop/torren-first-night.svg",
+      "role": "scene",
+      "usage": "Three stills in Torren’s first-meeting thought bubble.",
+      "reason": "An opaque painted view of the same shield sign and lane at sunset, at dark morning, and as creatures arrive. Only shown inside the dialogue."
+    },
     {"path":"shop/paid-repairs.svg","role":"scene","usage":"Four overhead commission work surfaces at Torren’s bench.","reason":"Painted still lifes include hands, tools, materials and the entire work surface."},
     {"path":"shop/paid-orders.svg","role":"scene","usage":"Finished commissions packed by Torren.","reason":"Each full workshop vignette depicts the delivered order on its painted surroundings."},
     {"path":"house-books/chronicle-table-v1.svg","role":"scene","usage":"Painted close-up of the chronicle for matching page scraps.","reason":"The two open pages, leather, candle and dark wood form the backplate for the countable ink marks."},
