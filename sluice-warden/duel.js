@@ -6,7 +6,7 @@
  const entered=read();
  if(!game.canEnter(entered)){root.location.replace('/village-2d/');return;}
  const battle=game.create(),status=$('duel-status'),table=$('match-table'),transition=$('duel-transition'),health=$('warden-health'),phaseLabel=$('phase-label');
- const equations=$('equations'),products=$('products'),motion=$('motion');
+ const phasePairs=$('phase-pairs'),equations=$('equations'),products=$('products'),motion=$('motion');
  const canvas=$('duel-art'),ctx=canvas.getContext('2d');
  const stillPreferred=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  let calm=!!stillPreferred,lastHit=-10000,lastPhase=-10000,wrong=[];
@@ -32,6 +32,8 @@
   const s=battle.snapshot();
   health.value=game.HITS*game.PHASES-s.matched;
   phaseLabel.textContent=s.done?'Gate unsealed':(s.phase===1?'Phase 1 · Iron guard':'Phase 2 · Exposed roots');
+  const pairCount=s.hits+'/'+game.HITS+' pairs';
+  if(phasePairs.textContent!==pairCount)phasePairs.textContent=pairCount;
   table.hidden=!s.ready;transition.hidden=s.ready;
   if(!s.ready)return;
   const columns=[['equation',equations,s.equations.map(e=>[e.value,e.a+' × '+e.b])],['product',products,s.products.map(n=>[n,String(n)])]];
