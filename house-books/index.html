@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/moon-scare.css">
 <link rel="preload" href="/assets/creature-listener-v1.webp" as="image">
 <link rel="stylesheet" href="/listener-encounter.css">
+<link rel="stylesheet" href="./books.css">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0a0e14;color:#f4dec0;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
 button{min-height:45px;padding:9px 14px;border:1px solid #b69a72;border-radius:12px;background:linear-gradient(145deg,#394448,#12232d);color:#f8e5c6;font:650 13px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
@@ -37,8 +38,10 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="note" id="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag the joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-text"><div class="dialog-top"><img id="portrait" class="portrait" alt="Illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<dialog id="book-dialog" aria-labelledby="book-title"></dialog>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script><script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/skill-challenge.js"></script><script src="/indoor-joystick.js"></script><script src="/indoor-atmosphere.js"></script><script src="/indoor-geometry.js"></script><script src="/indoor-layouts.js"></script><script src="./library-movement.js"></script><script src="./foreground-alpha.js?v=desk-contact1"></script><script src="/moon-scare.js"></script><script src="/listener-encounter.js"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
+<script src="./books.js"></script>
 <script>
 (()=>{'use strict';
 const W=1024,H=1536,profiles=window.WillowmereProfiles,key=profiles.saveKey();
@@ -102,56 +105,45 @@ function dialogue(heading,line,choices=[{label:'Continue',primary:true,act:()=>{
  }
 }
 function closeDialogue(){shade.hidden=true;actions.replaceChildren();}
-function leave(){if(curseActive||fighting)return;persist();location.assign('/village-2d/');}
+function leave(){if(bookOpen()||fighting)return;persist();location.assign('/village-2d/');}
 document.querySelector('#leave').onclick=leave;
-let curseActive=false,curseStage=0,curseCorrect=0;
+let chainedHandoff=false;
 const curseImage=new Image();curseImage.src=shadeArt;
+const books=window.WillowmereLibraryBooks.create(document.querySelector('#book-dialog'),{
+ recordPage,showLore:tornPage,onChainedComplete
+});
+const bookOpen=()=>books.active||chainedHandoff;
+function stopWalking(){route=[];keys.clear();joystick.reset();}
 function cursedBook(){
  if(read().story.cursedBookCleansed){dialogue('The quiet book','Your silver bookmark rests between clean pages. Nothing follows you now.');return;}
  dialogue('Chained book (optional)','You can try to break five seals.',[
-  {label:'Read aloud',primary:true,act:startCurse},
+  {label:'Read aloud',primary:true,act:()=>{stopWalking();books.chained();}},
   {label:'Read the warning',act:()=>dialogue('The warning','“If you hear someone reading behind you, finish the sentence. Do not turn around.”',[{label:'Back',act:cursedBook}])},
   {label:'Leave it closed'}]);
 }
-function startCurse(){
- curseActive=true;curseStage=0;curseCorrect=0;route=[];keys.clear();joystick.reset();
- const panel=document.createElement('section');panel.id='curse-panel';panel.style.cssText='position:fixed;z-index:35;bottom:16px;left:4%;width:92%;padding:18px;background:#101922ed;border:1px solid #baa071;border-radius:12px;text-align:center';
- panel.innerHTML='<div id="curse-candles"></div><p id="curse-line" aria-live="polite">You begin to read.</p><form><label id="curse-question" for="curse-answer"></label><input id="curse-answer" inputmode="numeric" autocomplete="off" style="width:75px;font-size:22px;margin:12px"><button>Read the next line</button></form><button type="button" id="curse-close">Close the book</button>';
- document.body.append(panel);
- let a,b;
- const next=()=>{a=3+Math.floor(Math.random()*7);b=3+Math.floor(Math.random()*7);panel.querySelector('#curse-question').textContent=a+' × '+b+' = ';panel.querySelector('input').value='';panel.querySelector('#curse-candles').textContent='🕯 '.repeat(curseCorrect)+'◇ '.repeat(5-curseCorrect);};
- const stop=()=>{curseActive=false;curseStage=0;panel.remove();keys.clear();joystick.reset();};
- panel.querySelector('#curse-close').onclick=stop;
- panel.querySelector('form').onsubmit=e=>{e.preventDefault();const input=panel.querySelector('input');if(!/^\d+$/.test(input.value.trim()))return;
- curseStage++;if(Number(input.value)===a*b)curseCorrect++;
- else{panel.querySelector('#curse-line').textContent='The flame bends. '+a+' × '+b+' = '+a*b+'. The seal still waits.';next();return;}
- if(curseCorrect<5){panel.querySelector('#curse-line').textContent=['','A page turns behind you.','Something stands between the shelves.','It is closer. Another candle catches.','The figure is gone. One seal remains.'][curseCorrect];next();return;}
- stop();toast('The book closes. The room is quiet.');
- const started=performance.now();let elapsed=0,lastTick=started;
- function wait(now){if(!document.hidden)elapsed+=Math.min(now-lastTick,100);lastTick=now;if(elapsed<2200){requestAnimationFrame(wait);return;}curseActive=true;route=[];keys.clear();joystick.reset();window.WillowmereMoonScare.play({omen:'The shelf beside you breaks open.'}).then(()=>{curseActive=false;const t=read();t.story.cursedBookBattle=true;save(t);battle('moonshade','library-cursed-book');});}requestAnimationFrame(wait);
- };
- next();
+function onChainedComplete(){
+ chainedHandoff=true;
+ window.WillowmereMoonScare.play({omen:'The shelf beside you breaks open.'}).then(()=>{
+  chainedHandoff=false;
+  const t=read();t.story.cursedBookBattle=true;save(t);
+  battle('moonshade','library-cursed-book');
+ });
 }
 function tornPage(){
  dialogue('The torn page','“Beneath the garden: roots like fingers, following water downward.”',[
   {label:'Close the book',primary:true},
   {label:'Read the note in the margin',act:()=>dialogue('A note in the margin','“The roots were thirsty long before the darkness came.”',[{label:'Back',act:tornPage}])}]);
 }
-function chronicle(){
+function recordPage(){
  const s=read();
- if(s.story.libraryPageRead){tornPage();return;}
- const bonus=(Number(s.skills?.Spot)||0)+Math.floor(((Number(s.stats?.WIS)||10)-10)/2);
- dialogue('The open book','Study the numbers to find the missing page.',[
-  {label:'Study the numbers',primary:true,act:()=>window.WillowmereSkillChallenge.openQuick({
-   title:'Spot · The hidden page',description:'Answer one math question, then roll the die.',skillName:'Spot',skillBonus:bonus,dc:9,
-   onComplete:result=>{
-    if(!result.success){dialogue('Try the book again','The numbers are still there.',[{label:'Try again',primary:true,act:chronicle},{label:'Later'}]);return;}
-    const t=read();
-    if(!t.story.libraryPageRead){t.story.libraryPageRead=true;t.xp=(Number(t.xp)||0)+4;save(t);}
-    dialogue('Page found','You found the torn page. +4 XP.',[{label:'Got it',primary:true},{label:'Read the torn page',act:tornPage}]);
-   }
-  })},
-  {label:'Close the book'}]);
+ if(s.story.libraryPageRead)return 0;
+ s.story.libraryPageRead=true;
+ s.xp=(Number(s.xp)||0)+4;
+ return save(s)?4:null;
+}
+function chronicle(){
+ if(read().story.libraryPageRead){tornPage();return;}
+ stopWalking();books.chronicle();
 }
 function shelf(){
  const s=read();
@@ -205,7 +197,7 @@ addEventListener('pageshow',event=>{
  fighting=false;
  document.body.style.removeProperty('filter');
 });
-function interactHere(){if(!near||curseActive)return;({curse:cursedBook,table:chronicle,shelf,archive,exit:leave})[near.id]?.();}
+function interactHere(){if(!near||bookOpen())return;({curse:cursedBook,table:chronicle,shelf,archive,exit:leave})[near.id]?.();}
 interact.onclick=interactHere;
 function scareSettings(){const scare=window.WillowmereMoonScare;dialogue('Moon Shade scares','Current intensity: '+scare.getMode().toUpperCase()+'.\nFull: a sudden close-up, screen jolt, and low horror sound. Gentle: a quiet apparition with no jolt. Off: the story and fights remain, without sudden scares.\nYou can change this at any time.',[
  {label:'Full terror',primary:true,act:()=>{scare.setMode('full');toast('Moon Shade scares: FULL.');}},
@@ -220,19 +212,19 @@ function move(dx,dy){
  return moved;
 }
 function walkTo(p){
- if(!ready||!shade.hidden)return;
+ if(!ready||!shade.hidden||bookOpen())return;
  route=movement.findPath(hero,p)||[];
  if(!route.length&&!walkable(p.x,p.y))toast('The shelves block that route. Tap a clear part of the floor.');
 }
 objectiveMarker.onclick=()=>{
- if(curseActive||fighting)return;
+ if(bookOpen()||fighting)return;
  const target=objective(read().story).target;
  const approach=things.find(thing=>thing.id===target);
  if(approach)walkTo(approach);
 };
 joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
-addEventListener('keydown',e=>{if(e.defaultPrevented)return;if((e.key==='Enter'||e.key===' ')&&e.target===objectiveMarker)return;if(!shade.hidden){if(e.key==='Escape')closeDialogue();return;}const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}if(e.key==='Escape')leave();});
+addEventListener('keydown',e=>{if(e.defaultPrevented||bookOpen())return;if((e.key==='Enter'||e.key===' ')&&e.target===objectiveMarker)return;if(!shade.hidden){if(e.key==='Escape')closeDialogue();return;}const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}if(e.key==='Escape')leave();});
 addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
 function release(){joystick.reset();keys.clear();}addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();if(document.hidden)persist();last=performance.now();});
 const listener=window.WillowmereListener.make({hero,read,save,
@@ -241,14 +233,14 @@ const listener=window.WillowmereListener.make({hero,read,save,
  onEscape:()=>dialogue('The Listener retreats','You slam the latch shut before the long fingers reach you. Three slow knocks answer from the other side. The room is quiet again. +5 XP',[{label:'Keep exploring',primary:true,act:()=>{}}],'/assets/creature-listener-v1.webp'),
  onFight:()=>battle('listener','library-listener')});
 let pointer=null;const point=(x,y)=>({x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y});
-canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden||bookOpen())return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
 canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const d=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y);pointer=null;if(d<13)walkTo(point(e.clientX,e.clientY));});canvas.addEventListener('pointercancel',()=>pointer=null);
 function render(now){requestAnimationFrame(render);if(document.hidden||!ready)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
  const dt=Math.min(.06,(now-last)/1000||0);last=now;
- if(shade.hidden&&!curseActive){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
+ if(shade.hidden&&!bookOpen()){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
   if(dx||dy){const len=Math.hypot(dx,dy),speed=Math.min(1,len);move(dx/len*166*dt*speed,dy/len*166*dt*speed);hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
   else if(route.length){const p=route[0],dx=p.x-hero.x,dy=p.y-hero.y,d=Math.hypot(dx,dy);if(d<.003)route.shift();else{const v=Math.min(d,153*dt);if(!move(dx/d*v,dy/d*v))route=[];hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}}}
- listener.update(now,shade.hidden&&!fighting&&!curseActive);
+ listener.update(now,shade.hidden&&!fighting&&!bookOpen());
  const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  cam.x+=(hero.x-cam.x)*Math.min(1,dt*9);cam.y+=(hero.y-cam.y)*Math.min(1,dt*9);
  const hx=innerWidth/(2*zoom),hy=innerHeight/(2*zoom);cam.x=Math.max(Math.min(W/2,hx),Math.min(W-Math.min(W/2,hx),cam.x));cam.y=Math.max(Math.min(H/2,hy),Math.min(H-Math.min(H/2,hy),cam.y));
@@ -262,13 +254,14 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)re
  if(foregroundEngine)foregroundEngine.draw(g,foreground,hero,290,257);
  if(!read().story.libraryQuestComplete){const glow=g.createRadialGradient(913,600,1,913,600,140);glow.addColorStop(0,'rgba(102,199,215,.045)');glow.addColorStop(1,'rgba(102,199,215,0)');g.fillStyle=glow;g.fillRect(765,460,300,290);}
  atmosphere(g,now);
- if(curseActive&&curseCorrect>0&&curseCorrect<4&&curseImage.complete&&curseImage.naturalWidth&&window.WillowmereMoonScare.getMode()!=='off'){
+ const curseCorrect=books.seals;
+ if(books.active&&curseCorrect>0&&curseCorrect<4&&curseImage.complete&&curseImage.naturalWidth&&window.WillowmereMoonScare.getMode()!=='off'){
  const size=95+curseCorrect*45;g.save();g.globalAlpha=.65;g.drawImage(curseImage,hero.x+100-curseCorrect*25,hero.y-330+curseCorrect*45,size,size);g.restore();}
  const s=read(),next=objective(s.story);
  near=closest();interact.hidden=!near;if(near)interact.textContent=actionLabel(near,s.story);
  if(hint.textContent!==next.text)hint.textContent=next.text;
  const marker=things.find(thing=>thing.id===next.target)?.marker;
- objectiveMarker.hidden=!marker||!shade.hidden||curseActive||fighting;
+ objectiveMarker.hidden=!marker||!shade.hidden||bookOpen()||fighting;
  if(!objectiveMarker.hidden){
   if(next.target==='shelf'&&!shelfWhisperShown){
    shelfWhisperShown=true;toast('The shelf whispers: “Come closer.”');

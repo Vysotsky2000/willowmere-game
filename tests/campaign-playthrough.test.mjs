@@ -105,9 +105,13 @@ test('Fresh campaign advances through real reward and room handlers, with action
  let choices=[];
  const library=scene('house-books','function tornPage(){','function battle(enemy,foe){',{
   inkArt:'',shadeArt:'',faceLibrarian:'Face the Librarian',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
+  stopWalking(){},books:{chronicle:()=>library.recordPage()},
   window:{WillowmereSkillChallenge:{openQuick:o=>o.onComplete({success:true})}}
  });
- library.chronicle();choices[0].act();next('library',/whispering shelf/);
+ const beforePageXP=s.xp;
+ library.chronicle();assert.equal(s.xp,beforePageXP+4);
+ library.chronicle();assert.equal(s.xp,beforePageXP+4);
+ next('library',/whispering shelf/);
  run('moonshade','library','library-foe','library-shade');next('library',/Open the archive cabinet/);
  s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/Face the Librarian/);
  run('ink-wraith','library','library-foe','library-inkbound');assert.match(text,/Find Torren/);
