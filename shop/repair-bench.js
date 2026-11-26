@@ -8,6 +8,10 @@
   const patchSize = 4;
   const fullPatches = Math.floor(mailStock / patchSize);
   const spareRings = mailStock % patchSize;
+  const buckleOrders = [
+    {belts:7, each:4, choices:[24,28,32]},
+    {belts:6, each:3, choices:[15,18,21]}
+  ];
   const art = {
     rivet: './torren-rivet.svg',
     ring: './torren-ring.svg',
@@ -22,7 +26,8 @@
     const legalSize = place === 'racks' ? saved.size === 2 : [3, 4].includes(saved.size);
     const maximum = place === 'racks' ? 3 : 12 / saved.size;
     if (!legalSize || saved.groups > maximum) return empty;
-    return {place, size: saved.size, groups: saved.groups, ...(planned ? {planned:true} : {})};
+    const ordersDone = place === 'racks' && saved.groups === 3 && [1,2].includes(saved.ordersDone) ? saved.ordersDone : 0;
+    return {place, size: saved.size, groups: saved.groups, ...(planned ? {planned:true} : {}), ...(ordersDone ? {ordersDone} : {})};
   }
 
   function element(tag, cls, text) {
@@ -75,7 +80,9 @@
     const saved = restoredGroups(place, progress);
     const priorFocus = document.activeElement;
     let planned = !!saved.planned;
-    let planning = mail && !saved.groups && !planned ? 'patches' : '';
+    let ordersDone = saved.ordersDone || 0;
+    let planning = mail && !saved.groups && !planned ? 'patches' :
+      !mail && saved.groups === 3 && ordersDone < buckleOrders.length ? 'buckles' : '';
     let planHint = '';
     let selected = saved.groups || planned ? saved.size : (mail ? 0 : 2);
     let fittedSize = saved.size;
@@ -120,8 +127,11 @@
     trays.setAttribute('aria-label', mail ? 'Choose a handful of rings' : 'Choose a handful of rivets');
     finish.textContent = mail ? 'Lift the mended mail' : 'Return the buckles';
     const maxGroups = () => mail ? 12 / (fittedSize || selected || 4) : 3;
-    const complete = () => groups === maxGroups();
+    const complete = () => groups === maxGroups() && (mail || ordersDone === buckleOrders.length);
     const activeSize = () => fittedSize || selected || 4;
+    function saveProgress() {
+      onProgress?.({place, size:fittedSize, groups, ...(planned ? {planned:true} : {}), ...(ordersDone ? {ordersDone} : {})});
+    }
 
     function benchPieces(newGroup) {
       const layer = document.createDocumentFragment();
@@ -190,17 +200,21 @@
       const done = complete();
       const size = activeSize();
       const countLabel = mail ? (size === 3 ? 'columns' : 'rows') : 'buckles';
-      tally.textContent = planning ? mailStock + ' rings · ' + patchSize + ' per patch' :
+      const order = planning === 'buckles' ? buckleOrders[ordersDone] : null;
+      if (!mail) title.textContent = order ? 'Count Torren’s order' : 'Fasten the buckles';
+      tally.textContent = order ? order.belts + ' belts · ' + order.each + ' buckles each' :
+        planning ? mailStock + ' rings · ' + patchSize + ' per patch' :
         groups + ' of ' + maxGroups() + ' ' + (planned ? 'patches' : countLabel);
-      equation.textContent = planning ? (planning === 'patches' ? mailStock + ' ÷ ' + patchSize : mailStock + ' − ' + (fullPatches * patchSize)) :
+      equation.textContent = order ? order.belts + ' × ' + order.each :
+        planning ? (planning === 'patches' ? mailStock + ' ÷ ' + patchSize : mailStock + ' − ' + (fullPatches * patchSize)) :
         mail ? (planned ? (mailStock - groups * patchSize) + ' left' : groups * size + ' fitted') :
-        groups + ' × ' + size + ' = ' + (groups * size);
-      instruction.textContent = planning ? planHint || (planning === 'patches' ? 'How many full patches?' : 'How many rings are left?') :
+        '';
+      instruction.textContent = planning ? planHint || (order ? 'How many buckles in all?' : planning === 'patches' ? 'How many full patches?' : 'How many rings are left?') :
         (planned && groups === 0 ? 'Tap the bright holes to fit the first patch.' : prompt());
       board.setAttribute('aria-label', done ? (mail ? 'Mended chain shirt' : 'Three fastened buckles') :
         (mail ? 'Fit rings into the chain shirt' : 'Fit rivets into the buckle'));
       board.disabled = done || !!planning;
-      pieces.hidden = !!planning;
+      pieces.hidden = !!planning && !order;
       trays.hidden = done || !!planning || planned;
       plan.hidden = !planning;
       finish.hidden = !done;
@@ -213,18 +227,31 @@
 
     function renderPlan(takeFocus = false) {
       if (!planning) return;
-      plan.setAttribute('aria-label', planning === 'patches' ? 'Choose the number of full patches' : 'Choose the number of rings left');
-      const choices = planning === 'patches' ? [2,3,4] : [0,1,2];
+      const order = planning === 'buckles' ? buckleOrders[ordersDone] : null;
+      plan.setAttribute('aria-label', order ? 'Choose the number of buckles' :
+        planning === 'patches' ? 'Choose the number of full patches' : 'Choose the number of rings left');
+      const choices = order ? order.choices : planning === 'patches' ? [2,3,4] : [0,1,2];
       const buttons = choices.map(value => {
         const btn = element('button', 'repair-tray');
         btn.type = 'button';
-        btn.append(element('span', 'repair-tray-name', value + (planning === 'patches' ? ' patches' : ' left')));
+        btn.append(element('span', 'repair-tray-name', value + (order ? ' buckles' : planning === 'patches' ? ' patches' : ' left')));
         btn.addEventListener('click', () => {
-          if (planning === 'patches' && value === fullPatches) {
+          if (order) {
+            if (planning !== 'buckles' || order !== buckleOrders[ordersDone]) return;
+            if (value !== order.belts * order.each) {
+              planHint = 'Try again. Count ' + order.each + ' buckles for each belt.'; render(); return;
+            }
+            ordersDone++; planHint = '';
+            if (ordersDone === buckleOrders.length) planning = '';
+            saveProgress();
+            render();
+            if (planning) renderPlan(true);
+            else finish.focus({preventScroll:true});
+          } else if (planning === 'patches' && value === fullPatches) {
             planning = 'remainder'; planHint = ''; render(); renderPlan(true);
           } else if (planning === 'remainder' && value === spareRings) {
             planning = ''; planned = true; selected = fittedSize = patchSize; planHint = '';
-            onProgress?.({place, size: fittedSize, groups, planned:true});
+            saveProgress();
             render(); board.focus({preventScroll:true});
           } else {
             planHint = planning === 'patches' ? 'Try again. Each full patch needs 4 rings.' : 'Try again. Subtract the 12 rings you used.';
@@ -260,9 +287,11 @@
       const newGroup = groups++;
       mismatch = false;
       if (!mail && groups === 1) selected = 0; // The first pair was in Torren's hand.
+      if (!mail && groups === maxGroups()) planning = 'buckles';
       render(newGroup);
       ringMetal([[mail ? 1110 : 690, .045, .13], [mail ? 1783 : 1103, .02, .09]]);
-      onProgress?.({place, size: fittedSize, groups, ...(planned ? {planned:true} : {})});
+      saveProgress();
+      if (planning) renderPlan(true);
       if (complete()) finish.focus({preventScroll: true});
     }
 
