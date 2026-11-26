@@ -143,6 +143,7 @@
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
   <script src="/horror/horror-director.js?v=visibility2"></script>
   <script src="/horror/watching-windows.js?v=visibility2"></script>
+  <script src="./west-garden-fence.js?v=1"></script>
   <script src="./village-life.js?v=life1"></script>
   <script src="./lane-woman.js?v=1"></script>
   <script src="./lamp-lighting.js?v=tiny2"></script>
@@ -1394,6 +1395,12 @@
     buildings.forEach((b,i)=>b.footprint=foundations[i]);
     const obstacles=[
       ...buildings.map(b=>b.footprint),
+      // Continuous rails enclose the west vegetables. The surveyed outer
+      // post contacts keep old saves from dropping into an enclosed patch.
+      poly([213,467],[223,462],[245,466],[264,476],[288,477],[309,476],
+        [331,474],[343,468],[347,488],[351,507],[352,544],[352,558],
+        [323,559],[294,559],[264,560],[223,560],[199,552],[198,534],
+        [201,516],[204,499],[208,482]),
       // Old gateway masonry and enclosed vegetable gardens remain solid;
       // individual wildflower clumps next to cottages do not.
       // The northern ruined arch occupies the stonework, not the path under
@@ -1509,9 +1516,6 @@
     const bridgeWalls=[[[1123,705],[1152,701],[1177,688],[1210,681],
       [1245,679],[1280,684],[1315,698],[1331,706],[1357,713]]];
     const fenceLines=[
-      [[205,477],[218,449],[325,450],[344,482],[348,537]],
-      [[205,478],[202,542],[252,555],[299,553]],
-      [[318,551],[347,546]],
       [[1119,464],[1125,442],[1266,458],[1275,489],[1274,549],[1245,574],[1135,574],[1118,566],[1118,539]],
       [[1118,518],[1118,491]],
       [[53,758],[66,790],[110,808],[145,803]],
@@ -2511,6 +2515,9 @@
         ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
       }
     }
+    const westGardenFence=window.WillowmereWestGardenFence.create(()=>litCanvas,(g,now)=>{
+      drawMovingDarkness(g,now);drawFog(g,now);drawTorchLight(g,now);
+    });
     const raisedProps=[
       {base:510,shape:poly([642,435],[648,413],[654,400],[705,400],[720,434],[708,438],[707,473],[716,482],[713,501],[694,512],[661,510],[645,495],[645,480],[650,473],[650,438])},
       {base:331,shape:poly([426,305],[472,305],[472,323],[464,323],[464,333],[459,333],[459,323],[437,323],[437,333],[431,333],[431,322],[426,322])},
@@ -3225,6 +3232,7 @@
       }
       if(laneWoman?.actor()?.y>=hero.y)drawLaneWoman();
       roadFollower.draw(ctx,now,litCanvas);
+      westGardenFence.draw(ctx,hero,now);
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);
