@@ -11,23 +11,25 @@ test('the painted river span removes both personal layers and releases the swimm
   const svg = readFileSync(asset('bridge-river-span.svg'), 'utf8');
   const span = await loadImage(Buffer.from(svg.match(/base64,([^"]+)/)[1], 'base64'));
   const window = {};
-  class Image {
-    constructor() {
-      Object.defineProperty(span, 'src', {set(url) {
-        assert.equal(url, './bridge-river-span.svg');
-        this.onload();
-      }});
-      return span;
-    }
-  }
+  const canvases = [];
+  const document = {createElement() {
+    const canvas = createCanvas(1, 1);
+    canvases.push(canvas);
+    return canvas;
+  }};
   const script = readFileSync(asset('river-depth.js'), 'utf8');
-  vm.runInNewContext(script, {window, Image, document:{createElement:() => createCanvas(1, 1)}});
+  vm.runInNewContext(script, {window, atob, document});
+  const [mask] = canvases;
+  const gSource = createCanvas(span.width, span.height).getContext('2d');
+  gSource.drawImage(span, 0, 0);
+  const alpha = g => g.getImageData(0, 0, span.width, span.height).data.filter((_, i) => i % 4 === 3);
+  assert.deepEqual(alpha(mask.getContext('2d')), alpha(gSource), 'all alpha samples match the inspected painted cutout');
   const depth = window.WillowmereRiverDepth;
   const g = createCanvas(1536, 1024).getContext('2d');
   let entry = 1;
   const hero = {x:1324, y:711};
   const swim = {
-    status:() => ({index:entry}), isActive:() => true,
+    status:() => ({throughArch:entry < 3}), isActive:() => true,
     draw(ink) {
       ink.fillStyle = 'white';
       ink.fillRect(hero.x + 2, hero.y - 10, 4, 3);

@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#111b20">
   <title>Math Quest · Willowmere by Night</title>
   <link rel="preload" href="/assets/hero-walk-cloth-v2.webp" as="image">
+  <link rel="preload" href="./river-entry-poses.svg" as="image">
   <link rel="preload" href="./willowmere-overworld-lamps-v2.png" as="image" fetchpriority="high">
   <style>
     :root { color-scheme: dark; --gold:#eed5a6; --muted:#c0b9a7; --edge:#a98d5d; }
@@ -136,7 +137,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=mill-medal1"></script><script src="/badges/art.js?v=mill-medal1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
+  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=ratwatch1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -148,9 +149,9 @@
   <script src="./lane-woman.js?v=1"></script>
   <script src="./lamp-lighting.js?v=tiny2"></script>
   <script src="./bridge-boundaries.js?v=2"></script>
-  <script src="./river-depth.js?v=1"></script>
-  <script src="./river-entry.js?v=1"></script>
-  <link rel="stylesheet" href="./river-entry.css?v=1">
+  <script src="./river-depth.js?v=arch2"></script>
+  <script src="./river-entry.js?v=arch2"></script>
+  <link rel="stylesheet" href="./river-entry.css?v=arch2">
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -643,14 +644,21 @@
       if(!place){toast('Reach the edge of the stream to swim.');return;}
       // Even a just-triggered random encounter yields to an immediate attempt
       // to dive into the stream. Scripted boss fights and active dice rolls do not.
-      if(encounter.pending)releasePendingEncounterForSwim();
+      const onDeck=within(hero,bridge);
+      if(encounter.pending&&!onDeck)releasePendingEncounterForSwim();
       if(swimChecking||encounter.pending||roadFollower.isChecking()||pilgrimHide.checking()||bridgeHorror.locked()||riverSwim.isActive()){
         toast('Finish the current dice roll before trying to swim.');return;
+      }
+      if(onDeck){
+        const bankRoute=planFishingMapRoute();
+        if(bankRoute){route=bankRoute;destination=bankRoute.at(-1);message.textContent='Walking to the upstream swim bank…';}
+        else toast('Find the upstream swim beside the fenced garden.');
+        return;
       }
       route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();
       swimChecking=true;
       window.WillowmereSkillChallenge.open({title:'Swim downstream',
-        description:'Even the Night Witness cannot follow through running water. Match the multiplication problems, then roll your d20 Swim check (DC 12) to escape with the current.',
+        description:(place.throughArch?'Ride the current under the stone bridge.':'This swim starts below the bridge. For the arch, use Village Map → Find fishing spot.')+' Match the pairs, then roll your Swim check (DC 12).',
         skillName:'Swim',skillBonus:skillBonus(readProgress(),'Swim'),dc:12,
         onCancel:()=>{swimChecking=false;},
         onComplete:q=>{
@@ -661,7 +669,7 @@
           if(xp||gold){s.xp+=xp;s.gold+=gold;saveProgress(s);}
           if(q.success){
             if(riverSwim.begin(place.index)){
-              window.WillowmereRiverEntry?.play({rank:s.skills.Swim,deepBank:!!diveHere(),map:litCanvas});
+              window.WillowmereRiverEntry?.play({rank:s.skills.Swim,deepBank:!!diveHere(),map:litCanvas,fallback:preparedHeroAtlas()});
               roadFollower.escapeRiver();
               horrorDirector.cancel();
             }
@@ -1708,10 +1716,10 @@
       result.sort((a,b)=>a.d-b.d);
       return result.slice(0,5);
     }
-    function exactRoadRoute(start,tap,requireEndApproach=false){
+    function exactRoadRoute(start,tap,requireEndApproach=false,startReach=48){
       // Tap-to-walk must never invent an approach across a field or garden.
       // If the D-pad left the road far behind, the player must walk back.
-      const startOptions=anchorCandidates(start,48,true),endOptions=anchorCandidates(tap,115,requireEndApproach);
+      const startOptions=anchorCandidates(start,startReach,true),endOptions=anchorCandidates(tap,115,requireEndApproach);
       if(!startOptions.length||!endOptions.length)return null;
       // A distant shortcut must never win merely because its graph path is shorter.
       // The destination stays on the closest physical road centreline to the tap.
@@ -1914,7 +1922,7 @@
       const fishingSpot=fishing?.spot;
       const fishingPin=fishingSpot?'<g data-fishing-pin transform="translate('+fishingSpot.x+' '+fishingSpot.y+')" fill="#20403e" stroke="#c9e3c2"><circle r="30" stroke-width="5"/><path d="M-16 0Q-4-12 9 0Q-4 12-16 0ZM9 0l10-8v16Z" fill="#c9e3c2" stroke="none"/><circle cx="-9" cy="-1.5" r="2" fill="#20403e" stroke="none"/></g>':'';
       const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong>'+
-        '<p>Beside the fenced garden, just north of the stone bridge.</p>'+
+        '<p>Fish here or start a swim under the stone bridge.</p>'+
         '<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button></div>';
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
@@ -1950,7 +1958,10 @@
       if(!spot||!free(spot.x,spot.y))return null;
       const target={x:spot.x,y:spot.y};
       if(lineFree(hero,target))return [target];
-      const road=exactRoadRoute(hero,target,true);
+      // Both downstream landings sit off the cobbles. For this map walk,
+      // accept a longer approach only if every step to the road is clear.
+      const bank=riverSwim.entryAt(hero,170);
+      const road=exactRoadRoute(hero,target,true,bank&&!bank.throughArch?210:48);
       if(road?.points.length&&lineFree(road.end,target))return [...road.points,target];
       return null;
     }
@@ -2594,8 +2605,7 @@
       if(!searchAvailable()||!diveHere())return;
       saveVillagePosition(); // Reload or a closed tab returns to this dry bank.
       showDive({key:profiles.saveKey(),level:dive.begin()});
-      window.WillowmereRiverEntry?.play({rank:readProgress().skills.Swim,deepBank:true,map:litCanvas,
-        host:sheetContent.querySelector('.dive-scene')});
+      window.WillowmereRiverEntry?.play({rank:readProgress().skills.Swim,deepBank:true,map:litCanvas,fallback:preparedHeroAtlas()});
     }
     function diveScene(depth){
       return '<div class="dive-scene" aria-hidden="true"><svg viewBox="0 0 310 160" preserveAspectRatio="xMidYMid slice">'+
@@ -2820,6 +2830,10 @@
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);
       swimButton.hidden=!swimNear;
+      if(swimNear){
+        const label=within(hero,bridge)?'Walk to bridge swim':swimNear.throughArch?'Swim under bridge':'Swim lower river';
+        if(swimButton.textContent!==label){swimButton.textContent=label;swimButton.setAttribute('aria-label',label);}
+      }
       if(swimming){nearby=null;interact.hidden=true;return;}
       let candidate=null,best=63;
       for(const b of buildings){const d=Math.hypot(hero.x-b.entry[0],hero.y-b.entry[1]);if(d<best){candidate=b;best=d;}}
@@ -3112,7 +3126,7 @@
         }
         dx=vx;dy=vy;
       }
-      if(riverSwim.isActive()){dx=0;dy=1;riverSwim.tick(dt);}
+      if(riverSwim.isActive()){dx=0;dy=1;if(!window.WillowmereRiverEntry?.isPlaying())riverSwim.tick(dt);}
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
       const forestHere=!!forest.zoneAt(hero),forestCanopy=forest.canopyAt(hero);
@@ -3187,6 +3201,7 @@
       view={w,h,dpr};
       const halfX=w/(2*zoom),halfY=h/(2*zoom);
       let cameraHero=horrorPreview?.hero||hero;
+      if(riverSwim.isActive())cameraHero=window.WillowmereRiverDepth.cameraSubject(hero,riverSwim);
       if(horrorPreview?.id==='pilgrim'){
         const apparition=pilgrim.actor();
         if(apparition)cameraHero={x:apparition.x,y:apparition.y-55};
