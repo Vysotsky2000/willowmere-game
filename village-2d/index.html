@@ -143,7 +143,7 @@
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
   <script src="./reedglass/shore.js"></script>
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=ratwatch1"></script>
+  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=boardpacks1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -333,9 +333,8 @@
         // Once awakened at the mill, the masked visitor may follow you once
         // or twice before being driven away. It is never a common grind foe.
         if(save?.story?.candlegrinSeen&&!save?.story?.candlegrinDefeated&&Math.random()<.07)foe='candlegrin';
-        const jobs=['slime','rat','beetle'];
-        if(save&&Number.isInteger(save.activeJob)&&save.activeJob===save.questStage&&jobs[save.activeJob])
-          foe=jobs[save.activeJob];
+        const target=pacing.jobTarget(save);
+        if(target)foe=target;
         else if(forest.zoneAt(hero))foe=forest.foeForLevel(Number(save?.level)||1);
       }catch(e){}
       return foe;
@@ -351,7 +350,7 @@
           x:hero.x,y:hero.y,face:hero.face,at:Date.now()
         }));
       }catch(e){}
-      const foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
+      let foe=typeof forcedFoe==='string'?forcedFoe:encounterFoe();
       const zone=forest.zoneAt(hero);
       const biome=zone&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest&villageForestZone='+encodeURIComponent(zone.id):'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
@@ -365,6 +364,7 @@
             const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
             const natural=typeof forcedFoe!=='string';
             const pack=pacing.ratPackSize(readProgress(),foe,natural);
+            if(pack>1)foe='rat';
             const ticket=[saveKey,foe,token,natural];
             if(pack>1)ticket.push(pack);
             sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify(ticket));
