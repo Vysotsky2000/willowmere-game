@@ -17,7 +17,7 @@ function loadShop(save){
  const room={
   window:{WillowmereRepairBench:{open:options=>{bench=options;}},WillowmereInventory:inventory},
   stock:inventory.STOCK,read:()=>JSON.parse(stored),write:next=>{stored=JSON.stringify(next);},
-  story:s=>s.story,inspect:{focus(){}},say(){},speak(){},close(){},trade(){},toast(){},questHint(){}
+  story:s=>s.story,inspect:{focus(){}},say(){},speak(){},close(){},leave(){},trade(){},toast(){},questHint(){}
  };
  vm.runInNewContext(
   functions(' function owned(',' function brokenShelves(')+

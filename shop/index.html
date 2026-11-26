@@ -23,7 +23,8 @@
   .gear-icon{display:block;width:44px;height:44px;border:1px solid #a9865766;border-radius:9px;background:radial-gradient(ellipse at 46% 36%,#6c604b,#20292d 76%);box-shadow:inset 0 0 8px #18232a}
   @media(max-width:360px){.gear{grid-template-columns:38px minmax(0,1fr) auto;column-gap:7px}.gear-icon{width:38px;height:38px}.gear button{min-width:78px;padding-inline:6px}}
   .coins{display:flex;justify-content:space-between;border:1px solid #b89b6b66;border-radius:9px;padding:10px;margin:10px 0 8px;background:#0a1d23b8;font:14px system-ui,sans-serif}.notice{font:12px/1.5 system-ui,sans-serif;color:#c1b9a7;margin-top:10px}
-  @media(max-width:450px){.plaque{padding:10px 12px}.plaque strong{font-size:13px}.plaque small{font-size:11px}.hud button,.bottom button{padding:10px 12px;font-size:13px}.dialog{padding:15px}.dialog h2{font-size:20px}.portrait{width:81px;height:95px}.bottom{left:10px;right:10px}}
+  @media(max-width:450px){.plaque{padding:8px}.plaque strong{font-size:12px;letter-spacing:.02em}.plaque small{font-size:11px}.hud button,.bottom button{padding:10px 12px;font-size:13px}.dialog{padding:15px}.dialog h2{font-size:20px}.portrait{width:81px;height:95px}.bottom{left:10px;right:10px}}
+  @media(max-width:360px){.dialog header{padding-right:38px}.dialog header div{min-width:0}.dialog h2{margin-right:0}}
   .hud #leave{justify-self:end}
   .hud #objective{grid-column:1;max-width:100%;padding:0;pointer-events:auto}
   .hud #repair-guide{display:block;width:100%;min-height:44px;padding:8px 10px;border:0;background:none;box-shadow:none;text-align:left;color:inherit;font:inherit}
@@ -186,8 +187,8 @@
   }
   f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';
   s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);
-  say('Torren Ash','“The seam holds. Hear that?” A bell answers from the woods.\n\nFind Ilya at the Bellkeeper’s Cottage in the southern woods.',
-   [{text:'Back to Village',primary:true,do:()=>visitStop('village')},{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
+  say('Torren Ash','“The seam holds. Hear that?” A bell answers from the woods.\n\nFind Ilya at the Bellkeeper’s Cottage in the southern woods. I’ve marked the way on your Village Map.',
+   [{text:'Back to village',primary:true,do:leave},{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
  }
  function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'stock-ledger':inspectLedger();break;case'exit':leave();break;}}
  function nearest(){const point=ledger.point;return ledgerStage==='looking'&&Math.hypot(hero.x-point.x,hero.y-point.y)<point.r?point:room.nearest(hero);}
