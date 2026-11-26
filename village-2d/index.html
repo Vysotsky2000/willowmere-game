@@ -143,6 +143,7 @@
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
   <script src="./reedglass/shore.js"></script>
+  <script src="./foliage-fringes.js"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -152,7 +153,7 @@
   <script src="./west-garden-fence.js?v=1"></script>
   <script src="./village-life.js?v=life1"></script>
   <script src="./lane-woman.js?v=1"></script>
-  <script src="./lamp-lighting.js?v=tiny2"></script>
+  <script src="./lamp-lighting.js?v=tiny2.1"></script>
   <script src="./bridge-boundaries.js?v=2"></script>
   <script src="./river-depth.js?v=arch2"></script>
   <script src="./river-entry.js?v=arch2"></script>
@@ -1449,14 +1450,14 @@
       [[307,899],[474,899],[457,931],[412,934],[358,925],[315,912]]
     ];
     buildings.forEach((b,i)=>b.footprint=foundations[i]);
+    // Continuous rails enclose the west vegetables. Movement and collision
+    // reference the same surveyed post contacts along the two outside lanes.
+    const westGardenBase=poly([213,467],[223,462],[245,466],[264,476],[288,477],[309,476],
+      [331,474],[343,468],[347,488],[351,507],[352,544],[352,558],
+      [323,559],[294,559],[264,560],[223,560],[199,552],[198,534],
+      [201,516],[204,499],[208,482]);
     const obstacles=[
-      ...buildings.map(b=>b.footprint),
-      // Continuous rails enclose the west vegetables. The surveyed outer
-      // post contacts keep old saves from dropping into an enclosed patch.
-      poly([213,467],[223,462],[245,466],[264,476],[288,477],[309,476],
-        [331,474],[343,468],[347,488],[351,507],[352,544],[352,558],
-        [323,559],[294,559],[264,560],[223,560],[199,552],[198,534],
-        [201,516],[204,499],[208,482]),
+      ...buildings.map(b=>b.footprint),westGardenBase,
       // Old gateway masonry and enclosed vegetable gardens remain solid;
       // individual wildflower clumps next to cottages do not.
       // The northern ruined arch occupies the stonework, not the path under
@@ -1813,6 +1814,7 @@
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     function cancelWalk(){
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
+      else if(destination)message.textContent=villageArrivalHint(readProgress(),hero);
       route=[];destination=null;
     }
     function walkTo(point){
@@ -2105,6 +2107,11 @@
     ];
     // Thin foliage cutouts are visual only; they never alter collision.
     const shrubCrowns=shrubClearings.map(([x,y,rx,ry])=>({x,y:y-5,rx,ry:ry+6,front:y+ry}));
+    // The clearing beside the tavern lies inside its overhanging blossom.
+    // It keeps its existing ground/hiding rules, but has no second raised plant.
+    const fringes=window.WillowmereFoliageFringes;
+    const tavernBough=fringes && shrubCrowns.find(t=>t.x===694 && t.y===299);
+    const crownLayers=new Map();
     const treeLayer=document.createElement('canvas');treeLayer.width=W;treeLayer.height=H;
     let treePixelsReady=false;
     // Deliberately artistic lighting: deep indigo dusk, warm lantern islands,
@@ -2123,7 +2130,7 @@
     const litCanvas=document.createElement('canvas');litCanvas.width=W;litCanvas.height=H;
     const bridgeParapets=window.WillowmereBridgeBoundaries.create(northBridgeBase,lightBridgeStone);
     function prepareTreeForeground(){
-      // Work on the five crown rectangles only. A full-world readback and two
+      // Work on the surveyed crown rectangles only. A full-world readback and two
       // 6 MB ImageData buffers used to block every village/battle return.
       const source=document.createElement('canvas');
       const colour=document.createElement('canvas');
@@ -2134,6 +2141,7 @@
       // A chromatic test picks individual pink-purple leaves, including shaded
       // petals. White flowers, brown paths and neutral stone fail the test.
       function selectCrown(t,kind){
+        if(t===tavernBough)return;
         const left=Math.max(0,Math.floor(t.x-t.rx)),right=Math.min(W,Math.ceil(t.x+t.rx));
         const top=Math.max(0,Math.floor(t.y-t.ry)),bottom=Math.min(H,Math.ceil(t.y+t.ry));
         const width=right-left,height=bottom-top;
@@ -2161,8 +2169,16 @@
         // Composite each masked patch. putImageData directly on the shared
         // layer erases previously cut petals wherever shrub rectangles and
         // tree crowns overlap, producing conspicuous rectangular holes.
-        lc.putImageData(layered,0,0);
-        tc.drawImage(colour,left,top);
+        const contour=kind!=='shrub'&&fringes?.outlines[t.x];
+        if(contour){
+          fringes.refine(contour,out,width,height,left,top);
+          const crown=document.createElement('canvas');crown.width=width;crown.height=height;
+          crown.getContext('2d').putImageData(layered,0,0);
+          crownLayers.set(t,crown);
+        }else{
+          lc.putImageData(layered,0,0);
+          tc.drawImage(colour,left,top);
+        }
       }
       for(const t of blossomCrowns)selectCrown(t,'pink');
       for(const t of pineCrowns)selectCrown(t,'pine');
@@ -2171,6 +2187,7 @@
     }
     function prepareLitMap(){
       const g=litCanvas.getContext('2d');g.drawImage(img,0,0,W,H);
+      drawShopSign(g);
       const shade=document.createElement('canvas');shade.width=W;shade.height=H;
       // A deep blue night layer leaves the windows and roadside lanterns as
       // fixed sources of safety. The carried torch illuminates nearby ground
@@ -2542,7 +2559,32 @@
       if(!back){px('#e0aa76',10,-53+bob,2,3);px('#bc8753',15,-41,2,4);}
       g.restore();
     }
+    const leafActor=document.createElement('canvas'),leafInk=leafActor.getContext('2d');
+    function behindCrown(actor,t) {
+      return Math.abs(actor.x-t.x)<=t.rx+22 && actor.y>=t.y-t.ry && actor.y<=t.front;
+    }
     function drawHero(g,now){
+      let behind=false;
+      for(const t of crownLayers.keys())if(behindCrown(hero,t)){behind=true;break;}
+      if(!behind){drawHeroBody(g,now);return;}
+      // Erase only leaf-covered pixels of the actor. This reveals the actual
+      // road, leaves and moving torchlight already painted below the sprite.
+      // Keep the destination's exact device-pixel transform for equipment and hair.
+      const m=g.getTransform(),x=Math.floor((hero.x-44)*m.a+m.e),y=Math.floor((hero.y-88)*m.d+m.f);
+      const w=Math.ceil(88*m.a)+2,h=Math.ceil(100*m.d)+2;
+      if(leafActor.width!==w||leafActor.height!==h){leafActor.width=w;leafActor.height=h;}
+      leafInk.setTransform(1,0,0,1,0,0);leafInk.clearRect(0,0,w,h);
+      leafInk.setTransform(m.a,0,0,m.d,m.e-x,m.f-y);
+      leafInk.imageSmoothingEnabled=g.imageSmoothingEnabled;
+      drawHeroBody(leafInk,now);
+      leafInk.save();leafInk.globalCompositeOperation='destination-out';leafInk.globalAlpha=.89;
+      for(const [t,crown] of crownLayers){
+        if(behindCrown(hero,t))leafInk.drawImage(crown,t.x-t.rx,t.y-t.ry);
+      }
+      leafInk.restore();
+      g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(leafActor,x,y);g.restore();
+    }
+    function drawHeroBody(g,now){
       const moving=route.length>0||joystick?.magnitude>.1||pressed.size>0||keyDirs.size>0;
       const row=hero.face==='up'?2:hero.face==='down'?0:1;
       const frame=moving?[1,0,1,2][Math.floor(now/145)%4]:1;
@@ -2604,22 +2646,30 @@
       // Depth is determined by the *feet*, not by the sprite's head. Walking
       // beneath a crown can hide the hair and shoulders but not the boots.
       for(const t of [...blossomCrowns,...pineCrowns]){
-        if(Math.abs(actor.x-t.x)>t.rx+22||actor.y<t.y-t.ry||actor.y>t.front)continue;
+        if(!behindCrown(actor,t)||(actor===hero && crownLayers.has(t)))continue;
         const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
         const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
         ctx.save();ctx.globalAlpha=forest.canopyAt(actor)?.x===t.x ? .97 : .89;
-        ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
+        const crown=crownLayers.get(t);
+        if(crown)ctx.drawImage(crown,x,y);
+        else ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
         ctx.restore();
       }
+    }
+    function paintShrub(g,t){
+      const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
+      const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
+      if(t===tavernBough){
+        const owner=blossomCrowns[0],crown=crownLayers.get(owner);
+        if(crown)g.drawImage(crown,x-owner.x+owner.rx,y-owner.y+owner.ry,w,h,x,y,w,h);
+      }else g.drawImage(treeLayer,x,y,w,h,x,y,w,h);
     }
     function drawShrubOcclusion(actor=hero){
       if(!treePixelsReady)return;
       for(const t of shrubCrowns){
-        if(Math.abs(actor.x-t.x)>t.rx+12||actor.y<t.y-t.ry||actor.y>t.front)continue;
-        const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
-        const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
+        if(t===tavernBough||Math.abs(actor.x-t.x)>t.rx+12||actor.y<t.y-t.ry||actor.y>t.front)continue;
         ctx.save();ctx.globalAlpha=.86;
-        ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
+        paintShrub(ctx,t);
         ctx.restore();
       }
     }
@@ -2650,18 +2700,26 @@
       {base:347,shape:poly([813,326],[851,326],[851,339],[846,339],[846,348],[841,348],[841,340],[822,340],[822,348],[817,348],[817,339],[813,339])}
     ];
     function drawRaisedProps(actor=hero){for(const p of raisedProps){if(actor.y>=p.base)continue;ctx.save();trace(ctx,p.shape);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();}}
-    function drawShopSign(){
-      // A small, physical wooden hanging sign marks the actual south smithy.
-      // It is part of the world canvas, not a floating HUD label.
-      ctx.save();ctx.translate(602,769);
-      ctx.fillStyle='#1d1713';ctx.fillRect(-35,-24,3,9);ctx.fillRect(31,-24,3,9);
-      ctx.shadowColor='#000b';ctx.shadowBlur=7;ctx.shadowOffsetY=4;
-      const wood=ctx.createLinearGradient(0,-17,0,11);wood.addColorStop(0,'#655038');wood.addColorStop(.43,'#3e2b20');wood.addColorStop(1,'#241a16');
-      ctx.fillStyle=wood;ctx.strokeStyle='#ab8456';ctx.lineWidth=2;
-      ctx.beginPath();ctx.roundRect(-46,-17,92,30,4);ctx.fill();ctx.stroke();ctx.shadowBlur=0;
-      ctx.fillStyle='#d8b980';ctx.font='bold 14px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚔ GEAR',0,-1);
-      ctx.fillStyle='#e0c28c';ctx.fillRect(-40,-11,2,2);ctx.fillRect(37,-11,2,2);
-      ctx.restore();
+    function drawShopSign(g){
+      // The plaque hangs from the smithy's lintel, above the door and steps.
+      // Its grain comes from the middle of the painted door under this lintel.
+      g.save();
+      g.translate(612,700);
+      g.fillStyle='#302a27';
+      for(const x of [-21,21])g.fillRect(x-1,-11,2,5);
+      g.fillStyle='#352b25';
+      g.beginPath();g.roundRect(-28,-7,56,15,2);g.fill();
+      g.save();
+      g.beginPath();g.roundRect(-27,-6,54,12,1);g.clip();
+      g.rotate(Math.PI/2);
+      g.drawImage(img,607,722,14,17,-6,-27,12,54);
+      g.restore();
+      g.fillStyle='rgba(22,18,21,.52)';g.fillRect(-26,-5,52,10);
+      g.fillStyle='#987749';g.fillRect(-24,-6,48,1);
+      g.fillStyle='#d4bf94';g.font='bold 10px Georgia';
+      g.textAlign='center';g.textBaseline='middle';g.fillText('⚔ GEAR',0,0);
+      g.fillStyle='#a98a5b';g.fillRect(-25,-1,1,2);g.fillRect(24,-1,1,2);
+      g.restore();
     }
     function drawRoofOcclusion(actor=hero){
       const box={minx:actor.x-(actor.height?39:22),maxx:actor.x+(actor.height?39:22),miny:actor.y-(actor.height||55),maxy:actor.y+2};
@@ -3021,13 +3079,56 @@
     canvas.addEventListener('pointerup',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;const wasSingle=gesture.length===1;gesture=gesture.filter(x=>x.id!==e.pointerId);if(wasSingle&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<13)walkTo(worldPoint(e.clientX,e.clientY));});
     canvas.addEventListener('pointercancel',e=>{gesture=gesture.filter(x=>x.id!==e.pointerId);});
     canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.42,Math.min(2.6,zoom*(e.deltaY<0?1.09:.92)));},{passive:false});
+    // Along these shallow, surveyed edges a cardinal stick can meet a new
+    // collision pixel on every step. Keep its tangential component; pushing
+    // straight into a fence or parapet still stops against the same footprint.
+    function contactEdges(points,paintRadius=0){
+      return points.slice(1).map(([x2,y2],i)=>{
+        const [x,y]=points[i],length=Math.hypot(x2-x,y2-y);
+        return {x,y,length,ux:(x2-x)/length,uy:(y2-y)/length,paintRadius};
+      });
+    }
+    const walkingEdges=[
+      ...contactEdges(northBridgeBase),
+      ...contactEdges(bridgeWalls[0],4.5),
+      ...contactEdges(westGardenBase.slice(7,12)),
+      ...contactEdges(westGardenBase.slice(16).concat([westGardenBase[0]])),
+      ...contactEdges(buildings.find(b=>b.id==='healer').footprint.slice(2,5))
+    ];
+    function followContact(sx,sy){
+      const step=Math.hypot(sx,sy);
+      for(const {x,y,length,ux,uy,paintRadius} of walkingEdges){
+        const along=sx*ux+sy*uy;
+        if(Math.abs(along)<step*.72)continue;
+        const px=hero.x-x,py=hero.y-y,at=px*ux+py*uy;
+        // The four-pixel foot probe can touch either segment at a joint.
+        const reach=5.75+paintRadius;
+        if(at < -reach || at > length+reach)continue;
+        const side=py*ux-px*uy,normal=sy*ux-sx*uy;
+        if(side*normal>=0 || Math.abs(side+normal)>reach)continue;
+        const tx=ux*along,ty=uy*along;
+        if(free(hero.x+tx,hero.y+ty)&&free(hero.x+tx/2,hero.y+ty/2)){
+          hero.x+=tx;hero.y+=ty;return true;
+        }
+        // At a one-pixel stair, a straight tangent can clip the solid corner.
+        // Spend this substep clearing that stair before proceeding along it.
+        const sideX=-uy*Math.sign(side),sideY=ux*Math.sign(side);
+        const clearance=Math.min(1.25,step);
+        const clearX=hero.x+sideX*clearance,clearY=hero.y+sideY*clearance;
+        if(free(clearX,clearY)&&free(hero.x+1.25*sideX+tx,hero.y+1.25*sideY+ty)){
+          hero.x=clearX;hero.y=clearY;return true;
+        }
+      }
+      return false;
+    }
     function move(dx,dy){
       const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/4));
       for(let i=0;i<n;i++){
         const sx=dx/n,sy=dy/n;
         if(free(hero.x+sx,hero.y+sy)){hero.x+=sx;hero.y+=sy;}
-        else if(free(hero.x+sx,hero.y))hero.x+=sx;
-        else if(free(hero.x,hero.y+sy))hero.y+=sy;
+        else if(followContact(sx,sy))continue;
+        else if(sx&&free(hero.x+sx,hero.y))hero.x+=sx;
+        else if(sy&&free(hero.x,hero.y+sy))hero.y+=sy;
         else return false;
       }
       return true;
@@ -3084,7 +3185,7 @@
       launchEncounter('night-witness');
     });
     witnessYield.addEventListener('click',witnessBlackout);
-    const roadFollower=window.WillowmereRoadFollower.create({hero,buildings,hideBonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},bushes:shrubCrowns,coverBush:(g,t)=>{if(!treePixelsReady)return;const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry)),w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));g.drawImage(treeLayer,x,y,w,h,x,y,w,h);},clear:(x,y)=>lineFree({x:hero.x,y:hero.y},{x,y}),quiet:()=>!!readProgress().horrorQuiet,notify:toast,attack:witnessCaptured});
+    const roadFollower=window.WillowmereRoadFollower.create({hero,buildings,hideBonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},bushes:shrubCrowns,coverBush:(g,t)=>{if(treePixelsReady)paintShrub(g,t);},clear:(x,y)=>lineFree({x:hero.x,y:hero.y},{x,y}),quiet:()=>!!readProgress().horrorQuiet,notify:toast,attack:witnessCaptured});
     // Stage One: observational events share the existing update and paint cycle.
     const horrorAudio=window.WillowmereHorrorAudio.create();
     const ambientHorror=window.WillowmereAmbientHorror.create({audio:horrorAudio,lamps:lightSources,buildings,shadow:shadowStamp});
@@ -3243,7 +3344,7 @@
       else if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,150*dt);
-        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)destination=null;}
+        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk();}
         else {
           const target={x:hero.x+vx/d*step,y:hero.y+vy/d*step};
           if(lineFree(hero,target)){hero.x=target.x;hero.y=target.y;}
@@ -3401,7 +3502,6 @@
       lampLighting.glimmer(ctx,now,hero,'front',visibleWorld);
       if(pilgrim.actor()?.y>=hero.y)drawPilgrim(now,true);
       watchingWindows.draw(ctx,litCanvas);
-      drawShopSign();
       requestAnimationFrame(frame);
     }
     img.onload=()=>{
