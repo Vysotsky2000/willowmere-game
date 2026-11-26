@@ -9,8 +9,11 @@ for(const room of ['tavern','house-books','forest-cottage']){
  test(`${room} no longer obscures the indoor hero on a phone`,()=>{
    const html=source(`${room}/index.html`);
    assert.doesNotMatch(html,/class="nameplate"|class="name"/,'remove large permanent room plaque');
-   assert.match(html,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
-   assert.match(html,/justify-content:flex-end/,'only the compact Village button should remain at the top');
+   if(room==='forest-cottage'){
+     assert.match(html,/<p id="hint" class="objective" role="status" aria-live="polite"/);
+     assert.match(html,/\.objective\{position:absolute;top:52px;left:0;max-width:min\(235px,72vw\)/,'one compact clue below the top controls');
+   }else assert.match(html,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
+   assert.match(html,/justify-content:flex-end/,'keep the compact Village button on the right');
    assert.match(html,/innerWidth<600\?\.84/,'slightly wider mobile scene');
    assert.match(html,/height:290,fallback:/,'smaller indoor hero');
    const overlay=room==='forest-cottage'?/fore\.draw\(g,foreground,hero,290,255\)/:/foregroundEngine\.draw\(g,foreground,hero,290,257\)/;
