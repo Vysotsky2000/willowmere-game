@@ -25,7 +25,7 @@ test('Only the recovered Workshop sketch opens chapter seven; older garden erran
  assert.equal(quest.answer(save,12),'solved');
  assert.deepEqual(save,{...old,story:{...old.story,gardenRootsComplete:true},inventory:{...old.inventory,millRootToken:true}});
  assert.equal(quest.answer(save,12),'complete');assert.equal(campaign.describe(save).next,null);
- assert.match(quest.clue,/Old Mill.+waterwheel sluice/);
+ assert.match(quest.clue,/Old Mill.+stairs under the waterwheel/);
  assert.equal(campaign.chapters.length,7);
 });
 test('Raised banks and ledge are solid, while chamber and stair approach stay clear',()=>{

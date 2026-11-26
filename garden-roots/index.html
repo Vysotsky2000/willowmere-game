@@ -29,6 +29,13 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 .root-incision:nth-child(2n){transform:translateY(2px) rotate(11deg);height:25px}
 .root-incision:nth-child(3n){transform:translateY(-2px) rotate(20deg);height:28px}
 .dialog.root-math .portrait{display:none}.dialog.root-math p{min-height:0}.measurements .root-exit{grid-column:1/-1}
+/* The reward is a readable paper copy, not a second puzzle. */
+.dialog.root-reward .portrait{display:none}.dialog.root-reward p{min-height:0}
+.mill-rubbing{position:relative;margin:14px 3px 3px;padding:9px 12px 11px;color:#33251b;background:radial-gradient(ellipse at 47% 39%,#f6dd9a86,transparent 68%),repeating-linear-gradient(11deg,#67421a0a 0 1px,transparent 1px 4px),linear-gradient(109deg,#a67c48,#dbbe80 20%,#d5b77a 78%,#a77945);border:1px solid #b68c55;border-radius:18px 6px 12px 7px;box-shadow:inset 0 0 14px #4c321c85,0 5px 8px #0007}
+.mill-rubbing[hidden]{display:none}
+.mill-rubbing svg{display:block;width:min(100%,270px);height:74px;margin:0 auto;color:#443525}
+.mill-rubbing figcaption{display:grid;justify-items:center;gap:2px;text-align:center}
+.mill-rubbing figcaption strong{font-size:16px}.mill-rubbing figcaption small{font:700 12px/1.3 system-ui,sans-serif;color:#3e3026}
 </style></head>
 <body>
 <canvas id="scene" aria-label="Walk in the chamber beneath Garrick’s garden with the joystick, arrow keys, or by tapping the floor."></canvas>
@@ -36,19 +43,27 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Inspect</button></div></div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-gardener-quest-v1.webp" alt="Garrick"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="root-tablets" id="root-tablets" role="img" hidden></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-gardener-quest-v1.webp" alt="Garrick"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="root-tablets" id="root-tablets" role="img" hidden></div><figure class="mill-rubbing" id="mill-rubbing" hidden><svg viewBox="0 0 250 80" role="img" aria-label="Blue marks lead to stairs under a mill waterwheel.">
+<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+<path stroke-width="2" d="M27 6Q38 21 24 34L19 49l4 19m2-31Q14 40 11 51L6 56m17-14 13 11 4 14m-18-10-6 9m19-15 10 2 5 6M138 36l29-21 23 18m-43-2v25m29-33 17 11v22m-37-18h11v16m-30 4h60m-55 8h17m44-5h10"/>
+<path stroke-width="2" d="M74 23l-8 17m30-13-8 19m28-12-8 17" stroke="#315964"/>
+<path stroke-width="1.3" stroke-dasharray="3 4" d="M65 58q32 4 57-7"/>
+<circle cx="200" cy="43" r="20" stroke-width="2"/><circle cx="200" cy="43" r="16"/><circle cx="200" cy="43" r="3"/>
+<path d="M200 23v40m-20-20h40m-34-14 28 28m0-28-28 28m30 7h-15v5h-14v5h-12m-12-1h-6m64-4h13"/>
+<path stroke="#315964" stroke-width="1.6" d="M226 58q-8 7-13 8m0-4v4l4 1"/>
+</g></svg><figcaption><strong>Old Mill rubbing</strong><small>Quest item · In your Bag</small></figcaption></figure><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script><script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=moth-hearth1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=helm-fit1"></script><script src="/village-campaign.js?v=healerLock1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
-<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=gardenRoots1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
+<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=mill-rubbing1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
 <script>
 (()=>{'use strict';
  const profiles=window.WillowmereProfiles,key=profiles.saveKey(),campaign=window.WillowmereCampaign;
  const movement=window.WillowmereGardenRootsMovement,objects=window.WillowmereGardenRootsObjects,quest=window.WillowmereGardenRootsQuest;
  const $=id=>document.getElementById(id);
  const scene=$('scene'),g=scene.getContext('2d',{alpha:false}),shade=$('dialog-shade'),actions=$('dialog-actions');
- const note=$('note'),hint=$('hint'),interact=$('interact'),tablets=$('root-tablets');
+ const note=$('note'),hint=$('hint'),interact=$('interact'),tablets=$('root-tablets'),rubbing=$('mill-rubbing');
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'gardenRoots')){location.replace('/village-2d/');return;}
@@ -67,8 +82,10 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  $('leave').onclick=leave;
  function disableMotion(){route=[];pressed.clear();joystick.reset();}
  function close(){shade.hidden=true;actions.textContent='';interact.focus?.({preventScroll:true});}
- function dialogue(title,speech,buttons,grid=false,showMarks=grid){
-  disableMotion();shade.hidden=false;tablets.hidden=!showMarks;tablets.closest('.dialog').classList.toggle('root-math',showMarks);$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
+ function dialogue(title,speech,buttons,grid=false,showMarks=grid,showRubbing=false){
+  disableMotion();shade.hidden=false;tablets.hidden=!showMarks;rubbing.hidden=!showRubbing;
+  const dialog=tablets.closest('.dialog');
+  dialog.classList.toggle('root-math',showMarks);dialog.classList.toggle('root-reward',showRubbing);$('dialog-title').textContent=title;$('dialog-text').textContent=speech;actions.textContent='';
   const controls=grid?document.createElement('div'):actions;
   if(grid){controls.className='measurements';actions.append(controls);}
   for(const [name,act,primary] of buttons){
@@ -76,8 +93,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   }
   controls.querySelector?.('button')?.focus?.({preventScroll:true});
  }
- function showClue(title='The Old Mill mark',line=quest.clue){
-  dialogue(title,line,[['Keep exploring',close,true]]);
+ function showClue(title='The Old Mill mark'){
+  dialogue(title,quest.clue,[['Return to village',leave,true],['Keep exploring',close]],false,false,!!read().inventory?.millRootToken);
  }
  function inspectRoots(){
   if(completed){showClue();return;}
@@ -101,7 +118,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(result==='complete'){completed=true;showClue();return;}
   if(!store(s)){dialogue('Progress not saved','This browser would not save your answer. Try again when storage is available.',[['Try again',inspectRoots,true],['Step back',close]]);return;}
   completed=true;
-  showClue('A trail to the Old Mill','You have finished the village chapters. If you want another fight, take the rubbing to the Old Mill.');
+  showClue('A trail to the Old Mill');
  }
  function doInteract(){
   if(!shade.hidden||!near)return;
@@ -153,7 +170,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   let best=null,dist=110;for(const item of items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
   near=best;interact.hidden=!near;
   if(near)interact.textContent=near.id==='exit'?'Return to Garrick':completed?'Read the Old Mill mark':'Inspect the root marks';
-  const hintText=completed?'Clue found · The Old Mill':'Inspect the roots ahead';
+  const hintText=completed?'Read the Old Mill mark.':'Inspect the roots ahead';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
  }
