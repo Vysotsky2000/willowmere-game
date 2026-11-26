@@ -3,7 +3,11 @@
 export const woodlandLayers = [
   ['hut-stump',474,208,77,58,250], ['hut-spruce',542,192,95,181,360],
   ['glade-spruce',313,248,88,134,361], ['east-sapling',1382,366,82,89,440],
-  ['glade-blossom',273,353,140,112,450], ['split-oak',580,17,522,469,442],
+  ['glade-blossom',273,353,140,112,450], ['oak-west-limb',597,49,262,421,425],
+  ['oak-east-roots',860,335,154,130,431],
+  ['split-oak',727,41,373,433,463],
+  ['hut-birch-west',441,-6,119,183,171],
+  ['hut-birch-east',539,17,117,176,186],
   ['lane-maple',1064,338,163,172,490], ['lane-fern',1167,440,82,75,499],
   ['west-blossom',30,530,98,84,605], ['slate-spruce',971,491,141,200,677],
   ['slate-fern',936,611,90,101,692], ['bank-bracken',1198,614,114,106,666],

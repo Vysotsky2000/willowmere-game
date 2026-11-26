@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createCanvas, loadImage} from '@napi-rs/canvas';
 import {readSceneRaster} from '../tools/assets/read-scene-raster.mjs';
 import {maps, ground, pathTo, places, resumeFeet} from '../west-forest/movement.mjs';
-import {woodlandLayers, prepareWoodland, drawWoodlandActor} from '../west-forest/woodland-layers.mjs';
+import {woodlandLayers, prepareWoodland, drawWoodlandActor, coverAt} from '../west-forest/woodland-layers.mjs';
 
 const root = new URL('../west-forest/', import.meta.url);
 const free = (x, y) => ground('forest', x, y);
@@ -121,7 +121,7 @@ test('reviewed ground flowers, bough gaps, moss, slate and road shadows stay cle
   const masks=await cutouts();
   const samples=[
     [307,456],[350,458],[357,454],[340,455],[310,448], // turf and low daisies under the blossom
-    [844,310],[852,319],[855,327], // daylight through the split oak
+    [845,295],[852,301],[856,312],[859,320], // sunlit grass inside the two violet oak limbs
     [887,433],[913,443],[756,469], // berries and mineral surfaces around the roots
     [1161,501],[1128,505],[1192,506], // shaded road below the maple and fern
     [1286,711],[1294,715],[990,705],[965,706], // slate and dry ground beside the bank plants
@@ -137,6 +137,42 @@ test('reviewed ground flowers, bough gaps, moss, slate and road shadows stay cle
       for(let i=3;i<alpha.length;i+=4) assert.equal(alpha[i],0,p.asset+' bare ground at '+[x,y]);
     }
   }
+});
+
+test('oak fork and hut birches retain painted branches, clear windows and independent foot planes', async () => {
+  const images = await cutouts();
+  const names = ['oak-west-limb','oak-east-roots','split-oak','hut-birch-west','hut-birch-east'];
+  const parts = names.map(name => {
+    const part = woodlandLayers.find(p => p.asset === name);
+    const native = createCanvas(part.w, part.h);
+    native.getContext('2d').drawImage(images[name], 0, 0);
+    return {...part, pixels: rgba(native)};
+  });
+  const alphaAt = (p, x, y) => {
+    const u = x - p.x, v = y - p.y;
+    return u >= 0 && u < p.w && v >= 0 && v < p.h ? p.pixels[(v*p.w+u)*4+3] : 0;
+  };
+  const [western, eastern, nearest, westBirch, eastBirch] = parts;
+  for (const [p, x, y] of [
+    [western,830,296], [western,844,310], [western,852,319], [nearest,855,327],
+    [nearest,855,269], [nearest,862,282], [nearest,871,315], [eastern,892,420],
+    [westBirch,508,114], [westBirch,526,121], [eastBirch,591,147], [eastBirch,622,110]
+  ]) assert.ok(alphaAt(p,x,y) >= 200, p.asset+' bark or raised leaves at '+[x,y]);
+
+  for (const [x,y] of [[845,295],[852,301],[856,312],[859,320],[542,112],[571,145]]) {
+    assert.ok(parts.every(p => alphaAt(p,x,y) === 0), 'open window at '+[x,y]);
+  }
+  // The same twig can appear in overlapping image bounds, but its pixels
+  // must be owned by exactly one foot plane during a pass between the roots.
+  for (let y = 17; y < 486; y++) for (let x = 580; x < 1102; x++) {
+    const count = Number(alphaAt(western,x,y)>0) + Number(alphaAt(eastern,x,y)>0) + Number(alphaAt(nearest,x,y)>0);
+    assert.ok(count <= 1, 'duplicate oak cover at '+[x,y]);
+  }
+  assert.equal(coverAt(434,western.depth), 0);
+  assert.equal(coverAt(434,eastern.depth), 0);
+  assert.equal(coverAt(434,nearest.depth), 1);
+  assert.equal(coverAt(173,westBirch.depth), 0);
+  assert.equal(coverAt(173,eastBirch.depth), 1);
 });
 
 test('every painted foot position belongs to the same four-way component as the stable gate', () => {
