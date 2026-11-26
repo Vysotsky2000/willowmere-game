@@ -2,19 +2,64 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
+import vm from 'node:vm';
 const require=createRequire(import.meta.url);
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const source=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 
-test('stone parapets remain physical barriers but never repaint unverified dirt over the hero',()=>{
-  const bridgeSection=source.slice(source.indexOf('function drawBridgeParapetOcclusion('),source.indexOf('const raisedProps='));
-  assert.ok(bridgeSection.startsWith('function drawBridgeParapetOcclusion('));
-  assert.doesNotMatch(source,/function drawBarrierForeground\(/);
-  assert.doesNotMatch(bridgeSection,/for\(const line of bridgeWalls\)/);
-  assert.match(source,/for\(const line of \[\.\.\.bridgeWalls,\.\.\.fenceLines\]\)/,
-    'wall collision strokes stay active');
-  assert.match(bridgeSection,/for\(const line of fenceLines\)/,
-    'existing independently masked garden fences remain');
+const asset=name=>new URL('../village-2d/'+name,import.meta.url);
+
+test('both bridge spans stop boots at the surveyed masonry and leave the deck connected',()=>{
+  const section=(start,end)=>{
+    const from=source.indexOf(start),to=source.indexOf(end,from);
+    assert.ok(from>=0&&to>from);
+    return source.slice(from,to);
+  };
+  const window={};
+  vm.runInNewContext(readFileSync(asset('road-centerlines-v1.js'),'utf8'),{window});
+  const document={createElement:()=>createCanvas(1,1)};
+  const buildings=section('const buildings=[','// Skill checks');
+  const geometry=section('const foundations=[','function projectRoad(');
+  const {free,lineFree,bridgeCentre,roadLines}=vm.runInNewContext(
+    `const W=1536,H=1024,poly=(...points)=>points;
+    ${buildings}${geometry}
+    ({free,lineFree,bridgeCentre,roadLines});`,{window,document}
+  );
+  for(const [x,y] of [[1217,628],[1245,648],[1245,669],[1198,664],[1283,665]]){
+    assert.ok(free(x,y),`dry approach and deck stay open at ${x},${y}`);
+  }
+  for(const [x,y] of [[1217,634],[1245,638],[1245,678],[1272,633],[1245,721]]){
+    assert.equal(free(x,y),false,`masonry and water remain solid at ${x},${y}`);
+  }
+  const connected=line=>line.slice(1).every(([x,y],i)=>lineFree({x:line[i][0],y:line[i][1]},{x,y}));
+  assert.ok(connected(bridgeCentre),'hero can walk across the bridge');
+  assert.ok(roadLines.filter(line=>line.some(([x,y])=>x>1100&&x<1400&&y>590&&y<700))
+    .every(connected),'tap-to-walk routes preserve both landings and the north bank');
+  assert.match(source,/bridgeParapets\.draw\(ctx,actor,now,frontFog\)/);
+});
+
+test('the exported antialiased bridge alpha contains original stone pixels and keeps the deck and banks transparent',async()=>{
+  const master=await loadImage(asset('willowmere-overworld-lamps-v2.png').pathname);
+  for(const [name,x,y,zero,stone] of [
+    ['north',1155,615,[[1200,615],[1245,645],[1286,670]],[1245,631]],
+    ['south',1148,673,[[1210,673],[1245,718],[1311,678]],[1245,689]]
+  ]){
+    const svg=readFileSync(asset('bridge-'+name+'-parapet.svg'),'utf8');
+    const raster=await loadImage(Buffer.from(svg.match(/base64,([^"]+)/)[1],'base64'));
+    const c=createCanvas(raster.width,raster.height),g=c.getContext('2d');
+    g.drawImage(raster,0,0);
+    const pixel=(wx,wy)=>[...g.getImageData(wx-x,wy-y,1,1).data];
+    for(const [wx,wy] of zero)assert.equal(pixel(wx,wy)[3],0,`${name} non-stone ${wx},${wy}`);
+    assert.equal(pixel(...stone)[3],255);
+    const alpha=g.getImageData(0,0,c.width,c.height).data;
+    assert.ok(alpha.some((n,i)=>i%4===3&&n>0&&n<255),'source edges preserve coverage');
+    g.clearRect(0,0,c.width,c.height);
+    g.drawImage(master,-x,-y);
+    const sourceData=g.getImageData(0,0,c.width,c.height).data;
+    for(let i=0;i<alpha.length;i+=4)if(alpha[i+3]===255){
+      assert.deepEqual(alpha.slice(i,i+3),sourceData.slice(i,i+3),'opaque RGB is the painted original');
+    }
+  }
 });
 
 test('legacy 20-pixel bridge strip would erase painted hero boots on actual map',async()=>{

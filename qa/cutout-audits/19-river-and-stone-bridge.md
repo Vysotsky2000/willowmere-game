@@ -22,3 +22,9 @@ The artwork was visually categorized with a checkerboard review of the original 
 
 ### Deep river encounter (WM8)
 - `village-2d/river-wraith.svg`: isolated character with translucent fins and rough painted grain. Reviewed at 393 px over checkerboard and blue; no water pixels, floor, background rectangle, or bridge art belongs to the sprite. The encounter's water color is an independent UI layer, not part of the actor asset.
+
+### Bridge parapet depth and footing
+
+- `village-2d/bridge-north-parapet.svg` and `village-2d/bridge-south-parapet.svg` carry the original painted masonry as antialiased raster alpha.
+- The north span uses the rear stone edge and the seam on the deck side for collision. The south span follows the deck contact along the stone cap. Local depth follows the curvature of each span.
+- The alpha ends at the tower joins and keeps the banks, deck paving, river and ground shadows on the underlying scene.
