@@ -3,6 +3,10 @@
 Applies to every agent or developer editing this Bitbucket repository. Before
 editing, inspect the latest remote `main` and preserve concurrent changes.
 
+## Willowmere build skill
+
+Before editing the game, read [Willowmere Build](.agents/skills/willowmere-build/SKILL.md). It applies to all Willowmere art, interaction, dialogue, performance, and gameplay work. Use its relevant review pass and the project rules below.
+
 ## Foreground art: clean cutouts are mandatory
 
 ### Foreground occlusion: use real alpha, never a background repaint
