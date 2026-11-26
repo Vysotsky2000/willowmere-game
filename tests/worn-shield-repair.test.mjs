@@ -96,3 +96,20 @@ test('The new patches use division with rings left over, and plans resume withou
   tooMany:{place:'shelf',size:0,groups:0}
  });
 });
+
+test('Buckle orders use multi-belt multiplication and keep completed answers across reload',()=>{
+ const source=bench.slice(bench.indexOf('  const mailStock'),bench.indexOf('  function element'));
+ const result=vm.runInNewContext(source+`JSON.stringify({
+  totals:buckleOrders.map(({belts,each})=>belts*each),
+  valid:buckleOrders.every(({belts,each,choices})=>choices.filter(n=>n===belts*each).length===1),
+  one:restoredGroups('racks',{place:'racks',size:2,groups:3,ordersDone:1}),
+  legacy:restoredGroups('racks',{place:'racks',size:2,groups:3}),
+  early:restoredGroups('racks',{place:'racks',size:2,groups:1,ordersDone:2})
+ })`);
+ assert.deepEqual(JSON.parse(result),{
+  totals:[28,18],valid:true,
+  one:{place:'racks',size:2,groups:3,ordersDone:1},
+  legacy:{place:'racks',size:2,groups:3},
+  early:{place:'racks',size:2,groups:1}
+ });
+});
