@@ -11,9 +11,14 @@ for(const room of ['tavern','house-books','forest-cottage']){
    assert.doesNotMatch(html,/class="nameplate"|class="name"/,'remove large permanent room plaque');
    if(room==='forest-cottage'){
      assert.match(html,/<p id="hint" class="objective" role="status" aria-live="polite"/);
-     assert.match(html,/\.objective\{position:absolute;top:52px;left:0;max-width:min\(235px,72vw\)/,'one compact clue below the top controls');
-   }else assert.match(html,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
-   assert.match(html,/justify-content:flex-end/,'keep the compact Village button on the right');
+     assert.match(html,/\.top button\{grid-row:1;justify-self:end/,'keep the compact Village button on the right');
+     assert.match(html,/\.objective\{grid-row:2;justify-self:start;max-width:min\(235px,72vw\)/,'one compact clue below the top controls');
+     assert.match(html,/\.note\{grid-row:3;justify-self:center/,'toast stays below the clue even when it wraps');
+     assert.match(html,/<div class="top">[^]*?<button id="leave">[^<]+<\/button><div id="note" class="note" role="status"><\/div><\/div>/);
+   }else{
+     assert.match(html,/<p id="hint" class="screen-reader-only" role="status" aria-live="polite"/);
+     assert.match(html,/justify-content:flex-end/,'keep the compact Village button on the right');
+   }
    assert.match(html,/innerWidth<600\?\.84/,'slightly wider mobile scene');
    assert.match(html,/height:290,fallback:/,'smaller indoor hero');
    const overlay=room==='forest-cottage'?/fore\.draw\(g,foreground,hero,290,255\)/:/foregroundEngine\.draw\(g,foreground,hero,290,257\)/;

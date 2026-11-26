@@ -20,8 +20,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     url = f'http://127.0.0.1:{host.server_port}/forest-cottage/'
     errors = []
 
-    def new_save(story, pos=None):
-        ctx = b.new_context(viewport={'width':393,'height':852},is_mobile=True,has_touch=True,reduced_motion='reduce')
+    def new_save(story, pos=None, width=393, height=852):
+        ctx = b.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page = ctx.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
         data = {'started': True, 'story': {'outfitterQuestComplete': True, **story}}
@@ -77,6 +77,31 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         c, page = new_save(story)
         check(page,hint)
         c.close()
+    for width, height in ((320, 680), (393, 852)):
+        c, page = new_save({'cottageVisited':True,'cottageShadeDefeated':True,'cottageComplete':True}, width=width, height=height)
+        toast, hud = page.locator('#note'), page.locator('#hint')
+        music, leave = page.locator('#battle-music-button'), page.locator('#leave')
+        expect(toast).to_have_class('note show')
+        check(page, 'Next: Visit the Alchemist’s Workshop.')
+        expect(music).to_be_visible()
+        a, t, m, z = (el.bounding_box() for el in (hud, toast, music, leave))
+        assert a['y'] + a['height'] < t['y'], (width, a, t)
+        assert max(m['y'] + m['height'], z['y'] + z['height']) < a['y']
+        assert m['x'] + m['width'] < z['x']
+        assert t['x'] >= 0 and t['x'] + t['width'] <= width
+        if width == 320:
+            assert hud.evaluate("el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length}") >= 2
+        if os.getenv('WM_BELL_TOAST_SHOT'):
+            page.wait_for_function("Number(getComputedStyle(document.querySelector('#note')).opacity) > 0.95")
+            page.screenshot(path=f'{os.environ["WM_BELL_TOAST_SHOT"]}-{width}.png')
+        music.tap()
+        expect(music).to_have_attribute('aria-pressed','true')
+        music.tap()
+        expect(music).to_have_attribute('aria-pressed','false')
+        leave.tap()
+        expect(page).to_have_url(url.replace('/forest-cottage/','/village-2d/'))
+        c.close()
+    print('PASS: visible entrance toast never overlaps the wrapping objective; Music and Village work at 320 and 393 portrait widths.')
     assert not errors, errors
     b.close()
     print('PASS: 393×852 touch, actual intro and journal, reload, readable short guidance through all cottage stages.')
