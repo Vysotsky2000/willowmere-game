@@ -19,10 +19,20 @@
   function jobTarget(s){
     return Number.isInteger(s?.activeJob)&&s.activeJob===s.questStage?jobTargets[s.activeJob]:undefined;
   }
+  function canTrackRatPacks(s){
+    return !s?.testKit&&!!(s?.story?.firstBattleLootClaimed||s?.story?.healerRescued||
+      Number(s?.roamWins)>0||(s?.inventory?.healerCottageMap&&s.inventory.lockpickTools));
+  }
+  // Until the first pack is beaten, the western road offers a duo. An unfinished
+  // contract for another species gets its ordinary target first, at its usual distance.
+  function firstWesternPack(s){
+    if(!canTrackRatPacks(s)||s?.shopOwned?.shortbow)return 0;
+    const target=jobTarget(s);
+    return target&&target!=='rat'&&!(Number(s.jobProgress)>=1)?1:2;
+  }
   // A group replaces the drawn foe with road rats. A solo keeps the drawn species.
   function ratPackSize(s,foe,natural,random=Math.random){
-    if(!natural||s?.testKit)return 1;
-    if(!s?.story?.firstBattleLootClaimed&&!(s?.inventory?.healerCottageMap&&s.inventory.lockpickTools))return 1;
+    if(!natural||!canTrackRatPacks(s))return 1;
     if(foe!=='rat'){
       if(foe!==jobTarget(s)||!foe)return 1;
       const roll=random();
@@ -64,7 +74,7 @@
     }
     return peak;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
