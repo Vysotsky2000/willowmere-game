@@ -30,6 +30,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 @keyframes shelf-whisper{to{transform:scale(1.45);opacity:0}}
 @media(prefers-reduced-motion:reduce){#objective-marker.whispering::after{animation:none}}
 </style></head><body>
+<script src="./shelf-glimpse.js"></script>
 <canvas id="scene" aria-label="Explore the House of Books. Move with the circular joystick, arrow keys, or tap the painted floor."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <p id="hint" role="status" aria-live="polite"></p>
@@ -46,6 +47,7 @@ const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:fa
 const objectiveMarker=document.querySelector('#objective-marker');
 const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
 const map=new Image();const foregroundEngine=window.WillowmereLibraryForeground;let foreground=[];const atlas=new Image();atlas.src='/assets/hero-walk-painterly-v1.webp';
+const shelfGlimpse=window.WillowmereShelfGlimpse.create(foregroundEngine);
 const art='./library-interior-v1.webp',inkArt='./inkbound-librarian-v1.webp',shadeArt=window.WillowmereMoonScare.image;
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){}s.story={libraryVisited:false,libraryPageRead:false,libraryShadeDefeated:false,libraryCabinetOpen:false,libraryWraithDefeated:false,libraryQuestComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
 // The library is the chapter after Mara's Last Candle quest. Old visitors
@@ -154,6 +156,7 @@ function chronicle(){
   {label:'Close the book'}]);
 }
 function shelf(){
+ if(shelfGlimpse.active)return;
  const s=read();
  if(s.story.libraryShadeDefeated){dialogue('The whispering shelf','The books are quiet now.');return;}
  if(!s.story.libraryPageRead){dialogue('The whispering shelf',objective(s.story).text);return;}
@@ -161,8 +164,15 @@ function shelf(){
   {label:'Fight the Moon Shade',primary:true,act:()=>battle('moonshade','library-shade')},
   {label:'Hear the whisper',act:()=>dialogue('Between the pages','A hand made of ink reaches out. “The first page belongs to the last night,” it whispers.',[{label:'Back',act:reveal}],shadeArt)},
   {label:'Step back'}],shadeArt);
- if(!s.story.libraryScareSeen){s.story.libraryScareSeen=true;save(s);route=[];joystick?.reset();keys.clear();window.WillowmereMoonScare.play({omen:'The books stop whispering.'}).then(reveal);}
- else reveal();
+ if(!s.story.libraryScareSeen){
+  s.story.libraryScareSeen=true;save(s);route=[];joystick?.reset();keys.clear();
+  const afterGlimpse=()=>{if(shade.hidden&&near?.id==='shelf')reveal();};
+  if(window.WillowmereMoonScare.getMode()!=='off'&&shelfGlimpse.start(hero,afterGlimpse)){
+   toast('A shadow crosses behind the shelves.');
+   return;
+  }
+ }
+ reveal();
 }
 function librarian(){
  dialogue('The Inkbound Librarian','Face the Librarian to get the Root Map.',[
@@ -255,9 +265,12 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)re
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#101218';g.fillRect(0,0,innerWidth,innerHeight);g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);g.drawImage(map,0,0,W,H);
  // The apparition shares the bookshelf depth masks, rather than covering the entire screen.
  listener.paint(g,now);
+ const shadeFeet=shelfGlimpse.frame(now);
+ if(shadeFeet&&shadeFeet.y<=hero.y)shelfGlimpse.paint(g,foreground,shadeFeet);
  g.save();const contact=g.createRadialGradient(hero.x,hero.y-2,1,hero.x,hero.y-2,34);contact.addColorStop(0,'rgba(0,0,0,.36)');contact.addColorStop(.53,'rgba(0,0,0,.15)');contact.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=contact;g.fillRect(hero.x-37,hero.y-37,74,74);
  {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length,frame=moving?[1,0,1,2][Math.floor(now/160)%4]:1;
   window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:290,fallback:atlas});}g.restore();
+ if(shadeFeet&&shadeFeet.y>hero.y)shelfGlimpse.paint(g,foreground,shadeFeet);
  // Only isolated native-alpha props can cover actors. The floor is painted once.
  if(foregroundEngine)foregroundEngine.draw(g,foreground,hero,290,257);
  if(!read().story.libraryQuestComplete){const glow=g.createRadialGradient(913,600,1,913,600,140);glow.addColorStop(0,'rgba(102,199,215,.045)');glow.addColorStop(1,'rgba(102,199,215,0)');g.fillStyle=glow;g.fillRect(765,460,300,290);}
