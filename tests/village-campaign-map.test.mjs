@@ -41,7 +41,7 @@ test('Grandfathered revisits and Test Kit never fake other chapter completions',
  assert.match(campaign.describe({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}).houses[0].detail,/No training required/);
  assert.equal(campaign.healerLock({level:2,skills:{'Open Lock':1},inventory:{lockpickTools:true}}),'check');
 });
-test('Map UI always opens, pins share real door coordinates, selected routes respect shared gates',()=>{
+test('Map opens once the handler is ready, pins share real door coordinates, selected routes respect shared gates',()=>{
  const start=html.indexOf('    const campaignBuilding=');
  const end=html.indexOf('    function within(',start);
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
@@ -52,7 +52,8 @@ test('Map UI always opens, pins share real door coordinates, selected routes res
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
  vm.runInNewContext(html.slice(start,end),context);
- assert.match(html,/<button id="village-map" type="button">/);
+ assert.match(html,/<button id="village-map" type="button" disabled>Map loading…<\/button>/);
+ assert.match(html,/villageMapButton\.onclick=[^\n]+\n\s*villageMapButton\.textContent=.+;\n\s*villageMapButton\.disabled=false;/);
  context.showVillageMap();
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);

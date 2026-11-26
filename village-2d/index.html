@@ -31,6 +31,7 @@
     .tools button { -webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;color:#ffebbd;background:linear-gradient(160deg,#264149dc,#0d2028e8);border:1px solid #ad9469b8;border-radius:13px;box-shadow:0 4px 14px #000a,inset 0 1px 1px #ffffff20;font:700 13px system-ui,sans-serif; }
     .tools {pointer-events:auto;display:grid;gap:8px;justify-items:end;}
     .tools button {min-width:48px;min-height:45px;padding:8px 11px;font:650 13px system-ui,sans-serif;}
+    #village-map:disabled{color:#e0d6bc;background:#222c2eeb;border-color:#756c59;box-shadow:none;cursor:wait}
     #fish-button{border-color:#a2bdab;color:#ebf6df}
     .tools .zooms {display:flex;gap:7px;}
     .tools button[aria-pressed="true"] {background:#66522edc;border-color:#edcd91}
@@ -112,7 +113,7 @@
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button">⌖ Village Map</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button" disabled>Map loading…</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -720,7 +721,6 @@
         onExit:showCharacter,name:()=>profiles.displayName(profiles.activeSlot())});
     }
     heroButton.onclick=()=>{stopHorrorPreview(false);showCharacter();};
-    villageMapButton.onclick=()=>{stopHorrorPreview(false);showVillageMap();};
     savesButton.onclick=()=>{stopHorrorPreview(false);saveVillagePosition();openCharacters();};
     sheetClose.onclick=closeSheet;
     sheetShade.addEventListener('click',e=>{if(e.target===sheetShade)closeSheet();});
@@ -3269,6 +3269,10 @@
     };
     retryMap.addEventListener('click',retryMapLoad);
     img.src=mapSource;
+    // Layout, campaign, and road graph are ready; the painting can still load.
+    villageMapButton.onclick=()=>{stopHorrorPreview(false);showVillageMap();};
+    villageMapButton.textContent="⌖ Village Map";
+    villageMapButton.disabled=false;
     window.addEventListener('pagehide',saveVillagePosition);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
     if(!profiles.selectedExplicitly()||new URLSearchParams(location.search).get('characters')==='1')
