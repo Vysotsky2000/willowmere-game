@@ -1,14 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101c20"><title>The Sluice Warden · Willowmere</title>
-<link rel="stylesheet" href="./duel.css?v=pair-cross1">
+<link rel="stylesheet" href="./duel.css?v=phase-pairs">
 </head><body>
 <main class="duel">
  <header class="duel-top"><div><h1>The Sluice Warden</h1><p>Old Mill · Beneath the waterwheel</p></div>
  <button type="button" id="leave-duel">Leave</button></header>
  <section class="arena" aria-label="The hero and a stone guardian fight by the sluice gate">
   <canvas id="duel-art" width="480" height="360" aria-hidden="true"></canvas>
-  <div class="duel-health"><b id="phase-label">Iron guard</b><progress id="warden-health" max="8" value="8" aria-label="Warden strength"></progress></div>
+  <div class="duel-health"><b id="phase-label">Iron guard</b><div class="duel-meter"><progress id="warden-health" max="8" value="8" aria-label="Warden strength"></progress><span id="phase-pairs">0/4 pairs</span></div></div>
   <button type="button" id="motion" aria-pressed="false">Calm motion</button>
  </section>
  <section class="duel-panel" aria-label="Math match battle">
@@ -24,5 +24,5 @@
  </section>
 </main>
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script>
-<script src="./model.js?v=pair-feedback1"></script><script src="./duel.js?v=pair-cross1"></script>
+<script src="./model.js?v=pair-feedback1"></script><script src="./duel.js?v=phase-pairs"></script>
 </body></html>
