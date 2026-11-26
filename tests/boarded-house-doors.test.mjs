@@ -57,6 +57,25 @@ test('healer rescue unlocks only the tavern; lockpicking still uses shared math+
   assert.equal(f.check(),previous,'shop challenge stays locked after just the healer');
 });
 
+test('the tavern names the actual next step and does not offer unavailable lockpicking',()=>{
+  const f=fixture({inventory:{}});
+  f.api.inspectBoardedDoor('tavern');
+  assert.equal(f.panel()[1],'Free Alden at the healer’s cottage first.');
+  f.state().story.healerRescued=true;
+  f.api.inspectBoardedDoor('tavern');
+  assert.match(f.panel()[1],/Break the planks to reach Mara/);
+  assert.deepEqual(Array.from(f.panel()[3],choice=>choice.action),['door-force-tavern','close']);
+  assert.equal(f.panel()[3][0].primary,true);
+  f.api.finishBoardedDoorCheck('tavern','force',{success:false});
+  assert.deepEqual(Array.from(f.panel()[3],choice=>choice.action),['door-force-tavern','close']);
+  assert.equal(f.state().story.tavernDoorOpen,false);
+  f.state().inventory.lockpickTools=true;
+  f.api.inspectBoardedDoor('tavern');
+  assert.match(f.panel()[1],/Pick the lock or break the planks to reach Mara/);
+  f.api.finishBoardedDoorCheck('tavern','force',{success:false});
+  assert.equal(f.panel()[3][1].action,'door-pick-tavern');
+});
+
 test('the shop can be unlocked after the House of Books is completed',()=>{
   const f=fixture({story:{healerRescued:true,tavernQuestComplete:true,libraryQuestComplete:true}});
   f.api.inspectBoardedDoor('shop');
