@@ -24,3 +24,11 @@ Furniture occlusion is computed from tight polygon cutouts in forest-cottage/cot
 
 **Static result:** Existing cutouts have visible transparent surrounds; full room and portrait paintings are correctly classified as scenes. No new playable mechanics.
 
+
+## Ilya’s clock
+
+- `forest-cottage/ilya-clock-face.svg` is the 960×640 clock close-up. The engraved dial, winding socket and walnut cabinet are one still painting. The game places the hour numbers along its outer band.
+- `forest-cottage/ilya-clock-hand.svg` contains the rotating metal hand with a pierced teardrop. The dial shows through its opening. The spindle centre is at (30, 325) in the 60×410 sprite.
+- `forest-cottage/ilya-winding-key.svg` contains the 160×152 brass key. The two openings in the bow show the painted cabinet through them. Its socket sits at (67, 138).
+
+Both cutouts were inspected over a checkerboard and on dark wood at 130 px hand height and 40 px key width. The dial appears inside the clock encounter, outside the room’s moving-hero layer.

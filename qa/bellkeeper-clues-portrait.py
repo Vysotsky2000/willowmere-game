@@ -65,6 +65,59 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     check(page,'Examine the stopped clock.')
     c.close()
 
+    def center(target):
+        box = target.bounding_box()
+        return (box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+
+    def clock_touch_handoff(width, height):
+        ctx, page = new_save({'cottageVisited': True, 'cottageJournalRead': True}, (493,442), width, height)
+        page.get_by_role('button', name='Examine the stopped clock').tap()
+        dial = page.get_by_role('slider', name='Clock hand')
+        expect(dial).to_be_visible()
+        clock = page.locator('dialog.clock-echo')
+        session = ctx.new_cdp_session(page)
+
+        def finger(event, point=None):
+            touches = [] if point is None else [dict(x=point[0], y=point[1], id=1)]
+            session.send('Input.dispatchTouchEvent', {'type': event, 'touchPoints': touches})
+
+        previous = 12
+        for catches, hour in enumerate((3, 6, 12), 1):
+            a = center(clock.locator(f'[data-hour="{previous}"]'))
+            z = center(clock.locator(f'[data-hour="{hour}"]'))
+            finger('touchStart', a)
+            finger('touchMove', ((a[0] + z[0]) / 2, (a[1] + z[1]) / 2))
+            finger('touchMove', z)
+            finger('touchEnd')
+            # No wait between lifting the dragging finger and the next real tap.
+            page.touchscreen.tap(*center(clock.locator('.echo-seat')))
+            page.wait_for_function(
+                '([key,n])=>JSON.parse(localStorage.getItem(key)).story.cottageClockEcho?.catches===n',
+                arg=[KEY, catches], timeout=1500)
+            previous = hour
+        session.detach()
+
+        page.evaluate('window.qaClockRandom=Math.random; Math.random=()=>.95')
+        clock.get_by_role('button', name='Turn the winding key').tap()
+        page.evaluate('Math.random=window.qaClockRandom; delete window.qaClockRandom')
+        page.evaluate('''window.qaRoomClicks=0; document.addEventListener('click', e=>{
+            if(!e.target.closest('.clock-echo')) window.qaRoomClicks++;
+        })''')
+        clock.get_by_role('button', name='Go to the mirror').tap()
+        expect(clock).to_have_count(0)
+        mirror = page.get_by_role('button', name='Lift the mirror cloth')
+        expect(mirror).to_be_visible()
+        expect(page.locator('#dialog-shade')).to_be_hidden()
+        assert page.evaluate('window.qaRoomClicks') == 0, 'clock release sent a click into the room'
+        mirror.tap()
+        expect(page.get_by_role('heading', name='A face in the dark glass')).to_be_visible()
+        assert page.evaluate('window.qaRoomClicks') == 1, 'the next intentional room tap must work'
+        ctx.close()
+        print(f'PASS {width}×{height}: fast clock drag then Set catch; one intentional tap opens the mirror.')
+
+    for width, height in ((393, 852), (320, 680)):
+        clock_touch_handoff(width, height)
+
     story = {'cottageVisited':True, 'cottageJournalRead':True}
     for flag, hint in (
         ('cottageClockSet','Lift the mirror cloth.'),

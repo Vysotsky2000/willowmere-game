@@ -127,13 +127,18 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bench.onComplete();assert.match(text,/Bellkeeper’s Cottage/);
 
  next('forestCottage',/Read Ilya’s journal/);
+ let clock;
  const bell=scene('forest-cottage','function skill(which,','function battle(){',{
-  art:{},window:{WillowmereLoot:loot,WillowmereInventory:{skillBonus:()=>0},
+  art:{},keys:new Set(),route:[],joystick:null,Math:Object.assign(Object.create(Math),{random:()=>.9}),save:t=>{s=t;return true;},
+  window:{WillowmereLoot:loot,WillowmereInventory:{skillBonus:()=>0},
+   WillowmereClockEcho:{open:options=>{clock=options;}},
    WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}},
   openDialog:(name,line,buttons)=>{say(name,line);choices=buttons||[];},battle(){},leave(){}
  });
  bell.journal();next('forestCottage',/stopped clock/);
- bell.clock();choices[0].act();next('forestCottage',/covered mirror/);
+ bell.clock();
+ for(let catches=1;catches<=3;catches++)assert(clock.onProgress({catches,careful:catches-1,missed:false}));
+ assert(clock.onTurnKey({mathBonus:5}).success);next('forestCottage',/covered mirror/);
  bell.mirror();next('forestCottage',/handbell near the door/);
  bell.handbell();choices[0].act();next('forestCottage',/fight the Bellwraith/);
  run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Speak to Ilya/);
