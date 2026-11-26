@@ -22,6 +22,7 @@ else if(entryParams.get('villageLevel')==='1')
  document.documentElement.classList.add('village-level-route');
 if(entryParams.get('villageBiome')==='forest'||['veilmoth','briar-revenant'].includes(entryParams.get('villageEncounter')))
  document.documentElement.classList.add('forest-encounter');
+if(entryParams.get('villageEncounter')==='ink-wraith')document.documentElement.classList.add('inkbound-encounter');
 // The battle engine is shared, but its illustrated backdrop follows the
 // scene that began the encounter, including the Healer’s Cottage spirits.
 try{if(sessionStorage.getItem('willowmere-healer-combat')==='1')document.documentElement.classList.add('indoor-encounter');}catch(e){}
@@ -31,6 +32,9 @@ try{if(sessionStorage.getItem('willowmere-cottage-combat')==='1')document.docume
 </script>
 <style>
 html.encounter-route #world,html.village-level-route #world{display:none!important}
+@media(max-width:430px){
+ html.inkbound-encounter #battle-music-button{top:calc(max(13px,env(safe-area-inset-top)) + 102px)!important}
+}
 .battle-math-hint{margin:0 0 8px;color:#e0c592;font:600 13px/1.4 system-ui,sans-serif;text-align:center}
 html.encounter-route .top-actions,html.village-level-route .top-actions{display:none!important}
 html.encounter-route .bottom-controls,html.village-level-route .bottom-controls{display:none!important}
@@ -1474,6 +1478,15 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   if(anim==='hero-hit')hx-=w*.05*Math.sin(Math.PI*Math.min(1,age/350));
   hf=block||anim==='hero-hit'?2:0;
  }else if(anim==='defeat')hf=3;
+ var librarian=b.id==='ink-wraith'?B.images['ink-wraith']:null,librarianWidth=ew*1.18;
+ if(librarian?.naturalWidth){
+  // Keep the full painted silhouette inside the narrow canvas, including
+  // the rightward recoil and the lean when the hero blocks.
+  var lean=block?.11*(1-enemyReturn):0;
+  var artHeight=librarianWidth*librarian.naturalHeight/librarian.naturalWidth;
+  var right=(librarianWidth/2*Math.cos(lean)+artHeight*Math.sin(lean))*(hit?1+.07*(1-withdraw):1);
+  ex=Math.min(ex,w-Math.max(6,w*.02)-right);
+ }
  var hw=hf===1?attackHw:((block||anim==='enemy-attack'||anim==='hero-hit')&&hf===2?blockHw:baseHw);
  c.clearRect(0,0,w,h);c.imageSmoothingEnabled=true;
  if(b.id==='candlegrin'){c.fillStyle='rgba(2,3,9,.30)';c.fillRect(0,0,w,h);}
@@ -1510,7 +1523,7 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   else draw(B.images.foes,foes.goblin,0,0,ew,dead?.35:1,false,0);
  }
  else if(b.id==='ink-wraith'){
-  var librarian=B.images['ink-wraith'];if(librarian?.naturalWidth)draw(librarian,[0,0,librarian.naturalWidth,librarian.naturalHeight],0,0,ew*1.18,dead?.18:1,false,dead?-.2:0);
+  if(librarian?.naturalWidth)draw(librarian,[0,0,librarian.naturalWidth,librarian.naturalHeight],0,0,librarianWidth,dead?.18:1,false,dead?-.2:0);
  }
  else if(b.id==='bellwraith'){
   var bellArt=B.images.bellwraith;
