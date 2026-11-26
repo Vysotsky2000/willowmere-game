@@ -1,0 +1,15 @@
+# West Stable and the western forest
+
+The lane sign opens a separate stable yard. The western gate opens the forest. Each scene uses the hero’s feet for both movement and depth.
+
+| Asset | Layer and inspection |
+|---|---|
+| `west-forest/forest-art/scene-raster.json` | Fixed scene. The split oak, hut, glade and slate pool use the reviewed forest painting. |
+| `west-forest/stable-art/scene-raster.json` | Fixed scene. Three stalls face the open yard. |
+| `west-forest/bridle-sign.svg` | Raised cutout. Only the plank, horseshoe, post and lamp are visible. The village blocks the post’s foot. |
+| `west-forest/pony.svg` | Actor cutout. Air shows through the legs and around the mane and tail. Physical contact uses a shallow ellipse at the hooves. |
+| `west-forest/west-rail.svg` | Raised cutout from the west paddock rail. The two boards and four posts retain the paint from the yard. The space below and between the boards is transparent. |
+| `west-forest/east-rail.svg` | Raised cutout from the east paddock rail. Its foot line follows the rise towards the eastern post. |
+| `west-forest/fork-pines.svg` | Raised needle pixels at the fork into the fern glade. Transparent gaps expose the underlying scene and any actor behind the branches. |
+
+The ground, hoofprints, and baked shadows are drawn before the actors. Only the transparent object images are eligible for a later pass.

@@ -1,0 +1,586 @@
+import { maps, places, distance, feetFree, pathTo, raised, baseAt } from './movement.mjs';
+import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
+import { showStalls, meetHorse } from './encounters.mjs';
+const $ = (id) => document.getElementById(id);
+const canvas = $('trail'),
+  ctx = canvas.getContext('2d'),
+  sheet = $('sheet'),
+  panel = $('panel'),
+  go = $('go');
+const profiles = window.WillowmereProfiles,
+  slot = profiles.activeSlot(),
+  key = profiles.saveKey(slot);
+if (!profiles.readSlot(slot) || !profiles.selectedExplicitly()) location.replace('/village-2d/');
+const read = () => profiles.readSlot(slot);
+let quest = progress(read()),
+  scene = 'stable',
+  hero = { x: 729, y: 354, face: 'left' },
+  mounted = false,
+  lesson = false;
+const positionKey = key + '-west-trail-v1';
+const fromVillage = new URL(location.href).searchParams.has('from');
+if (fromVillage) history.replaceState(null, '', '/west-forest/');
+else {
+  try {
+    const draft = JSON.parse(localStorage.getItem(positionKey));
+    if (draft && maps[draft.scene] && feetFree(draft.scene, draft.x, draft.y)) {
+      scene = draft.scene;
+      hero = { x: draft.x, y: draft.y, face: draft.face || 'left' };
+      lesson = draft.lesson === true && quest.home.length === 3 && !quest.trained && scene === 'stable';
+      mounted = draft.mounted === true && (quest.trained || lesson);
+    }
+  } catch {}
+}
+function remember() {
+  if (profiles.activeSlot() !== slot) return;
+  try {
+    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted }));
+  } catch {}
+}
+function record(action, id) {
+  if (profiles.activeSlot() !== slot) {
+    location.replace('/village-2d/');
+    return false;
+  }
+  const save = read();
+  if (!save) return false;
+  if (!advance(save, action, id)) {
+    quest = progress(save);
+    sync();
+    return false;
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(save));
+  } catch {
+    notice('Saving failed. Try again here.');
+    return false;
+  }
+  quest = progress(save);
+  remember();
+  sync();
+  return true;
+}
+const images = {};
+async function image(name, src) {
+  const bitmap = new Image();
+  bitmap.src = src;
+  await bitmap.decode();
+  images[name] = bitmap;
+}
+async function sceneImage(name, manifest) {
+  const bitmap = new Image();
+  await new Promise((resolve, reject) => {
+    bitmap.onload = resolve;
+    bitmap.onerror = reject;
+    window.WillowmereSceneRaster.load(bitmap, manifest, true);
+  });
+  images[name] = bitmap;
+}
+let route = [],
+  selected = null,
+  walking = false,
+  camera = { x: 0, y: 0 },
+  zoom = 1,
+  lastTime = 0,
+  lastSave = 0;
+let trailHistory = [],
+  noticeTimer;
+const keys = new Set(),
+  stick = window.WillowmereIndoorJoystick.attach($('stick'), (x, y) => {
+    if (x || y) {
+      route = [];
+      selected = null;
+    }
+  });
+function stop() {
+  route = [];
+  keys.clear();
+  stick.reset();
+  walking = false;
+}
+function notice(text) {
+  $('notice').textContent = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => {
+    $('notice').textContent = '';
+  }, 3200);
+}
+function close() {
+  if (sheet.open) sheet.close();
+  sync();
+}
+function show(html) {
+  stop();
+  panel.innerHTML = html;
+  if (!sheet.open) sheet.showModal();
+  panel.parentElement.scrollTop = 0;
+}
+$('leave').onclick = close;
+sheet.addEventListener('close', () => {
+  keys.clear();
+  sync();
+});
+function horseActors() {
+  if (scene === 'stable')
+    return herd
+      .filter((h) => quest.home.includes(h.id))
+      .map((h) => ({ ...h, x: [292, 397, 518][herd.indexOf(h)], y: 205 }));
+  const h = quest.started && nextHorse(quest);
+  return h ? [{ ...h, cursed: h.id === 'ember' }] : [];
+}
+function footprints() {
+  return horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
+}
+function active() {
+  return objective(quest, scene, lesson);
+}
+function targetId() {
+  return selected || active()[0];
+}
+function nearby(place) {
+  return distance(hero, place) <= 26;
+}
+function verb(id) {
+  if (id === 'stalls')
+    return quest.trained
+      ? 'Visit the stalls'
+      : quest.following.length
+        ? 'Return horses'
+        : quest.home.length === 3
+          ? 'Learn to ride'
+          : 'Check stalls';
+  if (id === 'practice') return lesson ? 'Finish lesson' : 'Practice rail';
+  if (id === 'gate') return 'Enter forest';
+  if (id === 'village') return 'Return to village';
+  if (id === 'home') return 'Enter stable yard';
+  if (id === 'hut') return 'Look at the hitching peg';
+  const h = nextHorse(quest);
+  return quest.started && h?.place === id
+    ? h.id === 'ember'
+      ? 'Break the curse'
+      : 'Approach ' + h.name
+    : 'Look around';
+}
+function sync() {
+  const id = targetId(),
+    p = places[id],
+    at = nearby(p);
+  $('place').textContent = scene === 'stable' ? 'West Stable' : 'West Forest';
+  $('clue').textContent = active()[1];
+  go.textContent = at ? verb(id) : route.length ? 'Walking to ' + p.name : 'Walk to ' + p.name;
+  go.disabled = !images[scene] || (!at && route.length > 0);
+  $('back').textContent = scene === 'stable' ? 'To village' : 'To stable';
+  $('saddle').hidden = !quest.trained || lesson;
+  $('saddle').textContent = mounted ? 'Dismount' : 'Mount';
+  canvas.dataset.scene = scene;
+  canvas.dataset.mounted = String(mounted);
+}
+function navigate(id) {
+  if (!places[id] || places[id].map !== scene) return;
+  selected = id;
+  if (nearby(places[id])) {
+    sync();
+    return;
+  }
+  route = pathTo(scene, hero, places[id], footprints()) || [];
+  if (!route.length) notice('Step back onto the trail and try again.');
+  sync();
+}
+function enterScene(id, entry) {
+  stop();
+  scene = id;
+  hero = { ...entry };
+  selected = null;
+  trailHistory = [];
+  lesson = false;
+  if (!quest.trained) mounted = false;
+  updateMusic();
+  remember();
+  sync();
+}
+function updateMusic() {
+  const name = scene === 'forest' ? 'forest' : '';
+  window.WillowmereBattleMusic?.scene(name);
+  window.WillowmereMusic?.scene(name);
+}
+const ui = {
+  show,
+  close,
+  record,
+  notice,
+  panel,
+  forestBackdrop: () => images.forest.src,
+  beginLesson: () => {
+    lesson = true;
+    mounted = true;
+    selected = 'practice';
+    remember();
+    close();
+    navigate('practice');
+  }
+};
+function act(id) {
+  if (!nearby(places[id])) {
+    navigate(id);
+    return;
+  }
+  if (id === 'village') {
+    stop();
+    remember();
+    location.assign('/village-2d/');
+    return;
+  }
+  if (id === 'gate') {
+    enterScene('forest', { x: 1492, y: 482, face: 'left' });
+    return;
+  }
+  if (id === 'home') {
+    enterScene('stable', { x: 41, y: 354, face: 'right' });
+    return;
+  }
+  if (id === 'stalls') {
+    selected = null;
+    showStalls(quest, ui);
+    return;
+  }
+  if (id === 'practice' && lesson) {
+    if (record('learn')) {
+      lesson = false;
+      selected = null;
+      remember();
+      notice('Ride learned. Mount or dismount on either trail.');
+    }
+    sync();
+    return;
+  }
+  const h = nextHorse(quest);
+  if (quest.started && h?.place === id) {
+    selected = null;
+    meetHorse(h, ui);
+    return;
+  }
+  if (id === 'hut') notice('A horsehair catches on the empty hitching peg.');
+  else notice('The trail is quiet here.');
+  selected = null;
+  sync();
+}
+go.onclick = () => act(targetId());
+$('back').onclick = () => {
+  const id = scene === 'stable' ? 'village' : 'home';
+  selected = id;
+  act(id);
+};
+$('saddle').onclick = () => {
+  if (!quest.trained) return;
+  mounted = !mounted;
+  remember();
+  sync();
+};
+$('routes').onclick = () => {
+  const here = Object.entries(places).filter(([, p]) => p.map === scene);
+  show(
+    '<h2>Paths</h2><p>Choose a place to walk there.</p><div class="list">' +
+      here
+        .map(
+          ([id, p]) =>
+            '<button data-path="' +
+            id +
+            '">' +
+            p.name +
+            (id === 'home' ? ' · way back' : id === 'village' ? ' · way home' : '') +
+            '</button>'
+        )
+        .join('') +
+      '</div>'
+  );
+  panel.onclick = (e) => {
+    const id = e.target.closest('[data-path]')?.dataset.path;
+    if (id) {
+      close();
+      navigate(id);
+    }
+  };
+};
+const directions = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  a: [-1, 0],
+  d: [1, 0],
+  w: [0, -1],
+  s: [0, 1]
+};
+addEventListener('keydown', (e) => {
+  if (!sheet.open && directions[e.key]) {
+    e.preventDefault();
+    keys.add(e.key);
+    route = [];
+    selected = null;
+  }
+});
+addEventListener('keyup', (e) => keys.delete(e.key));
+addEventListener('blur', () => {
+  stop();
+  remember();
+});
+addEventListener('pagehide', remember);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stop();
+    remember();
+  }
+});
+addEventListener('storage', (e) => {
+  if (profiles.activeSlot() !== slot) location.replace('/village-2d/');
+  else if (e.key === key) {
+    quest = progress(read());
+    close();
+  }
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (sheet.open) return;
+  const pt = {
+    x: (e.clientX - innerWidth / 2) / zoom + camera.x,
+    y: (e.clientY - innerHeight / 2) / zoom + camera.y
+  };
+  const landmark = Object.entries(places).find(([, p]) => p.map === scene && distance(pt, p) < 27);
+  if (landmark) {
+    const [id, p] = landmark;
+    selected = id;
+    if (nearby(p)) act(id);
+    else navigate(id);
+    return;
+  }
+  const h = horseActors().find((h) => Math.abs(h.x - pt.x) < 30 && pt.y < h.y + 5 && pt.y > h.y - 58);
+  if (h) {
+    const id = scene === 'stable' ? 'stalls' : h.place;
+    selected = id;
+    if (nearby(places[id])) act(id);
+    else navigate(id);
+    return;
+  }
+  const walk = pathTo(scene, hero, pt, footprints());
+  if (walk) {
+    route = walk;
+    selected = null;
+    sync();
+  }
+});
+function move(dt) {
+  let dx = stick.x,
+    dy = stick.y;
+  for (const k of keys) {
+    dx += directions[k][0];
+    dy += directions[k][1];
+  }
+  let dest = null;
+  if (!dx && !dy && route.length) {
+    dest = route[0];
+    dx = dest.x - hero.x;
+    dy = dest.y - hero.y;
+  }
+  const len = Math.hypot(dx, dy);
+  if (len < 0.04) {
+    if (dest) route.shift();
+    return false;
+  }
+  const stride = Math.min(dest ? len : Infinity, (mounted ? 235 : 150) * dt),
+    steps = Math.ceil(stride / 3);
+  const mx = ((dx / len) * stride) / steps,
+    my = ((dy / len) * stride) / steps,
+    props = footprints(),
+    old = { ...hero };
+  for (let i = 0; i < steps; i++) {
+    if (feetFree(scene, hero.x + mx, hero.y + my, props)) {
+      hero.x += mx;
+      hero.y += my;
+    } else if (!dest) {
+      if (feetFree(scene, hero.x + mx, hero.y, props)) hero.x += mx;
+      if (feetFree(scene, hero.x, hero.y + my, props)) hero.y += my;
+    } else {
+      route = [];
+      break;
+    }
+  }
+  if (dest && distance(hero, dest) < 0.5) route.shift();
+  hero.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+  if (distance(hero, old) < 0.01) return false;
+  if (!trailHistory.length || distance(hero, trailHistory[0]) > 4) {
+    trailHistory.unshift({ ...hero });
+    trailHistory.length = Math.min(trailHistory.length, 76);
+  }
+  return true;
+}
+function horse(h, x, y, face = 'left', height = 54) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (face === 'right') ctx.scale(-1, 1);
+  ctx.filter = h.cursed
+    ? 'grayscale(1) brightness(.48) sepia(.8) hue-rotate(220deg) saturate(3) drop-shadow(0 0 2px #b197ef)'
+    : h.coat === 'silver'
+      ? 'grayscale(.9) brightness(1.22)'
+      : h.coat === 'dark'
+        ? 'grayscale(.65) brightness(.7)'
+        : 'none';
+  ctx.drawImage(images.pony, -height * 0.54, -height, height * 1.08, height);
+  ctx.restore();
+}
+function drawTracks() {
+  if (!quest.started || quest.trained || quest.home.length === 3) return;
+  const next = nextHorse(quest);
+  const printSites =
+    scene === 'stable'
+      ? [
+          [342, 249, 1.9],
+          [330, 263, 1.9],
+          [285, 310, 2.2],
+          [270, 324, 2.2],
+          [192, 353, 2.9],
+          [173, 352, 2.9],
+          [104, 355, 3.1],
+          [90, 351, 3.1]
+        ]
+      : next?.place === 'pool'
+        ? [
+            [866, 578, 1.1],
+            [877, 592, 1.1],
+            [924, 688, 1.5],
+            [924, 703, 1.5],
+            [944, 748, 0.7]
+          ]
+        : next?.place === 'glade'
+          ? [
+              [533, 451, 2.8],
+              [517, 455, 2.8],
+              [457, 462, 2.7],
+              [441, 469, 2.7],
+              [406, 530, 1.6]
+            ]
+          : [];
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1.6;
+  for (const [x, y, a] of printSites) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    for (const [dx, dy] of [
+      [0, 0],
+      [5, 4]
+    ]) {
+      ctx.strokeStyle = 'rgba(57,37,27,.69)';
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 2.4, 3.1, 1.2, 0.35, 5.65);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawPlayer(now) {
+  const facing = hero.face,
+    frame = walking ? [1, 0, 1, 2][Math.floor(now / (mounted ? 110 : 150)) % 4] : 1;
+  if (mounted) horse(herd[0], hero.x, hero.y, facing, 62);
+  window.WillowmereAppearance.draw(ctx, {
+    x: hero.x + (mounted ? (facing === 'right' ? -3 : 3) : 0),
+    y: hero.y - (mounted ? 24 : 0),
+    face: mounted ? (facing === 'right' ? 'right' : 'left') : facing,
+    row: mounted ? 1 : facing === 'up' ? 2 : facing === 'down' ? 0 : 1,
+    frame: mounted ? 1 : frame,
+    height: 49.6,
+    fallback: images.hero
+  });
+}
+function render(now) {
+  const m = maps[scene],
+    w = innerWidth,
+    h = innerHeight,
+    dpr = Math.min(1.6, devicePixelRatio || 1);
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+  }
+  zoom = Math.max(1.05, Math.min(1.65, h / m.height));
+  const clamp = (v, world, half) =>
+    world < 2 * half ? world / 2 : Math.max(half, Math.min(world - half, v));
+  camera = { x: clamp(hero.x, m.width, w / (2 * zoom)), y: clamp(hero.y, m.height, h / (2 * zoom)) };
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#102020';
+  ctx.fillRect(0, 0, w, h);
+  ctx.translate(w / 2 - camera.x * zoom, h / 2 - camera.y * zoom);
+  ctx.scale(zoom, zoom);
+  ctx.drawImage(images[scene], 0, 0, m.width, m.height);
+  drawTracks();
+  const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: () => horse(h, h.x, h.y) }));
+  quest.following.forEach((id, i) => {
+    const pos = trailHistory[(i + 1) * 11];
+    if (pos)
+      actors.push({
+        x: pos.x,
+        y: pos.y,
+        draw: () =>
+          horse(
+            herd.find((h) => h.id === id),
+            pos.x,
+            pos.y,
+            pos.face,
+            49
+          )
+      });
+  });
+  actors.push({ x: hero.x, y: hero.y, draw: () => drawPlayer(now) });
+  actors
+    .sort((a, b) => a.y - b.y)
+    .forEach((a) => {
+      a.draw();
+      for (const prop of raised[scene]) {
+        if (a.x + 36 < prop.x || a.x - 36 > prop.x + prop.w || a.y < prop.y || a.y >= baseAt(prop, a.x))
+          continue;
+        ctx.drawImage(images[prop.asset], prop.x, prop.y, prop.w, prop.h);
+      }
+    });
+  canvas.dataset.feet = Math.round(hero.x) + ',' + Math.round(hero.y);
+}
+let lastUi = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
+  lastTime = now;
+  walking = !sheet.open && !document.hidden && move(dt);
+  if (walking && now - lastSave > 1200) {
+    remember();
+    lastSave = now;
+  }
+  if (!document.hidden) {
+    render(now);
+    if (now - lastUi > 160) {
+      sync();
+      lastUi = now;
+    }
+    window.WillowmereMusic?.tick(dt);
+  }
+  requestAnimationFrame(frame);
+}
+async function start() {
+  try {
+    const cutouts = Object.values(raised)
+      .flat()
+      .map((p) => image(p.asset, p.asset + '.svg'));
+    await Promise.all([
+      ...cutouts,
+      sceneImage('stable', maps.stable.image),
+      sceneImage('forest', maps.forest.image),
+      image('pony', 'pony.svg'),
+      image('hero', '/assets/hero-walk-painterly-v1.webp')
+    ]);
+    updateMusic();
+    sync();
+    requestAnimationFrame(frame);
+  } catch {
+    show(
+      '<h2>The trail could not load</h2><p>Your progress is saved.</p><button id="retry">Retry</button> <a href="/village-2d/">Village lane</a>'
+    );
+    $('retry').onclick = () => location.reload();
+  }
+}
+start();

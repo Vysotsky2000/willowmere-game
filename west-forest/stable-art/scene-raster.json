@@ -1,0 +1,15 @@
+{
+  "mime": "image/webp",
+  "width": 1536,
+  "height": 1024,
+  "bytes": 655168,
+  "sha256": "2dc2e3defdccb360be908dac540e81431411931cee3b81cf06a72e8a50d00580",
+  "chunks": [
+    "scene-raster/00.b64",
+    "scene-raster/01.b64",
+    "scene-raster/02.b64",
+    "scene-raster/03.b64",
+    "scene-raster/04.b64",
+    "scene-raster/05.b64"
+  ]
+}
