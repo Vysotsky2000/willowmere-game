@@ -15,8 +15,11 @@ class Quiet(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
     Thread(target=host.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
-    base = f'http://127.0.0.1:{host.server_port}'
+    launch = dict(executable_path=os.getenv('WM_CHROME'))
+    if trust := os.getenv('WM_TRUST_HOME'):
+        launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
+    browser = pw.chromium.launch(**launch)
+    base = os.getenv('WM_DUEL_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
     seed = {'started': True, 'story': {'gardenRootsComplete': True}, 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
     for width, height in ((393, 852), (320, 680)):
         ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
@@ -28,7 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
           localStorage.setItem('willowmere-selected-character-v1','1');
           localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});
         }}""")
-        page.goto(base+'/sluice-warden/')
+        page.goto(base+'/sluice-warden/',wait_until='domcontentloaded',timeout=65000)
         def button(name):
             return page.get_by_role('button',name=name,exact=True)
         def read():
@@ -42,23 +45,37 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         nums = page.locator('#products button')
         button('Begin the duel').tap()
         expect(eqs).to_have_count(3)
+        if os.getenv('WM_WRONG_SHOTS'):
+            page.add_style_tag(content='html{filter:grayscale(1)} button{-webkit-tap-highlight-color:transparent}')
         # Snapshot red cards synchronously in the real click event before the short flash fades.
         page.evaluate("""()=>{window.wmWrongCards=[];document.querySelector('#match-table').addEventListener('click',()=>{
-            const a=Array.from(document.querySelectorAll('#match-table button.wrong'),b=>[b.dataset.sluiceSide,b.textContent]);
+            const a=Array.from(document.querySelectorAll('#match-table button.wrong'),b=>{
+                const mark=getComputedStyle(b,'::after');
+                return [b.dataset.sluiceSide,b.textContent, mark.content==='\"\"'&&mark.backgroundImage.includes('45deg')&&mark.backgroundImage.includes('-45deg')];
+            });
             if(a.length)window.wmWrongCards=a;
         });}""")
         wrong_equation = eqs.first.inner_text()
         wrong_product = next(v for v in nums.all_text_contents() if int(v)!=product(wrong_equation))
-        for first, second in ((button(wrong_equation),button(wrong_product)),(button(wrong_product),button(wrong_equation))):
+        for order, (first, second) in enumerate(((button(wrong_equation),button(wrong_product)),(button(wrong_product),button(wrong_equation)))):
             first.tap()
             expect(first).to_have_attribute('aria-pressed','true')
             second.tap()
             expect(status).to_contain_text('Not a match')
             colored = page.evaluate('window.wmWrongCards')
-            assert len(colored)==2 and {tuple(x) for x in colored}=={('equation',wrong_equation),('product',wrong_product)}, colored
+            assert len(colored)==2 and {tuple(x) for x in colored}=={('equation',wrong_equation,True),('product',wrong_product,True)}, colored
+            if order==0 and os.getenv('WM_WRONG_SHOTS'):
+                page.locator('#match-table').screenshot(path=f'{os.environ["WM_WRONG_SHOTS"]}-{width}.png')
             assert strength.evaluate('el=>el.value') == 8
             assert read() == seed
             expect(page.locator('#match-table button.wrong')).to_have_count(0)
+        # Retrying immediately does not wait on the visual cue's timer.
+        button(wrong_equation).tap()
+        button(wrong_product).tap()
+        button(wrong_equation).tap()
+        expect(button(wrong_equation)).to_have_attribute('aria-pressed','true')
+        expect(page.locator('#match-table button.wrong')).to_have_count(0)
+        button(wrong_equation).tap()
         def finish():
             for phase in (1,2):
                 for hit in range(4):
@@ -77,7 +94,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         finish()
         got=read()
         assert got=={**seed,'story':{**seed['story'],'sluiceWardenDefeated':True},'inventory':{**seed['inventory'],'sluiceSeal':True}}, got
-        page.reload()
+        page.reload(wait_until='domcontentloaded',timeout=65000)
         expect(status).to_contain_text('Replay the duel for practice.')
         button('Begin the duel').tap()
         if width==393:

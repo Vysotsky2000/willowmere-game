@@ -16,9 +16,13 @@ button:focus-visible{outline:3px solid #fff0b5;outline-offset:2px}
 #match-table{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #match-table h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;margin:0 0 4px;color:#c7b798}
 .match-column{display:grid;gap:6px}
-.match-column button{min-height:55px;background:linear-gradient(#30494a,#213234);color:#fff0ca;font:800 clamp(19px,5vw,27px) Georgia;border:1px solid #b29b72}
+.match-column button{position:relative;min-height:55px;background:linear-gradient(#30494a,#213234);color:#fff0ca;font:800 clamp(19px,5vw,27px) Georgia;border:1px solid #b29b72}
 .match-column button[aria-pressed=true]{background:#725733;border-color:#ffe0a0;box-shadow:inset 0 0 0 2px #e2bd76}
+/* Crossed strokes stay distinct when the board is viewed without color. */
 .match-column button.wrong{border-color:#f0a18d;background:#65382f}
+.match-column button.wrong::after{content:"";position:absolute;right:9px;top:9px;width:15px;height:15px;
+  pointer-events:none;background:linear-gradient(45deg,transparent 42%,#fff1cd 42% 58%,transparent 58%),
+  linear-gradient(-45deg,transparent 42%,#fff1cd 42% 58%,transparent 58%)}
 .match-column button.new-card{animation:new-card .22s ease-out}
 @keyframes new-card{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
 #duel-transition p{font-size:14px;margin:4px 0 10px;max-width:34rem}
