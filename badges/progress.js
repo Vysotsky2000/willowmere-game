@@ -6,6 +6,10 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const tables=[3,4,5,6,7,8,9];
+ const sluiceId='mill-gatekeeper';
+ // The seal and win already persist in older builds. Keep new UI state outside
+ // badgeBook, whose older writers drop badge IDs they do not recognize.
+ const hasSluice=save=>save.story?.sluiceWardenDefeated===true&&save.inventory?.sluiceSeal===true;
  const catalog=Object.freeze([
   {id:'riddlekeeper',name:'Riddlekeeper',kind:'Story',goal:3,description:'Solve three different Moth riddles.'},
   {id:'friend-of-moth',name:'Friend of Moth',kind:'Story',goal:1,description:'Free Moth in the Healer’s Cottage.'},
@@ -14,9 +18,10 @@
   {id:'sevens-scout',name:'Sevens Scout',kind:'Math',goal:5,description:'Answer five different facts in the sevens table.'},
   {id:'table-explorer',name:'Table Explorer',kind:'Math',goal:7,description:'Answer a fact from each table, 3 through 9.'},
   {id:'roadwarden',name:'Roadwarden',kind:'Battle',goal:3,description:'Defeat three different kinds of roaming creatures.'},
-  {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'}
+  {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'},
+  {id:sluiceId,name:'Mill Gatekeeper',kind:'Battle',goal:1,description:'Open the water gate beneath the Old Mill.'}
  ].map(Object.freeze));
- const ids=new Set(catalog.map(x=>x.id)),storyIds=new Set(['friend-of-moth','garden-cartographer','thread-hunter']);
+ const ids=new Set(catalog.map(x=>x.id).filter(id=>id!==sluiceId)),storyIds=new Set(['friend-of-moth','garden-cartographer','thread-hunter']);
  const riddleIds=new Set(['bell','whiskers','candle','comb','footprints']);
  const foes=new Set(['slime','rat','beetle','crow','hound','veilmoth','briar-revenant']);
  const list=value=>Array.isArray(value)?value:[];
@@ -43,7 +48,7 @@
   return 0;
  }
  function earned(state,save){
-  for(const item of catalog)if(!state.earned.includes(item.id)&&count(state,item.id,save)>=item.goal)state.earned.push(item.id);
+  for(const item of catalog)if(item.id!==sluiceId&&!state.earned.includes(item.id)&&count(state,item.id,save)>=item.goal)state.earned.push(item.id);
  }
  function migrate(s,state){
   if(s.testKit)return;
@@ -56,7 +61,14 @@
   if(JSON.stringify(save.badgeBook)===JSON.stringify(state))return false;
   save.badgeBook=state;return true;
  }
- const sync=save=>update(save,()=>{});
+ function sync(save){
+  const changed=update(save,()=>{});
+  if(save.badgeBook.pinned&&save.millGatekeeperBadge?.pinned){
+   save.millGatekeeperBadge={...save.millGatekeeperBadge,pinned:false};
+   return true;
+  }
+  return changed;
+ }
  function story(save,id){
   if(!storyIds.has(id))return false;
   return update(save,state=>{
@@ -84,19 +96,39 @@
   return !save.testKit&&update(save,state=>{state.blocks=Math.min(3,state.blocks+1);});
  }
  function pin(save,id){
+  if(id===sluiceId){
+   if(!hasSluice(save))return false;
+   const changed=update(save,st=>{st.pinned=null;});
+   if(save.millGatekeeperBadge?.pinned===true)return changed;
+   save.millGatekeeperBadge={...save.millGatekeeperBadge,pinned:true};
+   return true;
+  }
   const state=clean(save);migrate(save,state);
   if(id!==null&&!state.earned.includes(id))return false;
-  return update(save,st=>{st.pinned=id;});
+  const changed=update(save,st=>{st.pinned=id;});
+  if(save.millGatekeeperBadge?.pinned===true){
+   save.millGatekeeperBadge={...save.millGatekeeperBadge,pinned:false};
+   return true;
+  }
+  return changed;
  }
  function reveal(save,id){
   if(save.testKit)return false;
+  if(id===sluiceId){
+   if(!hasSluice(save)||save.millGatekeeperBadge?.seen===true)return false;
+   save.millGatekeeperBadge={...save.millGatekeeperBadge,seen:true};
+   return true;
+  }
   return update(save,state=>{if(state.earned.includes(id)&&!state.seen.includes(id))state.seen.push(id);});
  }
  function describe(save){
   const state=clean(save);migrate(save,state);earned(state,save);
-  return {nextReveal:save.testKit?null:state.earned.find(x=>!state.seen.includes(x))||null,
-    pinned:state.earned.includes(state.pinned)?state.pinned:null,
-    items:catalog.map(item=>({...item,count:Math.min(item.goal,count(state,item.id,save)),earned:state.earned.includes(item.id)}))};
+  const sluiceEarned=hasSluice(save);
+  const ids=sluiceEarned?[...state.earned,sluiceId]:state.earned;
+  const pending=save.testKit?[]:ids.filter(id=>id===sluiceId?!save.millGatekeeperBadge?.seen:!state.seen.includes(id));
+  return {nextReveal:pending[0]||null,pending,
+    pinned:state.earned.includes(state.pinned)?state.pinned:sluiceEarned&&save.millGatekeeperBadge?.pinned===true?sluiceId:null,
+    items:catalog.map(item=>item.id===sluiceId?{...item,count:Number(sluiceEarned),earned:sluiceEarned}:{...item,count:Math.min(item.goal,count(state,item.id,save)),earned:state.earned.includes(item.id)})};
  }
  function missing(save,id){
   const state=clean(save);
