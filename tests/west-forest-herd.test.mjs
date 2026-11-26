@@ -6,6 +6,7 @@ import {
   raised,
   ground,
   baseAt,
+  roadCrossing,
   distance,
   feetFree,
   pathTo
@@ -76,7 +77,7 @@ test('every marked destination and return path stays on painted ground for irreg
     }
 });
 test('the two paddock rails stop feet at their bases and allow approaches from all sides', () => {
-  for (const rail of raised.stable) {
+  for (const rail of raised.stable.filter((rail) => ['east-rail', 'west-rail'].includes(rail.asset))) {
     const [[left], [right]] = [rail.base[0], rail.base.at(-1)];
     for (const [x, y] of [[(left + right) / 2, baseAt(rail, (left + right) / 2)]]) {
       assert.equal(ground('stable', x, y), false);
@@ -103,4 +104,24 @@ test('horses block only their narrow hooves and landmarks avoid pond, oak and st
     ['stable', 390, 163]
   ])
     assert.equal(ground(id, x, y), false);
+});
+
+test('the clear lower yard connects to the road while both southern fences stop feet', () => {
+  for (let y = 240; y <= 436; y++) assert.equal(ground('stable', 380, y), true);
+  for (const [name, x] of [['lower-west-rail', 185], ['lower-east-rail', 585]]) {
+    const rail = raised.stable.find((p) => p.asset === name);
+    const y = baseAt(rail, x);
+    assert.equal(ground('stable', x, y), false);
+    assert.equal(ground('stable', x, y - 6), true);
+    assert.equal(ground('stable', x, y + 6), true);
+  }
+  assert.equal(ground('stable', 380, 150), false);
+});
+test('only outward travel on the road crosses between yard and forest', () => {
+  assert.equal(roadCrossing('stable', 8, 354, -1), 'gate');
+  assert.equal(roadCrossing('forest', 1526, 485, 1), 'home');
+  assert.equal(roadCrossing('stable', 8, 354, 1), null);
+  assert.equal(roadCrossing('forest', 1526, 440, 1), null);
+  assert.equal(roadCrossing('stable', 41, 354, -1), null);
+  assert.equal(roadCrossing('forest', 1492, 482, 1), null);
 });

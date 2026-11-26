@@ -1,4 +1,5 @@
-import { maps, places, distance, feetFree, pathTo, raised, baseAt } from './movement.mjs';
+import { maps, places, distance, feetFree, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
+import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs';
 const $ = (id) => document.getElementById(id);
@@ -16,6 +17,8 @@ let quest = progress(read()),
   scene = 'stable',
   hero = { x: 729, y: 354, face: 'left' },
   mounted = false,
+  parkedMount = false,
+  entryOpening = 0,
   lesson = false;
 const positionKey = key + '-west-trail-v1';
 const fromVillage = new URL(location.href).searchParams.has('from');
@@ -26,15 +29,17 @@ else {
     if (draft && maps[draft.scene] && feetFree(draft.scene, draft.x, draft.y)) {
       scene = draft.scene;
       hero = { x: draft.x, y: draft.y, face: draft.face || 'left' };
-      lesson = draft.lesson === true && quest.home.length === 3 && !quest.trained && scene === 'stable';
-      mounted = draft.mounted === true && (quest.trained || lesson);
+      entryOpening = Number.isInteger(draft.entryOpening) && stallOpenings[draft.entryOpening] ? draft.entryOpening : 0;
+      lesson = draft.lesson === true && quest.home.length === 3 && !quest.trained && scene !== 'forest';
+      mounted = scene !== 'inside' && draft.mounted === true && (quest.trained || lesson);
+      parkedMount = scene === 'inside' && draft.parkedMount === true && (quest.trained || lesson);
     }
   } catch {}
 }
 function remember() {
   if (profiles.activeSlot() !== slot) return;
   try {
-    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted }));
+    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted, parkedMount, entryOpening }));
   } catch {}
 }
 function record(action, id) {
@@ -75,6 +80,37 @@ async function sceneImage(name, manifest) {
     window.WillowmereSceneRaster.load(bitmap, manifest, true);
   });
   images[name] = bitmap;
+}
+let roomArt;
+function loadRoom() {
+  if (!roomArt) {
+    const overlays = raised.inside.map((p) => image(p.asset, p.asset + '.svg'));
+    roomArt = Promise.all([sceneImage('inside', maps.inside.image), ...overlays]).catch((error) => {
+      roomArt = null;
+      throw error;
+    });
+  }
+  return roomArt;
+}
+let enteringRoom = false;
+async function goInside(opening) {
+  if (enteringRoom || scene !== 'stable' || opening < 0) return;
+  enteringRoom = true;
+  stop();
+  try {
+    await loadRoom();
+    if (scene === 'stable' && profiles.activeSlot() === slot && openingAt(hero.x) === opening && hero.y < 205) {
+      entryOpening = opening;
+      enterScene('inside', roomSpawn);
+    }
+  } catch {
+    notice('The stable could not open. Try the doorway again.');
+  } finally {
+    enteringRoom = false;
+  }
+}
+function goOutside() {
+  enterScene('stable', returnToYard(entryOpening));
 }
 let route = [],
   selected = null,
@@ -121,10 +157,14 @@ sheet.addEventListener('close', () => {
   sync();
 });
 function horseActors() {
-  if (scene === 'stable')
+  if (scene === 'stable' || scene === 'inside')
     return herd
       .filter((h) => quest.home.includes(h.id))
-      .map((h) => ({ ...h, x: [292, 397, 518][herd.indexOf(h)], y: 205 }));
+      .map((h) => ({
+        ...h,
+        x: (scene === 'inside' ? [176, 384, 583] : [292, 397, 518])[herd.indexOf(h)],
+        y: scene === 'inside' ? 166 : 205
+      }));
   const h = quest.started && nextHorse(quest);
   return h ? [{ ...h, cursed: h.id === 'ember' }] : [];
 }
@@ -132,16 +172,21 @@ function footprints() {
   return horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
 }
 function active() {
+  if (scene === 'inside') {
+    const [target, clue] = objective(quest, 'stable', lesson);
+    return target === 'stalls' ? ['innerStalls', clue] : ['roomExit', 'Step outside to the stable yard.'];
+  }
   return objective(quest, scene, lesson);
 }
 function targetId() {
   return selected || active()[0];
 }
 function nearby(place) {
+  if (place === places.doorway) return openingAt(hero.x) === 0 && hero.y <= 198;
   return distance(hero, place) <= 26;
 }
 function verb(id) {
-  if (id === 'stalls')
+  if (id === 'stalls' || id === 'innerStalls')
     return quest.trained
       ? 'Visit the stalls'
       : quest.following.length
@@ -149,6 +194,8 @@ function verb(id) {
         : quest.home.length === 3
           ? 'Learn to ride'
           : 'Check stalls';
+  if (id === 'doorway') return 'Enter stable';
+  if (id === 'roomExit') return 'Step outside';
   if (id === 'practice') return lesson ? 'Finish lesson' : 'Practice rail';
   if (id === 'gate') return 'Enter forest';
   if (id === 'village') return 'Return to village';
@@ -165,12 +212,12 @@ function sync() {
   const id = targetId(),
     p = places[id],
     at = nearby(p);
-  $('place').textContent = scene === 'stable' ? 'West Stable' : 'West Forest';
+  $('place').textContent = scene === 'inside' ? 'Inside West Stable' : scene === 'stable' ? 'West Stable' : 'West Forest';
   $('clue').textContent = active()[1];
   go.textContent = at ? verb(id) : route.length ? 'Walking to ' + p.name : 'Walk to ' + p.name;
   go.disabled = !images[scene] || (!at && route.length > 0);
-  $('back').textContent = scene === 'stable' ? 'To village' : 'To stable';
-  $('saddle').hidden = !quest.trained || lesson;
+  $('back').textContent = scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable';
+  $('saddle').hidden = !quest.trained || lesson || scene === 'inside';
   $('saddle').textContent = mounted ? 'Dismount' : 'Mount';
   canvas.dataset.scene = scene;
   canvas.dataset.mounted = String(mounted);
@@ -188,12 +235,21 @@ function navigate(id) {
 }
 function enterScene(id, entry) {
   stop();
+  const wasInside = scene === 'inside';
   scene = id;
   hero = { ...entry };
   selected = null;
   trailHistory = [];
-  lesson = false;
-  if (!quest.trained) mounted = false;
+  if (id === 'inside') {
+    parkedMount = mounted;
+    mounted = false;
+  } else if (wasInside) {
+    mounted = parkedMount && (quest.trained || lesson);
+    parkedMount = false;
+  } else {
+    lesson = false;
+    if (!quest.trained) mounted = false;
+  }
   updateMusic();
   remember();
   sync();
@@ -211,6 +267,7 @@ const ui = {
   panel,
   forestBackdrop: () => images.forest.src,
   beginLesson: () => {
+    if (scene === 'inside') goOutside();
     lesson = true;
     mounted = true;
     selected = 'practice';
@@ -230,6 +287,14 @@ function act(id) {
     location.assign('/village-2d/');
     return;
   }
+  if (id === 'doorway') {
+    void goInside(0);
+    return;
+  }
+  if (id === 'roomExit') {
+    goOutside();
+    return;
+  }
   if (id === 'gate') {
     enterScene('forest', { x: 1492, y: 482, face: 'left' });
     return;
@@ -238,7 +303,7 @@ function act(id) {
     enterScene('stable', { x: 41, y: 354, face: 'right' });
     return;
   }
-  if (id === 'stalls') {
+  if (id === 'stalls' || id === 'innerStalls') {
     selected = null;
     showStalls(quest, ui);
     return;
@@ -266,7 +331,7 @@ function act(id) {
 }
 go.onclick = () => act(targetId());
 $('back').onclick = () => {
-  const id = scene === 'stable' ? 'village' : 'home';
+  const id = scene === 'inside' ? 'roomExit' : scene === 'stable' ? 'village' : 'home';
   selected = id;
   act(id);
 };
@@ -287,7 +352,7 @@ $('routes').onclick = () => {
             id +
             '">' +
             p.name +
-            (id === 'home' ? ' · way back' : id === 'village' ? ' · way home' : '') +
+            (id === 'home' || id === 'roomExit' ? ' · way back' : id === 'village' ? ' · way home' : '') +
             '</button>'
         )
         .join('') +
@@ -354,7 +419,7 @@ canvas.addEventListener('pointerup', (e) => {
   }
   const h = horseActors().find((h) => Math.abs(h.x - pt.x) < 30 && pt.y < h.y + 5 && pt.y > h.y - 58);
   if (h) {
-    const id = scene === 'stable' ? 'stalls' : h.place;
+    const id = scene === 'inside' ? 'innerStalls' : scene === 'stable' ? 'stalls' : h.place;
     selected = id;
     if (nearby(places[id])) act(id);
     else navigate(id);
@@ -406,6 +471,19 @@ function move(dt) {
   if (dest && distance(hero, dest) < 0.5) route.shift();
   hero.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
   if (distance(hero, old) < 0.01) return false;
+  if (scene === 'stable' && hero.y <= 179 && hero.y < old.y && openingAt(hero.x) >= 0) {
+    void goInside(openingAt(hero.x));
+    return false;
+  }
+  if (scene === 'inside' && hero.y > old.y && atRoomExit(hero.x, hero.y)) {
+    goOutside();
+    return false;
+  }
+  const crossing = roadCrossing(scene, hero.x, hero.y, hero.x - old.x);
+  if (crossing) {
+    act(crossing);
+    return false;
+  }
   if (!trailHistory.length || distance(hero, trailHistory[0]) > 4) {
     trailHistory.unshift({ ...hero });
     trailHistory.length = Math.min(trailHistory.length, 76);
@@ -427,7 +505,7 @@ function horse(h, x, y, face = 'left', height = 54) {
   ctx.restore();
 }
 function drawTracks() {
-  if (!quest.started || quest.trained || quest.home.length === 3) return;
+  if (scene === 'inside' || !quest.started || quest.trained || quest.home.length === 3) return;
   const next = nextHorse(quest);
   const printSites =
     scene === 'stable'
@@ -563,8 +641,7 @@ function frame(now) {
 }
 async function start() {
   try {
-    const cutouts = Object.values(raised)
-      .flat()
+    const cutouts = [...raised.stable, ...raised.forest]
       .map((p) => image(p.asset, p.asset + '.svg'));
     await Promise.all([
       ...cutouts,
@@ -573,6 +650,14 @@ async function start() {
       image('pony', 'pony.svg'),
       image('hero', '/assets/hero-walk-painterly-v1.webp')
     ]);
+    if (scene === 'inside') {
+      try {
+        await loadRoom();
+      } catch {
+        goOutside();
+        notice('The stable could not open. Try the doorway again.');
+      }
+    }
     updateMusic();
     sync();
     requestAnimationFrame(frame);

@@ -1,5 +1,7 @@
+import { stableRoom, roomForeground, stallOpenings } from './stable-room.mjs';
 /* Map coordinates follow the dry painted ground. Actors are placed by their feet. */
 export const maps = {
+  inside: stableRoom,
   stable: {
     width: 768,
     height: 512,
@@ -34,6 +36,17 @@ export const maps = {
         [683, 339],
         [661, 357],
         [81, 357]
+      ],
+      ...stallOpenings.map(([west, east]) => [[west, 175], [east, 175], [east, 201], [west, 201]]),
+      [
+        [10, 353], [756, 352], [756, 363], [713, 368], [683, 374],
+        [664, 387], [652, 401], [627, 411], [610, 421], [574, 438],
+        [548, 440], [535, 426], [519, 422], [500, 431], [477, 437],
+        [445, 435], [419, 437], [400, 448], [372, 448], [352, 439],
+        [340, 426], [321, 429], [301, 423], [277, 423], [249, 423],
+        [226, 416], [206, 410], [185, 413], [166, 418], [147, 413],
+        [124, 402], [110, 400], [100, 388], [91, 380], [72, 374],
+        [42, 369], [10, 365]
       ]
     ]
   },
@@ -125,6 +138,9 @@ export const maps = {
   }
 };
 export const places = {
+  doorway: { map: 'stable', x: 283, y: 184, name: 'Stable doorway' },
+  innerStalls: { map: 'inside', x: 384, y: 222, name: 'Stable stalls' },
+  roomExit: { map: 'inside', x: 382, y: 468, name: 'Stable yard' },
   village: { map: 'stable', x: 745, y: 354, name: 'Village lane' },
   gate: { map: 'stable', x: 22, y: 354, name: 'West forest' },
   stalls: { map: 'stable', x: 381, y: 220, name: 'Stable stalls' },
@@ -135,6 +151,11 @@ export const places = {
   glade: { map: 'forest', x: 313, y: 553, name: 'Fern glade' },
   hut: { map: 'forest', x: 418, y: 239, name: 'Forester’s hut' }
 };
+export function roadCrossing(map, x, y, dx) {
+  if (map === 'stable' && x <= 10 && Math.abs(y - 354) <= 12 && dx < 0) return 'gate';
+  if (map === 'forest' && x >= 1524 && Math.abs(y - 484) <= 16 && dx > 0) return 'home';
+  return null;
+}
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function inside(x, y, polygon) {
   let result = false;
@@ -157,7 +178,20 @@ function onLane(x, y, lane) {
   return false;
 }
 export const raised = {
+  inside: roomForeground,
   stable: [
+    {
+      asset: 'lower-west-rail',
+      x: 85, y: 365, w: 162, h: 38,
+      base: [[101, 395], [145, 398], [189, 397], [233, 397]],
+      thickness: 3
+    },
+    {
+      asset: 'lower-east-rail',
+      x: 487, y: 364, w: 190, h: 39,
+      base: [[496, 397], [540, 398], [583, 397], [621, 396], [666, 395]],
+      thickness: 3
+    },
     {
       asset: 'west-rail',
       x: 70,
