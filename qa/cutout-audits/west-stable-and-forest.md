@@ -27,7 +27,7 @@ Both 1536 × 1024 paintings share their world coordinates. An individual native 
 | Part of the forest | Independently registered raised subjects |
 |---|---|
 | Hut yard | `west-forest/woodland/hut-stump.svg`, `west-forest/woodland/hut-spruce.svg`, `west-forest/woodland/glade-spruce.svg` |
-| Fern glade | `west-forest/woodland/glade-blossom.svg`, `west-forest/woodland/west-blossom.svg`, `west-forest/woodland/glade-alder.svg` |
+| Fern glade | `west-forest/woodland/glade-blossom.svg`, `west-forest/woodland/west-blossom.svg`, `west-forest/woodland/glade-alder.svg`, `west-forest/woodland/fork-brush.svg`, `west-forest/woodland/fork-fern.svg` |
 | Oak and eastern lane | `west-forest/woodland/split-oak.svg`, `west-forest/woodland/lane-maple.svg`, `west-forest/woodland/lane-hazel.svg`, `west-forest/woodland/lane-fern.svg`, `west-forest/woodland/east-sapling.svg` |
 | Slate pool and shelf | `west-forest/woodland/slate-spruce.svg`, `west-forest/woodland/slate-fern.svg`, `west-forest/woodland/bank-bracken.svg`, `west-forest/woodland/bank-fern.svg`, `west-forest/woodland/shelf-pine.svg`, `west-forest/woodland/shelf-juniper.svg`, `west-forest/woodland/shelf-juniper-east.svg`, `west-forest/woodland/shelf-log.svg` |
 

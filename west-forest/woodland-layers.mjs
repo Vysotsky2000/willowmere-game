@@ -10,7 +10,8 @@ export const woodlandLayers = [
   ['bank-fern',1198,614,114,106,701],
   ['lane-hazel',1222,333,105,125,445], ['glade-alder',-4,377,122,258,619],
   ['shelf-pine',1135,547,82,108,645], ['shelf-juniper',1107,569,81,90,649],
-  ['shelf-juniper-east',1166,571,80,88,650], ['shelf-log',1137,641,101,38,666]
+  ['shelf-juniper-east',1166,571,80,88,650], ['shelf-log',1137,641,101,38,666],
+  ['fork-brush',378,373,70,82,440], ['fork-fern',418,397,67,61,449]
 ].map(([asset,x,y,w,h,depth]) => ({asset,x,y,w,h,depth}));
 
 export function prepareWoodland(paint, masks, createCanvas) {

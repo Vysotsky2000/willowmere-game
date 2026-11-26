@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCanvas, loadImage} from '@napi-rs/canvas';
 import {readSceneRaster} from '../tools/assets/read-scene-raster.mjs';
-import {ground, pathTo, places, resumeFeet} from '../west-forest/movement.mjs';
+import {maps, ground, pathTo, places, resumeFeet} from '../west-forest/movement.mjs';
 import {woodlandLayers, prepareWoodland, drawWoodlandActor} from '../west-forest/woodland-layers.mjs';
 
 const root = new URL('../west-forest/', import.meta.url);
@@ -137,4 +137,27 @@ test('reviewed ground flowers, bough gaps, moss, slate and road shadows stay cle
       for(let i=3;i<alpha.length;i+=4) assert.equal(alpha[i],0,p.asset+' bare ground at '+[x,y]);
     }
   }
+});
+
+test('every painted foot position belongs to the same four-way component as the stable gate', () => {
+  const {width,height} = maps.forest;
+  const open=new Uint8Array(width*height);
+  let total=0;
+  for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
+    if(free(x,y)){open[y*width+x]=1;total++;}
+  }
+  const queue=new Int32Array(total);
+  const start=places.home.y*width+places.home.x;
+  queue[0]=start;
+  open[start]=0;
+  let count=1;
+  const neighbours=[1,-1,width,-width];
+  for(let n=0;n<count;n++) for(const offset of neighbours) {
+    const cell=queue[n]+offset;
+    if(open[cell]) {
+      open[cell]=0;
+      queue[count++]=cell;
+    }
+  }
+  assert.equal(count,total);
 });
