@@ -43,3 +43,12 @@ Keep collision bases separate and preserve the standing blacksmith's placement.
 interiors/overworld still require their separate alpha-migration passes.
 No new playable mechanics were added.
 
+
+## The Missing Buckles repair bench
+
+- `shop/torren-bench.svg` holds the 1080×720 workbench painting behind the buckles. The bench, folded mail, hammer, and work pad belong to this scene.
+- `shop/torren-mail-bench.svg` holds a 960×640 close view of the shirt. The existing links frame a tear and show the leather pad through their openings.
+- `shop/torren-strap.svg` contains the leather buckle tab and iron tongue. The checkerboard is visible on both sides of the tongue and around the silhouette.
+- `shop/torren-ring.svg` and `shop/torren-rivet.svg` are separate 112×112 iron fittings. The ring has a transparent centre. Both pieces have transparent margins and retain their painted metal contours at 18, 24 and 30 pixels.
+
+The close views appear in the repair dialog. The moving hero and room furniture use their original layers.
