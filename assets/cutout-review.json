@@ -294,6 +294,10 @@
         "noTerrain": true,
         "notes": "Inspected the transparent mesh openings, binding, handle and net pocket against checkerboard. No river or jetty pixels."
       }
-    }
+    },
+    {"path":"assets/collection-cabinet-v1.svg","role":"scene","usage":"Sixteen item and letter studies for the hero collection.","reason":"Framed painterly still lifes include the fabric and wooden cabinet behind each object. These opaque inventory illustrations never overlap a moving actor."},
+    {"path":"assets/collection-gear-v1.svg","role":"scene","usage":"Equipment and garden keepsakes in sixteen cabinet compartments.","reason":"Framed painterly still lifes include the fabric and wooden cabinet behind each object. These opaque inventory illustrations never overlap a moving actor."},
+    {"path":"assets/collection-relics-v1.svg","role":"scene","usage":"Nine studies of village maps, relics and supplies.","reason":"Each cabinet study includes its dark linen backing and remains inside the pack interface."},
+    {"path":"assets/collection-medals-v1.svg","role":"scene","usage":"Nine painted medal studies for the badge book and showcase.","reason":"Framed painterly still lifes include the fabric and wooden cabinet behind each object. These opaque inventory illustrations never overlap a moving actor."}
   ]
 }
