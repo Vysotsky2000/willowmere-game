@@ -929,9 +929,10 @@
         return;
       }
       const mayAttempt=houseChapterReady(state,id);
+      const hasPicks=!!(state.inventory.lockpickTools||state.testKit);
       const choices=mayAttempt?[
-        {label:'Pick the iron lock · Open Lock',action:'door-pick-'+id,primary:true},
-        {label:'Break down the planks · Strength',action:'door-force-'+id},
+        ...(hasPicks?[{label:'Pick the iron lock · Open Lock',action:'door-pick-'+id,primary:true}]:[]),
+        {label:'Break down the planks · Strength',action:'door-force-'+id,primary:!hasPicks},
         {label:'Leave the warning alone',action:'close'}
       ]:[{label:'Back away from the door',action:'close'}];
       const lockedHint=id==='tavern'?
@@ -940,7 +941,12 @@
       const line=door.closed+(mayAttempt?
         ' You have reached this chapter. Work the lock quietly or tear through the boards with force.':
         ' You cannot open this barricade yet.'+lockedHint);
-      questPanel(door.name+' · Barred',line,door.art,choices,{door:true});
+      const instruction=id==='tavern'?
+        (mayAttempt?
+          (hasPicks?'Pick the lock or break the planks to reach Mara.':'No lockpicks? Break the planks to reach Mara.') :
+          'Free Alden at the healer’s cottage first.') :
+        line;
+      questPanel(door.name+' · Barred',instruction,door.art,choices,{door:true});
     }
     function startBoardedDoorCheck(id,method){
       const door=boardedDoors[id];if(!door||!['pick','force'].includes(method))return;
@@ -984,7 +990,8 @@
           method==='pick'?'The last tumbler refuses to turn. The planks are still nailed tight. You can try again.':
           'The timber groans but holds. You catch your breath; the barricade remains intact. You can try again.',
           door.art,[{label:'Try again',action:'door-'+method+'-'+id,primary:true},
-            {label:'Try the other method',action:'door-'+(method==='pick'?'force':'pick')+'-'+id},
+            ...(method==='pick'||s.inventory.lockpickTools||s.testKit?
+              [{label:'Try the other method',action:'door-'+(method==='pick'?'force':'pick')+'-'+id}]:[]),
             {label:'Leave',action:'close'}],{door:true});
       }
     }
