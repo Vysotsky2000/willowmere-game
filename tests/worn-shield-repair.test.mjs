@@ -6,6 +6,7 @@ import campaign from '../village-campaign.js';
 import inventory from '../assets/willowmere-inventory.js';
 
 const shop=readFileSync(new URL('../shop/index.html',import.meta.url),'utf8');
+const bench=readFileSync(new URL('../shop/repair-bench.js',import.meta.url),'utf8');
 const functions=(start,end)=>{
  const from=shop.indexOf(start),to=shop.indexOf(end,from+start.length);
  assert(from>=0&&to>from,start);
@@ -76,4 +77,22 @@ test('A legacy armour-stage save can finish once and buy the repaired gear at it
  assert.equal(inventory.wornId(equipped,'torso'),'rusted-mail');assert.equal(inventory.wornId(equipped,'weapon'),'duke-needle');
  assert.equal(inventory.wornId(equipped,'boots'),'patched-boots');assert.deepEqual(equipped.inventory,hero.inventory);
  revisit.buy('rusted-mail');assert.equal(revisit.read().gold,equipped.gold);
+});
+
+test('The new patches use division with rings left over, and plans resume without erasing legacy repairs',()=>{
+ const source=bench.slice(bench.indexOf('  const mailStock'),bench.indexOf('  function element'));
+ const result=vm.runInNewContext(source+`JSON.stringify({
+  total:mailStock, perPatch:patchSize, patches:fullPatches, remainder:spareRings,
+  plan:restoredGroups('shelf',{place:'shelf',size:4,groups:0,planned:true}),
+  legacy:restoredGroups('shelf',{place:'shelf',size:3,groups:2}),
+  invalid:restoredGroups('shelf',{place:'shelf',size:3,groups:0,planned:true}),
+  tooMany:restoredGroups('shelf',{place:'shelf',size:4,groups:4,planned:true})
+ })`);
+ assert.deepEqual(JSON.parse(result),{
+  total:14,perPatch:4,patches:3,remainder:2,
+  plan:{place:'shelf',size:4,groups:0,planned:true},
+  legacy:{place:'shelf',size:3,groups:2},
+  invalid:{place:'shelf',size:0,groups:0},
+  tooMany:{place:'shelf',size:0,groups:0}
+ });
 });
