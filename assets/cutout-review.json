@@ -193,6 +193,9 @@
       "usage": "full painted forest cottage interior map and indoor battle backdrop",
       "reason": "Whole navigable room intentionally contains floor, architecture, and furniture; never used as an overworld cutout."
     },
+    {"path": "forest-cottage/ilya-clock-face.svg", "role": "scene", "usage": "Front of Ilya’s stopped longcase clock during its winding puzzle.", "reason": "The engraved brass face, cabinet, square winding socket and carved wood form one close view behind the hand and key."},
+    {"path": "forest-cottage/ilya-clock-hand.svg", "role": "cutout", "kind": "prop", "usage": "Rotating hour hand on Ilya’s clock.", "review": {"checkerboard": true, "noTerrain": true, "notes": "Only the pointed hand, spindle head and short tail are opaque. The pierced ornament and margins show through to the dial."}},
+    {"path": "forest-cottage/ilya-winding-key.svg", "role": "cutout", "kind": "prop", "usage": "The brass winding key at the cabinet’s socket.", "review": {"checkerboard": true, "noTerrain": true, "notes": "The bow openings and area around the shaft retain their original transparency. The key has no floor or painted cast shadow."}},
     {
       "path": "forest-cottage/bellmaker-portrait-v1.svg",
       "role": "scene",
