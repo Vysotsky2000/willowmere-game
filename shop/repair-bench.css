@@ -151,11 +151,11 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 8px;
-  font: 650 13px/1.45 system-ui, sans-serif;
+  font: 650 15px/1.35 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   color: #debf91;
 }
-.repair-equation { font-size: 15px; color: #f3d8ab; letter-spacing: .035em; }
+.repair-equation { font-size: clamp(24px, 7vw, 32px); font-weight: 750; line-height: 1.15; color: #fff0d4; white-space: nowrap; }
 .repair-instruction {
   margin: 7px 0 0;
   color: #fff1da;
@@ -196,7 +196,7 @@
 }
 .repair-handful img + img { margin-left: -4px; }
 .repair-handful img:nth-child(even) { transform: rotate(-20deg) translateY(1px); }
-.repair-tray-name { font: 650 14px/1.2 system-ui, sans-serif; }
+.repair-tray-name { font: 700 clamp(19px, 5vw, 23px)/1.15 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 .repair-direction { font: 12px/1.2 system-ui, sans-serif; color: #e4d2b7; }
 .repair-finish {
   width: 100%;
