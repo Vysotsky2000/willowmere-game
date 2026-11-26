@@ -84,6 +84,8 @@
       "usage": "native 1024×1536 painted workshop base, rendered once behind the hero",
       "reason": "Complete interior background. Independently traced native alpha layers alone may cover the hero; the walkable floor is never foreground."
     },
+    {"path":"house-books/library-battle-hall-v1.svg","role":"scene","usage":"Eye-level library battle background for the two Moon Shades.","reason":"Full painted shelves, timber, lanterns and floor have the same upright perspective as the side-on actors and remain behind them."},
+    {"path":"house-books/shelf-shade-v1.svg","role":"cutout","kind":"character","usage":"Partly translucent shelf apparition and its battle sprite.","review":{"checkerboard":true,"noTerrain":true,"notes":"Soft alpha follows the bone mask, torn cloth and individual wisps. The gaps, perimeter, and safety margin let the original shelves and floor show through."}},
     {
       "path": "house-books/inkbound-librarian-cutout-v2.svg",
       "role": "cutout",

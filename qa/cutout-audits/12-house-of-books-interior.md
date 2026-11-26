@@ -11,6 +11,11 @@ Review date: 2026-11-07. Images in this location were checked for the correct **
 
 - `house-books/inkbound-librarian-cutout-v2.svg` — newly alpha-extracted isolated combat opponent; no shelves, floor, stone backdrop or room candles
 
+## Library Moon Shades
+
+- `house-books/library-battle-hall-v1.svg` is the eye-level floor and shelves behind the two library Moon Shade fights.
+- `house-books/shelf-shade-v1.svg` contains the translucent figure alone. In the walkable room the two existing central shelf alpha layers clip the sprite using its feet. In battle the same silhouette keeps its soft edges against the new hall.
+
 ## Layer inspection
 
 The pre-existing character drawing with a full library background was incorrectly reused as a combat sprite. The combat-only reference now uses a distinct transparency-preserving alpha WebP wrapped inside an SVG for Bitbucket publication. Original illustration and room geometry remain unchanged.

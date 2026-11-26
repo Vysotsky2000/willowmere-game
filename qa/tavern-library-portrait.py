@@ -268,11 +268,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         follow_marker('Listen at the whispering shelf', 'Walk to the whispering shelf')
         expect(marker).to_have_class('whispering')
         interact.tap()
-        if width == 393:
-            button('Skip scare').tap()
-        else:
-            expect(button('Skip scare')).to_be_visible()
-            page.keyboard.press('Escape')
+        expect(page.locator('#note')).to_have_text('A shadow crosses behind the shelves.')
         button('Hear the whisper').tap()
         button('Back').tap()
         button('Step back').tap()

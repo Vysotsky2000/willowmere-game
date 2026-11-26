@@ -27,7 +27,14 @@ if(entryParams.get('villageEncounter')==='ink-wraith')document.documentElement.c
 // scene that began the encounter, including the Healer’s Cottage spirits.
 try{if(sessionStorage.getItem('willowmere-healer-combat')==='1')document.documentElement.classList.add('indoor-encounter');}catch(e){}
 try{if(sessionStorage.getItem('willowmere-tavern-combat')==='1')document.documentElement.classList.add('tavern-encounter');}catch(e){}
-try{if(sessionStorage.getItem('willowmere-library-combat')==='1')document.documentElement.classList.add('library-encounter');}catch(e){}
+try{
+ if(sessionStorage.getItem('willowmere-library-combat')==='1'){
+  document.documentElement.classList.add('library-encounter');
+  const origin=sessionStorage.getItem('willowmere-library-foe');
+  if(entryParams.get('villageEncounter')==='moonshade'&&(origin==='library-shade'||origin==='library-cursed-book'))
+   document.documentElement.dataset.libraryShade=origin;
+ }
+}catch(e){}
 try{if(sessionStorage.getItem('willowmere-cottage-combat')==='1')document.documentElement.classList.add('cottage-encounter');}catch(e){}
 </script>
 <style>
@@ -494,6 +501,7 @@ html.encounter-route:not(.encounter-ready) body:after{
 html.indoor-encounter .battle:not(.hidden){background-image:url('/healer/healer-battle-room-v1.webp')!important;background-size:cover!important;background-position:center 58%!important}
 html.tavern-encounter .battle:not(.hidden){background-image:url('/tavern/tavern-battle-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
 html.library-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#09101db8,#0b1016b5),url('/house-books/library-interior-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
+html[data-library-shade] .battle:not(.hidden){background-image:linear-gradient(180deg,#08111b60 0%,#08111b20 58%,#08111b94 100%),url('/house-books/library-battle-hall-v1.svg')!important}
 html.forest-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#06101a38,#020a13a0),url('/assets/forest-battle-clearing-v1.svg')!important;background-size:cover!important;background-position:center 53%!important}
 html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#06101baa,#07101f9b),url('/forest-cottage/cottage-room-v1.svg')!important;background-size:cover!important;background-position:center 41%!important}
 /* The visitor brings a pocket of unnatural darkness to the normally moonlit road. */
@@ -1027,7 +1035,9 @@ M.$("world").classList.add("hidden");M.$("battle").classList.remove("hidden");
 M.$("battle").dataset.foe=id;
 M.$("fighter").className="combatant fighter";M.$("monster").className="combatant monster";
 M.$("monster-figure").textContent=enemy.icon;M.$("enemy-name").textContent=enemy.name.toUpperCase();
-M.fightMessage(M.battle.pack?"Tap a rat to aim.":enemy.name+" blocks your path.",950);
+M.battle.shelfShade=id==='moonshade'&&source==='library'&&document.documentElement.dataset.libraryShade==='library-shade';
+if(M.battle.shelfShade&&M.s.story.cursedBookCleansed===true)M.fightMessage('“You banished my brother.”',3400);
+else M.fightMessage(M.battle.pack?"Tap a rat to aim.":enemy.name+" blocks your path.",950);
 M.clearDukeSpeech();if(id==='rat-duke')M.dukeSpeak(M.battle);if(id==='candlegrin')M.candleSpeak(M.battle);
 M.battleHearts();M.combatQuestion();if(M.BattleArt&&M.BattleArt.resize)M.BattleArt.resize();
 };
@@ -1545,7 +1555,7 @@ var foes={slime:[0,190,420,370],rat:[385,250,465,310],goblin:[855,40,399,520],ba
 function image(name,path){var im=new Image();B.images[name]=im;im.src=path;im.onerror=function(){M.toast('Combat artwork could not load. Please reload.',3000);};}
 B.pixelRatio=function(){var mobile=window.innerWidth<700||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);return Math.min(window.devicePixelRatio||1,mobile?1.5:2);};
 B.resize=function(){if(!B.canvas)return;var box=B.canvas.getBoundingClientRect(),d=B.pixelRatio();B.w=Math.round(box.width*d);B.h=Math.round(box.height*d);B.canvas.width=B.w;B.canvas.height=B.h;};
-B.init=function(){B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;B.ctx=B.canvas.getContext('2d');image('combat','/assets/asset-7e8e866e56555c1b.webp');image('foes','/assets/asset-bfaaf01d04c7676e.webp');var roam=new URLSearchParams(location.search).get('villageEncounter');var hauntKit=window.WillowmereHauntFoes;if(hauntKit?.known(roam)){var hauntImage=new Image();B.images[roam]=hauntImage;hauntImage.onerror=()=>M.toast('Creature artwork could not load. Please reload.',3000);hauntKit.loadArt(hauntImage,roam).then(ok=>{if(!ok)hauntImage.onerror();});}if(['moonshade','shadecat'].includes(roam)){image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');image('shadecat','/healer/shadecat-v1.webp');}if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);};
+B.init=function(){B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;B.ctx=B.canvas.getContext('2d');image('combat','/assets/asset-7e8e866e56555c1b.webp');image('foes','/assets/asset-bfaaf01d04c7676e.webp');var roam=new URLSearchParams(location.search).get('villageEncounter');var hauntKit=window.WillowmereHauntFoes;if(hauntKit?.known(roam)){var hauntImage=new Image();B.images[roam]=hauntImage;hauntImage.onerror=()=>M.toast('Creature artwork could not load. Please reload.',3000);hauntKit.loadArt(hauntImage,roam).then(ok=>{if(!ok)hauntImage.onerror();});}if(['moonshade','shadecat'].includes(roam)){image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');image('shadecat','/healer/shadecat-v1.webp');}if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');if(roam==='candlegrin')image('candlegrin','/assets/creature-candlegrin-v1.webp');if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');if(document.documentElement.dataset.libraryShade==='library-shade')image('shelfShade','/house-books/shelf-shade-v1.svg');if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);};
 function draw(im,r,x,y,width,alpha,flip,rotation){if(!im||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
 B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||document.hidden||M.$('battle').classList.contains('hidden'))return;
  // startBattle and resize events size the canvas; avoid a layout read and
@@ -1660,7 +1670,10 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   }
  }
  else if(b.id==='moonshade'||b.id==='shadecat'){
-  var creature=B.images[b.id];if(creature?.naturalWidth)draw(creature,[0,0,creature.naturalWidth,creature.naturalHeight],0,0,b.id==='shadecat'?ew*.84:ew,dead?.20:1,false,dead?-.22:0);
+  var shelfArt=b.shelfShade&&B.images.shelfShade?.naturalWidth?B.images.shelfShade:null;
+  var creature=shelfArt||B.images[b.id];
+  if(creature?.naturalWidth)draw(creature,[0,0,creature.naturalWidth,creature.naturalHeight],0,0,
+   b.id==='shadecat'?ew*.84:shelfArt?ew*1.08:ew,dead?.20:shelfArt?.88:1,false,dead?-.22:0);
  }else if(b.id==='rat-duke'){
   var duke=B.images['rat-duke'];if(duke?.naturalWidth)draw(duke,[0,0,duke.naturalWidth,duke.naturalHeight],0,0,ew*1.47,dead?.2:1,false,dead?-.18:0);
   else draw(B.images.foes,foes.rat,0,0,ew,dead?.35:1,false,dead?-.22:0);
