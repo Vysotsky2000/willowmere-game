@@ -51,7 +51,7 @@
   function render(){
    if(!alive)return;closeEcho();
    const save=commit(P.sync),state=P.describe(save);
-   const fresh=state.nextReveal?state.items.filter(x=>x.earned&&!save.badgeBook?.seen?.includes(x.id)):[];
+   const fresh=state.items.filter(x=>state.pending.includes(x.id));
    const reveal=fresh.length?'<section class="badge-reveal"><div class="badge-unlock-message" role="status"><span>'+
     (fresh.length===1?'Badge unlocked':'Badges unlocked')+'</span>'+fresh.map(x=>'<strong>'+icon(x.id)+escape(x.name)+'</strong>').join('')+
     '</div>'+button('Keep exploring','dismiss-earned')+'</section>':'';
