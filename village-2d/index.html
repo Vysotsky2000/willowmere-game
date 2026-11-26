@@ -43,6 +43,7 @@
     .sheet h2 {font:700 23px Georgia,serif;margin:4px 0 9px}.sheet h3 {font:700 16px Georgia,serif;margin:17px 0 8px;color:#f0d7a6}.sheet p,.sheet small {color:#c9cbbe;line-height:1.5}.sheet p {font:13px/1.5 system-ui,sans-serif;margin:8px 0}.sheet .sheet-close {position:absolute;right:12px;top:11px;}
     .sheet button {color:#f9e7c7;background:#29434b;border:1px solid #ab9166;border-radius:9px;padding:9px 12px;font:650 13px system-ui,sans-serif;min-height:44px;}
     .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
+    .sheet .healer-roll-details{margin-top:12px;border-top:1px solid #ccac7440}.healer-roll-details summary{display:list-item;min-height:44px;padding:12px 0;cursor:pointer;color:#e3d1ac;font-size:13px}.healer-roll-details summary:focus-visible{outline:2px solid #f6d999;outline-offset:3px}
     .sheet .quest-art{display:block;width:100%;height:min(27vh,185px);object-fit:cover;object-position:center 36%;border-radius:10px;border:1px solid #a58c63;margin:10px 0;box-shadow:0 6px 20px #0008}
     .sheet .boarded-door-art{display:block;width:100%;height:min(37dvh,285px);object-fit:contain;background:#080e15;border-radius:10px;border:1px solid #a58c63;margin:12px 0;box-shadow:0 8px 24px #000b}
     .horror-veil{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 57% 38%,#17131b 0%,#060910 50%,#010204 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;color:#f2e3cb;padding:22px;text-align:center;}
@@ -668,15 +669,26 @@
       if(!saved)return;
       const {s,progress,earnedXP,earnedGold}=saved,passed=q.success;
       if(progress?.ambush==='pending'){resumeHealerAmbush();return;}
+      if(site.id==='healerDoor'){
+        const learned=progress?.failures<4?'The next try is easier.':'You can try again.';
+        openSheet('<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+(passed?'Lock opened':'Still locked')+'</h2>'+
+          '<p>'+(passed?'Go inside to find Alden.':learned)+'</p>'+
+          (passed?'<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>':
+            '<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>')+
+          '<details class="healer-roll-details"><summary>Roll details</summary><p>d20 '+q.roll+' · Skill '+q.skillBonus+' · Math +'+q.mathBonus+'</p>'+
+          '<p>Total '+q.total+' · Needed '+site.dc+'</p><p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'</p>'+
+          (earnedXP||earnedGold?'<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>':'')+'</details>'+
+          '<div class="skill-actions">'+(levelReady(s)?'<button data-sheet-action="level">🎲 Level up now</button>':'')+
+          '<button data-sheet-action="close">Continue exploring</button></div>');
+        return;
+      }
       let html='<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+
         (passed?'Skill check passed!':'The check failed')+'</h2><p>'+
         q.roll+' (d20) '+(q.skillBonus<0?'− ':'+ ')+Math.abs(q.skillBonus)+
         ' (skill) + '+q.mathBonus+' (math) = '+q.total+' against difficulty '+site.dc+'.</p>'+
         '<p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'.</p>';
-      html+='<p>'+(passed?site.success:site.id==='healerDoor'?'The stubborn pin catches. You learn a little more about how the lock works.':'You may try again later after improving your skill rank.')+'</p>';
+      html+='<p>'+(passed?site.success:'You may try again later after improving your skill rank.')+'</p>';
       if(earnedXP||earnedGold)html+='<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>';
-      if(passed&&site.id==='healerDoor')html+='<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>';
-      if(!passed&&site.id==='healerDoor')html+='<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Level up now</button>';
       html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
       openSheet(html);
