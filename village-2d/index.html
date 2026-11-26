@@ -141,6 +141,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=paintedwake1"></script><script src="./hidden-search.js?v=search2"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=parchment1">
+  <script src="./west-garden-fence.js?v=1"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=outskirts2"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
@@ -1391,6 +1392,12 @@
     buildings.forEach((b,i)=>b.footprint=foundations[i]);
     const obstacles=[
       ...buildings.map(b=>b.footprint),
+      // Continuous rails enclose the west vegetables. The surveyed outer
+      // post contacts keep old saves from dropping into an enclosed patch.
+      poly([213,467],[223,462],[245,466],[264,476],[288,477],[309,476],
+        [331,474],[343,468],[347,488],[351,507],[352,544],[352,558],
+        [323,559],[294,559],[264,560],[223,560],[199,552],[198,534],
+        [201,516],[204,499],[208,482]),
       // Old gateway masonry and enclosed vegetable gardens remain solid;
       // individual wildflower clumps next to cottages do not.
       // The northern ruined arch occupies the stonework, not the path under
@@ -1498,9 +1505,6 @@
       [[1146,704],[1177,694],[1210,684],[1245,681],[1280,686],[1316,697],[1340,706]]
     ];
     const fenceLines=[
-      [[205,477],[218,449],[325,450],[344,482],[348,537]],
-      [[205,478],[202,542],[252,555],[299,553]],
-      [[318,551],[347,546]],
       [[1119,464],[1125,442],[1266,458],[1275,489],[1274,549],[1245,574],[1135,574],[1118,566],[1118,539]],
       [[1118,518],[1118,491]],
       [[53,758],[66,790],[110,808],[145,803]],
@@ -2500,6 +2504,9 @@
         ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
       }
     }
+    const westGardenFence=window.WillowmereWestGardenFence.create(()=>litCanvas,(g,now)=>{
+      drawMovingDarkness(g,now);drawFog(g,now);drawTorchLight(g,now);
+    });
     const raisedProps=[
       {base:510,shape:poly([642,435],[648,413],[654,400],[705,400],[720,434],[708,438],[707,473],[716,482],[713,501],[694,512],[661,510],[645,495],[645,480],[650,473],[650,438])},
       {base:331,shape:poly([426,305],[472,305],[472,323],[464,323],[464,333],[459,333],[459,323],[437,323],[437,333],[431,333],[431,322],[426,322])},
@@ -3214,6 +3221,7 @@
       }
       if(laneWoman?.actor()?.y>=hero.y)drawLaneWoman();
       roadFollower.draw(ctx,now,litCanvas);
+      westGardenFence.draw(ctx,hero,now);
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);

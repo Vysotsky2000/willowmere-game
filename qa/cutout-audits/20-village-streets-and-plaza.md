@@ -26,3 +26,8 @@ The artwork was visually categorized with a checkerboard review of the original 
 
 **Static result:** No newly introduced rectangular cutout or terrain-backed sprite found in the listed location. This is an audit-only change; maps, gameplay, saves and the 49.6-unit overworld hero remain untouched.
 
+
+### West garden fence
+
+- `village-2d/west-garden-fence.svg` preserves the painted rails and posts as an independent cutout. The gaps stay transparent at source and phone scales.
+- The exterior post contacts are solid. The south rails continue through the old gap near the front post. Existing saves inside the enclosed plot use the normal nearest-valid-position recovery.
