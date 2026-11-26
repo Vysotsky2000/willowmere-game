@@ -45,7 +45,7 @@
      if(fresh)b.classList.add('new-card');
     }
     b.setAttribute('aria-pressed',String(s.selected?.side===side&&s.selected?.value===value));
-    b.classList.toggle('wrong',wrong.includes(value));
+    b.classList.toggle('wrong',wrong.some(card=>card.side===side&&card.value===value));
     column.append(b);
    }
    for(const b of old.values())b.remove();
@@ -88,7 +88,7 @@
   const move=battle.pick(side,value),focus=doc.activeElement===node?{side,value}:null;
   if(move.kind==='ignore')return;
   if(move.kind==='wrong'){
-   wrong=move.values;status.textContent='Not a match. Try again; you haven’t lost anything.';
+   wrong=move.attempt;status.textContent='Not a match. Try again; you haven’t lost anything.';
    errorTimer=root.setTimeout(()=>{wrong=[];render();},360);
   }else if(move.kind==='select'){
    const select=battle.snapshot().selected;
