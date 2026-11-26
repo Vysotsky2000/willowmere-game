@@ -101,15 +101,15 @@ test('Fresh campaign advances through real reward and room handlers, with action
  run('moonshade','tavern','tavern-foe','tavern-shade');next('tavern',/Speak to Mara/);
  tavern.mara();assert.match(text,/House of Books/);
 
- next('library',/open chronicle/);
+ next('library',/open book on the left table/);
  let choices=[];
- const library=scene('house-books','function chronicle(){','function battle(enemy,foe){',{
-  inkArt:'',shadeArt:'',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
+ const library=scene('house-books','function tornPage(){','function battle(enemy,foe){',{
+  inkArt:'',shadeArt:'',faceLibrarian:'Face the Librarian',dialogue:(name,line,buttons)=>{say(name,line);choices=buttons||[];},
   window:{WillowmereSkillChallenge:{openQuick:o=>o.onComplete({success:true})}}
  });
- library.chronicle();choices[0].act();next('library',/whispering bookshelf/);
- run('moonshade','library','library-foe','library-shade');next('library',/Pick the lock/);
- s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/face the Inkbound Librarian/);
+ library.chronicle();choices[0].act();next('library',/whispering shelf/);
+ run('moonshade','library','library-foe','library-shade');next('library',/Open the archive cabinet/);
+ s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/Face the Librarian/);
  run('ink-wraith','library','library-foe','library-inkbound');assert.match(text,/Find Torren/);
  assert.equal(s.inventory.libraryRootMap,true);
 
