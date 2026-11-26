@@ -10,12 +10,14 @@ Start from the latest `main` of `willowm/willowm.bitbucket.io`. Read repository 
 ## Appearance and movement
 
 - Keep the game richly textured, hand-painted dark fantasy. Preserve existing good art. New visible scene and character art should match its painterly texture and lighting, not look smooth, cartoony, or like a vector substitute. SVG packaging may contain the original raster unchanged. Utility interface icons are not scene illustrations.
+- Give new spaces distinct, muted local colors through painted materials and light. Keep deep shadows and restrained saturation; do not apply a global brightening or saturation pass. Use the Dressing Room as the reference for gear whose texture, light, perspective, and depth feel like one painting.
 - Foreground art and physical collision solve different problems. Use isolated alpha silhouettes with original painted pixels for what can overlap the hero. Sort by the hero's feet. Floor and ground shadows never cover the hero. Do not use a rectangle or clip the flattened scene back over the character.
 - Draw solid boundaries at wall and object bases. Approach flush to the visible base from every walkable side, including approaching from above, while upper wall pixels cover the hero where appropriate. Never walk through walls, climb onto tables, or slip behind furniture where there's no physical gap. Filled furniture footprints are appropriate. Do not add collision for decor painted onto a wall.
 
 ## Player guidance
 
 - Design for a 10-year-old learning English. Show one action per beat, in short, concrete words. Put lore on a separate optional beat. Match the noun in the clue to the label on the thing the player taps.
+- Make the math part of the task: count a real order, plan groups, or work out leftovers. Use large, easy-to-scan numbers on phones. After an introductory example, avoid repeated one-times facts or revealing the answer in nearby graphics.
 - From a fresh or resumed save, the next required action must remain obvious after closing or skipping any dialogue. Prefer a short persistent objective and a visually accurate pointer when position matters. Keep the exit, action buttons, speech, and hint from covering one another. Label optional detours as optional without spoiling them.
 - Check that pressing the suggested action works and that success, failure, cancel, back and reload leave the player knowing what to do next. Never skip a required puzzle or gate just to simplify guidance.
 
