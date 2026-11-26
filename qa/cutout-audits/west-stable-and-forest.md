@@ -34,3 +34,5 @@ Both 1536 × 1024 paintings share their world coordinates. An individual native 
 The white images expose the alpha for direct inspection. The paired painted checkerboards show the isolated original colors in both modes. Check the gaps between the blossom clusters, fern leaflets and split oak limbs at native size. Grass, fallen leaves, small ground flowers and shadows belong to the base scene. The contact map in `woodland-ground.mjs` describes the open understory, tree feet, roots, boulders and deep water independently.
 
 The focused tests in `tests/west-forest-woodland.test.mjs` check route connectivity, four-sided trunk contacts, registration of every alpha pixel in both paints, ground beside the sprite, fractional camera compositing and recovery of an old position at the hut sill.
+
+[Portrait playtest frames from the fern glade](west-forest-walk-review.svg)
