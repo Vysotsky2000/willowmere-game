@@ -35,7 +35,7 @@ test('both bridge spans stop boots at the surveyed masonry and leave the deck co
   assert.ok(connected(bridgeCentre),'hero can walk across the bridge');
   assert.ok(roadLines.filter(line=>line.some(([x,y])=>x>1100&&x<1400&&y>590&&y<700))
     .every(connected),'tap-to-walk routes preserve both landings and the north bank');
-  assert.match(source,/bridgeParapets\.draw\(ctx,actor\)/);
+  assert.match(source,/bridgeParapets\.draw\(ctx,actor,now,frontFog\)/);
 });
 
 test('the exported antialiased bridge alpha contains original stone pixels and keeps the deck and banks transparent',async()=>{

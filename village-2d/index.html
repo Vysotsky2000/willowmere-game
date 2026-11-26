@@ -150,7 +150,7 @@
   <script src="./village-life.js?v=life1"></script>
   <script src="./lane-woman.js?v=1"></script>
   <script src="./lamp-lighting.js?v=tiny2"></script>
-  <script src="./bridge-boundaries.js?v=1"></script>
+  <script src="./bridge-boundaries.js?v=2"></script>
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -1991,7 +1991,7 @@
       {x:166,y:683,r:128},{x:392,y:877,r:132}
     ];
     const litCanvas=document.createElement('canvas');litCanvas.width=W;litCanvas.height=H;
-    const bridgeParapets=window.WillowmereBridgeBoundaries.create(northBridgeBase);
+    const bridgeParapets=window.WillowmereBridgeBoundaries.create(northBridgeBase,lightBridgeStone);
     function prepareTreeForeground(){
       // Work on the five crown rectangles only. A full-world readback and two
       // 6 MB ImageData buffers used to block every village/battle return.
@@ -2492,8 +2492,12 @@
         ctx.restore();
       }
     }
-    function drawBridgeParapetOcclusion(actor=hero){
-      bridgeParapets.draw(ctx,actor);
+    function lightBridgeStone(g,now,frontFog){
+      drawMovingDarkness(g,now);drawFog(g,now);drawTorchLight(g,now);
+      if(frontFog)drawFog(g,now,true);
+    }
+    function drawBridgeParapetOcclusion(actor,now,frontFog=true){
+      bridgeParapets.draw(ctx,actor,now,frontFog);
       // Fence rails and posts are clipped separately to avoid copying ground
       // through the gaps between rails over the player.
       for(const line of fenceLines)for(let i=1;i<line.length;i++){
@@ -3044,11 +3048,11 @@
       horrorFrameState.recentEscape=performance.now()-lastPilgrimEscape<120000;
       return horrorFrameState;
     }
-    function drawPilgrim(){
+    function drawPilgrim(now,frontFog){
       const actor=pilgrim.actor();if(!actor)return;
       ctx.save();ctx.beginPath();ctx.rect(actor.x-40,actor.y-120,80,122);ctx.clip();
       pilgrim.draw(ctx);drawRoofOcclusion(actor);drawRaisedProps(actor);drawTreeOcclusion(actor);
-      drawShrubOcclusion(actor);drawBridgeParapetOcclusion(actor);drawLampOcclusion(actor);ctx.restore();
+      drawShrubOcclusion(actor);drawBridgeParapetOcclusion(actor,now,frontFog);drawLampOcclusion(actor);ctx.restore();
     }
     document.addEventListener('visibilitychange',()=>{horrorDirector.cancel();last=performance.now();});
     window.addEventListener('pagehide',()=>horrorDirector.cancel());
@@ -3210,7 +3214,7 @@
       // destination marker remain invisible for an immersive world view.
       if(!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
       if(laneWoman?.actor()?.y<hero.y)drawLaneWoman();
-      if(pilgrim.actor()?.y<hero.y)drawPilgrim();
+      if(pilgrim.actor()?.y<hero.y)drawPilgrim(now,false);
       if(riverSwim.isActive()){
         ctx.save();ctx.beginPath();ctx.rect(hero.x-45,hero.y-71,90,59);ctx.clip();drawHero(ctx,now);ctx.restore();
         riverSwim.draw(ctx,now);
@@ -3222,9 +3226,9 @@
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);
-      drawRoofOcclusion();drawRaisedProps();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion();drawLampOcclusion();
+      drawRoofOcclusion();drawRaisedProps();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion(hero,now);drawLampOcclusion();
       lampLighting.glimmer(ctx,now,hero,'front',visibleWorld);
-      if(pilgrim.actor()?.y>=hero.y)drawPilgrim();
+      if(pilgrim.actor()?.y>=hero.y)drawPilgrim(now,true);
       watchingWindows.draw(ctx,litCanvas);
       drawShopSign();
       requestAnimationFrame(frame);

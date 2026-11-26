@@ -12,7 +12,7 @@
     return profile[profile.length-1][1];
   }
 
-  function create(northBase){
+  function create(northBase,lightStone){
     let litMap;
     const layers=[
       {file:'bridge-north-parapet.svg',x:1155,y:615,base:northBase},
@@ -21,14 +21,11 @@
     function bake(layer){
       const {image,x,y}=layer;
       if(!litMap||!image.naturalWidth)return;
-      const canvas=document.createElement('canvas');
-      canvas.width=image.naturalWidth;
-      canvas.height=image.naturalHeight;
-      const ctx=canvas.getContext('2d');
-      ctx.drawImage(litMap,x,y,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
-      ctx.globalCompositeOperation='destination-in';
-      ctx.drawImage(image,0,0);
-      layer.canvas=canvas;
+      const tiles=[document.createElement('canvas'),document.createElement('canvas')];
+      for(const tile of tiles){tile.width=image.naturalWidth;tile.height=image.naturalHeight;}
+      const [stone,canvas]=tiles;
+      stone.getContext('2d').drawImage(litMap,x,y,stone.width,stone.height,0,0,stone.width,stone.height);
+      Object.assign(layer,{stone,canvas,context:canvas.getContext('2d')});
     }
     for(const layer of layers){
       layer.image=new Image();
@@ -39,16 +36,23 @@
       litMap=map;
       layers.forEach(bake);
     }
-    function draw(ctx,feet){
-      const half=feet.height?40:26, height=feet.height||55;
-      for(const {canvas,x,y,base} of layers){
-        // Only paint the portion of the isolated stone that can cross the actor.
-        // The rest of the bridge keeps its travelling mist and torch lighting.
-        if(!canvas||feet.y>=depthAt(base,feet.x))continue;
-        const left=Math.max(x,Math.floor(feet.x-half)), right=Math.min(x+canvas.width,Math.ceil(feet.x+half));
-        const top=Math.max(y,Math.floor(feet.y-height)), bottom=Math.min(y+canvas.height,Math.ceil(feet.y+2));
-        if(left>=right||top>=bottom)continue;
-        ctx.drawImage(canvas,left-x,top-y,right-left,bottom-top,left,top,right-left,bottom-top);
+    function draw(ctx,feet,now,frontFog){
+      const half=feet.height?40:26;
+      for(const {canvas,context,stone,image,x,y,base} of layers){
+        if(!canvas||feet.x+half<x||feet.x-half>x+canvas.width||
+           feet.y<y||feet.y>=depthAt(base,feet.x))continue;
+        // Match the scene's weather and torch light before applying the
+        // independently verified alpha. The composited layer contains stone only.
+        context.save();
+        context.globalCompositeOperation='copy';
+        context.drawImage(stone,0,0);
+        context.globalCompositeOperation='source-over';
+        context.translate(-x,-y);
+        lightStone(context,now,frontFog);
+        context.globalCompositeOperation='destination-in';
+        context.drawImage(image,x,y);
+        context.restore();
+        ctx.drawImage(canvas,x,y);
       }
     }
     return {prepare,draw};
