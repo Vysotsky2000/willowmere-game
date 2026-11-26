@@ -15,10 +15,19 @@
     return isEarly(s)&&Number(s?.level)===1&&source==='roam'&&eligible&&
       ['slime','rat','beetle','crow'].includes(foe)?16:0;
   }
+  const jobTargets=['slime','rat','beetle'];
+  function jobTarget(s){
+    return Number.isInteger(s?.activeJob)&&s.activeJob===s.questStage?jobTargets[s.activeJob]:undefined;
+  }
+  // A group replaces the drawn foe with road rats. A solo keeps the drawn species.
   function ratPackSize(s,foe,natural,random=Math.random){
-    if(foe!=='rat'||!natural||s?.testKit)return 1;
+    if(!natural||s?.testKit)return 1;
     if(!s?.story?.firstBattleLootClaimed&&!(s?.inventory?.healerCottageMap&&s.inventory.lockpickTools))return 1;
-    if(Number.isInteger(s.activeJob)&&s.activeJob===s.questStage)return 1;
+    if(foe!=='rat'){
+      if(foe!==jobTarget(s)||!foe)return 1;
+      const roll=random();
+      return roll<.90?1:roll<.975?2:3;
+    }
     const roll=random();
     return roll<.60?1:roll<.90?2:3;
   }
@@ -55,7 +64,7 @@
     }
     return peak;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

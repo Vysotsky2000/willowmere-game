@@ -107,7 +107,7 @@ test('The arrival note names the actual map button before the first win and the 
  assert.match(village,/message.textContent=villageArrivalHint\(arrivalState,hero\)/);
 });
 
-test('Only natural later rats roll a pack. A first or scripted fight never changes size',()=>{
+test('Only eligible natural encounters roll a pack. A first or scripted fight never changes size',()=>{
  const hero={story:{firstBattleLootClaimed:true}};
  for(const [roll,count] of [[0,1],[.5999,1],[.6,2],[.8999,2],[.9,3],[.9999,3]]){
   assert.equal(pacing.ratPackSize(hero,'rat',true,()=>roll),count);
@@ -115,7 +115,7 @@ test('Only natural later rats roll a pack. A first or scripted fight never chang
  const noRoll=()=>{throw new Error('Ineligible encounter rolled for a pack');};
  for(const [s,id,natural] of [
   [{story:{}},'rat',true],[{inventory:{lockpickTools:true}},'rat',true],
-  [{...hero,testKit:true},'rat',true],[{...hero,activeJob:1,questStage:1},'rat',true],
+  [{...hero,testKit:true},'rat',true],[{...hero,testKit:true,activeJob:2,questStage:2},'beetle',true],
   [hero,'rat',false],[hero,'cellar-rats',true],[hero,'rat-duke',true],[hero,'ink-wraith',true]
  ])assert.equal(pacing.ratPackSize(s,id,natural,noRoll),1);
  assert.equal(pacing.ratPackSize({inventory:{healerCottageMap:true,lockpickTools:true}},'rat',true,()=>.9),3);
@@ -136,4 +136,19 @@ test('A matching encounter launches its pack once and leaves the original victor
  assert.equal(take('hero-slot-1','rat','walk-1','3'),3);
  assert.deepEqual(JSON.parse(storage.value),ticket.slice(0,4));
  assert.equal(take('hero-slot-1','rat','walk-1','3'),0);
+});
+
+test('notice-board hunts keep their contract target and leave room for both pack sizes',()=>{
+ for(const [stage,foe,expected] of [[0,'slime',[360,30,10]],[1,'rat',[240,120,40]],[2,'beetle',[360,30,10]]]){
+  const s={story:{firstBattleLootClaimed:true},activeJob:stage,questStage:stage};
+  assert.equal(pacing.jobTarget(s),foe);
+  const counts=[0,0,0];
+  for(let i=0;i<400;i++)counts[pacing.ratPackSize(s,foe,true,()=>(i+.5)/400)-1]++;
+  assert.deepEqual(counts,expected);
+  const noRoll=()=>{throw Error('unexpected pack roll');};
+  assert.equal(pacing.ratPackSize({...s,story:{}},foe,true,noRoll),1);
+  assert.equal(pacing.ratPackSize(s,foe,false,noRoll),1);
+  assert.equal(pacing.ratPackSize({...s,testKit:true},foe,true,noRoll),1);
+ }
+ assert.equal(pacing.jobTarget({activeJob:0,questStage:1}),undefined);
 });
