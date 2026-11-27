@@ -1,3 +1,4 @@
+import { makeRoamSchedule } from './roam-schedule.mjs?v=1';
 import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs';
 import { maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
@@ -6,8 +7,9 @@ import { showStalls, meetHorse } from './encounters.mjs?v=taming2';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
-import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
+import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs?v=roam1';
 const places = { ...trailPlaces, ...watchSites };
+const forestAnchors=Object.values(places).filter(p=>p.map==='forest');
 const $ = (id) => document.getElementById(id);
 const canvas = $('trail'),
   ctx = canvas.getContext('2d'),
@@ -20,6 +22,12 @@ const profiles = window.WillowmereProfiles,
 if (!profiles.readSlot(slot) || !profiles.selectedExplicitly()) location.replace('/village-2d/');
 const read = () => profiles.readSlot(slot);
 const startingSave = read();
+const roamKey=key+'-west-roam-v1';
+let roamHistory={};
+try { roamHistory=JSON.parse(localStorage.getItem(roamKey)||'{}')||{}; } catch {}
+const roam=makeRoamSchedule({history:roamHistory});
+let liveRoam=null;
+
 let quest = progress(startingSave),
   delivery = firstRide(startingSave),
   scene = 'stable',
@@ -518,7 +526,7 @@ const directions = {
   s: [0, 1]
 };
 addEventListener('keydown', (e) => {
-  if (!sheet.open && directions[e.key]) {
+  if (!liveRoam && !sheet.open && directions[e.key]) {
     e.preventDefault();
     keys.add(e.key);
     route = [];
@@ -530,7 +538,7 @@ addEventListener('blur', () => {
   stop();
   remember();
 });
-addEventListener('pagehide', remember);
+addEventListener('pagehide', () => {liveRoam?.abort();remember();});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stop();
@@ -538,7 +546,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 addEventListener('storage', (e) => {
-  if (profiles.activeSlot() !== slot) location.replace('/village-2d/');
+  if (profiles.activeSlot() !== slot) {liveRoam?.abort();location.replace('/village-2d/');}
   else if (e.key === lightKey) void setForestLight(travel.lightMode(key), false);
   else if (e.key === key) {
     const saved = read();
@@ -548,7 +556,7 @@ addEventListener('storage', (e) => {
   }
 });
 canvas.addEventListener('pointerup', (e) => {
-  if (sheet.open) return;
+  if (sheet.open||liveRoam) return;
   const pt = {
     x: (e.clientX - innerWidth / 2) / zoom + camera.x,
     y: (e.clientY - innerHeight / 2) / zoom + camera.y
@@ -705,6 +713,51 @@ function drawTracks() {
   }
   ctx.restore();
 }
+function safeForRoam(){
+  if(scene!=='forest'||lesson||lightLoading||!images.forest||sheet.open||liveRoam||
+    document.hidden||profiles.activeSlot()!==slot||document.querySelector('.wm-check-overlay'))return false;
+  if(startingSave?.testKit)return false;
+  // No surprise on a doorway, authored watch spot, horse, or forest junction.
+  if(forestAnchors.some(p=>distance(hero,p)<74))return false;
+  const horse=quest.started&&nextHorse(quest);
+  return !horse||distance(hero,horse)>=95;
+}
+function beginRoam(ticket){
+  const controller=new AbortController(), planned=route.slice(), destination=selected;
+  const mode=scene;
+  liveRoam={controller,ticket};stop();
+  try{localStorage.setItem(roamKey,JSON.stringify(roam.snapshot()));}catch{}
+  notice('Something moves between the trees.');
+  function complete(outcome,resume=true){
+    if(liveRoam?.ticket!==ticket)return;
+    if(!roam.settle(ticket,Date.now()))return;
+    liveRoam=null;westBattle();
+    const stillHere=profiles.activeSlot()===slot&&scene===mode;
+    if(stillHere){
+      if(resume){route=planned;selected=destination;}
+      try { localStorage.setItem(roamKey,JSON.stringify(roam.snapshot())); } catch {}
+      if(outcome==='won'){
+        const latest=read();
+        if(latest&&!latest.testKit){
+          latest.xp=(Number(latest.xp)||0)+3;
+          try{localStorage.setItem(key,JSON.stringify(latest));notice('The trail is clear. +3 XP');}
+          catch{notice('The trail is clear. XP could not be saved.');}
+        }
+      }
+      sync();
+    }
+  }
+  liveRoam.abort=()=>{complete('retreated',false);controller.abort();};
+  import('./skirmishes/encounter.mjs?v=roam1').then(({openForestSkirmish})=>{
+    if(liveRoam?.ticket!==ticket)return;
+    if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete('retreated',false);return;}
+    const active=openForestSkirmish({
+      kind:ticket.kind,signal:controller.signal,onFinish:({outcome})=>complete(outcome)
+    });
+    if(!active){complete('retreated');return;}
+    westBattle(ticket.kind==='rootlurker'?'west-roam-root':'west-roam-light');
+  }).catch(()=>{complete('retreated');notice('The forest falls quiet.');});
+}
 function drawPlayer(now, brush) {
   const facing = hero.face, height = scene === 'inside' ? 64 : 49.6,
     frame = window.WillowmereAppearance.stride(walkDistance,height,walking);
@@ -794,7 +847,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
   lastTime = now;
   const prior={x:hero.x,y:hero.y};
-  walking = !sheet.open && !document.hidden && move(dt);
+  walking = !liveRoam && !sheet.open && !document.hidden && move(dt);
+  if(walking&&safeForRoam()){
+    const ticket=roam.step({zone:scene,distance:distance(hero,prior),now:Date.now(),eligible:true,mounted});
+    if(ticket)beginRoam(ticket);
+  }
   if(walking&&!mounted)walkDistance+=distance(hero,prior);
   if (walking && now - lastSave > 1200) {
     remember();

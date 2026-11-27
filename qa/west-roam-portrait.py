@@ -1,0 +1,89 @@
+"""Walk into both forest skirmishes through the actual West Forest UI."""
+import json,os,re
+from functools import partial
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import expect,sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+KEY='math-quest-willowmere-v3'
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*_):pass
+    def copyfile(self,source,out):
+        try:super().copyfile(source,out)
+        except (BrokenPipeError,ConnectionResetError):pass
+
+# Surveyed safe loop at Split Oak, both sides of the deep shadow.
+route=[(970,397),(925,321),(870,293),(853,295),(840,250),(765,247),(691,284)]
+loop=route+list(reversed(route[:-1]))+[(995,488)]
+with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host,sync_playwright() as p:
+    Thread(target=host.serve_forever,daemon=True).start()
+    launch=dict(executable_path=os.getenv('WM_CHROME'))
+    if trust:=os.getenv('WM_TRUST_HOME'):
+        launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
+    b=p.chromium.launch(**launch)
+    base=os.getenv('WM_WEST_ROAM_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
+    for w,h in ((393,852),(320,680)):
+        c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,reduced_motion='reduce')
+        page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        seed={'started':True,'hp':5,'maxHp':5,'gold':11,'xp':13,'inventory':{'riverPerch':True},
+              'story':{'firstNightWarningSeen':True,'westHerd':{'started':True,'trained':True,'home':['bracken','ripple','ember']}}}
+        draft={'scene':'forest','x':995,'y':488,'face':'up'}
+        page.add_init_script(f"""if(!sessionStorage.roamTest){{sessionStorage.roamTest=1;localStorage.setItem('willowmere-selected-character-v1','1');localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});
+          localStorage.setItem('{KEY}-west-trail-v1',{json.dumps(json.dumps(draft))});}}
+          const RNG=Math.random;Math.random=()=>(new Error().stack||'').includes('roam-schedule.mjs')?.01:RNG();
+          const NOW=Date.now;window.roamTestAdvance=0;Date.now=()=>NOW()+window.roamTestAdvance;""")
+        page.goto(base+'/west-forest/',wait_until='domcontentloaded')
+        trail=page.locator('#trail');expect(page.locator('#go')).to_be_enabled(timeout=40000)
+        dialog=page.locator('.fsk-dialog')
+        def coords():return list(map(int,trail.get_attribute('data-feet').split(',')))
+        def shot(name):
+            if out:=os.getenv('WM_WEST_ROAM_SHOTS'):
+                page.screenshot(path=Path(out)/f'{w}-{name}.png')
+        def walk(x,y):
+            hx,hy=coords()
+            z=1.05;sx=w/(2*z);sy=h/(2*z)
+            cx=max(sx,min(1536-sx,hx));cy=max(sy,min(1024-sy,hy))
+            xx,yy=w/2+(x-cx)*z,h/2+(y-cy)*z
+            assert 8<xx<w-8 and 83<yy<h-145,(xx,yy,x,y,hx,hy)
+            page.touchscreen.tap(xx,yy)
+            page.wait_for_function("""([x,y])=>{const ft=document.querySelector('#trail')?.dataset.feet?.split(',').map(Number);
+              return document.querySelector('.fsk-dialog[open]')||(ft&&Math.hypot(x-ft[0],y-ft[1])<8)}""",arg=[x,y],timeout=16000)
+        def encounter(start_index=0,limit=50):
+            for i in range(start_index,start_index+limit):
+                if dialog.is_visible():return i
+                walk(*loop[i%len(loop)])
+                if dialog.is_visible():return i+1
+                page.wait_for_timeout(140)
+            raise AssertionError('No naturally encountered battle')
+        def saved():return page.evaluate('key=>JSON.parse(localStorage.getItem(key))',KEY)
+        expect(trail).to_have_attribute('data-feet','995,488')
+        page.wait_for_timeout(450);assert not dialog.is_visible()
+        i=encounter()
+        expect(dialog.get_by_role('heading',name='Rootlurker')).to_be_visible()
+        old=coords();page.keyboard.down('ArrowRight');page.wait_for_timeout(260);page.keyboard.up('ArrowRight')
+        assert coords()==old
+        page.wait_for_function("document.querySelector('link[data-forest-skirmish-css]').sheet !== null")
+        shot('area')
+        dims=page.locator('.fsk-clearing').get_attribute('aria-label')
+        a,z=map(int,re.findall(r'\d+',dims))
+        dialog.get_by_role('button',name=f'Seal {a*z} square paces').tap()
+        dialog.get_by_role('button',name='Back to the trail').tap()
+        expect(dialog).to_have_count(0)
+        assert saved()['xp']==16 and saved()['inventory']==seed['inventory']
+        history=page.evaluate('k=>JSON.parse(localStorage.getItem(k+"-west-roam-v1"))',KEY)
+        assert history['forest']['last']=='rootlurker'
+        page.wait_for_timeout(450);assert not dialog.is_visible()
+        page.evaluate('window.roamTestAdvance=17000')
+        encounter(i)
+        expect(dialog.get_by_role('heading',name='Lantern Thief')).to_be_visible()
+        shot('subtraction')
+        dialog.get_by_role('button',name='Retreat').tap()
+        expect(dialog).to_have_count(0)
+        assert saved()['xp']==16 and saved()['gold']==11 and saved()['hp']==5 and saved()['story']==seed['story']
+        page.reload(wait_until='domcontentloaded')
+        expect(page.locator('#go')).to_be_enabled(timeout=30000)
+        assert not dialog.is_visible() and saved()['xp']==16
+        assert not errors,errors;c.close()
+        print(f'PASS {w}: real forest walking yields varied skirmishes, native modal stops travel, one XP, retreat, cooldown and reload.',flush=True)
+    b.close()
