@@ -75,7 +75,7 @@ def road_arrival(page, xy):
 
 
 def finish_beetle(page):
-    # Use only the multiplication and buttons shown in the actual encounter.
+    # Answer the arithmetic shown in the actual road encounter.
     end = button(page, 'Continue the adventure')
     for _ in range(15):
         if end.is_visible():
@@ -86,9 +86,14 @@ def finish_beetle(page):
         question.or_(end).first.wait_for()
         if end.is_visible():
             continue
-        a, b = map(int, re.findall(r'\d+', question.inner_text()))
+        line = question.inner_text()
+        match = re.search(r'(\d+)\s*([×x*+−-])\s*(\d+)', line)
+        assert match, line
+        left, op, right = match.groups()
+        a, b = int(left), int(right)
+        answer = a+b if op=='+' else a-b if op in ('−','-') else a*b
         old_question = question.element_handle()
-        button(page, str(a * b)).tap()
+        button(page, str(answer)).tap()
         page.wait_for_function("""old=>!old.isConnected||!!document.querySelector('[data-action="end-battle"]')""",
                                arg=old_question)
     raise AssertionError('The optional road encounter did not finish')
@@ -195,12 +200,18 @@ def chapter(page, base):
     expect(page.get_by_text('Optional: Take the stairs under the waterwheel.')).to_be_visible()
     shot(page, 'rubbing')
     button(page, 'Keep exploring').tap()
-    expect(hint).to_have_text('For the Old Mill, tap Village.')
+    expect(hint).to_have_text('Optional: Explore the Old Mill.')
+    expect(page.locator('#find-mill')).to_be_visible()
     page.reload()
+    expect(page.locator('#find-mill')).to_be_visible()
     button(page, 'Read the Old Mill mark').or_(button(page, 'Inspect the Old Mill mark')).first.tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
     assert story_items(page) == solved
-    button(page, 'Find the Old Mill').tap()
+    if page.viewport_size['width']==393:
+        button(page, 'Keep exploring').tap()
+        page.locator('#find-mill').tap()
+    else:
+        page.get_by_role('dialog').get_by_role('button', name='Find the Old Mill', exact=True).tap()
     expect(page).to_have_url(base + '/village-2d/')
     target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')
