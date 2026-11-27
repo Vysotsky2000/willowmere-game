@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradePixels, nightGrades, torchFalloff, stableLight } from '../west-forest/night-palette.mjs';
+import { gradePixels, nightGrades, stableLight } from '../west-forest/night-palette.mjs';
+
+import travel from '../west-forest/woodland-travel.js';
+const torchFalloff = travel.falloff;
 
 test('night grade cools shadow, preserves warm lamp contrast and has identical alpha', () => {
   const src = [70,92,54,255, 146,123,102,155, 255,224,138,255, 74,64,117,0];

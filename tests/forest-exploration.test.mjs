@@ -25,14 +25,37 @@ test('forest passages preserve the existing house and river physics',()=>{
   const start=html.indexOf('const buildings='),end=html.indexOf('\n    ];',start)+7;
   const geometry=html.slice(html.indexOf('const foundations=['),html.indexOf('    function toast('));
   const worldScope={forest,window:{},document:{createElement:()=>createCanvas(1,1)},performance:{now:()=>0},diagnostics:{},bootAt:0};
-  vm.runInNewContext(`const W=1536,H=1024,poly=(...p)=>p;${html.slice(start,end)}${geometry};globalThis.world={free,lineFree,buildings};`,worldScope);
-  const {free,lineFree}=worldScope.world;
+  vm.runInNewContext(`const W=1536,H=1024,poly=(...p)=>p;${html.slice(start,end)}${geometry};globalThis.world={free,lineFree,nearest,buildings};`,worldScope);
+  const {free,lineFree,nearest}=worldScope.world;
   for(const [name,x,y] of [['southern hollow',709,943],['south pines',650,927],['western thicket',125,550],['north canopy',708,101]])
     assert.equal(free(x,y),true,`${name} should be accessible under forest cover`);
   assert.equal(free(600,750),false,'shop foundation is still solid');
   assert.equal(free(1370,805),false,'current in the middle of the river remains blocked');
   assert.equal(free(1533,970),false,'the edge of the world is still barred');
   assert.ok(lineFree({x:618,y:954},{x:709,y:943}),'the hollow is reachable through its trees');
+  for(const [x,y] of forest.trunkFeet)assert.equal(free(x,y),false,`painted trunk at ${x},${y}`);
+  for(const [x,y] of [[810,966],[746,962],[788,976],[830,952],[1399,765]]){
+    assert.equal(free(x,y),false,`rock or river at ${x},${y}`);
+  }
+  for(const [x,y] of [[104,586],[810,966],[1488,777]]){
+    const recovered=nearest({x,y},150);
+    assert.ok(recovered && free(recovered.x,recovered.y),'standing saves recover to nearby dry feet');
+  }
+  const corridors=[
+    [[187,572],[166,567],[149,557],[141,551]],
+    [[671,825],[667,844],[669,861],[676,884]],
+    [[141,551],[125,545],[102,549],[88,553],[86,569],[99,572]],
+    [[676,884],[684,901],[695,913],[706,925],[722,930],[734,941]],
+    [[700,136],[720,118],[744,114],[755,128]],
+    [[1458,875],[1470,887],[1483,894],[1495,901],[1505,910],[1504,923],[1489,934],[1470,936],[1460,930]],
+    [[1398,685],[1398,736],[1415,743],[1457,745]]
+  ];
+  for(const path of corridors){
+    for(let i=1;i<path.length;i++){
+      const [x,y]=path[i-1],[u,v]=path[i];
+      assert.ok(lineFree({x,y},{x:u,y:v}),`clear woodland from ${x},${y} to ${u},${v}`);
+    }
+  }
 });
 
 test('forest discovery, encounter routing and battle assets are wired to production systems',()=>{

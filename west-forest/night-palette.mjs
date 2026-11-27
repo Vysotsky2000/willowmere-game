@@ -61,22 +61,6 @@ export function nightCanvas(image, palette, layout = null) {
   return canvas;
 }
 
-export const torchFalloff = Object.freeze([
-  [0, 0], [.23, .025], [.44, .19], [.66, .55], [.87, .8], [1, .87]
-].map(Object.freeze));
-
-export function shadeBeyondTorch(ctx, hero, mounted, camera, width, height, scale) {
-  const x = hero.x + (hero.face === 'left' ? -8 : 8);
-  const y = hero.y - (mounted ? 47 : 30);
-  const shade = ctx.createRadialGradient(x, y, 10, x, y, 218);
-  for (const [at, opacity] of torchFalloff) shade.addColorStop(at, 'rgba(2,7,16,' + opacity + ')');
-  ctx.save();
-  ctx.fillStyle = shade;
-  ctx.fillRect(camera.x - width / (2 * scale), camera.y - height / (2 * scale), width / scale, height / scale);
-  ctx.restore();
-}
-
-
 export function paintStableTorch(ctx, hero, mounted) {
   const x = hero.x + (hero.face === 'left' ? -8 : 8), y = hero.y - (mounted ? 41 : 27);
   const glow = ctx.createRadialGradient(x, y, 3, x, y, 95);

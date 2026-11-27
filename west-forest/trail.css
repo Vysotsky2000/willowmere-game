@@ -343,20 +343,20 @@ dialog p {
   opacity: 0.95;
 }
 
-#forest-light {
+#forest-light, #forest-daylight {
   width: 100%;
   margin-top: 14px;
 }
-#forest-light::after {
+#forest-light::after, #forest-daylight::after {
   content: ' · Off';
 }
-#forest-light[aria-pressed="true"]::after {
+#forest-light[aria-pressed="true"]::after, #forest-daylight[aria-pressed="true"]::after {
   content: ' · On';
 }
 #forest-light[data-loading="true"]::after {
   content: none;
 }
-#forest-light[aria-pressed="true"] {
+#forest-light[aria-pressed="true"], #forest-daylight[aria-pressed="true"] {
   border-color: #b8cbe4;
   color: #e2efff;
 }
