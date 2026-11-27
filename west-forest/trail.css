@@ -56,6 +56,7 @@ h2 {
     serif;
   margin: 0;
 }
+.location #herd-progress{color:#f1ce86;font-size:.75rem;font-weight:650}
 .location p {
   font-size: 0.84rem;
   margin: 4px 0 0;

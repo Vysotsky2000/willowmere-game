@@ -376,6 +376,12 @@ function sync() {
   const dayButton = $('forest-daylight');
   if (dayButton) dayButton.setAttribute('aria-pressed', String(lighting === 'daylight'));
   hudText($('clue'), selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1]);
+  const tally = $('herd-progress');
+  const showTally = quest.started && !quest.trained;
+  if(tally.hidden===showTally)tally.hidden=!showTally;
+  hudText(tally, showTally
+    ? quest.home.length + ' of ' + herd.length + ' home' + (quest.following.length ? ' · ' + quest.following.length + ' following' : '')
+    : '');
   refreshWestSound();
   go.hidden = !id;
   hudText(go, at ? verb(id) : p ? (route.length ? 'Walking to ' : 'Walk to ') + p.name : '');
