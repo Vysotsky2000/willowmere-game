@@ -21,7 +21,7 @@ function css(){
 }
 window.WillowmereCrowNest = function(M, host, exercise){
  var b=M.battle, size=Number(exercise.question.split(' ')[0]), target=size*exercise.answer;
- var count=0, resolved=false, hidden=Number(M.s.level)>=3;
+ var count=0, resolved=false;
  css();
  host.insertAdjacentHTML('beforeend',
   '<div class="cn-nest" id="cn-nest" aria-live="polite"><div class="cn-twigs" id="cn-twigs"></div><div class="cn-total" id="cn-total"></div></div>'+
@@ -32,8 +32,8 @@ window.WillowmereCrowNest = function(M, host, exercise){
   undo.disabled=count===0;feed.disabled=count===0;src.disabled=count>=9;
   twigs.innerHTML='';
   for(var i=0;i<count;i++){var s=document.createElement('span');s.className='cn-bundle';s.textContent=size;twigs.appendChild(s);}
-  total.textContent=hidden?'Fill the nest to '+target+' · '+count+(count===1?' bundle':' bundles'):'Nest: '+count*size+' of '+target;
-  nestEl.style.setProperty('--fill',hidden?'0%':Math.min(100,100*count*size/target)+'%');
+  total.textContent='Clarity · Nest: '+count*size+' of '+target;
+  nestEl.style.setProperty('--fill',Math.min(100,100*count*size/target)+'%');
  }
  function live(){return M.battle===b&&!M.battleDone&&!b.busy&&!resolved;}
  function add(){

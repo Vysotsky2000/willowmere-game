@@ -623,7 +623,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
-<script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=stableart1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/crow-nest.js?v=clarity1"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=stableart1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -982,6 +982,13 @@ if(M.dismissToast)M.dismissToast();
 clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
+if(id==='crow'&&source==='roam'&&!M.s.testKit&&window.WillowmereClarity){
+ const clarity=window.WillowmereClarity;
+ M.battle.clarityToken=clarity.ticket(M.KEY,location.search,sessionStorage);
+ const effect=clarity.encounter(M.s,M.battle.clarityToken);
+ M.battle.clarity=effect.aided;
+ if(effect.spent)M.save();
+}
 M.battle.shelfShade=id==='moonshade'&&source==='library'&&document.documentElement.dataset.libraryShade==='library-shade';
 M.BattleArt?.loadEnemy?.(M.battle);
 var roadRat=id==='rat'&&source==='roam'&&!M.s.testKit;
@@ -1114,7 +1121,7 @@ M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equipped
 '<div class="question">'+M.esc(exercise.question)+'</div>'+
 (exercise.hint?'<p class="battle-math-hint">'+M.esc(exercise.hint)+'</p>':'');
 var panel=M.$("combat-question");
-if(M.battle.id==="crow" && window.WillowmereCrowNest){
+if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
  window.WillowmereCrowNest(M, panel, exercise);
 }else if(window.WillowmereLegacyEncounters?.applies(M.battle.id,M.battle.source,M.s.testKit)==='mice'){
  window.WillowmereLegacyEncounters.mountRats(M,panel,exercise);
@@ -1299,6 +1306,7 @@ M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
 M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
+window.WillowmereClarity?.settle(M.s,b.clarityToken);
 M.battleDone=true;window.WillowmereBattleMusic?.stop();M.animateBattle("victory");M.$("monster").classList.add("dead");
 var reward=b.questVictory?34:(b.source==="roam"?10:b.enemy.gold);
 M.s.gold+=reward;M.s.winCount++;
@@ -1358,6 +1366,9 @@ if(b.source==='roam'){
  if(b.id==='crow'&&!M.s.testKit){
    window.WillowmereInventory.changeIngredient(M.s,'crowMeat',1);
    itemNotice+='<div class="feature"><strong>Crow meat</strong><small>Mara bakes it into a root pie.</small></div>';
+   if(!b.clarity&&firstBattleEligible&&origin?.[3]===true&&window.WillowmereClarity?.earn(M.s)){
+     itemNotice+='<div class="feature"><strong>Found: Clarity Potion</strong><small>Drink it in Pack → Finds for help in your next Dusk Crow fight.</small></div>';
+   }
  }
  var params=new URLSearchParams(location.search);
  var dropped=window.WillowmereLoot.rollDrop(M.s,{
@@ -1393,6 +1404,7 @@ var b=M.battle;if(!b||M.battleDone)return;
 try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
 M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
+window.WillowmereClarity?.settle(M.s,b.clarityToken);
 M.battleDone=true;window.WillowmereBattleMusic?.stop();M.animateBattle("defeat");
 var witness=b.id==='night-witness';
 var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&(window.WillowmereInventory?.weaponDamage?.(M.s)??M.WEAPONS[M.s.weapon].damage)<=b.enemy.armor;

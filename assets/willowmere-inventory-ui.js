@@ -149,6 +149,12 @@
       content.innerHTML=cabinet.badgeView(c,inVillage);
     }else{
       content.innerHTML=cabinet.findsView(c,tab==='letters');
+      const potion=inVillage&&window.WillowmereClarity?.status(s);
+      if(tab==='keepsakes'&&(potion?.bottle||potion?.primed)){
+        content.insertAdjacentHTML('afterbegin','<article class="wmi-item"><span class="wmi-symbol" aria-hidden="true">✧</span>'+
+          '<div><strong>Clarity Potion</strong><small>'+ (potion.primed?'Ready for your next Dusk Crow fight.':'Shows the running total in your next Dusk Crow fight.')+'</small></div>'+
+          (potion.bottle&&!potion.primed?'<button type="button" data-wmi-action="drink-clarity">Drink</button>':'')+'</article>');
+      }
     }
     noticeElement.textContent=notice;
   }
@@ -175,6 +181,16 @@
     const target=event.target.closest('button');if(!target)return;
     if(target.dataset.wmiAction==='close'){close();return;}
     if(openKey!==profiles.saveKey()){openKey=profiles.saveKey();navigate('hero');return;}
+    if(target.dataset.wmiAction==='drink-clarity'){
+      if(!inVillage||isFighting())return;
+      const s=read();
+      if(window.WillowmereClarity?.drink(s)){
+        notice='Clarity ready for your next Dusk Crow fight.';
+        write(s);render();
+        veil.querySelector('[data-wmi-tab="keepsakes"]')?.focus();
+      }
+      return;
+    }
     if(target.dataset.wmiTab){
       navigate(target.dataset.wmiTab);
       if(!target.isConnected)content.querySelector('button')?.focus({preventScroll:true});
