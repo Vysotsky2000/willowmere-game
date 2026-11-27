@@ -72,6 +72,6 @@ test('the cottage keeps short next actions visible in the HUD without changing q
  assert.doesNotMatch(html,/id="hint" class="screen-reader-only"/);
  for(const hint of ['Read the journal on the workbench.','Examine the stopped clock.','Lift the mirror cloth.',
    'Examine the blue handbell by the door.','Ring the blue handbell again.','Talk to Ilya Thorn.',
-   'Next: Visit the Alchemist’s Workshop.'])assert(html.includes(hint),hint);
+   'Take Ilya’s bell to the Workshop.'])assert(html.includes(hint),hint);
  assert.match(html,/if\(hint.textContent!==nextHint\)hint.textContent=nextHint/);
 });

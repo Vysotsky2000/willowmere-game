@@ -16,7 +16,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 .objective{grid-row:2;grid-column:1;justify-self:start;max-width:min(235px,72vw);margin:0;padding:7px 10px;border:1px solid #9e885f;border-radius:9px;background:#132128eb;color:#f3ddad;font:650 12px/1.35 system-ui,sans-serif;box-shadow:0 4px 10px #0007}
 .top #leave{grid-column:2}
 .top .walk-guide{grid-column:2;grid-row:2;align-self:start;min-height:45px;background:linear-gradient(145deg,#594a32,#232c2c);border-color:#a79064}.walk-guide[hidden]{display:none}
-.note{grid-column:1/-1}.top:has(.walk-guide[hidden]) .objective{grid-column:1/-1}
+.note{grid-column:1/-1}.top:not(:has(.walk-guide:not([hidden]))) .objective{grid-column:1/-1}
 .bottom{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 10px;pointer-events:none}.actions{pointer-events:auto;display:flex;flex-direction:column;gap:9px}.actions button{min-width:90px}#interact{background:linear-gradient(145deg,#806236,#31352f);border-color:#e3c48f;box-shadow:0 0 20px #edbc5742}
 #interact[hidden],#dialog-shade[hidden]{display:none}.note{grid-row:3;justify-self:center;max-width:85%;min-width:min(180px,100%);text-align:center;background:#0a1a25ea;border:1px solid #b09a75;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}.note.show{opacity:1}
 #dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#030810d3;backdrop-filter:blur(4px)}.dialog{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(160deg,#1c3039,#0a1a25);border:1px solid #c0a276;outline:2px solid #141920;border-radius:15px;padding:15px;box-shadow:0 24px 60px #000e}.dialog-top{display:flex;align-items:flex-start;gap:12px}.portrait{width:105px;height:120px;flex:none;object-fit:cover;object-position:center 24%;background:#132027;border:1px solid #a1845e;border-radius:9px}.portrait[hidden]{display:none}.dialog h2{font-size:20px;margin:1px 0 9px;color:#ffe3b8}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e6dcc9;white-space:pre-line;min-height:85px;margin:0}.dialog-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin-top:16px}.dialog-actions button.primary{background:linear-gradient(140deg,#755a30,#36413a)}
@@ -26,7 +26,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 </head>
 <body>
 <canvas id="scene" aria-label="Explore the Bellkeeper's Cottage. Drag the joystick, use arrow keys, or tap the floor to walk."></canvas>
-<div class="top"><p id="hint" class="objective" role="status" aria-live="polite">Entering the cottage…</p><button id="leave">↶ Village</button><button id="walk-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Walk there</button><div id="note" class="note" role="status"></div></div>
+<div class="top"><p id="hint" class="objective" role="status" aria-live="polite">Entering the cottage…</p><button id="leave">↶ Village</button><button id="walk-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Walk there</button><button id="workshop-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Find the Workshop</button><div id="note" class="note" role="status"></div></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 (()=>{'use strict';
 const W=1024,H=1536,key=window.WillowmereProfiles.saveKey(),profiles=window.WillowmereProfiles;
 const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false}),hint=document.querySelector('#hint'),interact=document.querySelector('#interact'),note=document.querySelector('#note');
-const guide=document.querySelector('#walk-guide');
+const guide=document.querySelector('#walk-guide'),workshopGuide=document.querySelector('#workshop-guide');
 const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
 const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v1.svg',wraith:'./bellwraith-v1.svg'};
 const map=new Image();map.src=art.room;const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
@@ -77,7 +77,7 @@ const objectiveStops={
  handbell:{x:176,y:1298},keeper:{x:717,y:751}
 };
 function objective(story){
- if(story.cottageComplete)return [null,'Next: Visit the Alchemist’s Workshop.'];
+ if(story.cottageComplete)return [null,story.alchemistWorkshopComplete?'Ilya is safe.':'Take Ilya’s bell to the Workshop.'];
  if(story.cottageShadeDefeated)return ['keeper','Talk to Ilya Thorn.'];
  if(story.cottageBellTuned)return ['handbell','Ring the blue handbell again.'];
  if(story.cottageMirrorHeard)return ['handbell','Examine the blue handbell by the door.'];
@@ -177,15 +177,16 @@ function chair(){const s=read();openDialog('The empty rocking chair',s.story.cot
 function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();return;}
  if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;
  const ring=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.bellkeeper);save(s);
- openDialog('Ilya Thorn · The Bell That Stole a Name','“Go to the Alchemist’s Workshop next. Tell him Ilya sent you.” Ilya presses a tiny copper listening bell into your palm. He also offers you '+(ring?'his Whisper Ring, which grants +1 Spot when equipped.':'a copper ring, though you already own its twin.')+'\n\nQuest complete · +12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag':''),
- [{label:'Back to village',primary:true,act:leave},{label:'Ask about the forest',act:()=>openDialog('Ilya · The roots below','“Something rings under the southern forest. Not a tower bell—a warning from before the village was built. Seek the stones when the trees hide you, and do not answer any voice calling your name twice.”',[{label:'I will remember'}],art.keeper)}],art.keeper);return;}
+ openDialog('Ilya Thorn · The Bell That Stole a Name','Take this bell to the Alchemist’s Workshop next.\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
+ [{label:'Find the Workshop',primary:true,act:()=>leave(true)},{label:'Ask about the forest',act:()=>openDialog('Ilya · The roots below','“Something rings under the southern forest. Not a tower bell—a warning from before the village was built. Seek the stones when the trees hide you, and do not answer any voice calling your name twice.”',[{label:'I will remember'}],art.keeper)}],art.keeper);return;}
  openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
  [...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
  {label:'Tell me about the old forest',primary:true,act:()=>openDialog('Ilya · The Listening Stones','“I once buried a bell beneath a ring of stones in the southern woods. There were moths with silver wings watching me. There are older things than the night in those trees.”',[{label:'Thank you'}],art.keeper)},{label:'Goodbye'}],art.keeper);
 }
 function battle(){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-cottage-combat','1');sessionStorage.setItem('willowmere-cottage-foe','bellwraith');sessionStorage.setItem('willowmere-cottage-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
  document.body.style.transition='filter .22s';document.body.style.filter='brightness(.22)';setTimeout(()=>location.assign('/combat/?villageEncounter=bellwraith'),240);}
-function leave(){persist();route=[];joystick?.reset();location.assign('/village-2d/');}
+function leave(toWorkshop=false){persist();route=[];joystick?.reset();location.assign(toWorkshop===true?'/village-2d/?route=alchemist-workshop':'/village-2d/');}
+workshopGuide.onclick=()=>leave(true);
 document.querySelector('#leave').onclick=leave;
 function closest(){let result=null,d=140;const list=read().story.cottageShadeDefeated?[...things,keeper]:things;
  for(const t of list){const distance=Math.hypot(hero.x-t.x,hero.y-t.y);if(distance<d){result=t;d=distance;}}return result;}
@@ -230,6 +231,7 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||w
  const [nextTarget,nextHint]=objective(s.story);
  const hideGuide=!nextTarget||near?.id===nextTarget;
  if(guide.hidden!==hideGuide)guide.hidden=hideGuide;
+ workshopGuide.hidden=!(s.story.cottageComplete&&!s.story.alchemistWorkshopComplete);
  if(hint.textContent!==nextHint)hint.textContent=nextHint;
  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.cottageComplete);
 }
