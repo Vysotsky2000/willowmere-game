@@ -538,11 +538,11 @@
             '<p>'+escapeText(state.className||'Fighter')+' · Level '+Math.max(1,Number(state.level)||1)+
             ' · '+Math.max(0,Number(state.gold)||0)+' gold</p>'+
             '<div class="slot-row"><button class="primary" data-sheet-action="'+(isActive?'close':'select-character')+
-            '" data-slot="'+slot+'">'+(isActive?'Continue':'Play this character')+'</button></div>'+
+            '" data-slot="'+slot+'">'+(isActive?'Continue':'Play this character')+'</button>'+
+            '<button class="delete-save" data-sheet-action="ask-delete-save" data-slot="'+slot+'" aria-label="Delete save in slot '+slot+'">Delete save</button></div>'+
             '<div class="slot-row"><label>Rename character<input maxlength="22" data-rename-slot="'+slot+
             '" value="'+escapeText(profiles.displayName(slot))+'" aria-label="Rename character in slot '+slot+
-            '"></label><button data-sheet-action="rename-character" data-slot="'+slot+'">Save name</button></div>'+
-            '<div class="slot-row"><button class="delete-save" data-sheet-action="ask-delete-save" data-slot="'+slot+'" aria-label="Delete save in slot '+slot+'">Delete save</button></div>';
+            '"></label><button data-sheet-action="rename-character" data-slot="'+slot+'">Save name</button></div>';
         }else if(profiles.occupied(slot)){
           html+='<p>Save could not be read.</p><div class="slot-row"><button class="delete-save" data-sheet-action="ask-delete-save" data-slot="'+slot+'" aria-label="Delete save in slot '+slot+'">Delete save</button></div>';
         }else{
