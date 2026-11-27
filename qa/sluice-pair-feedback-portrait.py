@@ -20,7 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
     browser = pw.chromium.launch(**launch)
     base = os.getenv('WM_DUEL_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
-    seed = {'started': True, 'story': {'gardenRootsComplete': True}, 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
+    seed = {'started': True, 'className':'Fighter','skills':{'Ride':1},'level':4, 'story': {'gardenRootsComplete': True}, 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
     for width, height in ((393, 852), (320, 680)):
         ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page = ctx.new_page()
@@ -92,6 +92,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                     button('Begin phase two').tap()
             expect(status).to_contain_text('Victory')
         finish()
+        rewards=page.get_by_role('list',name='New rewards')
+        expect(rewards).to_contain_text('Mill Gatekeeper')
+        expect(rewards).to_contain_text('Pack · Badges')
+        expect(rewards).to_contain_text('Sluice seal')
+        expect(rewards).to_contain_text('Pack · Finds')
+        rewards.locator('img').evaluate('(image)=>image.decode()')
+        expect(button('Return to the Old Mill')).to_be_in_viewport()
+        if os.getenv('WM_VICTORY_SHOTS'):
+            page.screenshot(path=f'{os.environ["WM_VICTORY_SHOTS"]}-{width}.png')
         got=read()
         assert got=={**seed,'story':{**seed['story'],'sluiceWardenDefeated':True},'inventory':{**seed['inventory'],'sluiceSeal':True}}, got
         page.reload(wait_until='domcontentloaded',timeout=65000)
@@ -99,9 +108,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         button('Begin the duel').tap()
         if width==393:
             finish()
+            expect(rewards).to_have_count(0)
             assert read()==got
-            button('Return to the Old Mill').tap()
-            expect(page).to_have_url(base+'/village-2d/')
+        else:
+            page.reload(wait_until='domcontentloaded',timeout=65000)
+        # The header Leave is available during practice; the 393px replay uses
+        # the separate victory exit. Both must return to the same saved Pack.
+        button('Return to the Old Mill' if width==393 else 'Leave').tap()
+        expect(page).to_have_url(base+'/village-2d/')
+        page.locator('.wmi-open').tap()
+        page.locator('[data-wmi-tab="keepsakes"]').tap()
+        expect(page.locator('[data-wc-id="sluiceSeal"]')).to_be_visible()
+        page.locator('[data-wmi-tab="badges"]').tap()
+        expect(page.locator('[data-wc-id="mill-gatekeeper"]')).to_be_visible()
         assert not errors,errors
         ctx.close()
         print(f'PASS {width}px: only the two chosen cards flash; both selection orders, no wrong-answer penalty, two phases, one seal, and replay.')

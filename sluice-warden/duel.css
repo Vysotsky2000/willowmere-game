@@ -31,3 +31,9 @@ button:focus-visible{outline:3px solid #fff0b5;outline-offset:2px}
 .primary{background:#6a5232;border-color:#dfb97c;color:#fff4d7;padding-inline:18px}
 @media(max-height:700px){.arena{height:clamp(185px,39dvh,350px)}.match-column button{min-height:47px}}
 @media(prefers-reduced-motion:reduce){.match-column button.new-card{animation:none}}
+
+.reward-receipt{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px;max-width:24rem}
+.reward-receipt li{display:flex;align-items:center;gap:10px;padding:6px 9px;background:linear-gradient(100deg,#3c362a,#1a2b2b);border:1px solid #a48359;border-radius:8px}
+.reward-receipt strong{display:block;color:#fff0ca;font:700 17px/1.2 Georgia,serif}
+.reward-receipt small{color:#ecd6a8;font-size:12px}
+.reward-mark{width:39px;height:39px;flex:none;object-fit:contain;display:grid;place-items:center;color:#ebc57c;font:700 26px Georgia,serif}
