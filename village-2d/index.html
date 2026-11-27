@@ -171,7 +171,7 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=pockets1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=outfit-demand1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=pockets1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=grounded1"></script>
   <script src="/skill-challenge.js?v=searchVisual1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -2724,8 +2724,8 @@
       leafInk.restore();
       g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(leafActor,x,y);g.restore();
     }
+    let walkDistance=0,walkMotion=false;
     function drawHeroBody(g,now){
-      const moving=route.length>0||joystick?.magnitude>.1||pressed.size>0||keyDirs.size>0;
       if(mounted && !riverSwim.isActive() && villagePony.naturalWidth){
         const pose=woodlandTravel.riderPose(hero);
         g.save();g.translate(hero.x,hero.y);
@@ -2735,10 +2735,10 @@
         return;
       }
       const row=hero.face==='up'?2:hero.face==='down'?0:1;
-      const frame=moving?[1,0,1,2][Math.floor(now/145)%4]:1;
+      const frame=window.WillowmereAppearance.stride(walkDistance,49.6,walkMotion);
       // Restore the original village scale; indoor characters remain larger.
       // Equipment variants still draw through the shared painted atlas system.
-      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,fallback:preparedHeroAtlas()}))return;
+      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,grounded:!riverSwim.isActive(),fallback:preparedHeroAtlas()}))return;
       // If the atlas genuinely fails, the existing drawn adventurer keeps
       // traversal playable. Never flash the old flat sprite during loading.
       if(heroWalkAtlas.complete)drawLegacyHero(g,now);
@@ -3484,6 +3484,8 @@
       if(riverSwim.isActive()){dx=0;dy=1;if(!window.WillowmereRiverEntry?.isPlaying())riverSwim.tick(dt);}
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
+      walkMotion=!mounted&&!riverSwim.isActive()&&moved>.08&&moved<22;
+      if(walkMotion)walkDistance+=moved;else if(moved>=22)walkDistance=0;
       const forestHere=!!forest.zoneAt(hero),forestCanopy=forest.canopyAt(hero);
       // Ease the change at the border so the road keeps its normal village lighting.
       const inWoods=forestHere || (hero.x>1420 && hero.y>810 && forest.within(hero,forest.eastMeadow));
