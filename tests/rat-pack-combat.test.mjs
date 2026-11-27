@@ -197,3 +197,32 @@ test('Fallback products do not dip below 4 × 3',()=>{
   assert.equal(q.answer,12);
   assert.equal(q.question,'3 × 4 = ?');
 });
+
+test('Returning road rats mix sixes with carry and borrow; the starting battle still teaches sixes',()=>{
+  const {M}=harness();
+  const starter=Array.from({length:5},()=>M.creatureQuestion('rat'));
+  assert(starter.every(q=>q.kind==='Multiplication'&&q.fact[0]===6));
+  M.s.roamWins=1;
+  const rounds=Array.from({length:5},()=>M.creatureQuestion('rat'));
+  assert.deepEqual(rounds.map(q=>q.kind),['Multiplication','Addition','Multiplication','Subtraction','Multiplication']);
+  assert(rounds.every(q=>q.fact?q.fact[0]===6:q.fact===undefined));
+});
+
+test('Hound and cottage Bellwraith use real carrying and borrowing across every possible roll',()=>{
+  for(const dice of [()=>1,n=>n,n=>Math.ceil(n/2)]) {
+    const {M}=harness({id:'hound'});
+    M.dice=dice;
+    M.battle.houndMathTurn=0;
+    for(const [add,sub] of [
+      [M.creatureQuestion('hound'),M.creatureQuestion('hound')],
+      [(M.battle={id:'bellwraith',source:'cottage'},M.creatureQuestion('bellwraith')),M.creatureQuestion('bellwraith','shield')]
+    ]) {
+      const operands=q=>q.question.match(/^(\d+) [−+] (\d+) = \?$/).slice(1).map(Number);
+      const [a,b]=operands(add),[c,d]=operands(sub);
+      assert(a>=10&&b>=10&&c>=10&&d>=10);
+      assert.equal(add.answer,a+b);
+      assert.equal(sub.answer,c-d);
+      assert(a%10+b%10>=10&&c%10<d%10&&c>d);
+    }
+  }
+});

@@ -69,7 +69,7 @@
     render();
   }
   function askShield(M,b){
-    const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id);
+    const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id,'shield');
     if(typeof b.legacyUntimed!=='boolean')b.legacyUntimed=reduced();
     host.innerHTML='<div class="legacy-shield" aria-label="Bellwraith shield challenge">'+
       '<div class="legacy-shield-frame"><strong>Raise your shield</strong><p>'+M.esc(exercise.question)+'</p></div>'+

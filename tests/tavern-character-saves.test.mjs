@@ -192,9 +192,9 @@ assert(village.includes('data-sheet-action="toggle-horror"')&&village.includes('
 assert(combat.includes("if(id==='candlegrin')")&&combat.includes('M.candleSpeak=function(b)')&&combat.includes('candlegrinDefeated=true'),
   'the masked intruder should have a bespoke battle, spoken clues, and persistent victory');
 // Execute the actual combat problem generator with randomized dice rather
-// than merely checking that its text appears. Platon should never face
-// regrouping or large multiplication beyond the currently chosen curriculum.
-const creatureMethod=source('combat/index.html').match(/const battleTables=[\s\S]*?M\.creatureQuestion=function\(id\)\{[\s\S]*?\n\};/);
+// than merely checking that its text appears. The hound practices
+// regrouping; other creatures retain their established multiplication levels.
+const creatureMethod=source('combat/index.html').match(/const battleTables=[\s\S]*?M\.creatureQuestion=function\(id,phase\)\{[\s\S]*?\n\};/);
 assert(creatureMethod,'combat question generator should exist');
 const mathWorld=createContext({M:{dice:n=>1+Math.floor(Math.random()*n)}});
 new Script(creatureMethod[0]).runInContext(mathWorld);
@@ -207,10 +207,10 @@ for(const id of ['crow','hound','candlegrin','moonshade','shadecat','slime'])for
     assert(q.answer>=3 && q.answer<=9,id+' answer should be in 3–9');
   }else if(id==='hound'){
     const [,left,operation,right]=q.question.match(/^(\d+) ([+−]) (\d+) = \?$/)||[];
-    assert(left&&operation&&right,'hound should ask simple two-digit sums');
+    assert(left&&operation&&right,'hound should ask two-digit place-value problems');
     const a=Number(left),b=Number(right);
     assert.equal(operation==='+'?a+b:a-b,q.answer);
-    assert(operation==='+'?(a%10+b%10<10):(a%10>=b%10),'hound should avoid regrouping');
+    assert(operation==='+'?(a%10+b%10>=10):(a%10<b%10),'hound should use regrouping');
   }else assert(q.answer>=9 && q.answer<=81,'ordinary foe should use familiar 3–9 tables');
 }
 
