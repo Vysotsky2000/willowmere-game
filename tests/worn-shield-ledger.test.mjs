@@ -33,7 +33,7 @@ test('Real Torren dialogue guides both paths and returns the ledger once across 
  vm.runInNewContext(readFileSync(new URL('../shop/torren-first-night.js',import.meta.url),'utf8'),scope);
  let returnToChoices;
  scope.window.TorrenFirstNight.open=back=>{returnToChoices=back;};
- vm.runInNewContext(part(' function brokenShelves()',' function questHint()')+part(' function interactAt(point)',' function leave()'),scope);
+ vm.runInNewContext(part(' function brokenShelves()',' function questHint()')+part(' function interactAt(point)',' function leave('),scope);
  const option=re=>menu.find(x=>re.test(x.text))?.do();
  scope.speak();assert.deepEqual(s,{story:{shopDoorOpen:true,torrenNightSeen:true},gold:0});
  assert.equal(menu.length,0);returnToChoices();assert(menu.some(x=>/Can I help repair/.test(x.text)));

@@ -72,7 +72,7 @@
  let ledgerStage=ledger.stage(read());
  const questObjective=document.querySelector('#objective'),guide=document.querySelector('#repair-guide'),bench=window.WillowmereRepairBench;
  function outfitterObjective(f){
-  if(f.outfitterQuestComplete)return f.cottageComplete?'':'Find the Bellkeeper’s Cottage on Village Map.';
+  if(f.outfitterQuestComplete)return f.cottageComplete?'':'Find the Bellkeeper’s Cottage';
   if(!f.outfitterQuest)return 'Talk to Torren.';
   return f.outfitterStage?'Inspect the old armour on the right.':'Inspect the chipped swords on the left.';
  }
@@ -81,7 +81,7 @@
   return f.outfitterQuest?(f.outfitterStage?'shelf':'racks'):'merchant';
  }
  function visitStop(id){
-  if(id==='village'){leave();return;}
+  if(id==='village'){leave(true);return;}
   const point=room.points.find(p=>p.id===id);
   if(!point)return;
   close();
@@ -215,12 +215,12 @@
   }
   f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';
   s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);
-  say('Torren Ash','“The seam holds. Hear that?” A bell answers from the woods.\n\nFind Ilya at the Bellkeeper’s Cottage in the southern woods. I’ve marked the way on your Village Map.',
-   [{text:'Back to village',primary:true,do:leave},{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
+  say('Torren Ash','The seam holds. Hear that bell? Find Ilya at the Bellkeeper’s Cottage.',
+   [{text:'Find the Bellkeeper’s Cottage',primary:true,do:()=>leave(true)},{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
  }
  function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'stock-ledger':inspectLedger();break;case'exit':leave();break;}}
  function nearest(){const point=ledger.point;return ledgerStage==='looking'&&Math.hypot(hero.x-point.x,hero.y-point.y)<point.r?point:room.nearest(hero);}
- function leave(){if(leaving)return;leaving=true;try{sessionStorage.setItem('willowmere-shop-village-return',JSON.stringify({x:602,y:803,at:Date.now()}));}catch(e){}location.assign('/village-2d/');}
+ function leave(toIlya=false){if(leaving)return;leaving=true;try{sessionStorage.setItem('willowmere-shop-village-return',JSON.stringify({x:602,y:803,at:Date.now()}));}catch(e){}location.assign(toIlya===true?'/village-2d/?route=bellkeepers-cottage':'/village-2d/');}
  document.querySelector('#leave').onclick=leave;document.querySelector('#trade').onclick=trade;document.querySelector('#close').onclick=close;
  veil.onclick=e=>{if(e.target===veil)close();};
  inspect.onclick=()=>{const p=nearest();if(p)interactAt(p);};
