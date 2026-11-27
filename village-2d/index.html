@@ -72,6 +72,9 @@
     .sheet .skill-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}.sheet .rune {font-size:24px;color:#e8bc75}.sheet .quiz-answer {min-width:70px;font-size:19px;}
     .save-card {border:1px solid #927d598c;border-radius:12px;padding:12px 13px;margin:10px 0;background:#09192388;}
     .save-card.active {border-color:#e3ba70;background:#39402b6b;}
+    .sheet button.danger {background:#49272d;color:#ffe1d4;border-color:#c2827e;}
+    .sheet .save-confirm {color:#f6d4bf;}
+    .sheet .slot-row .delete-save {margin-left:auto;}
     .save-card h3 {margin:0 0 5px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
     .save-card h3 span {font:650 10px system-ui,sans-serif;letter-spacing:.07em;color:#e5c582;text-transform:uppercase;}
     .save-card .slot-row {display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:9px;}
@@ -172,7 +175,7 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js?v=normalgear1"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
   <script src="/skill-challenge.js?v=searchVisual1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -450,6 +453,9 @@
     const villagePony=new Image();
     if(canRide)villagePony.src='/west-forest/pony.svg';
     addEventListener('storage',e=>{
+      if(!changingCharacter&&window.WillowmereProfiles.saveKey()!==saveKey){
+        changingCharacter=true;location.replace('/village-2d/');return;
+      }
       if(e.key===saveKey+'-west-forest-light-v1')setVillageForestLight(woodlandTravel.lightMode(saveKey));
     });
     const sheetShade=document.querySelector('#sheet-shade');
@@ -458,7 +464,7 @@
     const savesButton=document.querySelector('#characters');
     const sheetClose=document.querySelector('#sheet-close');
     const profiles=window.WillowmereProfiles;
-    let changingCharacter=false;
+    let changingCharacter=false,pendingDelete=null;
     const skillAbility={Climb:'STR',Swim:'STR',Ride:'DEX','Open Lock':'DEX',Spot:'WIS',Hide:'DEX'};
     function readProgress(){
       let saved=null;
@@ -476,7 +482,10 @@
         story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false,...(saved.story||{})},
         inventory:{lockpickTools:false,...(saved.inventory||{})}};
     }
-    function saveProgress(s){try{localStorage.setItem(saveKey,JSON.stringify(s));return true;}catch(e){return false;}}
+    function saveProgress(s){
+      if(changingCharacter||profiles.saveKey()!==saveKey)return false;
+      try{localStorage.setItem(saveKey,JSON.stringify(s));return true;}catch(e){return false;}
+    }
     function saveVillagePosition(){
       if(horrorPreview||riverSwim.isActive()||witnessTransition||changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return;
       // Reload immediately before merging to avoid losing newly earned XP.
@@ -516,10 +525,11 @@
       sheetShade.hidden=true;sheetContent.innerHTML='';
     }
     function openCharacters(){
+      pendingDelete=null;
       const mustChoose=!profiles.selectedExplicitly();
       let html='<div class="rune">✦</div><h2>Your characters</h2>'+
         '<p>Choose a hero to continue, or begin another adventure. Each has separate XP, health, equipment, skills, quests and village position.</p>';
-      for(let slot=1;slot<=3;slot++){
+      for(const slot of profiles.listSlots()){
         const state=profiles.readSlot(slot),isActive=profiles.selectedExplicitly()&&profiles.activeSlot()===slot;
         html+='<div class="save-card'+(isActive?' active':'')+'"><h3>Slot '+slot+
           (isActive?' <span>Playing now</span>':'')+'</h3>';
@@ -531,7 +541,10 @@
             '" data-slot="'+slot+'">'+(isActive?'Continue':'Play this character')+'</button></div>'+
             '<div class="slot-row"><label>Rename character<input maxlength="22" data-rename-slot="'+slot+
             '" value="'+escapeText(profiles.displayName(slot))+'" aria-label="Rename character in slot '+slot+
-            '"></label><button data-sheet-action="rename-character" data-slot="'+slot+'">Save name</button></div>';
+            '"></label><button data-sheet-action="rename-character" data-slot="'+slot+'">Save name</button></div>'+
+            '<div class="slot-row"><button class="delete-save" data-sheet-action="ask-delete-save" data-slot="'+slot+'" aria-label="Delete save in slot '+slot+'">Delete save</button></div>';
+        }else if(profiles.occupied(slot)){
+          html+='<p>Save could not be read.</p><div class="slot-row"><button class="delete-save" data-sheet-action="ask-delete-save" data-slot="'+slot+'" aria-label="Delete save in slot '+slot+'">Delete save</button></div>';
         }else{
           html+='<p>Empty · A fresh adventure awaits.</p>'+
             '<div class="slot-row"><label>Hero name<input data-new-name="'+slot+
@@ -543,10 +556,20 @@
         }
         html+='</div>';
       }
-      html+='<p><small>Saves stay in this browser on this device. Clearing browser data removes them. Existing progress remains in Slot 1.</small></p>';
+      html+='<p><small>Saves stay in this browser on this device. Clearing browser data removes them. A new slot appears when the others are full.</small></p>';
       if(!mustChoose)html+='<div class="skill-actions"><button data-sheet-action="close">Return to the village</button></div>';
       openSheet(html);
       if(mustChoose){sheetShade.dataset.required='character';sheetClose.hidden=true;}
+    }
+    function confirmDeleteSave(slot){
+      if(!profiles.listSlots().includes(slot)||!profiles.occupied(slot))return;
+      pendingDelete={slot,key:profiles.saveKey(slot)};
+      const name=escapeText(profiles.displayName(slot));
+      openSheet('<div class="rune">✦</div><h2>Delete this save?</h2><p><strong>'+name+
+        '</strong> · Slot '+slot+'</p><p class="save-confirm">This permanently removes this hero’s progress. Other saves stay untouched.</p>'+
+        '<div class="skill-actions"><button class="primary" data-sheet-action="keep-save">Keep save</button><button class="danger" data-sheet-action="confirm-delete-save">Permanently delete</button></div>');
+      sheetShade.dataset.required='character';sheetClose.hidden=true;
+      sheetContent.querySelector('[data-sheet-action="keep-save"]')?.focus();
     }
     function goToLevel(){
       keepPlace();location.assign('/combat/?villageLevel=1');
@@ -980,6 +1003,21 @@
             changingCharacter=true;location.replace('/village-2d/');
           }
         }else toast('This slot is occupied or the browser could not save it.');
+      }
+      if(action==='ask-delete-save'){confirmDeleteSave(Number(button.dataset.slot));return;}
+      if(action==='keep-save'){openCharacters();return;}
+      if(action==='confirm-delete-save'){
+        if(!pendingDelete)return;
+        const {slot,key}=pendingDelete;
+        pendingDelete=null;
+        const isPlaying=key===saveKey||profiles.activeSlot()===slot;
+        if(isPlaying)changingCharacter=true;
+        if(!profiles.remove(slot,key)){
+          if(isPlaying)changingCharacter=false;
+          openCharacters();toast('Could not delete this save.');return;
+        }
+        if(isPlaying){location.replace('/village-2d/?characters=1');return;}
+        openCharacters();toast('Save deleted.');return;
       }
       if(action==='rename-character'){
         const slot=Number(button.dataset.slot);
