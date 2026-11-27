@@ -20,6 +20,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 .bottom{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 10px;pointer-events:none}.actions{pointer-events:auto;display:flex;flex-direction:column;gap:9px}.actions button{min-width:90px}#interact{background:linear-gradient(145deg,#806236,#31352f);border-color:#e3c48f;box-shadow:0 0 20px #edbc5742}
 #interact[hidden],#dialog-shade[hidden]{display:none}.note{grid-row:3;justify-self:center;max-width:85%;min-width:min(180px,100%);text-align:center;background:#0a1a25ea;border:1px solid #b09a75;border-radius:10px;padding:9px 12px;font:13px/1.4 system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none}.note.show{opacity:1}
 #dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#030810d3;backdrop-filter:blur(4px)}.dialog{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(160deg,#1c3039,#0a1a25);border:1px solid #c0a276;outline:2px solid #141920;border-radius:15px;padding:15px;box-shadow:0 24px 60px #000e}.dialog-top{display:flex;align-items:flex-start;gap:12px}.portrait{width:105px;height:120px;flex:none;object-fit:cover;object-position:center 24%;background:#132027;border:1px solid #a1845e;border-radius:9px}.portrait[hidden]{display:none}.dialog h2{font-size:20px;margin:1px 0 9px;color:#ffe3b8}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e6dcc9;white-space:pre-line;min-height:85px;margin:0}.dialog-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin-top:16px}.dialog-actions button.primary{background:linear-gradient(140deg,#755a30,#36413a)}
+.dialog.readable-prose .dialog-top{display:block}.dialog.readable-prose .portrait:not([hidden]){float:right;margin:0 0 8px 12px}.dialog.readable-prose .dialog-actions{clear:both}
 @media(max-width:420px){.dialog{padding:12px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}.dialog-actions{grid-template-columns:1fr}}
 </style>
 </head>
@@ -42,6 +43,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="./clock-echo.js"></script>
 <script src="./foreground-alpha.js?v=bell-table-contact1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
+<script src="/assets/story-language.js?v=ru2"></script>
 <script>
 (()=>{'use strict';
 const W=1024,H=1536,key=window.WillowmereProfiles.saveKey(),profiles=window.WillowmereProfiles;
@@ -91,10 +93,16 @@ function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(not
 function persist(){const s=read();s.cottagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
 function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null){route=[];joystick?.reset();keys.clear();shade.hidden=false;
  portrait.hidden=!illustration;if(illustration){portrait.src=illustration;portrait.alt=heading+' · painted illustration';}
- title.textContent=heading;speech.textContent='';actions.innerHTML='';clearInterval(dialogTimer);typing=true;fullLine=line;
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
+ title.textContent=heading;title.lang='en';speech.textContent='';speech.lang='en';actions.innerHTML='';clearInterval(dialogTimer);typing=true;fullLine=line;
+ const language=globalThis.WillowmereStoryLanguage,canTranslate=!!language?.get(line);
+ shade.querySelector('.dialog').classList.toggle('readable-prose',canTranslate);
+ if(canTranslate||matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
  else{let i=0;dialogTimer=setInterval(()=>{i=Math.min(line.length,i+1);speech.textContent=line.slice(0,i);if(i===line.length){clearInterval(dialogTimer);typing=false;}},24);}
  for(const c of choices){const b=document.createElement('button');b.textContent=c.label;b.className=c.primary?'primary':'';b.onclick=()=>{if(typing&&!c.immediate){clearInterval(dialogTimer);typing=false;speech.textContent=fullLine;return;}closeDialog();c.act?.();};actions.append(b);}
+ if(canTranslate){
+  const toggle=document.createElement('button');toggle.type='button';toggle.dataset.storyLanguage='';
+  language.bind(toggle,[title,speech]);actions.append(toggle);
+ }
 }
 function closeDialog(){clearInterval(dialogTimer);typing=false;shade.hidden=true;actions.innerHTML='';}
 function skill(which,onSuccess,onFail){const s=read();
