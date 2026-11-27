@@ -75,7 +75,7 @@ def road_arrival(page, xy):
 
 
 def finish_beetle(page):
-    # Use only the multiplication and buttons shown in the actual encounter.
+    # Answer the arithmetic shown in the actual road encounter.
     end = button(page, 'Continue the adventure')
     for _ in range(15):
         if end.is_visible():
@@ -86,9 +86,14 @@ def finish_beetle(page):
         question.or_(end).first.wait_for()
         if end.is_visible():
             continue
-        a, b = map(int, re.findall(r'\d+', question.inner_text()))
+        line = question.inner_text()
+        match = re.search(r'(\d+)\s*([×x*+−-])\s*(\d+)', line)
+        assert match, line
+        left, op, right = match.groups()
+        a, b = int(left), int(right)
+        answer = a+b if op=='+' else a-b if op in ('−','-') else a*b
         old_question = question.element_handle()
-        button(page, str(a * b)).tap()
+        button(page, str(answer)).tap()
         page.wait_for_function("""old=>!old.isConnected||!!document.querySelector('[data-action="end-battle"]')""",
                                arg=old_question)
     raise AssertionError('The optional road encounter did not finish')
