@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"village-2d/search-stable-tracks-v1.svg","role":"scene","usage":"Stable lane Search clue banner.","reason":"An independent illustration of hoofprints and a hollow in straw. No item or figure, never used as an occluding layer."},
     {"path":"village-2d/dive-stone-bank-v1.svg","role":"scene","usage":"Freshwater stone-step backdrop for Dive.","reason":"A complete painting behind independently moving hero, light and silt."},
     {"path":"village-2d/dive-hero-v1.svg","role":"cutout","kind":"character","usage":"Rear view of the breathing diver as an independent foreground layer.","review":{"checkerboard":true,"noTerrain":true,"notes":"Hood, hands, mantle, legs and boots only; no water or terrain belongs in this silhouette."}},
     {"path":"village-2d/surface-bank-v1.svg","role":"scene","usage":"Water-level surface swimming view.","reason":"Complete hand-painted river and distant lantern shore behind the swimmer."},
