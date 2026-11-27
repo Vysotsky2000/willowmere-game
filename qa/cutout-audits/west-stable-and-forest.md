@@ -11,6 +11,8 @@ The lane sign opens a separate stable yard. The western gate opens the forest. E
 | `west-forest/west-rail.svg` | Raised cutout from the west paddock rail. The two boards and four posts retain the paint from the yard. The space below and between the boards is transparent. |
 | `west-forest/east-rail.svg` | Raised cutout from the east paddock rail. Its foot line follows the rise towards the eastern post. |
 | `west-forest/lower-west-rail.svg`, `west-forest/lower-east-rail.svg` | Original timber from the two rails south of the road, with transparent space between and below the boards. Contact follows the post feet. |
+| `west-forest/bale-art/bound.svg` | The living bale carries its rough straw fringe and both ties. It sorts at its feet in the aisle. The shadow is drawn separately. |
+| `west-forest/bale-art/fallen.svg` | Loose shafts and curled twine have a transparent contour down to the straw tips. The floor shows around the heap. |
 | `west-forest/interior-art/scene-raster.json` | Original 1536 × 1024 room painting at the same scale as the yard. |
 | `west-forest/inner-left-door.svg`, `west-forest/inner-right-door.svg` | The painted open leaves at the threshold. Their lower edges define angled contact lines. |
 | `west-forest/inner-west-stall.svg`, `west-forest/inner-middle-stall.svg`, `west-forest/inner-east-stall.svg` | Rear stall boards and posts cover the bodies of horses standing inside the stalls. The aisle is always behind the player. |
