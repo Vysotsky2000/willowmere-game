@@ -29,9 +29,25 @@
     return slot!==null&&readSlot(slot)!==null;
   };
   const saveKey=slot=>(validSlot(slot)||activeSlot())===1?legacyKey:legacyKey+'-slot-'+(validSlot(slot)||activeSlot());
+  // Test Kit was temporary: remove only its flag and virtual sword.
+  // Real rank, owned gear, quests and test-era badge provenance stay intact.
+  const retireTestKit=state=>{
+    if(!state||typeof state!=='object'||Array.isArray(state))return false;
+    let changed=Object.prototype.hasOwnProperty.call(state,'testKit');
+    if(changed)delete state.testKit;
+    for(const [item,key] of [[state,'weaponVariant'],[state.shopEquip,'weapon'],[state.equipment,'weapon']]){
+      if(item?.[key]==='tester-sword'){delete item[key];changed=true;}
+    }
+    if(Object.prototype.hasOwnProperty.call(state.shopOwned||{},'tester-sword')){
+      delete state.shopOwned['tester-sword'];changed=true;
+    }
+    if(state.collectionPins?.item?.id==='tester-sword'){delete state.collectionPins.item;changed=true;}
+    return changed;
+  };
   const readSlot=slot=>{
     if(!validSlot(slot))return null;
-    const state=readJSON(saveKey(slot));
+    const key=saveKey(slot),state=readJSON(key);
+    if(retireTestKit(state))storageSet(key,JSON.stringify(state));
     return state&&typeof state==='object'&&!Array.isArray(state)?state:null;
   };
   const names=()=>{const value=readJSON(namesKey);return value&&typeof value==='object'&&!Array.isArray(value)?value:{};};
@@ -73,5 +89,6 @@
     for(const key of sessionKeys){try{sessionStorage.removeItem(key);}catch(e){}}
     return true;
   };
-  window.WillowmereProfiles={activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,activate,classes};
+  for(const slot of [1,2,3])readSlot(slot);
+  window.WillowmereProfiles={retireTestKit,activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,activate,classes};
 })();

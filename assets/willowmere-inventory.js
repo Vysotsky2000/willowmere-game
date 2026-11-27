@@ -30,11 +30,6 @@
     {id:'duke-needle',slot:'weapon',name:'Duke Gnaw’s Needle',rank:1,detail:'A wicked little blade recovered from the tavern cellar. Deals the same damage as a stone sword.'},
     {id:'whisper-ring',slot:'ring',name:'Whisper Ring',detail:'Ilya’s copper ring. Grants +1 to Spot checks while equipped.'}
   ];
-  // An ephemeral testing tool, never a quest reward or a permanent purchase.
-  // Test Kit already makes correct combat strikes lethal; naming the blade
-  // here lets mobile testers actually see what their character is wielding.
-  const TEST_GEAR={id:'tester-sword',slot:'weapon',name:'Tester’s One-Hit Sword',rank:0,
-    detail:'One correct answer defeats any enemy. Available only while Test Kit is enabled.'};
   const WEAPONS=[
     {name:'Wooden sword',detail:'A rough starting weapon.',damage:1},
     {name:'Stone sword',detail:'A heavier blow than wood.',damage:2},
@@ -89,7 +84,7 @@
     gardenSurveySketch:{name:'Alchemist’s garden survey sketch',symbol:'⌖',detail:'An old maintenance opening is marked beneath the stone border of Garrick’s riverbank garden.'},
     libraryRootMap:{name:'Root map',symbol:'♧',detail:'A delicate map found in the locked archive.'}
   };
-  const ITEMS=Object.fromEntries([...STOCK,...FOUND_GEAR,TEST_GEAR].map(item=>[item.id,item]));
+  const ITEMS=Object.fromEntries([...STOCK,...FOUND_GEAR].map(item=>[item.id,item]));
   function bounded(value,max){const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;}
   function weaponMax(s){return Math.max(bounded(s.weapon,WEAPONS.length-1),bounded(s.weaponOwnedRank,WEAPONS.length-1));}
   function armourMax(s){return Math.max(bounded(s.armor,ARMOUR.length-1),bounded(s.armourOwnedRank,ARMOUR.length-1));}
@@ -103,12 +98,10 @@
   }
   function owns(s,id){
     const item=itemById(id);if(!item||!s||typeof s!=='object')return false;
-    if(id===TEST_GEAR.id)return !!s.testKit;
     if(item.legacy)return item.slot==='weapon'?item.rank<=weaponMax(s):item.rank<=armourMax(s);
     return !!(s.shopOwned&&s.shopOwned[id]);
   }
   function wornId(s,slot){
-    if(slot==='weapon'&&s?.testKit)return TEST_GEAR.id;
     const equipped=s&&s.shopEquip||{},extra=s&&s.equipment||{};
     const variant=equipped[slot]||(slot==='weapon'?s&&s.weaponVariant:slot==='torso'?s&&s.armourVariant:extra[slot]);
     const item=itemById(variant);
@@ -121,8 +114,7 @@
     const gear=[...WEAPONS.map((_,i)=>itemById('legacy-weapon-'+i)).filter(i=>owns(s,i.id)),
       ...ARMOUR.map((_,i)=>itemById('legacy-torso-'+i)).filter(i=>owns(s,i.id)),
       ...STOCK.filter(i=>owns(s,i.id)),
-      ...FOUND_GEAR.filter(i=>owns(s,i.id)),
-      ...(owns(s,TEST_GEAR.id)?[TEST_GEAR]:[])];
+      ...FOUND_GEAR.filter(i=>owns(s,i.id))];
     return gear.map(item=>({...item,equipped:wornId(s,item.slot)===item.id}));
   }
   // The single-fish save used riverPerch:true. Keep that flag for old game pages.
@@ -165,7 +157,6 @@
   }
   function remember(s){s.weaponOwnedRank=weaponMax(s);s.armourOwnedRank=armourMax(s);}
   function equip(s,id){
-    if(id===TEST_GEAR.id)return !!s?.testKit; // Already active; never overwrite real gear.
     if(!owns(s,id))return false;
     const item=itemById(id);if(!item)return false;
     remember(s);
@@ -203,5 +194,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,FOUND_GEAR,TEST_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });

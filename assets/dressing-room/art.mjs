@@ -19,7 +19,6 @@ export const portraitArt = {
   "copper-sword": {"file": "copper-sword", "box": [42.96875, 32.638889, 17.96875, 34.375]},
   "shortbow": {"file": "shortbow", "box": [55.078125, 29.861111, 12.109375, 30.815972]},
   "duke-needle": {"file": "duke-needle", "box": [41.666667, 35.329861, 18.359375, 22.309028]},
-  "tester-sword": {"file": "tester-sword", "box": [16.796875, 33.159722, 22.265625, 37.673611]},
   "legacy-weapon-0": {"file": "wooden-sword", "box": [21.09375, 35.850694, 17.578125, 36.197917]},
   "legacy-torso-1": {"file": "cracked-leather", "box": [36.458333, 20.3125, 25.911458, 17.447917]},
   "legacy-torso-2": {"file": "mail-armour", "box": [28.125, 19.965278, 44.140625, 32.8125]},

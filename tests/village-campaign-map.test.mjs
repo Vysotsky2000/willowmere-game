@@ -30,12 +30,12 @@ test('The seven chapters advance one real objective at a time, with physical bar
  assert.equal(campaign.describe({story}).next,null);
  assert(ids.every(id=>campaign.canEnter({story},id)));
 });
-test('Grandfathered revisits and Test Kit never fake other chapter completions',()=>{
+test('Grandfathered revisits remain; the retired flag bypasses no chapter',()=>{
  const save={story:{libraryVisited:true,outfitterQuest:'active',cottageJournalRead:true}};
  assert.deepEqual(values(save.story),['Next','Locked','Open','Open','Open','Locked','Locked']);
  assert.equal(campaign.describe(save).next,'healer');
  assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked','Locked','Locked']);
- assert.deepEqual(campaign.describe({...save,testKit:true}).houses.map(h=>h.status),ids.map(()=> 'Open'));
+ assert.deepEqual(campaign.describe({...save,testKit:true}).houses.map(h=>h.status),values(save.story));
  assert.deepEqual(campaign.describe(save).houses.map(h=>h.completed),ids.map(()=>false));
  assert.equal(campaign.healerLock({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}),'check');
  assert.match(campaign.describe({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}).houses[0].detail,/No training required/);
@@ -99,8 +99,8 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.equal(context.planVillageMapRoute('forestCottage'),null);
  state={testKit:true};context.showVillageMap('forestCottage');
  assert.doesNotMatch(rendered,/track-rat-packs/);
- for(const [id,[x,y]] of Object.entries(placements))assert(rendered.includes(`data-campaign-pin="${id}" transform="translate(${x} ${y})"`));
- assert.match(rendered,/No clear route from here/);
+ assert.match(rendered,/data-campaign-pin="healer"/);
+ assert.doesNotMatch(rendered,/data-campaign-pin="forestCottage"|Test Kit is on/);
  assert.doesNotMatch(rendered,/village-map-follow-forestCottage/);
 
  for(const file of Object.values(files)){

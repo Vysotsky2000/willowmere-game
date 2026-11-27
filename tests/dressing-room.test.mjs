@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import I from '../assets/willowmere-inventory.js';
 import {portraitArt} from '../assets/dressing-room/art.mjs';
 
-test('Dressing Room paintings resolve real catalogue IDs, including legacy ranks and Test Kit',()=>{
-  const items=[...I.STOCK,...I.FOUND_GEAR,I.TEST_GEAR,
+test('Dressing Room paintings resolve real catalogue IDs, including legacy ranks',()=>{
+  const items=[...I.STOCK,...I.FOUND_GEAR,
     ...I.WEAPONS.map((_,rank)=>I.itemById('legacy-weapon-'+rank)),
     ...I.ARMOUR.map((_,rank)=>I.itemById('legacy-torso-'+rank))];
   assert.deepEqual(Object.keys(portraitArt).filter(key=>key!=='base').sort(),items.map(item=>item.id).sort());

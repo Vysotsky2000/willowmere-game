@@ -1,65 +1,50 @@
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createRequire} from 'node:module';
-import test from 'node:test';
+import vm from 'node:vm';
+import I from '../assets/willowmere-inventory.js';
+import campaign from '../village-campaign.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const ordinary={className:'Rogue',weapon:1,weaponVariant:'stone-sword',
+ shopEquip:{weapon:'stone-sword',helm:'worn-cap'},shopOwned:{'stone-sword':true},xp:44,
+ story:{libraryQuestComplete:true},badges:{testStory:['moon-shade-breaker']},inventory:{riverPerch:true}};
+const key='math-quest-willowmere-v3';
 
-const require=createRequire(import.meta.url);
-const I=require('../assets/willowmere-inventory.js');
-const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-
-test('Tester Sword is visible and equipped only during Test Kit, with normal gear preserved',()=>{
- const s={weapon:2,armor:1,weaponVariant:'worn-iron',shopEquip:{weapon:'worn-iron'},shopOwned:{'worn-iron':true}};
- assert.equal(I.owns(s,'tester-sword'),false);
- assert.equal(I.wornId(s,'weapon'),'worn-iron');
- assert.equal(I.ownedGear(s).some(x=>x.id==='tester-sword'),false);
- s.testKit=true;
- assert.equal(I.owns(s,'tester-sword'),true);
- assert.equal(I.wornId(s,'weapon'),'tester-sword');
- assert.equal(I.ownedGear(s).find(x=>x.id==='tester-sword')?.equipped,true);
- assert.equal(I.itemById('tester-sword')?.name,'Tester’s One-Hit Sword');
- assert.equal(I.equip(s,'tester-sword'),true);
- assert.equal(s.weapon,2,'activating test sword never weakens real sword');
- s.testKit=false;
- assert.equal(I.wornId(s,'weapon'),'worn-iron');
- assert.equal(I.ownedGear(s).some(x=>x.id==='tester-sword'),false);
- assert.deepEqual(s.shopOwned,{'worn-iron':true});
+test('Retirement migrates all slots, preserving real gear, quest history, loot and test-era badge provenance',()=>{
+ const stale={...structuredClone(ordinary),testKit:true};
+ const malformed={...structuredClone(ordinary),testKit:true,shopEquip:{weapon:'tester-sword',helm:'worn-cap'},
+  shopOwned:{'stone-sword':true,'tester-sword':true},equipment:{weapon:'tester-sword'},
+  collectionPins:{item:{id:'tester-sword'},badge:'forest-friend'}};
+ const data=new Map([[key,JSON.stringify(stale)],[key+'-slot-2',JSON.stringify(malformed)],
+  [key+'-slot-3',JSON.stringify(ordinary)],['willowmere-character-names-v1','{"2":"Platon"}']]);
+ let writes=[];
+ const localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{data.set(k,v);writes.push(k);}};
+ const context=vm.createContext({localStorage,window:{}});
+ vm.runInContext(read('profile-saves.js'),context);
+ assert.deepEqual(writes,[key,key+'-slot-2']);
+ assert.deepEqual(JSON.parse(data.get(key)),ordinary);
+ const migrated=JSON.parse(data.get(key+'-slot-2'));
+ assert.equal(migrated.testKit,undefined);
+ assert.equal(I.wornId(migrated,'weapon'),'stone-sword');
+ assert.deepEqual(migrated.shopEquip,{helm:'worn-cap'});
+ assert.deepEqual(migrated.collectionPins,{badge:'forest-friend'});
+ assert.deepEqual(migrated.equipment,{});
+ assert.deepEqual(migrated.shopOwned,ordinary.shopOwned);
+ assert.equal(data.get('willowmere-character-names-v1'),'{"2":"Platon"}');
+ vm.runInContext(read('profile-saves.js'),context);
+ assert.deepEqual(writes,[key,key+'-slot-2']);
 });
-
-test('mobile Bag offers one-tap QA enable/disable and combat retains instant lethality',()=>{
- const ui=file('assets/willowmere-inventory-ui.js');
- assert.match(ui,/get\('qa'\)==='1'/);
- assert.match(ui,/Equip one-hit Test Sword/);
- assert.match(ui,/data-wmi-testkit/);
- assert.match(ui,/s\.testKit=!s\.testKit/);
- assert.match(ui,/write\(s\);render\(\)/);
- const combat=file('combat/index.html');
- assert.match(combat,/M\.s\.testKit\?Math\.max\(1,b\.hp\)/);
- assert.match(ui,/profiles\.saveKey\(\)/,'only active hero is modified');
-});
-
-test('one-hit sword is discoverable on the regular Bag screen, even without the QA URL',()=>{
- const ui=file('assets/willowmere-inventory-ui.js');
- assert.match(ui,/function testSwordOffer\(\)/);
- assert.match(ui,/slot\.id==='weapon'&&!s\.testKit\?testSwordOffer\(\)/);
- assert.match(ui,/data-wmi-testkit="toggle">Equip/);
- assert.doesNotMatch(ui,/if\(!qaAccess&&!s\.testKit\)return;/,'no hidden QA gate on the equip button');
- assert.match(ui,/if\(isFighting\(\)\)/,'combat still locks equipment changes');
-});
-
-test('all live interiors and overworld request the new inventory assets instead of cached copies',()=>{
- for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat','alchemist-workshop','garden-roots']){
-   const html=file(page+'/index.html');
-   assert.match(html,/\/assets\/willowmere-inventory\.js\?v=(?:river-perch1|last-morning1|river-supper1|perchstack1|tension1|moth-hearth1|mara1|ratwatch1|pockets1)/,page+' updated inventory model');
-   assert.ok(html.includes('/assets/willowmere-inventory-ui.js?v=trail-rider1'),page+' updated inventory UI');
-   assert.match(html,/willowmere-inventory\.css\?v=(?:21|river-supper1|moth-hearth1|mara1)/,page+' inventory CSS');
+test('No public equipment or progression shortcut can be re-enabled by an old save flag',()=>{
+ const stale={...ordinary,testKit:true};
+ assert.equal(I.itemById('tester-sword'),null);
+ assert.equal(I.equip(stale,'tester-sword'),false);
+ assert.equal(I.wornId(stale,'weapon'),'stone-sword');
+ assert.equal(I.ownedGear(stale).some(x=>x.id==='tester-sword'),false);
+ assert.equal(campaign.canEnter({testKit:true},'forestCottage'),false);
+ assert.equal(campaign.healerLock({testKit:true}),'tools');
+ for(const p of ['assets/willowmere-inventory-ui.js','village-2d/index.html','healer/index.html','tavern/index.html']){
+  assert.doesNotMatch(read(p),/toggle-test-kit|wmi-testkit|Enable Test Kit|one-hit sword/i,p);
  }
- assert.match(file('village-2d/index.html'),/road-follower\.js\?v=25/);
-});
-
-test('shadow-haunt story lines remain in-world while its mathematical challenge survives',()=>{
- const follower=file('road-follower.js');
- assert.doesNotMatch(follower,/The numbers dissolve|The black numbers dissolve|The world pauses while you roll/);
- assert.match(follower,/The shadow recoils, then melts into the fog/);
- assert.match(follower,/The black current swallows its whisper/);
- assert.match(follower,/Multiples of 7/,'challenge itself is preserved');
+ assert.doesNotMatch(read('combat/index.html'),/M\.s\.testKit\?Math\.max\(1,b\.hp\)|One-Hit Sword/);
+ assert.doesNotMatch(read('shop/forge-battle.mjs'),/M\.s\.testKit/);
 });

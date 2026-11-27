@@ -28,12 +28,11 @@
   function chapterReady(save,id){
     const i=chapters.findIndex(c=>c.id===id);if(i<0)return false;
     const story=save?.story||{};
-    if(id==='gardenRoots')return !!(save?.testKit||grandfathered(story,id)||(story.alchemistWorkshopComplete&&save?.inventory?.gardenSurveySketch));
-    return !!(save?.testKit||i===0||story[chapters[i-1].complete]||grandfathered(story,id));
+    if(id==='gardenRoots')return !!(grandfathered(story,id)||(story.alchemistWorkshopComplete&&save?.inventory?.gardenSurveySketch));
+    return !!(i===0||story[chapters[i-1].complete]||grandfathered(story,id));
   }
   function canEnter(save,id){
     if(!chapter(id))return false;
-    if(save?.testKit)return true;
     const story=save?.story||{};
     if(grandfathered(story,id))return true;
     return (id==='library'||id==='forestCottage'||id==='alchemistWorkshop'||id==='gardenRoots')&&chapterReady(save,id);
@@ -77,7 +76,7 @@
       tavern:'At the door, pick the iron lock or break the boards with a Strength check.',
       shop:'At the door, pick the iron lock or break the boards with a Strength check.'
     };
-    return {next,testKit:!!save?.testKit,houses:chapters.map((c,i)=>{
+    return {next,testKit:false,houses:chapters.map((c,i)=>{
       const enter=canEnter(save,c.id),ready=chapterReady(save,c.id),completed=!!story[c.complete],current=next===c.id;
       const status=completed?'Completed':enter?'Open':ready?(current?'Next':'Barred'):'Locked';
       const detail=completed?'Quest complete. You can revisit.':enter?c.lead:ready?details[c.id]:c.gate;

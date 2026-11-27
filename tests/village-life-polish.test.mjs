@@ -80,7 +80,7 @@ test('swim entry becomes a safe bank and can cancel a pending random battle',()=
 test('mobile player UI hides QA tools while keeping 44px touch controls',()=>{
   const html=file('village-2d/index.html');
   assert.match(html,/hauntings'\)\.hidden=!developerMode/);
-  assert.match(html,/if\(developerMode\)html\+='\<h3\>Testing equipment/);
+  assert.doesNotMatch(html,/toggle-test-kit|Testing equipment/);
   assert.match(html,/min-height:44px/);
   assert.match(html,/villageLife\.draw\(ctx,now\)/);
   for(const source of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){

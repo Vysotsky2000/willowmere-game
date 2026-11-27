@@ -212,10 +212,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
   </section></div>
 </div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
-<script src="/battle-music.js?v=score3-hearth1"></script><script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script>
+<script src="/battle-music.js?v=score3-hearth1"></script><script src="/profile-saves.js?v=normalgear1"></script>
+<script src="/assets/willowmere-inventory.js?v=normalgear1"></script><script src="/assets/willowmere-inventory-ui.js?v=normalgear1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
-<script src="/assets/hero-appearance-v2.js?v=outfit-demand1"></script>
+<script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
 <script src="/indoor-atmosphere.js"></script>
@@ -617,11 +617,6 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  function skillCheck(which){
    const s=read(),isStrength=which==='strength',label=isStrength?'Strength':'Open Lock';
-   if(s.testKit){
-     if(isStrength){s.story.healerBarricadeRemoved=true;save(s);openDialog('Testing tools · Strength','Your temporary quest kit lifts the barricade safely. The iron latch is now exposed.',[{label:'Open the iron latch',primary:true,act:()=>skillCheck('lock')}],'./healer-house-v1.webp');}
-     else{s.story.healerInnerLockOpened=true;save(s);openDialog('Testing tools · Open Lock','The temporary master picks open the latch immediately. You can continue Alden’s rescue without grinding skill checks.',[{label:'Open the treatment-room door',primary:true,act:talkHealer}],'./lockpicks-discovery-v1.webp');}
-     return;
-   }
    const base=isStrength?Math.floor(((s.stats?.STR||10)-10)/2):Math.floor(((s.stats?.DEX||10)-10)/2)+(Number(s.skills?.['Open Lock'])||0);
    window.WillowmereSkillChallenge.open({title:label+' check',
      description:isStrength?'Pull the timber away from the barricade.':'Turn the lock with your picks. The mechanism resists.',
@@ -744,10 +739,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  document.querySelector('#character').onclick=()=>{const s=read();
    openDialog('Adventurer · Level '+(s.level||1),'Health: '+(s.hp||1)+' / '+(s.maxHp||4)+' HP units. Gold: '+(s.gold||0)+'.\n'+
       'Moon Shades driven away: '+[1,2,4].filter(bit=>s.story.healerShades&bit).length+' / 3. Cat freed: '+(s.story.healerCatFreed?'yes':'no')+'.\nHealer: '+(s.story.healerRescued?'rescued':'still captive')+'.'+
-      '\nOpen Lock: rank '+(s.skills?.['Open Lock']||0)+'.'+(s.testKit?'\nTest Kit: temporary tools and one-hit sword ACTIVE.':''),
+      '\nOpen Lock: rank '+(s.skills?.['Open Lock']||0)+'.',
       [{label:'Continue exploring',primary:true,act:()=>{}},{label:'Attributes and skills',immediate:true,act:()=>window.WillowmereInventoryUI.open('hero')},
-       {label:'Scare settings',act:scareSettings},
-       {label:s.testKit?'Turn off Test Kit':'Enable Test Kit',act:()=>{s.testKit=!s.testKit;save(s);toast(s.testKit?'Test Kit enabled for this character.':'Normal equipment restored.');}}]);};
+       {label:'Scare settings',act:scareSettings}]);};
  let walkedSinceHaunt=0;
  function hit(x,y){const n=Math.max(1,Math.ceil(Math.hypot(x,y)/7));let moved=false,startX=hero.x,startY=hero.y;
    for(let i=0;i<n;i++){const dx=x/n,dy=y/n;

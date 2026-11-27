@@ -11,7 +11,7 @@
   if(s.story?.forgeRescue==='ropes')return 'ropes';
   // Completed older saves already earned the Bellkeeper handoff.
   if(s.story?.outfitterQuestComplete||s.story?.cottageComplete)return 'free';
-  return s.story?.libraryQuestComplete||s.story?.outfitterQuest||s.testKit?'raid':'quiet';
+  return s.story?.libraryQuestComplete||s.story?.outfitterQuest?'raid':'quiet';
  }
  function transition(s,from,to){
   if(phase(s)!==from||!(from==='raid'&&to==='ropes'||from==='ropes'&&to==='free'))return false;

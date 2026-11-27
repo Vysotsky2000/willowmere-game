@@ -30,10 +30,10 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
-<script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js"></script>
-<script src="/assets/willowmere-inventory.js?v=moth-hearth1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script>
+<script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=normalgear1"></script>
+<script src="/assets/willowmere-inventory.js?v=normalgear1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=normalgear1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
-<script src="/assets/hero-appearance-v2.js?v=outfit-demand1"></script>
+<script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
 <script src="/indoor-atmosphere.js"></script>
@@ -111,7 +111,7 @@ function skill(which,onSuccess,onFail){const s=read();
  description:'Find the missing note in the bellmaker’s pattern, then read the faint runes.',
  skillName:'Spot',skillBonus:cottageSkillBonus(s,'WIS','Spot'),dc:11,onComplete:result=>{
  bellCheckOpen=false;
- if(result.success||s.testKit){onSuccess();return;}
+ if(result.success){onSuccess();return;}
  openDialog('The mechanism resists','Your roll reached '+result.total+'. The handbell needs 11. Nothing is lost; you can try again.',[{label:'Try again',primary:true,act:()=>skill(which,onSuccess,onFail)},{label:'Explore first'}],art.room);
  },onCancel:()=>{bellCheckOpen=false;interact.focus({preventScroll:true});onFail?.();}});
 }
@@ -146,7 +146,7 @@ function turnClockKey(){
  const s=read(),f=s.story,progress=echoProgress(f);
  if(!f.cottageJournalRead||clockPassed(f)||progress.catches!==3)return null;
  const roll=1+Math.floor(Math.random()*20),skillBonus=cottageSkillBonus(s,'DEX','Open Lock'),mathBonus=3+progress.careful;
- const total=roll+skillBonus+mathBonus,success=total>=10||!!s.testKit;
+ const total=roll+skillBonus+mathBonus,success=total>=10;
  if(success){f.cottageClockSet=true;delete f.cottageClockEcho;s.xp=(Number(s.xp)||0)+3;if(!save(s))return null;}
  return {roll,skillBonus,mathBonus,total,success};
 }

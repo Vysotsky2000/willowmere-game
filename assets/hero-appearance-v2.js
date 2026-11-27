@@ -46,7 +46,7 @@
    fitting(ctx,row,helm==='dented-helm'?0:1,headX[row][frame],(row===2?-3:-5)-(helm==='leather-cap'&&row===0?3:0),width,width);
   }
   const weapon=window.WillowmereInventory?.wornId(s,'weapon')||
-   (s.testKit?'tester-sword':gear.weapon||s.weaponVariant||'legacy-weapon-'+(s.weapon||0));
+   (gear.weapon||s.weaponVariant||'legacy-weapon-'+(s.weapon||0));
   // The wooden starter is already painted on the walking atlas.
   if(weapon==='shortbow'){
    if(!fieldBow){
@@ -62,7 +62,7 @@
    const stone=weapon==='stone-sword'||weapon==='legacy-weapon-1';
    const copper=weapon==='copper-sword';
    const needle=weapon==='duke-needle';
-   const enchanted=weapon==='tester-sword'||weapon==='legacy-weapon-5';
+   const enchanted=weapon==='legacy-weapon-5';
    const length=needle?40:enchanted?66:weapon==='legacy-weapon-4'?62:54;
    ctx.translate(beltX[row][frame],row===2?58:56);
    ctx.rotate(row===2?-.16:row===1?.29:.20);
