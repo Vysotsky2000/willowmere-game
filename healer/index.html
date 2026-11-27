@@ -18,7 +18,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .heading{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:flex-end;gap:7px;pointer-events:none}
 .screen-reader-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .heading button{pointer-events:auto;white-space:nowrap}
-#hint{position:fixed;top:calc(62px + env(safe-area-inset-top));left:12px;max-width:min(330px,calc(100% - 24px));margin:0;padding:8px 10px;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;background:#10202aed;font:700 13px system-ui,sans-serif;pointer-events:none}
+.objective-strip{position:fixed;top:calc(62px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;gap:6px;pointer-events:none}
+#healer-guide{flex:none;pointer-events:auto;background:linear-gradient(145deg,#6b5330,#30291e);padding-inline:9px}
+#healer-guide[hidden]{display:none}
+#hint{max-width:330px;min-width:0;margin:0;padding:8px 10px;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;background:#10202aed;font:700 13px system-ui,sans-serif;pointer-events:none}
 .bottom{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:7px;padding:0 11px;pointer-events:none}
 .actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}.actions button{min-width:67px}
 #interact[hidden],#dialog-shade[hidden]{display:none}
@@ -157,7 +160,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <body>
 <canvas id="scene" aria-label="Overhead exploration of the healer's cottage. Move with the circular joystick, arrow keys, or tap a floor position."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
-<p id="hint" role="status" aria-live="polite">Loading the darkened house…</p>
+<div class="objective-strip"><p id="hint" role="status" aria-live="polite">Loading the darkened house…</p><button id="healer-guide" hidden>Guide me</button></div>
 <div class="note" id="note" role="status"></div>
 <div class="bottom">
   <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
@@ -250,7 +253,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const current=read();
  if(!window.WillowmereCampaign.canEnter(current,'healer')){location.replace('/village-2d/');return;}
  const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:false});
- const hint=document.querySelector('#hint'),interact=document.querySelector('#interact');
+ const hint=document.querySelector('#hint'),interact=document.querySelector('#interact'),guide=document.querySelector('#healer-guide');
  const note=document.querySelector('#note'),dialogShade=document.querySelector('#dialog-shade');
  const portrait=document.querySelector('#portrait'),dialogTitle=document.querySelector('#dialog-title');
  const dialogText=document.querySelector('#dialog-text'),dialogActions=document.querySelector('#dialog-actions');
@@ -308,7 +311,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(!found){hero.x=560;hero.y=1160;}
  }
  const keys=new Set();let joystick=null;
- let route=[],last=performance.now(),lastPaint=0,near=null,cam={x:hero.x,y:hero.y},zoom=innerWidth<620?.84:Math.min(1.2,Math.max(.66,innerHeight/1450));
+ let route=[],guiding=null,last=performance.now(),lastPaint=0,near=null,cam={x:hero.x,y:hero.y},zoom=innerWidth<620?.84:Math.min(1.2,Math.max(.66,innerHeight/1450));
  const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.39,
    lights:[{x:240,y:211,r:250,strength:.92},{x:174,y:705,r:276,strength:.98},{x:706,y:165,r:209,strength:.80},
      {x:810,y:466,r:258,strength:.95},{x:939,y:620,r:218,strength:.88},{x:555,y:1260,r:174,strength:.53}],
@@ -690,6 +693,18 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    document.body.style.transition='filter .3s';document.body.style.filter='brightness(.28)';
    setTimeout(()=>location.assign('/combat/?villageEncounter='+encodeURIComponent(m.foe)),290);
  }
+ // Surveyed ground grid cells, not coordinates inside a furnishing.
+ const guideGoals=[
+   {id:'shade-table',bit:2,x:700,y:784,hint:'Search the treatment table on the right.'},
+   {id:'shade-corner',bit:4,x:924,y:896,hint:'Search the dark corner past the table.'},
+   {id:'shade-bed',bit:1,x:336,y:476,hint:'Search the sickbed on the left.'},
+   {id:'cat',x:560,y:952,hint:'Speak to Moth in the middle.'},
+   {id:'healer',x:784,y:364,hint:'Inspect door at the back right.'}
+ ];
+ function nextGuide(story,cleared){
+   if(story.healerRescued)return null;
+   return guideGoals.find(goal=>goal.bit?!(cleared&goal.bit):goal.id==='cat'?!story.healerCatFreed:true);
+ }
  function healerObjective(story,cleared){
    if(story.healerRescued){
      if(!rescuedHint){
@@ -698,11 +713,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      }
      return rescuedHint;
    }
-   if(!(cleared&2))return 'Search the treatment table on the right.';
-   if(!(cleared&4))return 'Search the dark corner past the table.';
-   if(!(cleared&1))return 'Search the sickbed on the left.';
-   if(!story.healerCatFreed)return 'Speak to Moth in the middle.';
-   return 'Inspect door at the back right.';
+   return nextGuide(story,cleared)?.hint||'';
  }
  function nearestThing(){
    const s=read(),cleared=Number(s.story.healerShades)||0;
@@ -778,12 +789,29 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(end===null){toast('Furniture blocks that route. Try another floor tile.');return;}
    const found=[];for(let k=end;k!==null;k=seen.get(k).prev)found.push({x:(k%40)*step,y:Math.floor(k/40)*step});
    found.reverse();route=found.slice(1);if(walkable(p.x,p.y))route.push(p);
+   return route.length>0;
  }
- joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
+ guide.onclick=()=>{
+   if(!ready||fighting||!dialogShade.hidden||bedside.open)return;
+   if(guiding){guiding=null;route=[];return;}
+   const s=read().story,goal=nextGuide(s,Number(s.healerShades)||0);
+   if(!goal||nearestThing()?.id===goal.id)return;
+   if(walkTo(goal))guiding=goal;
+ };
+ function guideStep(ctx,now){
+   if(!guiding||!route.length)return;
+   const {x,y}=guiding;
+   ctx.save();
+   ctx.globalAlpha=reducedMotion.matches?.83:.69+.15*Math.sin(now*.004);
+   ctx.strokeStyle='#d8af6e';ctx.lineWidth=2;ctx.shadowColor='#ffc772';ctx.shadowBlur=10;
+   ctx.beginPath();ctx.ellipse(x,y,18,8,0,0,Math.PI*2);ctx.stroke();
+   ctx.restore();
+ }
+ joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y){guiding=null;route=[];}});
  const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
  addEventListener('keydown',e=>{if(!dialogShade.hidden||bedside.open)return;
    if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('button'))return;
-   const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}
+   const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);guiding=null;route=[];}
    if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}
    if(e.key==='Escape')leave();});
  addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
@@ -793,7 +821,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  function worldPoint(x,y){return{x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y};}
  canvas.addEventListener('pointerdown',e=>{if(!ready||!dialogShade.hidden||bedside.open)return;firstTouch={x:e.clientX,y:e.clientY,id:e.pointerId};});
  canvas.addEventListener('pointerup',e=>{if(!firstTouch||firstTouch.id!==e.pointerId)return;
-   const d=Math.hypot(e.clientX-firstTouch.x,e.clientY-firstTouch.y);firstTouch=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});
+   const d=Math.hypot(e.clientX-firstTouch.x,e.clientY-firstTouch.y);firstTouch=null;if(d<13){guiding=null;walkTo(worldPoint(e.clientX,e.clientY));}});
  canvas.addEventListener('pointercancel',()=>firstTouch=null);
  function render(now){requestAnimationFrame(render);if(document.hidden||!ready||document.querySelector('#moth-hearth[open]'))return;
    if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
@@ -843,6 +871,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      g.fillStyle='#05071099';g.beginPath();g.ellipse(cat.x,cat.y,possessed?29:25,7,0,0,6.284);g.fill();
      g.drawImage(catSprite,cat.x-cw/2,cat.y-ch+nudge,cw,ch);g.restore();
    }
+   guideStep(g,now);
    if(read().story.healerRescued&&healerSprite.complete&&healerSprite.naturalWidth){
      g.save();g.fillStyle='#0008';g.beginPath();g.ellipse(healer.x,healer.y+1,18,7,0,0,6.284);g.fill();
      g.drawImage(healerSprite,healer.x-94,healer.y-245,188,246);g.restore();
@@ -872,6 +901,12 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    paintTorchBounce(g,hero,now,calm);
    near=nearestThing();interact.hidden=!near;
    if(near){interact.textContent=near.id==='exit'?'Leave':near.id==='cot'?(bedsideVisit?'Talk to Alden':'Rest'):near.id==='healer'?(progress.healerRescued?'Talk to Alden':'Inspect door'):near.id==='cat'?'Speak to Moth':near.id==='journal'?'Read journal':`Search ${near.name}`;}
+   const goal=nextGuide(progress,cleared);
+   if(guiding&&(!route.length||guiding!==goal))guiding=null;
+   guide.hidden=!goal||near?.id===goal.id&&!guiding||!dialogShade.hidden||bedside.open||fighting;
+   const guideLabel=guiding?'Stop walking':'Guide me';
+   if(guide.textContent!==guideLabel)guide.textContent=guideLabel;
+   if(guiding)canvas.dataset.guide=guiding.id;else if(canvas.dataset.guide)delete canvas.dataset.guide;
    const nextHint=healerObjective(progress,cleared);
    if(hint.textContent!==nextHint)hint.textContent=nextHint;
    hint.hidden=!nextHint;
