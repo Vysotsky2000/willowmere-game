@@ -72,7 +72,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  const items=[{...objects.roots,id:'roots'},{...objects.exit,id:'exit'}];
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(notice);notice=setTimeout(()=>note.classList.remove('show'),2700);}
  function persist(){const s=read();s.gardenRootsPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};store(s);}
- function leave(){persist();location.assign('/village-2d/');}
+ function leave(toMill=false){persist();location.assign(toMill===true?'/village-2d/?route=old-mill':'/village-2d/');}
  $('leave').onclick=leave;
  function disableMotion(){route=[];ringWalk=false;pressed.clear();joystick.reset();}
  function close(){
@@ -95,9 +95,12 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  }
  const back={label:'Step back',act:close,kind:'step-back'};
  function showClue(){
-  if(!read().inventory?.millRootToken){showStone();return;}
-  panel('The Old Mill rubbing',quest.clue,[
-    {label:'Return to village',act:leave,kind:'primary'},{label:'Keep exploring',act:close}
+  const s=read();
+  if(!s.inventory?.millRootToken){showStone();return;}
+  const findMill=s.story?.gardenRootsComplete&&!s.story?.sluiceWardenDefeated&&!campaign.describe(s).next;
+  panel('The Old Mill rubbing',findMill?'Optional: Take the stairs under the waterwheel.':quest.clue,[
+    findMill?{label:'Find the Old Mill',act:()=>leave(true),kind:'primary'}:{label:'Return to village',act:leave,kind:'primary'},
+    {label:'Keep exploring',act:close}
   ],{paper:true});
  }
  function liftRubbing(){
