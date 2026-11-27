@@ -116,6 +116,24 @@ def play(browser, base, width, height):
     print(f'PASS {width}px: {fights} real battle return(s), no forced movement, visible Resume, actual stable.')
 
 
+
+def early_map(browser, base):
+    context, page = new_hero(browser, 320, 680)
+    held = []
+    page.route('**/village-2d/willowmere-overworld-lamps-v2.png*', lambda route: held.append(route))
+    page.goto(base + '/village-2d/', wait_until='domcontentloaded', timeout=65000)
+    page.locator('#village-map').tap(timeout=45000)
+    assert held and page.locator('#world').get_attribute('data-ready-ms') is None
+    button(page, 'Follow road to West Stable · Optional').tap()
+    expect(page.locator('#message')).to_contain_text('Follow the horseshoe sign', timeout=1800)
+    expect(page.get_by_label('Current objective')).to_be_hidden()
+    for route in held:
+        route.continue_()
+    page.unroute('**/village-2d/willowmere-overworld-lamps-v2.png*')
+    expect(page.locator('#world')).to_have_attribute('data-ready-ms', re.compile(r'\d+'), timeout=45000)
+    context.close()
+    print('PASS 320px: West Stable road accepts a map tap while art is still loading.')
+
 def safeguards(browser, base):
     expected_key = json.dumps(KEY)
     for label, owner, result, back in (
@@ -148,7 +166,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         launch.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': trust})
     browser = pw.chromium.launch(**launch)
     base = os.getenv('WM_WEST_RESUME_URL', f'http://127.0.0.1:{host.server_port}').rstrip('/')
-    for w, h in ((393, 852), (320, 680)):
-        play(browser, base, w, h)
-    safeguards(browser, base)
+    early_map(browser, base)
+    if not os.getenv('WM_WEST_RESUME_EARLY_ONLY'):
+        for w, h in ((393, 852), (320, 680)):
+            play(browser, base, w, h)
+        safeguards(browser, base)
     browser.close()
