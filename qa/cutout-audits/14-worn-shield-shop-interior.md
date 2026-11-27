@@ -61,3 +61,12 @@ The close views appear in the repair dialog. The moving hero and room furniture 
 ## Torren’s memory of the lane
 
 - `shop/torren-first-night.svg` holds three full-width paintings of the shield sign and lane. The horizon, rooster and approaching creatures belong inside these dialogue illustrations. Each appears in its own thought bubble above Torren’s existing portrait.
+
+## Rescue at the forge
+
+- `shop/forge/battle.svg` is the full portrait battle painting. The walking room retains its original background.
+- `shop/forge/bristle.svg` and `shop/forge/hook.svg` contain the two raiders, their clothing and carried tools through to their soles. Ground contact shadows are drawn separately.
+- `shop/forge/hearth.svg`, `shop/forge/rack.svg` and `shop/forge/hammer.svg` are separate room props. The raised hearth legs and gaps between blades are transparent.
+- `shop/forge/rope.svg` contains the binding and its knot. It moves independently when freed.
+- `shop/forge/wheel.svg` and `shop/forge/shield.svg` are the working wheel and hanging shield. Their silhouettes stay separate from the scene as they turn and swing.
+- `shop/forge/bench.svg` contains the painted front bench, its tools, legs and shelf. It sits in front of Hook until he jumps out. The floor between the legs stays transparent.

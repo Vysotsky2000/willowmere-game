@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="./repair-bench.css?v=mail-patches">
 <link rel="stylesheet" href="./paid-repairs.css">
 <link rel="stylesheet" href="./torren-first-night.css">
+<link rel="stylesheet" href="./forge-room.css">
 <link rel="preload" href="./village-outfitter-v1.webp" as="image">
 <style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101519;color:#f3dcb7;font-family:Georgia,serif;overscroll-behavior:none}
@@ -38,6 +39,8 @@
 <body>
 <canvas id="world" aria-label="Walk around the village outfitter using the joystick, arrow keys, or by tapping the floor"></canvas>
 <div class="hud"><div class="plaque"><strong>Worn Shield</strong><small id="status">Secondhand equipment</small></div><button id="leave">↶ Village</button><p id="objective" role="status" aria-live="polite"><button type="button" id="repair-guide"></button></p></div>
+<div id="forge-speech" hidden role="status"><svg aria-hidden="true"><path/></svg><span></span></div>
+<button id="forge-rope" hidden aria-label="Untie Torren’s ropes"></button>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div id="joystick" class="wm-joystick" role="group" tabindex="0" aria-label="Walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="inspect">Talk to Torren</button><button id="trade">🛡 Browse gear</button></div></div>
 <div id="veil" class="veil" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Shop conversation"><button id="close" class="close" aria-label="Close dialogue">✕</button><header><img class="portrait" src="./torren-blacksmith-v1.webp" alt="Torren Ash, the village blacksmith"><div><small id="speaker-label">The blacksmith</small><h2 id="speaker" tabindex="-1">Torren Ash</h2></div></header><p id="speech" aria-live="polite"></p><div id="extra"></div><div id="choices" class="choices"></div></section></div>
@@ -48,6 +51,7 @@
 <script src="/tavern/counter-ledger.js"></script>
 <script src="./paid-orders.js"></script>
 <script src="./paid-repairs.js"></script>
+<script src="./forge-raid.js"></script><script src="./raid-room.js"></script>
 <script>
 (()=>{'use strict';
  const W=1024,H=1024,canvas=document.querySelector('#world'),g=canvas.getContext('2d'),bg=new Image(),atlas=new Image(),smith=new Image();
@@ -70,7 +74,19 @@
    location.replace('/village-2d/');return;
  }
  let ledgerStage=ledger.stage(read());
+ // The little raised forge stands against the existing solid counter base.
+ // Keep it in place after Torren returns to business.
+ if(window.WornShieldRaid.phase(read())!=='quiet'){
+  const image=new Image();image.src='./forge/hearth.svg';
+  racks.push({x:570,y:320,w:100,h:77,feet:397,image});
+ }
  const questObjective=document.querySelector('#objective'),guide=document.querySelector('#repair-guide'),bench=window.WillowmereRepairBench;
+ let raidRoom=null,sceneTime=0;
+ function engage(){
+  if(leaving||window.WornShieldRaid.phase(read())!=='raid')return;
+  leaving=true;window.WornShieldRaid.clang('shield');
+  setTimeout(()=>location.assign('/combat/?villageEncounter=forge-raiders'),190);
+ }
  function outfitterObjective(f){
   if(f.outfitterQuestComplete)return f.cottageComplete?'':'Find the Bellkeeper’s Cottage';
   if(!f.outfitterQuest)return 'Talk to Torren.';
@@ -89,8 +105,15 @@
   route=room.findPath(hero,point);
   if(route?.length)guidedRoute={path:route,point};
  }
- guide.onclick=()=>visitStop(repairStop(story(read())));
- function updateHUD(){const s=read(),next=outfitterObjective(story(s));if(guide.textContent!==next)guide.textContent=next;questObjective.hidden=!next;ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
+ guide.onclick=()=>{
+  if(raidRoom?.mode==='raid'){engage();return;}
+  if(raidRoom?.mode==='ropes'){route=room.findPath(hero,{x:547,y:458});return;}
+  visitStop(repairStop(story(read())));
+ };
+ function updateHUD(){const s=read(),next=raidRoom?.active()?(raidRoom.hud()||''):outfitterObjective(story(s));
+  document.body.classList.toggle('forge-visit',!!raidRoom?.active());
+  document.querySelector('#trade').hidden=!!raidRoom?.active();
+  if(raidRoom?.mode==='ropes'){guide.hidden=true;}else guide.hidden=false;if(guide.textContent!==next)guide.textContent=next;questObjective.hidden=!next||guide.hidden;ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>note.classList.remove('show'),2900);}
  function close(){veil.hidden=true;if(typing)clearInterval(typing);typing=null;}
  function say(title,text,actions=[],detail=''){
@@ -171,6 +194,12 @@
   write(s);toast('Equipped '+item.name);trade();
  }
  window.addEventListener('willowmere:inventory-change',updateHUD);
+ function sellItem(item){
+  const s=read();
+  if(!owned(s,item.id)||window.WillowmereInventory.wornId(s,item.slot)===item.id)return;
+  delete s.shopOwned[item.id];s.gold=(Number(s.gold)||0)+Math.floor(item.cost/2);
+  write(s);trade();
+ }
  function trade(){const s=read(),gold=Math.floor(Number(s.gold)||0),f=story(s);
   say('Torren Ash','Nothing here is new. Look closely: a patched seam is sometimes worth more than a shining buckle.',[],'Secondhand arms and armour');
   if(typing){clearInterval(typing);typing=null;speech.textContent=typingFull;}
@@ -185,6 +214,14 @@
     const button=document.createElement('button'),isOwned=owned(s,item.id),isEquipped=equipped(s,item),locked=item.quest&&!f.outfitterQuestComplete&&!s.testKit;
     button.textContent=isEquipped?'Equipped':isOwned?'Equip':locked?'Repair first':gold<item.cost?`${item.cost} ◈`:`Buy · ${item.cost} ◈`;
     button.disabled=isEquipped||locked||(!isOwned&&gold<item.cost);button.onclick=()=>buy(item.id);row.append(icon,about,button);extra.append(row);
+   }
+  }
+  const resale=stock.filter(item=>owned(s,item.id)&&window.WillowmereInventory.wornId(s,item.slot)!==item.id);
+  if(resale.length){
+   const h=document.createElement('h3');h.textContent='Sell spare gear';extra.append(h);
+   for(const item of resale){
+    const b=document.createElement('button');b.className='sell-spare';
+    b.textContent='Sell '+item.name+' · '+Math.floor(item.cost/2)+' ◈';b.onclick=()=>sellItem(item);extra.append(b);
    }
   }
   const line=document.createElement('p');line.className='notice';line.textContent='This is Willowmere’s humble secondhand outfitter. Proper steel, plate armour and fine clothing belong to larger settlements. Your purchases are saved to this character.';extra.append(line);
@@ -232,13 +269,16 @@
  function move(dx,dy){return room.move(hero,dx,dy);}
  let touchStart=null;
  canvas.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY};});
- const cameraZoom=()=>innerWidth<650?.86:Math.max(innerWidth/W,innerHeight/H);
+ const cameraZoom=()=>innerWidth<650?.86*(raidRoom?.active()?Math.min(1,innerWidth/430):1):Math.max(innerWidth/W,innerHeight/H);
  canvas.addEventListener('pointerup',e=>{if(!touchStart||Math.hypot(e.clientX-touchStart.x,e.clientY-touchStart.y)>12){touchStart=null;return;}touchStart=null;const r=canvas.getBoundingClientRect(),zoom=cameraZoom(),x=(e.clientX-r.left-r.width/2)/zoom+camera.x,y=(e.clientY-r.top-r.height/2)/zoom+camera.y;
+  if(raidRoom?.active()&&raidRoom.tap(x,y))return;
   route=room.findPath(hero,{x,y});if(!route?.length)toast('That point is not open floor.');
  });
  let foreground=[];
  function drawForeground(part){g.drawImage(part.canvas,part.x,part.y);}
- function frame(now){requestAnimationFrame(frame);if(document.hidden||bench.isOpen()||window.TorrenPaidRepairs.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
+ function drawHero(){const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route,frameIndex=moving?[1,0,1,2][Math.floor(sceneTime/160)%4]:1;
+   window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:frameIndex,height:205,fallback:atlas,shadow:true});}
+ function frame(now){sceneTime=now;requestAnimationFrame(frame);if(document.hidden||bench.isOpen()||window.TorrenPaidRepairs.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
   if(veil.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
    if(dx||dy){const m=Math.hypot(dx,dy);dx=dx/m*185*dt*Math.min(1,m);dy=dy/m*185*dt*Math.min(1,m);move(dx,dy);}
    else if(route?.length){const next=route[0],dx=next.x-hero.x,dy=next.y-hero.y,d=Math.hypot(dx,dy);if(d<.001){route.shift();if(!route.length){
@@ -252,6 +292,9 @@
   const hx=w/(zoom*2),hy=h/(zoom*2);camera.x+=(Math.max(hx,Math.min(W-hx,hero.x))-camera.x)*Math.min(1,dt*9);camera.y+=(Math.max(hy,Math.min(H-hy,hero.y-70))-camera.y)*Math.min(1,dt*9);
   g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#071016';g.fillRect(0,0,w,h);g.translate(w/2-camera.x*zoom,h/2-camera.y*zoom);g.scale(zoom,zoom);
   if(bg.complete&&bg.naturalWidth)g.drawImage(bg,0,0,W,H);
+  if(raidRoom?.active()){
+   raidRoom.render(g,dt,zoom,camera,foreground,racks);inspect.hidden=true;return;
+  }
   // Torren stands behind the counter. His waist and hammer disappear behind
   // the merchant counter, rather than floating over its painted surface.
   // Torren is behind the shabby counter; only his upper body is visible.
@@ -261,12 +304,14 @@
   if(foreground.length)drawForeground(foreground[0]);
   fore.drawRackShadows(g,racks);
   fore.drawRacks(g,racks,hero,false);
-  {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route,frameIndex=moving?[1,0,1,2][Math.floor(now/160)%4]:1;
-   window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:frameIndex,height:205,fallback:atlas,shadow:true});}
+  drawHero();
   fore.drawRacks(g,racks,hero,true);
   fore.draw(g,foreground,hero);
   const p=nearest();inspect.hidden=!p;if(p)inspect.textContent=p.name;
  }
+ raidRoom=window.WornShieldRoom({read,write,smith,fore,hero,drawHero,engage,change:updateHUD,guide,questObjective});
+ addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+ addEventListener('storage',event=>{if(event.key===saveKey&&raidRoom?.active()&&window.WornShieldRaid.phase(read())!==raidRoom.mode&&raidRoom.mode!=='fall')location.reload();});
  bg.onload=()=>{foreground=window.WillowmereShopForeground.makeLayers(bg);updateHUD();};
  bg.onerror=()=>toast('The shop illustration could not load. Refresh the page.');
  updateHUD();
