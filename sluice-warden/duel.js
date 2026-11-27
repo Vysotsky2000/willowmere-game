@@ -22,10 +22,12 @@
  function button(text,action){
   const b=doc.createElement('button');b.type='button';b.className='primary';b.textContent=text;b.onclick=action;return b;
  }
- function transitionTo(text,label,action,extra=null){
+ function transitionTo(text,label,action,extra=null,follow=null){
   transition.replaceChildren();
   const p=doc.createElement('p');p.textContent=text;const b=button(label,action);
-  transition.append(p);if(extra)transition.append(extra);transition.append(b);
+  transition.append(p);if(extra)transition.append(extra);
+  if(follow){const links=doc.createElement('div');links.className='duel-handoff';links.append(b,follow);transition.append(links);}
+  else transition.append(b);
   transition.hidden=false;b.focus?.({preventScroll:true});
  }
  function render(focus=null,fresh=false){
@@ -95,7 +97,12 @@
    }catch{line='The gate opens, but this browser could not save the rewards.';}
   }else line=result==='already'?'The gate stays open. No new rewards.':'Practice victory. No rewards in Test Kit mode.';
   status.textContent='Victory · The sluice gate opens.';
-  transitionTo(line,'Return to the Old Mill',canReturn,saved?rewardReceipt():null);
+  const herd=save.story?.westHerd;
+  const horsesHome=herd?.trained===true&&Array.isArray(herd.home)&&['bracken','ripple','ember'].every(id=>herd.home.includes(id));
+  const stableSuggestion=saved&&root.WillowmereCampaign&&!root.WillowmereCampaign.describe(save).next&&!horsesHome
+   ?button('Find West Stable',()=>root.location.assign('/village-2d/?route=west-stable')):null;
+  if(stableSuggestion)stableSuggestion.className='';
+  transitionTo(line,'Return to the Old Mill',canReturn,saved?rewardReceipt():null,stableSuggestion);
  }
  function choose(side,value,node){
   clearWrong();

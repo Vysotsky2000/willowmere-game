@@ -20,7 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
     browser = pw.chromium.launch(**launch)
     base = os.getenv('WM_DUEL_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
-    seed = {'started': True, 'className':'Fighter','skills':{'Ride':1},'level':4, 'story': {'gardenRootsComplete': True}, 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
+    seed = {'started': True, 'className':'Fighter','skills':{'Ride':1},'level':4, 'story': dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete'),True), 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
     for width, height in ((393, 852), (320, 680)):
         ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page = ctx.new_page()
@@ -103,13 +103,29 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             page.screenshot(path=f'{os.environ["WM_VICTORY_SHOTS"]}-{width}.png')
         got=read()
         assert got=={**seed,'story':{**seed['story'],'sluiceWardenDefeated':True},'inventory':{**seed['inventory'],'sluiceSeal':True}}, got
-        page.reload(wait_until='domcontentloaded',timeout=65000)
+        stable=button('Find West Stable')
+        expect(stable).to_be_in_viewport()
+        a=stable.bounding_box()
+        assert a['height']>=44
+        for control in (button('Return to the Old Mill'),page.locator('#battle-music-button')):
+            if control.is_visible():
+                b=control.bounding_box()
+                assert a['y']+a['height']<=b['y'] or a['x']>=b['x']+b['width'], (a,b)
+        stable.tap()
+        expect(page).to_have_url(base+'/village-2d/',timeout=30000)
+        target=page.get_by_label('Current objective')
+        expect(target.get_by_role('button',name='Follow road to West Stable · Optional')).to_be_visible(timeout=30000)
+        page.goto(base+'/sluice-warden/',wait_until='domcontentloaded',timeout=65000)
         expect(status).to_contain_text('Replay the duel for practice.')
+        replay_saved = read()
+        assert replay_saved['story']['sluiceWardenDefeated'] and replay_saved['inventory']['sluiceSeal']
+        assert replay_saved['gold']==got['gold'] and replay_saved['xp']==got['xp']
         button('Begin the duel').tap()
         if width==393:
             finish()
             expect(rewards).to_have_count(0)
-            assert read()==got
+            expect(stable).to_have_count(0)
+            assert read()==replay_saved
         else:
             page.reload(wait_until='domcontentloaded',timeout=65000)
         # The header Leave is available during practice; the 393px replay uses
