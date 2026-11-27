@@ -357,29 +357,32 @@ function verb(id) {
       : 'Approach ' + h.name
     : 'Look around';
 }
+function hudText(element, value) {
+  if (element.textContent !== value) element.textContent = value;
+}
 function sync() {
   const id = targetId(),
     p = places[id],
     at = id === 'horse' || (p && nearby(p));
   const night = scene === 'forest' && lighting === 'moonlit';
   document.body.classList.toggle('moonlit-forest', night);
-  $('place').textContent = scene === 'inside' ? 'Inside West Stable' : scene === 'stable' ? 'West Stable' : night ? 'West Forest · Moonlit' : 'West Forest';
+  hudText($('place'), scene === 'inside' ? 'Inside West Stable' : scene === 'stable' ? 'West Stable' : night ? 'West Forest · Moonlit' : 'West Forest');
   const lightButton = $('forest-light');
   if (lightButton) {
     lightButton.setAttribute('aria-pressed', String(lighting === 'moonlit'));
     lightButton.dataset.loading = String(lightLoading);
-    lightButton.textContent = lightLoading ? 'Cancel loading moonlight' : 'Moonlit forest walk';
+    hudText(lightButton, lightLoading ? 'Cancel loading moonlight' : 'Moonlit forest walk');
   }
   const dayButton = $('forest-daylight');
   if (dayButton) dayButton.setAttribute('aria-pressed', String(lighting === 'daylight'));
-  $('clue').textContent = selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1];
+  hudText($('clue'), selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1]);
   refreshWestSound();
   go.hidden = !id;
-  go.textContent = at ? verb(id) : p ? (route.length ? 'Walking to ' : 'Walk to ') + p.name : '';
+  hudText(go, at ? verb(id) : p ? (route.length ? 'Walking to ' : 'Walk to ') + p.name : '');
   go.disabled = !images[scene] || (!at && route.length > 0);
-  $('back').textContent = scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable';
+  hudText($('back'), scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable');
   $('saddle').hidden = !quest.trained || lesson || scene === 'inside';
-  $('saddle').textContent = mounted ? 'Dismount' : 'Mount';
+  hudText($('saddle'), mounted ? 'Dismount' : 'Mount');
   canvas.dataset.scene = scene;
   canvas.dataset.mounted = String(mounted);
 }
