@@ -31,7 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 if result != 'unsolved': story['gardenRootsComplete'] = True
                 if result == 'defeated': story['sluiceWardenDefeated'] = True
                 state = dict(started=True, gold=17, xp=14, story=story,
-                             inventory={'millRootToken':True} if result in ('solved','defeated') else {})
+                             inventory={'gardenSurveySketch':True, **({'millRootToken':True} if result in ('solved','defeated') else {})})
                 p.add_init_script(f"""if(!sessionStorage.millSeed) {{
                     sessionStorage.millSeed=1;
                     localStorage.setItem('willowmere-selected-character-v1','1');
