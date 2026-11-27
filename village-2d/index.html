@@ -196,6 +196,7 @@
   <script src="./river-depth.js?v=arch2"></script>
   <script src="./river-entry.js?v=arch2"></script>
   <link rel="stylesheet" href="./river-entry.css?v=arch2">
+  <link rel="stylesheet" href="./surface-crossing.css?v=1"><script src="./surface-crossing.js?v=1"></script><script src="./surface-crossing-view.js?v=1"></script>
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
@@ -735,26 +736,19 @@
         return;
       }
       route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();
+      const slotKey=profiles.saveKey();
+      const clear=()=>{swimChecking=false;joystick.reset();pressed.clear();keyDirs.clear();};
       swimChecking=true;
-      window.WillowmereSkillChallenge.open({title:'Swim downstream',
-        description:(place.throughArch?'Ride the current under the stone bridge.':'This swim starts below the bridge. For the arch, use Village Map → Find fishing spot.')+' Match the pairs, then roll your Swim check (DC 12).',
-        skillName:'Swim',skillBonus:skillBonus(readProgress(),'Swim'),dc:12,
-        onCancel:()=>{swimChecking=false;},
-        onComplete:q=>{
-          swimChecking=false;
-          const s=readProgress();let xp=0,gold=0;
-          if(!s.answeredSkills.river){s.answeredSkills.river=true;xp++;}
-          if(q.success&&!s.completed.river){s.completed.river=true;xp+=3;gold+=4;}
-          if(xp||gold){s.xp+=xp;s.gold+=gold;saveProgress(s);}
-          if(q.success){
-            if(riverSwim.begin(place.index)){
-              window.WillowmereRiverEntry?.play({rank:s.skills.Swim,deepBank:!!diveHere(),map:litCanvas,fallback:preparedHeroAtlas()});
-              roadFollower.escapeRiver();
-              horrorDirector.cancel();
-            }
-            else toast('The current is too dangerous here.');
-          }else toast('The water pushes you back to the bank. You can try again.',3800);
-        }});
+      window.WillowmereSurfaceCrossingView.open({throughArch:place.throughArch,rank:Number(readProgress().skills?.Swim)||0,onCancel:clear,onFinish:()=>{
+        clear();
+        if(profiles.saveKey()!==slotKey||!riverSwim.begin(place.index))return;
+        const s=readProgress();let xp=0,gold=0;
+        if(!s.answeredSkills.river){s.answeredSkills.river=true;xp++;}
+        if(!s.completed.river){s.completed.river=true;xp+=3;gold+=4;}
+        if(xp||gold){s.xp+=xp;s.gold+=gold;saveProgress(s);}
+        roadFollower.escapeRiver();
+        horrorDirector.cancel();
+      }});
     }
     function recordSkillResult(site,q){
       const s=readProgress(),passed=q.success,door=site.id==='healerDoor';
@@ -3507,11 +3501,11 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
+      if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),stride=(mounted?235:180)*dt*Math.min(1,n);
         dx=dx/n*stride;dy=dy/n*stride;move(dx,dy);
       }
-      else if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
+      else if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,(mounted?235:150)*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk();}

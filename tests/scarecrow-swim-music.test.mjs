@@ -23,11 +23,11 @@ test('Night Witness can be escaped through Swim without completing six numbers',
   assert.equal(w.isActive(),false,'the witness cannot instantly respawn after swimming');
 });
 
-test('village Swim challenge permits fleeing numbers and pauses them while rolling',()=>{
+test('village Swim challenge permits fleeing numbers and pauses them during the surface challenge',()=>{
   const html=file('village-2d/index.html');
   const start=html.slice(html.indexOf('function startRiverSwim()'),html.indexOf('function finishSkillCheck('));
   assert.ok(start.includes('roadFollower.escapeRiver()'));
-  assert.ok(start.includes('if(riverSwim.begin(place.index))'));
+  assert.ok(start.includes('!riverSwim.begin(place.index)'));
   assert.equal(start.includes('roadFollower.isActive()'),false);
   assert.ok(html.includes('roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||'));
 });
