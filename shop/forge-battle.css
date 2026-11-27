@@ -1,0 +1,75 @@
+html.forge-route,html.forge-route body{height:100%;overflow:hidden;background:#120e0d}
+.forge-route .app,.forge-route .wmi-open,.forge-route #overlay,.forge-route footer{display:none!important}
+.forge-route #battle-music-button{position:fixed!important;inset:max(10px,env(safe-area-inset-top)) max(9px,calc((100vw - 520px)/2 + 9px)) auto auto!important;transform:none!important;z-index:80!important;min-height:42px;font-size:11px!important;color:#efdbb9!important;background:#211b16e6!important;border-color:#7d674c!important}
+.forge-fight{position:fixed;inset:0;z-index:60;margin:0 auto;width:min(100%,520px);height:100dvh;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;color:#f9e7bd;background:#26180f url(./forge/battle.svg) center bottom/cover;font-family:Georgia,serif}
+.forge-fight *{box-sizing:border-box}
+.forge-fight button{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.forge-fight [hidden]{display:none!important}
+.forge-fight header{flex:none;position:relative;z-index:2;padding:calc(12px + env(safe-area-inset-top)) 112px 11px 16px;display:flex;align-items:center;justify-content:space-between;gap:7px;background:linear-gradient(#261e17,#190f0bf0);border-bottom:1px solid #967248}
+.forge-fight header small,.tooth-label{display:block;color:#d3b58a;font:700 10px/1.25 system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+.forge-fight h1{margin:3px 0 0;color:#f8deb1;font:bold clamp(18px,5.5vw,24px)/1.12 Georgia,serif}
+.forge-health{display:flex;align-items:center;max-width:34%;overflow:hidden}
+.forge-health .heart{font-size:20px}
+.forge-paint{min-height:100px;flex:1;position:relative;overflow:hidden;container-type:size;background:#211611}
+.forge-set{position:absolute;left:50%;top:0;width:max(100%,84cqh);aspect-ratio:1024 / 918;transform:translateX(-50%)}
+.forge-place{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+.forge-set img{display:block;user-select:none;-webkit-user-drag:none}
+.forge-set>.forge-bench{position:absolute;left:56.25%;top:39.87%;width:44.14%;pointer-events:none;z-index:4}
+.forge-set .hanging-shield{position:absolute;left:22%;top:1%;width:16%;height:34%;transform-origin:50% 0;z-index:7;object-fit:contain;pointer-events:none}
+.forge-actor{position:absolute;border:0;padding:0;margin:0;background:transparent;color:inherit;transform-origin:50% 96%;transition:opacity .42s,translate .42s}
+.forge-actor img{width:100%;height:100%;object-fit:contain;transform-origin:50% 97%;animation:forge-breathe 2s ease-in-out infinite alternate;filter:drop-shadow(1px 4px 2px #11080388)}
+.forge-actor.bristle{width:42%;height:48%;left:9%;top:41%;z-index:6}
+.forge-actor.hook{width:30%;height:36%;left:60%;top:32%;z-index:3}
+.forge-set .forge-rack{position:absolute;width:23%;left:76%;top:55%;z-index:5;transform-origin:70% 98%;pointer-events:none}
+.forge-fight[data-state=wheel][data-target=bristle] .bristle img{animation:bristle-wind 1.6s ease-in-out infinite alternate}
+.forge-fight[data-state=wheel][data-target=hook] .hook img{animation:hook-wind 1.15s ease-in-out infinite alternate}
+.forge-fight[data-effect=shield] .hanging-shield{animation:shield-stop .86s ease-out both}
+.forge-fight[data-effect=shield] .bristle{animation:bristle-block .83s ease-in-out both}
+.forge-fight[data-effect=rack] .forge-rack,.forge-fight.hook-exposed .forge-rack{transform:rotate(-73deg) translateY(-5%);transition:transform .38s cubic-bezier(.66,0,.99,1)}
+.forge-fight[data-effect=rack] .hook,.forge-fight.hook-exposed .hook{z-index:6;translate:-43% 68%;transition:translate .55s .14s cubic-bezier(.35,-.32,.45,1)}
+.forge-fight[data-effect=counter][data-target=bristle] .bristle,.forge-fight[data-effect=counter][data-target=hook] .hook{animation:forge-counter .55s both}
+.forge-fight[data-effect=counter] .forge-paint:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 80px #a53b2a90;animation:forge-flash .65s both;pointer-events:none}
+.forge-fight.bristle-gone .bristle,.forge-fight.hook-gone .hook{opacity:0;translate:75% -12%;pointer-events:none}
+.forge-fight .forge-arrow,.forge-fight .forge-cut{position:absolute;z-index:8;display:none;left:27%;top:64%;width:17%;height:3px;background:linear-gradient(90deg,transparent,#ffedb0 80%,#f9f2de);box-shadow:2px 0 5px #ffcb77;pointer-events:none}
+.forge-fight[data-target=hook] .forge-arrow,.forge-fight[data-target=hook] .forge-cut{left:55%;top:60%}
+.forge-fight[data-effect=arrow][data-target=hook]:not(.hook-exposed) .forge-arrow{left:69%;top:44%}
+.forge-fight[data-effect=arrow] .forge-arrow{display:block;animation:forge-arrow .34s ease-in both}
+.forge-fight[data-effect=cut] .forge-cut{display:block;animation:forge-slash .3s ease-out both}
+.forge-desk{position:relative;flex:none;display:grid;gap:9px;padding:14px 16px max(10px,env(safe-area-inset-bottom));background:linear-gradient(150deg,#36271df5,#1d1714fa 68%);border-top:2px solid #95754c;box-shadow:0 -9px 23px #140d0aae}
+.forge-line{font:600 clamp(15px,4.3vw,19px)/1.25 Georgia,serif;color:#ffdfaa;min-height:1.25em;margin:0}
+.forge-machine{display:grid;grid-template-columns:1fr minmax(90px,34%);align-items:center;gap:9px}
+.forge-fact strong{display:block;font:bold clamp(32px,10vw,44px)/1.25 Georgia,serif;color:#fff3d6;white-space:nowrap}
+.forge-instruction,.forge-steps{font:14px/1.35 system-ui,sans-serif;color:#e2d0b5}
+.forge-wheel{justify-self:center;position:relative;width:clamp(90px,min(29vw,14dvh),131px);aspect-ratio:1;background:none;border:0;padding:0}
+.forge-wheel img{display:block;width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.9,.4,1)}
+.forge-wheel b{position:absolute;inset:0;display:grid;place-items:center;font:bold clamp(22px,7vw,32px)/1 Georgia,serif;text-shadow:1px 2px 3px #000;color:#fff1c9}
+.forge-wheel.over{filter:drop-shadow(0 0 7px #ffce79)}
+.forge-fight[data-effect=shield] .forge-wheel img,.forge-fight[data-effect=rack] .forge-wheel img{transform:rotate(-77deg)}
+.forge-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.forge-choices button,.forge-strike,.forge-ghost{min-height:53px;border:1px solid #b69a6a;border-radius:8px;background:linear-gradient(145deg,#514238,#302b28 55%,#26221f);box-shadow:inset 0 2px 1px #c2aa7b33,0 3px 5px #09050380;color:#ffedc6;font:bold 29px Georgia,serif}
+.forge-choices button{touch-action:none;user-select:none}
+.forge-choices [aria-pressed=true],.forge-strike{border-color:#f1c987;background:linear-gradient(140deg,#855f32,#4b3420);color:#ffedc6}
+.forge-strike{font-size:18px}
+.forge-tools{min-height:42px;display:flex;align-items:center;justify-content:space-between}
+.forge-tools button{min-height:44px;padding:6px 11px;border:1px solid #78624a;border-radius:7px;background:#241e18;color:#e2c69a;font:600 14px system-ui,sans-serif}
+.forge-steps{padding:7px 10px;border-left:3px solid #bc9564}
+.forge-ghost{position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-75%);width:62px;display:grid;place-items:center;color:#ffedc6}
+.forge-fight:is([data-state=strike],[data-state=victory],[data-state=defeat]) .forge-choices,.forge-fight:is([data-state=victory],[data-state=defeat]) .forge-machine{display:none}
+.forge-fight:is([data-state=victory],[data-state=defeat]) .forge-tools{display:none}
+@keyframes forge-breathe{to{transform:scale(.985,1.014)}}
+@keyframes bristle-wind{to{transform:rotate(-5deg) scale(1.04,.97)}}
+@keyframes hook-wind{to{transform:rotate(6deg) translateX(4%)}}
+@keyframes shield-stop{0%{transform:rotate(-17deg)}36%{transform:translateY(124%) rotate(-13deg)}54%{transform:translateY(121%) rotate(23deg)}100%{transform:translateY(115%) rotate(5deg)}}
+@keyframes bristle-block{30%{transform:translate(16%,4%) scale(1.07)}53%{transform:translate(-6%,-4%) rotate(-14deg)}100%{transform:rotate(-6deg)}}
+@keyframes forge-counter{48%{transform:translateY(17%) scale(1.15)}}
+@keyframes forge-flash{0%,100%{opacity:0}55%{opacity:1}}
+@keyframes forge-arrow{0%{opacity:0;transform:translate(-350%,1600%) rotate(-32deg)}35%{opacity:1}100%{opacity:0;transform:rotate(-32deg)}}
+@keyframes forge-slash{0%{opacity:0;transform:rotate(-55deg) scaleX(.1)}55%{opacity:1;transform:rotate(-55deg) scaleX(1.4)}100%{opacity:0;transform:rotate(-55deg) translateX(60%)}}
+@media(prefers-reduced-motion:reduce){.forge-fight *{animation-duration:.12s!important;animation-iteration-count:1!important;transition-duration:.12s!important}}
+.forge-chips{position:absolute;inset:0;pointer-events:none}
+.forge-chips i{position:absolute;left:69%;top:14%;width:7px;height:7px;border-radius:1px;background:linear-gradient(120deg,#d8b886 0%,#786149 40%,#282728 60%,#93764d);opacity:0;animation:forge-teeth .88s cubic-bezier(.36,.05,.82,.62) both}
+@keyframes forge-teeth{0%{opacity:0;transform:scale(.3)}14%{opacity:1}45%{transform:translate(var(--spread),-10px) rotate(75deg)}85%{opacity:1}100%{opacity:0;transform:translate(calc(var(--spread)*1.6),48px) rotate(155deg)}}
+
+.forge-set::after{content:'';position:absolute;z-index:6;pointer-events:none;left:29.7%;top:0;width:3px;height:4%;background:repeating-linear-gradient(115deg,#1b1613 0px,#695849 2px,#b19168 3px,#282420 4px);transform-origin:50% 0}
+.forge-fight[data-effect=shield] .forge-set::after{animation:forge-chain .86s ease-out both}
+@keyframes forge-chain{0%{height:4%}36%{height:47%}54%{height:46%}100%{height:44%}}

@@ -1,6 +1,17 @@
 {
   "version": 1,
   "assets": [
+    {"path":"shop/forge/bench.svg","role":"cutout","kind":"prop","usage":"Forge battle bench in front of the hidden thief.","review":{"checkerboard":true,"noTerrain":true,"notes":"Original painted bench rail, fittings, tools, legs and shelf contents. Clear air beneath the rail and between feet."}},
+    {"path":"shop/forge/bristle.svg","role":"cutout","kind":"character","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Boar raider, hammer, boots and worn armour."}},
+    {"path":"shop/forge/hook.svg","role":"cutout","kind":"character","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Hooded raider, outstretched hand and boots."}},
+    {"path":"shop/forge/hearth.svg","role":"cutout","kind":"prop","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Open flame, coals and raised metal hearth only."}},
+    {"path":"shop/forge/wheel.svg","role":"cutout","kind":"prop","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Iron rim, hub and spokes with transparent spoke openings."}},
+    {"path":"shop/forge/shield.svg","role":"cutout","kind":"prop","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Hanging chain and oval shield only."}},
+    {"path":"shop/forge/rack.svg","role":"cutout","kind":"prop","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Three blades and their wooden stand, with clear air between them."}},
+    {"path":"shop/forge/rope.svg","role":"cutout","kind":"prop","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Knot and coils only, including transparent holes."}},
+    {"path":"shop/forge/hammer.svg","role":"cutout","kind":"prop","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Iron hammer head and worn grip only."}},
+    {"path":"shop/forge/battle.svg","role":"scene","usage":"Dedicated forge encounter backdrop.","reason":"Full painting of the workshop, timber bench and floor behind the moving actors."},
+
     {"path":"west-forest/skirmishes/rootlurker.svg","role":"scene","usage":"Rootlurker forest encounter battle painting.","reason":"Opaque full-bleed woodland battle illustration, painted end to end. It is never drawn over the hero or used as a cutout."},
     {"path":"west-forest/skirmishes/lantern-thief.svg","role":"scene","usage":"Lantern Thief forest encounter battle painting.","reason":"Opaque full-bleed dusk forest battle illustration. The creature belongs in the painting, which is never used for foreground occlusion."},
 

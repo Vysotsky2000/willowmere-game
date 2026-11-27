@@ -14,9 +14,9 @@
 var entryParams=new URLSearchParams(location.search);
 // This retained page supplies only the shared battle/level engine. The
 // obsolete overworld is no longer an entry point to the game.
-if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith','forge-raiders'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
  location.replace('/village-2d/');
-if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(entryParams.get('villageEncounter')))
+if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith','forge-raiders'].includes(entryParams.get('villageEncounter')))
  document.documentElement.classList.add('encounter-route');
 else if(entryParams.get('villageLevel')==='1')
  document.documentElement.classList.add('village-level-route');
@@ -1243,6 +1243,7 @@ if((b.id==="slime"||b.id==="beetle"||(b.id==="rat"&&M.s.roamWins<5))&&Math.rando
 }
 await M.enemyStrike();
 };
+M.incomingDamage=function(attack){return Math.max(1,attack-M.ARMOR[M.s.armor||0].guard-M.accessoryGuard(M.s));};
 M.enemyStrike=async function(){
 var b=M.battle;if(!b||M.battleDone)return;
 var attacker=b.pack?ratPack.counter(b.pack):b.enemy;
@@ -1271,7 +1272,7 @@ if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
 if(shield==='expired')M.fightMessage("Time ran out. The strike lands.");
 if(shield==='wrong')M.fightMessage("The shield falters. The strike lands.");
 M.animateBattle("hero-hit");
-var damage=Math.max(1,b.enemy.attack-M.ARMOR[M.s.armor||0].guard-M.accessoryGuard(M.s));
+var damage=M.incomingDamage(b.enemy.attack);
 M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
 M.popDamage("−"+M.frac(damage),"hero");
 await M.wait(280);if(M.battle!==b||M.battleDone)return;
@@ -1799,6 +1800,14 @@ if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.ca
 // system. Use its same character save, rewards, learning XP and defeat rules,
 // then return to the walkable map without resetting the overworld position.
 var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
+if(villageEncounter==='forge-raiders'){
+ if(!window.WillowmereCampaign.canEnter(M.s,'shop')){location.replace('/village-2d/');return;}
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/shop/forge-battle.css';document.head.append(css);
+ import('/shop/forge-battle.mjs').then(view=>view.open(M)).catch(()=>{
+  location.replace('/shop/');
+ });
+ return;
+}
 if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(villageEncounter))villageEncounter=null;
 if(window.WillowmereHauntFoes?.known(villageEncounter)){
  let inHut=false;

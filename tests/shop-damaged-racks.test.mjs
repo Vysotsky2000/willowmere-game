@@ -67,7 +67,10 @@ test('each empty shelf is true alpha and draws exactly once on the correct side 
   const html=fs.readFileSync(root(dir+'/index.html'),'utf8');
   assert.match(html,/What happened to the shelves\?/);
   assert.match(html,/Creatures smashed the shelves and took most of the stock\./);
-  assert.ok(html.indexOf('drawRacks(g,racks,hero,false)')<html.indexOf('WillowmereAppearance.draw'));
-  assert.ok(html.indexOf('drawRacks(g,racks,hero,true)')>html.indexOf('WillowmereAppearance.draw'));
+  const paintHero=dir==='shop'?'  drawHero();':'WillowmereAppearance.draw';
+  const behind=html.indexOf('drawRacks(g,racks,hero,false)');
+  const actor=html.indexOf(paintHero,behind);
+  assert.ok(behind>=0&&actor>behind);
+  assert.ok(html.indexOf('drawRacks(g,racks,hero,true)')>actor);
  }
 });
