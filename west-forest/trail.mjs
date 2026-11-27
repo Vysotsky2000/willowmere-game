@@ -1,9 +1,11 @@
 import { makeRoamSchedule } from './roam-schedule.mjs?v=1';
-import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs';
-import { maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
+import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs?v=survival1';
+import { brushAt, allPassages, openedPassages, crossingEnd, drawHawthorn, hawthorn } from './brush.mjs';
+import { showSurvival } from './survival.mjs';
+import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=survival1';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
-import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
+import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
 import { showStalls, meetHorse } from './encounters.mjs?v=taming2';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
@@ -29,7 +31,8 @@ try { roamHistory=JSON.parse(localStorage.getItem(roamKey)||'{}')||{}; } catch {
 const roam=makeRoamSchedule({history:roamHistory});
 let liveRoam=null;
 
-let quest = progress(startingSave),
+let opened = openedPassages(startingSave),
+  quest = progress(startingSave),
   delivery = firstRide(startingSave),
   scene = 'stable',
   hero = { x: 729, y: 354, face: 'left' },
@@ -48,7 +51,8 @@ if (fromVillage) {
 else {
   try {
     const draft = JSON.parse(localStorage.getItem(positionKey));
-    const position = draft && resumeFeet(draft.scene, draft.x, draft.y);
+    const wild = draft?.scene === 'forest' && quest.started && nextHorse(quest);
+    const position = draft && resumeFeet(draft.scene, draft.x, draft.y, opened, wild ? [{...wild, rx:19, ry:6}] : []);
     if (position) {
       scene = draft.scene;
       if (scene === 'inside') savedBaleId = draft.baleId;
@@ -262,6 +266,8 @@ function close() {
 }
 function show(html) {
   stop();
+  panel.onclick = null;
+  $('leave').textContent = 'Back to trail';
   panel.innerHTML = html;
   if (!sheet.open) sheet.showModal();
   panel.parentElement.scrollTop = 0;
@@ -307,11 +313,18 @@ function active() {
   }
   return objective(quest, scene, lesson);
 }
+function nearbyHorse() {
+  if (scene !== 'forest' || !quest.started) return null;
+  const h = nextHorse(quest);
+  return h && distance(hero, h) <= 38 && clearLine(hero, h, (x,y) => ground(scene, x,y, opened)) ? h : null;
+}
 function targetId() {
   if (selected) return selected;
   const main = active()[0];
-  if (nearby(places[main])) return main;
+  if (nearbyHorse()) return 'horse';
+  if (main && nearby(places[main])) return main;
   if (places.hayBale && nearby(balePlace)) return 'hayBale';
+  if (!main) return Object.keys(places).find(id => places[id].map === scene && nearby(places[id])) || null;
   return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
 }
 function nearby(place) {
@@ -338,7 +351,7 @@ function verb(id) {
   if (id === 'home') return 'Enter stable yard';
   if (id === 'hut') return delivery === 'packed' ? 'Leave the feed' : 'Look at the hitching peg';
   const h = nextHorse(quest);
-  return quest.started && h?.place === id
+  return id === 'horse' && h
     ? h.id === 'ember'
       ? 'Break the curse'
       : 'Approach ' + h.name
@@ -347,7 +360,7 @@ function verb(id) {
 function sync() {
   const id = targetId(),
     p = places[id],
-    at = nearby(p);
+    at = id === 'horse' || (p && nearby(p));
   const night = scene === 'forest' && lighting === 'moonlit';
   document.body.classList.toggle('moonlit-forest', night);
   $('place').textContent = scene === 'inside' ? 'Inside West Stable' : scene === 'stable' ? 'West Stable' : night ? 'West Forest · Moonlit' : 'West Forest';
@@ -361,7 +374,8 @@ function sync() {
   if (dayButton) dayButton.setAttribute('aria-pressed', String(lighting === 'daylight'));
   $('clue').textContent = selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1];
   refreshWestSound();
-  go.textContent = at ? verb(id) : route.length ? 'Walking to ' + p.name : 'Walk to ' + p.name;
+  go.hidden = !id;
+  go.textContent = at ? verb(id) : p ? (route.length ? 'Walking to ' : 'Walk to ') + p.name : '';
   go.disabled = !images[scene] || (!at && route.length > 0);
   $('back').textContent = scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable';
   $('saddle').hidden = !quest.trained || lesson || scene === 'inside';
@@ -376,7 +390,7 @@ function navigate(id) {
     sync();
     return;
   }
-  route = pathTo(scene, hero, places[id], footprints()) || [];
+  route = pathTo(scene, hero, places[id], footprints(), opened) || [];
   if (!route.length) notice('Step back onto the trail and try again.');
   sync();
 }
@@ -386,6 +400,10 @@ function enterScene(id, entry) {
   if (wasInside) { ++baleVisit; setBale(null); }
   scene = id;
   walkDistance = 0;
+  lastBrush = null;
+  squeeze = null;
+  pendingCrossing = null;
+  heardWhinny = false;
   hero = { ...entry };
   selected = null;
   trailHistory = [];
@@ -440,6 +458,12 @@ function packRideFeed() {
   };
 }
 function act(id) {
+  if (!id) return;
+  if (id === 'horse') {
+    const horse = nearbyHorse();
+    if (horse) { selected = null; meetHorse(horse, ui); }
+    return;
+  }
   if (!nearby(places[id])) {
     navigate(id);
     return;
@@ -508,12 +532,6 @@ function act(id) {
     sync();
     return;
   }
-  const h = nextHorse(quest);
-  if (quest.started && h?.place === id) {
-    selected = null;
-    meetHorse(h, ui);
-    return;
-  }
   if (id === 'hut' && delivery === 'packed') {
     selected = null;
     if (record('deliver-ride')) {
@@ -524,6 +542,7 @@ function act(id) {
     return;
   }
   if (id === 'hut') notice('A horsehair catches on the empty hitching peg.');
+  else if (id === 'oak' && nextHorse(quest)?.id === 'bracken' && quest.started) notice('Hoofprints turn behind the oak.');
   else notice('The trail is quiet here.');
   selected = null;
   sync();
@@ -620,7 +639,14 @@ addEventListener('storage', (e) => {
   else if (e.key === lightKey) void setForestLight(travel.lightMode(key), false);
   else if (e.key === key) {
     const saved = read();
+    opened = openedPassages(saved);
+    pendingCrossing = null;
+    squeeze = null;
     quest = progress(saved);
+    if (scene === 'forest') {
+      const {x, y} = resumeFeet(scene, hero.x, hero.y, opened, footprints()) ?? places.home;
+      Object.assign(hero, {x, y});
+    }
     delivery = firstRide(saved);
     close();
   }
@@ -635,7 +661,17 @@ canvas.addEventListener('pointerup', (e) => {
     act('hayBale');
     return;
   }
-  const landmark = Object.entries(places).find(([, p]) => p.map === scene && distance(pt, p) < 27);
+  if (scene === 'forest') {
+    const wild = horseActors()[0];
+    if (wild && nearbyHorse() && Math.abs(wild.x-pt.x) < 26 && pt.y <= wild.y+4 && pt.y >= wild.y-48) {
+      act('horse');
+      return;
+    }
+  }
+  // Forest landmarks also have a Paths entry. A tap on the turf beside one
+  // should reach that patch of turf.
+  const landmarkRadius = scene === 'forest' ? 9 : 27;
+  const landmark = Object.entries(places).find(([, p]) => p.map === scene && distance(pt, p) < landmarkRadius);
   if (landmark) {
     const [id, p] = landmark;
     selected = id;
@@ -644,21 +680,77 @@ canvas.addEventListener('pointerup', (e) => {
     return;
   }
   const h = horseActors().find((h) => Math.abs(h.x - pt.x) < 30 && pt.y < h.y + 5 && pt.y > h.y - 58);
-  if (h) {
-    const id = scene === 'inside' ? 'innerStalls' : scene === 'stable' ? 'stalls' : h.place;
+  if (h && scene !== 'forest') {
+    const id = scene === 'inside' ? 'innerStalls' : 'stalls';
     selected = id;
     if (nearby(places[id])) act(id);
     else navigate(id);
     return;
   }
-  const walk = pathTo(scene, hero, pt, footprints());
+  // A tap on the actual foot of the brush is a deliberate approach. Tapping
+  // elsewhere or asking for a landmark route goes around closed passages.
+  const brush = scene === 'forest' && brushAt(pt.x, pt.y, opened);
+  const walk = pathTo(scene, hero, pt, footprints(), brush ? new Set([...opened, brush.id]) : opened);
   if (walk) {
     route = walk;
     selected = null;
     sync();
   }
 });
+let lastBrush = null, pendingCrossing = null, squeeze = null, heardWhinny = false;
+
+function meetBrush(passage, dx, dy) {
+  route = [];
+  if (lastBrush === passage || sheet.open) return;
+  lastBrush = passage;
+  selected = null;
+  const approach = {x:dx, y:dy};
+  const origin = {...hero};
+  showSurvival(passage, read(), {
+    show, panel,
+    illustrate(canvas) {
+      const g = canvas.getContext('2d');
+      const [x, y, w, h] = passage.view;
+      canvas.height = Math.round(canvas.width * h / w);
+      g.scale(canvas.width / w, canvas.width / w);
+      g.translate(-x, -y);
+      const paint = lighting === 'daylight' ? images : nightPaint;
+      g.drawImage(lighting === 'moonlit' ? images.moonlit : paint.forest, 0, 0);
+      if (passage === hawthorn) drawHawthorn(g, paint.hawthorn, 0);
+    },
+    resolve(success) {
+      if (!success || profiles.activeSlot() !== slot) return false;
+      const save = read();
+      if (!save) return false;
+      const previous = save.story?.westForestPassages;
+      const ids = new Set(Array.isArray(previous) ? previous : []);
+      ids.add(passage.id);
+      save.story = {...save.story, westForestPassages: [...ids]};
+      try { localStorage.setItem(key, JSON.stringify(save)); } catch { return false; }
+      opened = openedPassages(save);
+      const props = footprints();
+      const end = crossingEnd(origin, approach, passage, (x,y) => feetFree('forest',x,y,props,opened));
+      if (end) pendingCrossing = {passage, origin, end, progress:0, lean:dx < 0 ? -1 : 1};
+      return true;
+    }
+  });
+}
 function move(dt) {
+  if (pendingCrossing) { squeeze = pendingCrossing; pendingCrossing = null; }
+  if (squeeze) {
+    squeeze.progress = Math.min(1, squeeze.progress + dt/.58);
+    const {origin, end, progress} = squeeze;
+    hero.x = origin.x + (end.x-origin.x)*progress;
+    hero.y = origin.y + (end.y-origin.y)*progress;
+    if (progress === 1) { squeeze = null; remember(); }
+    return true;
+  }
+  if (lastBrush && brushAt(hero.x, hero.y, undefined, 6) !== lastBrush) lastBrush = null;
+  if (scene === 'forest' && quest.started && nextHorse(quest)?.id === 'bracken') {
+    const near = distance(hero, {x:970,y:386});
+    if (!heardWhinny && near < 86) { heardWhinny = true; notice('A soft whinny comes from behind the oak.'); }
+    if (near > 160) heardWhinny = false;
+  }
   let dx = stick.x,
     dy = stick.y;
   for (const k of keys) {
@@ -677,18 +769,25 @@ function move(dt) {
     return false;
   }
   const stride = Math.min(dest ? len : Infinity, (mounted ? 235 : 150) * dt),
-    steps = Math.ceil(stride / 3);
+    steps = Math.ceil(stride / (scene === 'forest' ? .85 : 3));
   const mx = ((dx / len) * stride) / steps,
     my = ((dy / len) * stride) / steps,
     props = footprints(),
     old = { ...hero };
   for (let i = 0; i < steps; i++) {
-    if (feetFree(scene, hero.x + mx, hero.y + my, props)) {
+    const x = hero.x + mx, y = hero.y + my;
+    const obstacle = scene === 'forest' && brushAt(x, y, opened);
+    if (obstacle && ground(scene, x, y, allPassages)) {
+      hero.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
+      meetBrush(obstacle, dx, dy);
+      return false;
+    }
+    if (feetFree(scene, x, y, props, opened)) {
       hero.x += mx;
       hero.y += my;
     } else if (!dest) {
-      if (feetFree(scene, hero.x + mx, hero.y, props)) hero.x += mx;
-      if (feetFree(scene, hero.x, hero.y + my, props)) hero.y += my;
+      if (feetFree(scene, hero.x + mx, hero.y, props, opened)) hero.x += mx;
+      if (feetFree(scene, hero.x, hero.y + my, props, opened)) hero.y += my;
     } else {
       route = [];
       break;
@@ -766,7 +865,10 @@ function drawTracks() {
               [441, 469, 2.7],
               [406, 530, 1.6]
             ]
-          : [];
+          : next?.id === 'bracken' ? [
+              [1014,473,-.9],[1025,452,-1.2],[1028,433,-1.6],
+              [1008,385,-2.4],[978,365,-2.5],[943,349,-2.8],[911,341,-2.9]
+            ] : [];
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineWidth = 1.6;
@@ -789,7 +891,7 @@ function drawTracks() {
 }
 function safeForRoam(){
   if(scene!=='forest'||lesson||lightLoading||!images.forest||sheet.open||liveRoam||
-    document.hidden||profiles.activeSlot()!==slot||document.querySelector('.wm-check-overlay'))return false;
+    document.hidden||pendingCrossing||squeeze||brushAt(hero.x,hero.y,undefined,18)||profiles.activeSlot()!==slot||document.querySelector('.wm-check-overlay'))return false;
   if(startingSave?.testKit)return false;
   // No surprise on a doorway, authored watch spot, horse, or forest junction.
   if(forestAnchors.some(p=>distance(hero,p)<74))return false;
@@ -835,8 +937,14 @@ function beginRoam(ticket){
 function drawPlayer(now, brush) {
   const facing = hero.face, height = scene === 'inside' ? 64 : 49.6,
     frame = window.WillowmereAppearance.stride(walkDistance,height,walking);
-  if (mounted) horse(herd[0], hero.x, hero.y, facing, 62, brush);
   brush.save();
+  if (squeeze) {
+    const lift = Math.sin(squeeze.progress * Math.PI);
+    brush.translate(hero.x, hero.y - 5*lift);
+    brush.rotate(squeeze.lean * .10 * lift);
+    brush.translate(-hero.x, -hero.y);
+  }
+  if (mounted) horse(herd[0], hero.x, hero.y, facing, 62, brush);
   if (scene === 'forest' && lighting === 'moonlit') brush.filter = moonShade;
   window.WillowmereAppearance.draw(brush, {
     ...(mounted ? travel.riderPose(hero) : {...hero, row:facing === 'up' ? 2 : facing === 'down' ? 0 : 1, frame}),
@@ -884,6 +992,12 @@ function render(now) {
   if (roomBale) {
     const fallen = roomBale.status === 'won';
     actors.push({ ...baleFoot, draw: brush => drawRoomBale(brush, images[fallen ? 'bale-fallen' : 'bale-bound'], now, fallen) });
+  }
+  if (scene === 'forest') {
+    const opening = opened.has(hawthorn.id) ? 1 : 0;
+    const bend = pendingCrossing?.passage === hawthorn ? 0 : squeeze?.passage === hawthorn ? squeeze.progress : opening;
+    actors.push({x: 1037, y: hawthorn.depth, bounds: hawthorn.art,
+      draw: brush => drawHawthorn(brush, forestDay ? images.hawthorn : nightPaint.hawthorn, bend)});
   }
   quest.following.forEach((id, i) => {
     const pos = trailHistory[(i + 1) * 11];
@@ -953,6 +1067,7 @@ async function start() {
       ...woodlandLayers.map(p => image(p.asset, 'woodland/' + p.asset + '.svg', woodlandMasks)),
       sceneImage('stable', maps.stable.image),
       sceneImage('forest', maps.forest.image),
+      image('hawthorn', 'woodland/hawthorn.svg', images, nightGrades.forest),
       image('pony', 'pony.svg'),
       image('hero', '/assets/hero-walk-painterly-v1.webp')
     ]);

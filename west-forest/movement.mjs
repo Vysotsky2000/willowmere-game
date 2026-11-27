@@ -1,4 +1,5 @@
-import { buildForestGround, woodlandClearings } from './woodland-ground.mjs';
+import { brushAt, allPassages } from './brush.mjs';
+import { buildForestGround, woodlandClearings } from './woodland-ground.mjs?v=survival1';
 import { stableRoom, roomForeground, stallOpenings } from './stable-room.mjs';
 /* Map coordinates follow the dry painted ground. Actors are placed by their feet. */
 export const maps = {
@@ -246,10 +247,10 @@ export function baseAt(prop, x) {
   return prop.base.at(-1)[1];
 }
 let forestGround;
-export function ground(id, x, y) {
+export function ground(id, x, y, opened) {
   if (id === 'forest') {
     forestGround ??= buildForestGround(maps.forest);
-    return forestGround(x, y);
+    return forestGround(x, y) && !brushAt(x, y, opened);
   }
   const m = maps[id];
   if (
@@ -267,26 +268,26 @@ export function ground(id, x, y) {
     (m.clearings.some((p) => inside(x, y, p)) || m.lanes.some((l) => onLane(x, y, l)))
   );
 }
-export function resumeFeet(id, x, y) {
+export function resumeFeet(id, x, y, opened, props = []) {
   if (!Object.hasOwn(maps, id) || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-  if (ground(id, x, y)) return { x, y };
+  if (feetFree(id, x, y, props, opened)) return { x, y };
   if (id !== 'forest') return null;
   const { clearings, lanes } = maps.forest;
   if (![...clearings, ...woodlandClearings].some(p => inside(x, y, p)) && !lanes.some(l => onLane(x, y, l))) return null;
-  // Some old saves sit a few pixels inside the newly traced hut sill.
+  // Older saves can sit inside a revised tree base, a hoof or a closed passage.
   // Settle on the closest dry foot position without touching the profile.
   let nearest = null, best = Infinity;
   for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) {
     const squared = dx * dx + dy * dy;
-    if (squared < best && ground(id, x + dx, y + dy)) {
+    if (squared < best && feetFree(id, x + dx, y + dy, props, opened)) {
       best = squared;
       nearest = { x: x + dx, y: y + dy };
     }
   }
   return nearest;
 }
-export function feetFree(id, x, y, props = []) {
-  return ground(id, x, y) && !props.some((p) => ((x - p.x) / p.rx) ** 2 + ((y - p.y) / p.ry) ** 2 < 1);
+export function feetFree(id, x, y, props = [], opened) {
+  return ground(id, x, y, opened) && !props.some((p) => ((x - p.x) / p.rx) ** 2 + ((y - p.y) / p.ry) ** 2 < 1);
 }
 export function clearLine(a, b, free) {
   const n = Math.max(1, Math.ceil(distance(a, b) / 2));
@@ -309,13 +310,13 @@ function grid(id) {
     rows = Math.ceil(maps[id].height / step),
     open = new Uint8Array(cols * rows);
   for (let i = 0; i < open.length; i++)
-    open[i] = ground(id, (i % cols) * step, Math.floor(i / cols) * step);
+    open[i] = ground(id, (i % cols) * step, Math.floor(i / cols) * step, allPassages);
   const data = { cols, open };
   grids.set(id, data);
   return data;
 }
-export function pathTo(id, start, goal, props = []) {
-  const free = (x, y) => feetFree(id, x, y, props);
+export function pathTo(id, start, goal, props = [], opened) {
+  const free = (x, y) => feetFree(id, x, y, props, opened);
   if (!free(goal.x, goal.y)) return null;
   if (clearLine(start, goal, free)) return [goal];
   const { cols, open } = grid(id),

@@ -42,3 +42,5 @@ The focused tests in `tests/west-forest-woodland.test.mjs` check route connectiv
 [Portrait playtest frames from the fern glade](west-forest-walk-review.svg)
 
 The dark violet limb at (844,310), (852,319), and (855,327) had been cleared by the previous matte. Both enclosing limbs and the hanging leaves at (855,269) and (862,282) now sample opaque or mostly opaque pixels in both paintings. The sunlit grass at (845,295), (852,301), (856,312), and (859,320) remains fully transparent. The oak alpha planes are disjoint; stationary plants use the painting's native RGB and cover only occupied sprite alpha. White-birch stems by the hut retain their two independent foot planes and transparent windows at (542,112) and (571,145).
+
+The Split Oak windfall in `west-forest/woodland/hawthorn.svg` contains painted hawthorn stems, thorns, leaves and haws. The spaces between stems and the outer margin have transparent alpha. The encounter close-up uses the same prop against the same patch of forest.
