@@ -66,6 +66,14 @@ html.encounter-route:not(.encounter-ready) body:after{
  letter-spacing:.09em;text-shadow:0 2px 14px #000;
 }
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap');
+.combat-entry-help:not([hidden]){position:fixed;inset:0;z-index:101;display:grid;place-items:center;
+ background:#08131b;color:#f4dfb5;padding:18px;text-align:center;font:16px/1.4 Georgia,serif}
+html.encounter-ready .combat-entry-help{display:none!important}
+.combat-entry-help div{width:min(100%,340px);border:1px solid #a68c5c;border-radius:13px;padding:22px;
+ box-shadow:0 10px 36px #0009;background:#172521}
+.combat-entry-help h1{font-size:22px}.combat-entry-help p{margin:.6em 0 1em}
+.combat-entry-help button,.combat-entry-help a{display:grid;place-items:center;min-height:46px;width:100%;margin:8px auto;
+ background:#293e34;border:1px solid #a68c5c;border-radius:8px;color:#ffedc8;text-decoration:none;font:600 16px system-ui,sans-serif}
 :root{font-family:'Nunito Sans',system-ui,sans-serif;color:#eee8d5;background:#111c19;font-synthesis:none}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#345045 0,transparent 60%),#111c19}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,[role=button]:focus-visible{outline:3px solid #e8c985;outline-offset:3px}button:disabled{cursor:default;opacity:.55}h1,h2,h3,p{margin:0}small{font-size:11px;letter-spacing:1.7px}strong,b{font-weight:800}.hidden{display:none!important}
 .app{max-width:1160px;margin:0 auto;padding:0 18px}.topbar{display:flex;justify-content:space-between;align-items:center;padding:18px 3px 12px;gap:12px}.brand{display:flex;align-items:center;gap:13px}.brand strong{display:block;font-family:Cinzel,Georgia,serif;font-size:clamp(18px,3.5vw,26px);letter-spacing:2px;color:#f5e1aa}.brand small{color:#9dbaa5;display:block;margin-top:1px;letter-spacing:.7px}.crest{font-family:Georgia;font-size:29px;border:1px solid #bfa877;background:linear-gradient(145deg,#4d5942,#273c32);color:#e9c882;border-radius:12px;width:44px;height:44px;text-align:center;line-height:43px;box-shadow:0 3px 14px #0007}.top-actions{display:flex;gap:6px}.quiet{border:1px solid #61766b;color:#e6dec9;background:#26392f;border-radius:9px;padding:10px 13px;font-size:13px;font-weight:800}.quiet:hover,.quick-buttons button:hover{background:#344f41}
@@ -618,6 +626,40 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 </div>
 <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
+<section class="combat-entry-help" id="combat-entry-help" hidden aria-labelledby="combat-entry-title">
+ <div><h1 id="combat-entry-title">Battle didn’t open</h1><p>Retry or go back. Your save stays here.</p>
+ <button id="combat-entry-retry" type="button">Retry battle</button>
+ <a href="/village-2d/" id="combat-entry-return">Return to Willowmere</a></div>
+</section>
+<script>
+(function(){
+ const root=document.documentElement,view=document.querySelector('#combat-entry-help');
+ if(!root.classList.contains('encounter-route'))return;
+ const retry=document.querySelector('#combat-entry-retry'),back=document.querySelector('#combat-entry-return');
+ retry.addEventListener('click',()=>location.reload());
+ if(entryParams.get('healerAmbush')==='1')back.href='/village-2d/?battle-return=1';
+ try{
+   const previous=new URL(document.referrer);
+   if(previous.origin===location.origin&& /^\/(healer|tavern|house-books|shop|forest-cottage)\/$/.test(previous.pathname)){
+     back.href=previous.pathname;back.textContent='Return to the room';
+   }
+ }catch(e){}
+ function show(){
+   if(root.classList.contains('encounter-ready')||!view.hidden)return;
+   view.hidden=false;
+   if(document.activeElement===document.body)retry.focus({preventScroll:true});
+ }
+ const timer=setTimeout(show,7000);
+ const observer=new MutationObserver(()=>{
+   if(!root.classList.contains('encounter-ready'))return;
+   clearTimeout(timer);observer.disconnect();view.hidden=true;
+ });
+ observer.observe(root,{attributes:true,attributeFilter:['class']});
+ document.addEventListener('DOMContentLoaded',()=>{
+   if(!window.WillowmereProfiles?.saveKey||!window.MQ?.startBattle)show();
+ },{once:true});
+})();
+</script>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <link rel="stylesheet" href="/combat/level-training.css"><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
