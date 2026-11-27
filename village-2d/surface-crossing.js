@@ -2,9 +2,9 @@
 (function(root){
   'use strict';
   const distances=Object.freeze({goal:8,strong:2,steady:1.6});
-  const problems=[
-    [3,4,0],[4,5,0],[6,3,0],[4,6,5],[7,3,0],[5,6,4],[4,7,0],[6,4,0],[5,7,2],[3,8,0],[6,6,0]
-  ];
+  const practice=[6,7];
+  const singleSteps=[[6,8],[9,6],[7,7],[7,8],[9,7],[8,8],[9,8],[9,9]];
+  const twoSteps=[[8,7,9],[9,8,7]];
   function create({random=Math.random,untimed=false}={}){
     let phase='practice',position=0,misses=0,attempts=0,run=0,remaining=Infinity,last=null;
     let deck=[],current=null;
@@ -14,10 +14,15 @@
       return next;
     }
     function question(){
-      if(phase==='practice')return {text:'3 × 2',answer:6,choices:[5,6,8],limit:Infinity};
-      if(!deck.length)deck=shuffle(problems.filter(q=>!q[2]));
-      const [a,b,c]=attempts===3||attempts===5?problems[attempts===3?3:5]:deck.shift();
-      const answer=a*b-c, decoys=shuffle([...new Set([answer-1,answer+1,answer+2,answer+4,answer-3])].filter(n=>n>0)).slice(0,2);
+      if(phase==='practice'){
+        const [a,b]=practice;
+        return {text:a+' × '+b,answer:a*b,choices:shuffle([36,42,48]),limit:Infinity};
+      }
+      if(!deck.length)deck=shuffle(singleSteps);
+      const [a,b,c=0]=attempts===3||attempts===5?twoSteps[attempts===3?0:1]:deck.shift();
+      const answer=a*b-c;
+      // Nearby table facts catch a misremembered factor, not just an off-by-one.
+      const decoys=shuffle([...new Set([answer-a,answer+a,answer-b,answer+b])]).slice(0,2);
       return {text:a+' × '+b+(c?' − '+c:''),answer,choices:shuffle([answer,...decoys]),limit:c?15500:11500,strongFor:c?6500:4600};
     }
     function next(){current=question();remaining=untimed?Infinity:current.limit;}
