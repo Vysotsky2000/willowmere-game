@@ -17,8 +17,8 @@
   const bottom = [122,118,117,91,108,115];
   let active;
 
-  function play({rank, deepBank = false, map, fallback}) {
-    active?.();
+  function play({rank, deepBank = false, map, fallback, onDone}) {
+    active?.('replaced');
     const path = rank >= 4 && deepBank ? tuck : rank >= 2 ? streamline : step;
     const cut = document.createElement('dialog');
     cut.className = 'river-entry-beat';
@@ -41,22 +41,24 @@
     const ink = canvas.getContext('2d');
     ink.scale(2, 2);
     let frame, timer;
-    function stop() {
+    function stop(reason='played') {
       if (active !== stop) return;
       active = null;
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', visibility);
-      window.removeEventListener('pagehide', stop);
+      window.removeEventListener('pagehide', pageGone);
       cut.close();
       cut.remove();
+      onDone?.(reason);
     }
-    function visibility() { if (document.hidden) stop(); }
+    function visibility() { if (document.hidden) stop('hidden'); }
+    function pageGone() { stop('pagehide'); }
     active = stop;
-    skip.onclick = stop;
-    cut.oncancel = event => { event.preventDefault(); stop(); };
+    skip.onclick = () => stop('skip');
+    cut.oncancel = event => { event.preventDefault(); stop('cancel'); };
     document.addEventListener('visibilitychange', visibility);
-    window.addEventListener('pagehide', stop);
+    window.addEventListener('pagehide', pageGone);
 
     function bank() {
       ink.drawImage(map, 1282, 502, 145, 68, 0, 0, 320, 150);
