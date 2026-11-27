@@ -1,6 +1,7 @@
 """Play the horse rescue puzzles through real trail and riding lesson."""
 import json
 import os
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,14 +25,28 @@ def approach(page, label):
     go = page.locator('#go')
     if go.inner_text() != label:
         go.tap(timeout=45000)
-    expect(go).to_have_text(label, timeout=45000)
+    follow_without_fighting(page, "label=>document.querySelector('#go').textContent===label", label)
     go.tap()
+
+
+def follow_without_fighting(page, condition, arg=None):
+    # Normal landmark travel can now meet an optional roaming foe. Retreat
+    # using its real mobile control and require the existing route to resume.
+    deadline = time.monotonic() + 45
+    retreat = page.locator('.fsk-dialog').get_by_role('button', name='Retreat', exact=True)
+    while time.monotonic() < deadline:
+        if retreat.is_visible():
+            retreat.tap()
+        if page.evaluate(condition, arg):
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError('Trail did not resume: ' + page.locator('#trail').get_attribute('data-feet'))
 
 
 def search_landmark(page, landmark, stops, encounter):
     page.locator('#routes').tap()
     page.locator(f'[data-path="{landmark}"]').tap()
-    expect(page.locator('#go')).to_have_text('Look around', timeout=45000)
+    follow_without_fighting(page, "() => document.querySelector('#go').textContent === 'Look around'")
     trail = page.locator('#trail')
     lx, ly = {'oak': (995,488), 'pool': (976,778), 'glade': (313,553)}[landmark]
     page.wait_for_function('([x,y])=>{const a=document.querySelector("#trail").dataset.feet.split(",").map(Number);return Math.hypot(a[0]-x,a[1]-y)<2}', arg=[lx,ly])
@@ -42,10 +57,10 @@ def search_landmark(page, landmark, stops, encounter):
         cx = max(w/(2*zoom), min(1536-w/(2*zoom), hx))
         cy = max(h/(2*zoom), min(1024-h/(2*zoom), hy))
         page.touchscreen.tap(w/2+(x-cx)*zoom, h/2+(y-cy)*zoom)
-        page.wait_for_function("""([x,y]) => {
+        follow_without_fighting(page, """([x,y]) => {
           const [hx,hy]=document.querySelector('#trail').dataset.feet.split(',').map(Number);
           return Math.hypot(hx-x,hy-y)<3.5;
-        }""", arg=[x,y], timeout=10000)
+        }""", arg=[x,y])
         page.wait_for_timeout(120)
     expect(page.locator('#go')).to_have_text(encounter)
     page.locator('#go').tap()
