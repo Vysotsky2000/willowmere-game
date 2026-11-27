@@ -15,7 +15,7 @@
   async function loadCabinet(){
     const [view]=await Promise.all([import('./collection-view.mjs'),
       window.WillowmereLetters || import('../village-2d/letters.js'),
-      window.WillowmereBadgeProgress || import('../badges/progress.js')]);
+      window.WillowmereBadgeProgress || import('../badges/progress.js?v=trail-rider1')]);
     cabinet=view;
   }
   const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
