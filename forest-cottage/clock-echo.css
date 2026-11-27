@@ -68,7 +68,6 @@
   paint-order: stroke fill;
   text-shadow: 0 1px #edcf9c;
 }
-.echo-hour.first-mark { outline: 1px dashed #503416; outline-offset: -2px; }
 .echo-hour.latched::after {
   content: '';
   position: absolute;
@@ -79,7 +78,7 @@
   background: #2f5c62;
   box-shadow: inset 0 1px 2px #122c35, 0 1px 1px #ffe2a9;
 }
-.echo-hour.current { color: #180e08; }
+.echo-hour.current { color: #180e08; box-shadow: inset 0 0 0 2px #543a21, 0 0 0 1px #ffe6b6; background: #ffe8b34a; }
 .echo-hand { position: absolute; left: 50%; top: 50%; height: 47%; width: auto; transform: translate(-50%, -79.27%); filter: drop-shadow(1px 2px 1px #21170bd0); }
 .echo-key-art {
   position: absolute;
@@ -166,4 +165,21 @@
 }
 @media(prefers-reduced-motion: reduce) {
   .echo-axis { transition: none; }
+}
+
+.echo-problem {
+  position: relative; padding: 9px 14px 10px; text-align: center;
+  background: radial-gradient(ellipse at 50% -15%, #705736, #302b21 65%, #22251f);
+  border-bottom: 1px solid #a0845c;
+  box-shadow: inset 0 1px #ddc38a30, inset 0 -3px 8px #1119136e;
+}
+.echo-problem p { margin: 0; }
+.echo-problem .echo-instruction { color: #f0dcc0; font: 650 clamp(12px, 3.5vw, 15px)/1.4 system-ui, sans-serif; }
+.echo-problem .echo-equation {
+  margin-top: 2px; color: #fff1d3; font: 700 clamp(24px, 7.3vw, 37px)/1.12 Georgia, serif;
+  letter-spacing: .025em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px #1c140d, 0 0 12px #c2974c6b;
+}
+@media (max-height: 710px) {
+  .echo-problem { padding: 6px 9px 7px; }
 }

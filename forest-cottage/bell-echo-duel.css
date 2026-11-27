@@ -1,0 +1,43 @@
+.dialog.echo-math{padding:0;overflow:auto;background:#0d1920}
+.dialog.echo-math .dialog-top{padding:11px 16px 0;justify-content:center;text-align:center;background:#111f25}
+.dialog.echo-math .dialog-top h2{margin:0}
+.dialog.echo-math #dialog-text{display:none}
+.dialog.echo-math .dialog-actions{display:block;margin:0}
+.be-arena{position:relative;padding:0 13px 12px;background:#111c20;color:#fae4bf}
+.be-figure{position:relative;height:clamp(124px,25dvh,212px);margin-inline:-13px;isolation:isolate;overflow:hidden;
+ background:radial-gradient(ellipse at 49% 52%,#48627740,transparent 55%),linear-gradient(0deg,#111c20,transparent 60%,#111f25 100%),url('./cottage-room-v1.svg') center 23%/cover}
+.be-figure img{height:100%;width:min(67%,250px);object-fit:contain;position:absolute;left:50%;transform:translateX(-50%);
+ filter:drop-shadow(0 7px 20px #000) saturate(.89);animation:be-drift 3.9s ease-in-out infinite}
+.be-wave{position:absolute;inset:5% 18% 0;pointer-events:none;border-radius:50%;border:2px solid #e9ca86;opacity:0}
+.be-marks{position:relative;display:flex;justify-content:space-between;gap:8px;margin-top:-10px}
+.be-marks>span{display:flex;align-items:center;gap:6px;padding:3px 7px;background:#121c23;border:1px solid #a98b5b65;border-radius:8px}
+.be-marks small{font:600 11px system-ui,sans-serif;white-space:nowrap}
+.be-marks i{display:inline-block;width:8px;height:8px;margin:0 2px;border:1px solid #bda47580;transform:rotate(45deg)}
+.be-wards i.is-lit{background:#b2cadd;box-shadow:0 0 6px #81badd80}.be-guard i.is-lit{background:#d8b473;box-shadow:0 0 6px #dabd7080}
+.be-orders{text-align:center;margin:8px 0}
+.be-order{font:650 15px system-ui,sans-serif;color:#dce2da}.be-equation{font:700 clamp(25px,7vw,37px) Georgia,serif;min-height:1.16em;letter-spacing:.03em;font-variant-numeric:tabular-nums;padding-top:3px}
+.be-bells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+.be-bells .be-key{min-width:0;min-height:82px;display:grid;place-items:center;gap:2px;padding:5px 2px;
+ border:1px solid #b09263;color:#fbe4b7;background:linear-gradient(#21333b,#18242a);text-shadow:0 2px 3px #000;font:700 21px Georgia,serif}
+.be-bells .be-key[aria-pressed=true]{background:linear-gradient(#5a5638,#30352d);border-color:#f2d08c;box-shadow:0 0 14px #e0b36567}
+.be-bell-art{display:block;width:32px;aspect-ratio:70/133;background:url('./cottage-room-v1.svg') 11.22% 69.71%/1462.86% 1154.89%;
+ clip-path:polygon(33% 0%,55% 0%,58% 9%,51% 19%,52% 35%,64% 45%,74% 50%,77% 62%,84% 78%,99% 89%,98% 94%,85% 99%,29% 100%,7% 95%,0 88%,10% 79%,17% 67%,17% 55%,25% 49%,37% 41%,35% 35%,40% 22%,32% 10%);
+ filter:drop-shadow(0 3px 3px #000a);transform-origin:45% 9%;
+}
+.be-key[aria-pressed=true] .be-bell-art{animation:be-ring .39s ease-out;}
+.be-key:nth-child(2) .be-bell-art{filter:hue-rotate(17deg) saturate(.86)}.be-key:nth-child(3) .be-bell-art{filter:hue-rotate(-18deg) saturate(.86)}.be-key:nth-child(4) .be-bell-art{filter:hue-rotate(32deg) saturate(.75)}
+.dialog.echo-math .be-status{font:600 13px/1.35 system-ui,sans-serif;text-align:center;min-height:1.6em;margin:8px 0 5px}
+.be-controls{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.be-controls button{min-width:108px;min-height:44px;padding:7px 12px}.be-controls .be-exit{background:#1a2a31}
+.be-arena[data-pulse=strike] .be-wave{animation:be-wave .47s ease-out}
+.be-arena[data-pulse=strike] .be-figure img{animation:be-hit .45s ease-out}
+.be-arena[data-pulse=recoil] .be-figure img{animation:be-surge .45s ease-out}
+.be-arena[data-pulse=recoil] .be-status{color:#f0ad92}
+.be-arena[data-outcome=won] .be-figure img{opacity:.19;animation:none}
+.be-arena[data-outcome=lost] .be-figure img{filter:drop-shadow(0 3px 15px #7c4a8d);animation:none}
+@keyframes be-drift{50%{transform:translate(-50%,-6px)}}
+@keyframes be-ring{25%{transform:rotate(11deg)}60%{transform:rotate(-8deg)}}
+@keyframes be-wave{0%{opacity:.85;transform:scale(.42)}100%{opacity:0;transform:scale(1.55)}}
+@keyframes be-hit{25%{transform:translate(-50%,-7px) scale(.82);opacity:.35}}
+@keyframes be-surge{35%{transform:translate(-50%,1px) scale(1.14);filter:drop-shadow(0 4px 18px #8b567f)}}
+@media(prefers-reduced-motion:reduce){.be-figure img,.be-wave,.be-bell-art{animation:none!important}.be-arena[data-pulse=strike] .be-wave{opacity:.6}}

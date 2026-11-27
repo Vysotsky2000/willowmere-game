@@ -61,7 +61,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                          'cottageVisited': bell, 'cottageJournalRead': bell, 'cottageClockSet': bell,
                          'cottageMirrorHeard': bell, 'cottageBellTuned': bell}
                 state = dict(started=True, horrorQuiet=True, className='Fighter', level=3, hp=7, maxHp=7,
-                             xp=4, gold=22, weapon=0, armor=0, feats=[], roamWins=7, streetWins=7, winCount=7,
+                             xp=4, gold=22, weapon=3 if bell else 0, armor=0, feats=[], roamWins=7, streetWins=7, winCount=7,
                              questStage=1, activeJob=1, jobProgress=0, story=story,
                              inventory={'healerCottageMap': True, 'lockpickTools': True},
                              villagePosition=dict(x=316,y=589,face='left'),
@@ -94,15 +94,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                     answer(page,'+')
                     answer(page,'−')
                 else:
+                    assert page.evaluate("window.MQ.battle.enemy.hp")==20
+                    shield=page.locator('.legacy-shield')
+                    for turn in range(4):
+                        prior=page.evaluate("window.MQ.battle.questionAt")
+                        before=page.evaluate("window.MQ.s.hp")
+                        answer(page,'+')
+                        if turn in (0,3):
+                            expect(shield).to_be_visible(timeout=15000)
+                            expect(shield.locator('[data-shield-clock]')).to_have_text('No time limit')
+                            value=calculation(shield.locator('.legacy-shield-frame p').inner_text(),'−')
+                            shield.locator(f'[data-shield-value="{value}"]').tap()
+                            expect(page.locator('#battle-message')).to_contain_text('Shield holds!')
+                            assert page.evaluate("window.MQ.s.hp")==before
+                        page.wait_for_function("t=>window.MQ.battle.questionAt>t",arg=prior)
                     answer(page,'+')
-                    shield = page.locator('.legacy-shield')
-                    expect(shield).to_be_visible(timeout=15000)
-                    expect(shield.locator('[data-shield-clock]')).to_have_text('No time limit')
-                    value = calculation(shield.locator('.legacy-shield-frame p').inner_text(),'−')
-                    shield.locator(f'[data-shield-value="{value}"]').tap()
-                    expect(page.locator('#battle-message')).to_contain_text('Shield holds!')
-                    expect(page.locator('#combat-question .question')).to_contain_text('+')
-                    assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).hp", KEY)==7
+                    expect(page.get_by_role('heading',name='Well fought!')).to_be_visible()
+                    assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).story.cottageShadeDefeated",KEY)
                 assert not errors, errors
                 print(f'PASS {w} {enemy} genuine battle arithmetic',flush=True)
                 page.close()

@@ -1,11 +1,11 @@
-/* The journal's clock remembers three groups of knocks. The cottage owns
+/* The journal's clock remembers three arithmetic catches. The cottage owns
  * the save, the actual Open Lock roll, and the consequence of turning the key. */
 (function (root) {
   'use strict';
   const echoes = [
-    {groups: 1, knocks: 3, hour: 3},
-    {groups: 2, knocks: 3, hour: 6},
-    {groups: 3, knocks: 4, hour: 12}
+    {groups: 1, knocks: 8, remove: 5, hour: 3},
+    {groups: 2, knocks: 5, remove: 4, hour: 6},
+    {groups: 3, knocks: 6, remove: 6, hour: 12}
   ];
   let active = null;
 
@@ -39,9 +39,13 @@
         <div><p>The Bellkeeper’s Cottage</p><h2 id="echo-title" tabindex="-1">Ilya’s stopped clock</h2></div>
         <button type="button" class="echo-close" aria-label="Close clock">Close</button>
       </header>
+      <div class="echo-problem">
+        <p class="echo-instruction">Solve. Tap the answer on the clock.</p>
+        <p id="echo-equation" class="echo-equation" aria-live="polite" aria-atomic="true"></p>
+      </div>
       <div class="echo-face">
         <div class="echo-dial" role="slider" tabindex="0" aria-label="Clock hand"
-           aria-describedby="echo-hint" aria-valuemin="1" aria-valuemax="12">
+           aria-describedby="echo-equation echo-hint" aria-valuemin="1" aria-valuemax="12">
           <div class="echo-numerals" aria-hidden="true"></div>
           <div class="echo-axis" aria-hidden="true"><img class="echo-hand" src="./ilya-clock-hand.svg" alt="" draggable="false"></div>
         </div>
@@ -49,7 +53,7 @@
       </div>
       <div class="echo-work">
         <div class="echo-rubbing">
-          <div class="echo-caption" role="status" aria-atomic="true"><strong class="echo-catches"></strong><span class="echo-group-label"></span></div>
+          <div class="echo-caption"><strong class="echo-catches"></strong><span class="echo-group-label"></span></div>
           <div class="echo-trace"><div class="echo-groups" aria-hidden="true"></div><button type="button" class="echo-replay">Hear the echo</button></div>
         </div>
         <p id="echo-hint" aria-live="polite" aria-atomic="true"></p>
@@ -119,7 +123,7 @@
       const markGroup = index => strokes.forEach((group, i) => group.classList.toggle('echo-sounding', reduce || i === index));
       markGroup(0);
       get('.echo-replay').textContent = 'Echo playing';
-      hint.textContent = ['Knock, knock, knock.', 'Three knocks. A pause. Three more.', 'Four knocks. Four more. Four more.'][state.catches];
+      hint.textContent = echo.groups === 1 ? 'Count the knocks, then subtract.' : 'Multiply the groups, then subtract.';
       const groupLength = echo.knocks * 200 + 260;
       if (!reduce) {
         for (let group = 1; group < echo.groups; group++) {
@@ -134,20 +138,24 @@
       if (result?.success) return 'Tick. Tock. Someone breathes behind the mirror cloth.';
       if (result) return 'The key slipped. Your three catches still hold.';
       if (state.catches === 3) return 'Midnight. The winding key fits the lock.';
-      if (state.missed) return 'Count every knock, then set the hand to that number.';
-      if (state.catches === 0) return 'Three knocks. Turn the hand to 3, then press Set catch.';
-      return 'Count the knocks. Turn the hand to the total.';
+      if (state.missed) return 'Try again. ' + mathHint(echoes[state.catches]);
+      if (state.catches > 0) return 'Catch ' + state.catches + ' locked. Solve the next one.';
+      return 'Tap a number or drag the hand.';
+    }
+
+    function mathHint(echo) {
+      return echo.groups === 1 ? 'Take away ' + echo.remove + '.' : 'Multiply first. Then take away ' + echo.remove + '.';
     }
 
     function updateHand() {
       axis.style.transform = 'rotate(' + rotation + 'deg)';
       dial.setAttribute('aria-valuenow', String(hour));
       dial.setAttribute('aria-valuetext', hour + ' o’clock');
-      get('.echo-seat').setAttribute('aria-label', 'Set catch at ' + hour);
+      const seatButton = get('.echo-seat');
+      seatButton.textContent = 'Set to ' + hour;
       for (let i = 1; i <= 12; i++) {
         marks[i].classList.toggle('current', hour === i);
         marks[i].classList.toggle('latched', echoes.slice(0, state.catches).some(echo => echo.hour === i));
-        marks[i].classList.toggle('first-mark', !state.catches && i === 3);
       }
     }
 
@@ -155,6 +163,7 @@
       const echo = echoes[state.catches];
       const winding = !echo;
       get('#echo-title').textContent = result?.success ? 'The clock breathes again' : 'Ilya’s stopped clock';
+      get('.echo-problem').hidden = winding;
       get('.echo-rubbing').hidden = winding;
       get('.echo-wind').hidden = winding;
       get('.echo-key-art').hidden = false;
@@ -166,9 +175,11 @@
       get('.echo-skill').textContent = 'Open Lock · DC ' + dc + '   ·   Echo +' + mathBonus();
       dial.tabIndex = winding ? -1 : 0;
       dial.setAttribute('aria-disabled', String(winding));
+      dial.setAttribute('aria-describedby', winding ? 'echo-hint' : 'echo-equation echo-hint');
       if (echo) {
         get('.echo-catches').textContent = 'Catch ' + (state.catches + 1) + ' of 3';
-        get('.echo-group-label').textContent = echo.groups + (echo.groups === 1 ? ' group' : ' groups') + ' of ' + echo.knocks + ' knocks';
+        get('#echo-equation').textContent = (echo.groups === 1 ? String(echo.knocks) : echo.groups + ' × ' + echo.knocks) + ' − ' + echo.remove + ' = ?';
+        get('.echo-group-label').textContent = echo.groups === 1 ? echo.knocks + ' knocks' : echo.groups + ' groups of ' + echo.knocks;
         const trace = get('.echo-groups');
         trace.replaceChildren();
         for (let group = 0; group < echo.groups; group++) {
@@ -205,7 +216,7 @@
       rotation += delta * 30;
       hour = next;
       updateHand();
-      hint.textContent = 'Hand at ' + hour + '. Press Set catch to try it.';
+      if (!state.missed) hint.textContent = 'Press Set to ' + hour + ' when ready.';
       if (tick) sound([[0, 905, .027, .065]]);
     }
 
@@ -214,11 +225,8 @@
       if (!echo) return;
       stopEcho();
       if (hour !== echo.hour) {
-        const repeated = state.missed;
-        if (!repeated && !record({...state, missed: true})) return;
-        hint.textContent = repeated || state.catches === 0
-          ? echo.groups + (echo.groups === 1 ? ' group of ' : ' groups of ') + echo.knocks + (echo.groups === 1 ? ' makes ' : ' make ') + echo.hour + '. Turn the hand to ' + echo.hour + '.'
-          : 'At ' + hour + ', the catch stays open. Count all ' + echo.groups + ' groups.';
+        if (!state.missed && !record({...state, missed: true})) return;
+        hint.textContent = 'Not ' + hour + '. ' + mathHint(echo);
         sound([[0, 168, .035, .095]]);
         return;
       }

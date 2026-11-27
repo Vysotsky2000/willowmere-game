@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#101a22">
 <title>Willowmere · The Bellkeeper's Cottage</title>
 <link rel="preload" href="./cottage-room-v1.svg" as="image">
-<link rel="stylesheet" href="./clock-echo.css">
+<link rel="stylesheet" href="./clock-echo.css?v=clock-math1">
+<link rel="stylesheet" href="./bell-echo-duel.css?v=1">
+<link rel="stylesheet" href="./mirror-reveal.css?v=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07121a;color:#f1dfbe;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
 button{min-height:45px;padding:10px 13px;border:1px solid #bda178;border-radius:11px;color:#f6e2bf;background:linear-gradient(145deg,#38444a,#14242e);font:650 13px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
@@ -23,13 +25,6 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 .dialog.readable-prose .dialog-top{display:block}.dialog.readable-prose .portrait:not([hidden]){float:right;margin:0 0 8px 12px}.dialog.readable-prose .dialog-actions{clear:both}
 @media(max-width:420px){.dialog{padding:12px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}.dialog-actions{grid-template-columns:1fr}}
 #face-echo[hidden]{display:none}#face-echo{background:linear-gradient(145deg,#28454c,#152730);border-color:#8db6ba}
-.dialog.echo-math #dialog-text{font:700 clamp(24px,7vw,36px)/1.3 system-ui,sans-serif;color:#f5e3ba;min-height:0}
-.dialog.echo-math #dialog-text .retry-line{display:block;font:600 13px/1.5 system-ui,sans-serif;color:#f1b994;margin-top:5px}
-.dialog.echo-math .dialog-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.dialog.echo-math .dialog-actions button:last-child{grid-column:1/-1}
-.dialog.echo-math .dialog-actions button:not(:last-child){font-size:19px;padding:8px 4px}
-.dialog.echo-win .portrait{filter:drop-shadow(0 0 12px #eccf8655)}
-@media(prefers-reduced-motion:no-preference){.dialog.echo-win .portrait{animation:echo-rise .38s ease-out}@keyframes echo-rise{from{opacity:.36;transform:translateY(7px)}to{opacity:1;transform:none}}}
 </style>
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" defer></script>
@@ -38,7 +33,11 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <canvas id="scene" aria-label="Explore the Bellkeeper's Cottage. Drag the joystick, use arrow keys, or tap the floor to walk."></canvas>
 <div class="top"><p id="hint" class="objective" role="status" aria-live="polite">Entering the cottage…</p><button id="leave">↶ Village</button><button id="walk-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Walk there</button><button id="workshop-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Find the Workshop</button><div id="note" class="note" role="status"></div></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="face-echo" type="button" hidden>Face a bell echo</button><button id="character">✦ Hero</button></div></div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden>
+<figure class="mirror-view" aria-label="Ilya Thorn trapped inside the mirror">
+ <div class="mirror-arch"><div class="mirror-glass"></div></div>
+ <div class="mirror-shroud" aria-hidden="true"></div>
+</figure><div class="dialog-copy"><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script>
 <script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
@@ -50,10 +49,10 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="/indoor-geometry.js"></script>
 <script src="./cottage-geometry.js"></script>
 <script src="./cottage-movement.js"></script>
-<script src="./clock-echo.js"></script><script src="./bell-echoes.js?v=1"></script>
+<script src="./clock-echo.js?v=clock-math1"></script><script src="./bell-echoes.js?v=duel1"></script>
 <script src="./foreground-alpha.js?v=bell-table-contact1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
-<script src="/assets/story-language.js?v=ru2"></script>
+<script src="/assets/story-language.js?v=ru3"></script>
 <script>
 (()=>{'use strict';
 const W=1024,H=1536,key=window.WillowmereProfiles.saveKey(),profiles=window.WillowmereProfiles;
@@ -61,7 +60,6 @@ const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:fa
 const guide=document.querySelector('#walk-guide'),workshopGuide=document.querySelector('#workshop-guide');
 const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
 const echoButton=document.querySelector('#face-echo');
-const echoArt='/healer/floorboard-wisp-painterly-v2.svg';
 const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v1.svg',wraith:'./bellwraith-v1.svg'};
 const map=new Image();map.src=art.room;const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
@@ -103,11 +101,19 @@ const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,dark
 const keys=new Set();let joystick=null,zoom=innerWidth<600?.84:Math.min(1.14,Math.max(.7,innerHeight/1460));let cam={x:hero.x,y:hero.y},route=[],ready=false,near=null,last=performance.now(),lastPaint=0,dialogTimer=0,typing=false,fullLine='',noteTimer=0,lastSave=0,fighting=false,bellCheckOpen=false;
 function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2800);}
 function persist(){const s=read();s.cottagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
-function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null,instant=false){route=[];joystick?.reset();keys.clear();shade.hidden=false;
+function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null,instant=false,variant=null){route=[];joystick?.reset();keys.clear();shade.hidden=false;
  portrait.hidden=!illustration;if(illustration){portrait.src=illustration;portrait.alt=heading+' · painted illustration';}
  title.textContent=heading;title.lang='en';speech.textContent='';speech.lang='en';actions.innerHTML='';clearInterval(dialogTimer);typing=true;fullLine=line;
  const language=globalThis.WillowmereStoryLanguage,canTranslate=!!language?.get(line);
  const dialog=shade.querySelector('.dialog');
+ dialog.classList.toggle('mirror-reveal',variant==='mirror');
+ dialog.classList.toggle('mirror-first-lift',variant==='mirror'&&heading==='A face in the dark glass');
+ if(variant==='mirror'&&heading==='A face in the dark glass'){
+  // Restart only the cloth animation, including on a return visit.
+  const cloth=dialog.querySelector('.mirror-shroud');
+  cloth?.getAnimations?.()?.forEach(a=>{a.cancel();a.play();});
+ }
+
  dialog.classList.remove('echo-math','echo-win');
  dialog.classList.toggle('readable-prose',canTranslate);
  if(instant||canTranslate||matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
@@ -118,29 +124,18 @@ function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null,
   language.bind(toggle,[title,speech]);actions.append(toggle);
  }
 }
-function closeDialog(){clearInterval(dialogTimer);typing=false;shade.hidden=true;actions.innerHTML='';}
-let echoRound=0;
-function deferEcho(){echoButton.focus({preventScroll:true});}
+let echoSession=null;
+function closeDialog(){
+ clearInterval(dialogTimer);typing=false;shade.hidden=true;
+ if(echoSession){echoSession.stop();echoSession=null;echoButton.hidden=false;echoButton.focus({preventScroll:true});}
+ actions.innerHTML='';
+}
 function newEcho(){
  if(!ready||!shade.hidden||fighting||bellCheckOpen||window.WillowmereClockEcho?.isOpen()||
-    document.querySelector('.wmi-veil:not([hidden])'))return;
- const task=window.WillowmereBellEchoes?.next(echoRound);
- if(task)showEcho(task);
-}
-function showEcho(task,retry=false){
- const choices=task.options.map(n=>({label:String(n),act:()=>{
-  if(n!==task.answer){showEcho(task,true);return;}
-  echoRound++;
-  openDialog('The echo fades','You rang the right note.',[
-    {label:'Face another echo',primary:true,act:newEcho},{label:'Back to the cottage',act:deferEcho}
-  ],echoArt,true);
-  shade.querySelector('.dialog').classList.add('echo-win');
-  actions.firstElementChild?.focus({preventScroll:true});
- }}));
- choices.push({label:'Back to the cottage',act:deferEcho});
- openDialog('A bell echo',task.a+' '+task.sign+' '+task.b+' = ?',choices,echoArt,true);
+    document.querySelector('.wmi-veil:not([hidden])')||!window.WillowmereBellEchoes)return;
+ openDialog('Bell Echo Duel','',[],null,true);
  shade.querySelector('.dialog').classList.add('echo-math');
- if(retry){const line=document.createElement('span');line.className='retry-line';line.setAttribute('role','status');line.textContent='The echo holds. Try again.';speech.append(line);}
+ echoSession=window.WillowmereBellEchoes.mount(actions,{onClose:closeDialog});
  title.tabIndex=-1;title.focus({preventScroll:true});
 }
 echoButton.onclick=newEcho;
@@ -199,11 +194,13 @@ function clock(){const s=read(),f=s.story;
  window.WillowmereClockEcho.open({progress:echoProgress(f),skillBonus:cottageSkillBonus(s,'DEX','Open Lock'),dc:10,
   onProgress:keepClockCatch,onTurnKey:turnClockKey,onComplete:followMirror,onClose:()=>interact.focus({preventScroll:true})});
 }
-function mirror(){const s=read();if(s.story.cottageComplete){openDialog('The empty mirror','A worn bronze mirror reflects the room faithfully. Ilya is free. You wonder who was collecting the names of villagers in the first place.',[{label:'Step away'}],art.room);return;}
- if(!s.story.cottageClockSet){openDialog('The covered mirror','The cloth is colder than the window glass. Beneath it, something scratches: three taps, a pause, three taps. A stopped clock nearby answers with silence.',[{label:'Step back'}],art.room);return;}
+function mirror(){const s=read();if(s.story.cottageComplete||s.story.cottageShadeDefeated){openDialog('The empty mirror','Only the room is reflected now. Ilya is free.',[{label:'Step away'}],art.room);return;}
+ if(!s.story.cottageClockSet){openDialog('The covered mirror','Three faint taps. The clock is still stopped.',[{label:'Step back'}],art.room);return;}
  if(!s.story.cottageMirrorHeard){s.story.cottageMirrorHeard=true;save(s);}
- openDialog('A face in the dark glass','The cloth falls away. An old man stands inside the reflection, although the room behind you is empty. “I am Ilya Thorn. The thing in my blue handbell stole my name and put me here. Please—find the note it cannot swallow.”',
- [{label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')},{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','“When the clock began again, I heard it: not a high note, not a low one. A note between the two. Touch the blue bell and listen with your eyes.”',[{label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')}],art.keeper)}],art.keeper);
+ const go={label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')};
+ openDialog('A face in the dark glass','I’m Ilya Thorn. The blue bell stole my name.',[
+  go,{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','Not high. Not low. Listen to the blue handbell.',[go,{label:'Step away'}],null,true,'mirror')},
+  {label:'Step away'}],null,true,'mirror');
 }
 function hangingBells(){const s=read();openDialog('The hanging bells',s.story.cottageShadeDefeated?'The brass bells answer your touch with gentle music. Every note is its own again.':
  'Twelve brass bells hang on the shelf, but only eleven have clappers. A torn silver thread leads down toward the blue handbell by the door. Something has taken the twelfth note.',[{label:'Remember the pattern'}],art.room);}

@@ -38,27 +38,46 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             assert face.bounding_box()['height']>=44
             saved=save()
             face.tap()
-            expect(p.get_by_role('heading',name='A bell echo')).to_be_visible()
+            expect(p.get_by_role('heading',name='Bell Echo Duel')).to_be_visible()
             expect(face).to_be_hidden()
-            p.locator('#portrait').evaluate('image=>image.decode()')
-            for j,op in enumerate(('+','−','×','+')):
-                text=p.locator('#dialog-text').inner_text()
-                a,sign,b=re.search(r'(\d+)\s*([+−×])\s*(\d+)',text).groups()
-                assert sign==op,text
-                a,b=int(a),int(b)
-                answer={'+':a+b,'−':a-b,'×':a*b}[sign]
-                correct=button(str(answer))
-                if not j:
-                    wrong=p.locator('#dialog-actions button').all()
-                    next(el for el in wrong[:3] if el.inner_text()!=str(answer)).tap()
-                    expect(p.get_by_role('status').filter(has_text='The echo holds. Try again.')).to_be_visible()
-                    expect(p.locator('#dialog-text')).to_contain_text(text)
-                    if folder:=os.getenv('WM_BELL_ECHO_SHOTS'):
-                        p.screenshot(path=Path(folder)/f'{w}.png')
-                assert correct.bounding_box()['height']>=44
-                correct.tap()
-                expect(p.get_by_role('heading',name='The echo fades')).to_be_visible()
-                if j<3: button('Face another echo').tap()
+            p.locator('.be-figure img').evaluate('image=>image.decode()')
+            def pair(expected, right=True):
+                expr=p.locator('.be-equation').inner_text()
+                sign,target=re.search(r'([+−×]) □ = (\d+)',expr).groups()
+                assert sign==expected,expr
+                target=int(target); keys=p.locator('.be-key').all()
+                values=[int(k.inner_text()) for k in keys]
+                assert len(values)==4 and all(k.bounding_box()['height']>=44 for k in keys)
+                for i,a in enumerate(values):
+                    for j,b in enumerate(values):
+                        calc={'+':a+b,'−':a-b,'×':a*b}[sign]
+                        if i!=j and (calc==target)==right:return keys[i],keys[j]
+                raise AssertionError(expr)
+            def play(op, right=True):
+                first,second=pair(op,right)
+                first.tap()
+                expect(first).to_have_attribute('aria-pressed','true')
+                expect(p.locator('.be-status')).to_have_text('Ring a second bell.')
+                second.tap()
+            if folder:=os.getenv('WM_BELL_ECHO_SHOTS'):
+                p.screenshot(path=Path(folder)/f'{w}.png')
+            first,_=pair('+')
+            first.tap();first.tap()
+            expect(p.locator('.be-equation')).to_contain_text('□ + □')
+            play('+',False)
+            expect(p.locator('.be-status')).to_have_text('Wrong note! Try again.')
+            expect(p.locator('.be-equation')).to_contain_text('□ + □')
+            for j,op in enumerate(('+','−','×')):
+                play(op)
+                if j<2: expect(p.locator('.be-arena')).to_have_attribute('data-phase',str(j+1))
+            expect(p.locator('.be-order')).to_have_text('The echo breaks')
+            button('Face another echo').tap()
+            for j in range(3):
+                play('+',False)
+                if j<2:expect(p.locator('.be-equation')).to_contain_text('□ + □')
+            expect(p.locator('.be-order')).to_have_text('The echo wins')
+            button('Try again').tap()
+            expect(p.locator('.be-guard')).to_have_attribute('aria-label','Your guard: 3 of 3')
             button('Back to the cottage').tap()
             expect(face).to_be_visible()
             assert save()==saved
@@ -69,5 +88,5 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             expect(p.get_by_role('heading',name='Ilya’s journal · The last night')).to_be_visible()
             assert save()['story']['cottageJournalRead']
             assert not errors,errors
-            print(f'PASS {w}: recurring three math types, wrong retry, no saved changes, real journal path',flush=True)
+            print(f'PASS {w}: real bell pairs, undo, wards and guard, loss/retry, unchanged save and journal',flush=True)
     browser.close()
