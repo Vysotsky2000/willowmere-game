@@ -3,6 +3,7 @@ import { maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, ra
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs';
+import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
 const places = { ...trailPlaces, ...watchSites };
@@ -17,7 +18,9 @@ const profiles = window.WillowmereProfiles,
   key = profiles.saveKey(slot);
 if (!profiles.readSlot(slot) || !profiles.selectedExplicitly()) location.replace('/village-2d/');
 const read = () => profiles.readSlot(slot);
-let quest = progress(read()),
+const startingSave = read();
+let quest = progress(startingSave),
+  delivery = firstRide(startingSave),
   scene = 'stable',
   hero = { x: 729, y: 354, face: 'left' },
   mounted = false,
@@ -54,8 +57,10 @@ function record(action, id) {
   }
   const save = read();
   if (!save) return false;
-  if (!advance(save, action, id)) {
+  const changed = action === 'pack-ride' || action === 'deliver-ride' ? advanceRide(save, action, id) : advance(save, action, id);
+  if (!changed) {
     quest = progress(save);
+    delivery = firstRide(save);
     sync();
     return false;
   }
@@ -66,6 +71,7 @@ function record(action, id) {
     return false;
   }
   quest = progress(save);
+  delivery = firstRide(save);
   remember();
   sync();
   return true;
@@ -250,6 +256,12 @@ function footprints() {
   return horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
 }
 function active() {
+  if (delivery === 'ready') return scene === 'forest'
+    ? ['home', 'Optional: pack feed at West Stable.']
+    : [scene === 'inside' ? 'innerStalls' : 'stalls', 'Optional: pack feed at the stalls.'];
+  if (delivery === 'packed') return scene === 'forest'
+    ? ['hut', 'Leave the feed at the forester’s hut.']
+    : [scene === 'inside' ? 'roomExit' : 'gate', 'Take the feed to the west forest.'];
   if (scene === 'inside') {
     const [target, clue] = objective(quest, 'stable', lesson);
     return target === 'stalls' ? ['innerStalls', clue] : ['roomExit', 'Step outside to the stable yard.'];
@@ -268,6 +280,7 @@ function nearby(place) {
 }
 function verb(id) {
   if (watchSites[id]) return watchSites[id].verb;
+  if ((id === 'stalls' || id === 'innerStalls') && delivery === 'ready') return 'Pack feed';
   if (id === 'stalls' || id === 'innerStalls')
     return quest.trained
       ? 'Visit the stalls'
@@ -282,7 +295,7 @@ function verb(id) {
   if (id === 'gate') return 'Enter forest';
   if (id === 'village') return 'Return to village';
   if (id === 'home') return 'Enter stable yard';
-  if (id === 'hut') return 'Look at the hitching peg';
+  if (id === 'hut') return delivery === 'packed' ? 'Leave the feed' : 'Look at the hitching peg';
   const h = nextHorse(quest);
   return quest.started && h?.place === id
     ? h.id === 'ember'
@@ -364,6 +377,23 @@ const ui = {
     navigate('practice');
   }
 };
+function packRideFeed() {
+  show('<h2>Feed for the forest hut</h2><p>Pack feed for all three horses, plus two spare scoops.</p><div class="rack">' +
+    herd.map(h => '<div class="stall"><img src="pony.svg" class="' + h.coat + '" alt="">' + h.name + '<strong class="artline">' + perHorse + '</strong> scoops</div>').join('') +
+    '</div><p><strong>+' + spare + '</strong> spare scoops</p><h3>How many scoops go in the bag?</h3><div class="kit">' +
+    choices.map(n => '<button type="button" data-feed="' + n + '">' + n + '</button>').join('') +
+    '</div><p class="feedback" role="status"></p>');
+  panel.onclick = e => {
+    const n = e.target.closest('[data-feed]')?.dataset.feed;
+    if (n === undefined) return;
+    if (!record('pack-ride', Number(n))) {
+      panel.querySelector('.feedback').textContent = 'Count all three horses, then add two.';
+      return;
+    }
+    close();
+    notice('Feed packed. Ride to the forester’s hut.');
+  };
+}
 function act(id) {
   if (!nearby(places[id])) {
     navigate(id);
@@ -404,7 +434,8 @@ function act(id) {
   }
   if (id === 'stalls' || id === 'innerStalls') {
     selected = null;
-    showStalls(quest, ui);
+    if (delivery === 'ready') packRideFeed();
+    else showStalls(quest, ui);
     return;
   }
   if (id === 'practice' && lesson) {
@@ -421,6 +452,15 @@ function act(id) {
   if (quest.started && h?.place === id) {
     selected = null;
     meetHorse(h, ui);
+    return;
+  }
+  if (id === 'hut' && delivery === 'packed') {
+    selected = null;
+    if (record('deliver-ride')) {
+      show('<h2>First ride complete</h2><p>You hang the feed by the door. The horses won’t go hungry.</p>' +
+        '<p class="feedback">+' + reward.xp + ' XP · +' + reward.gold + ' coins</p>');
+      panel.onclick = null;
+    }
     return;
   }
   if (id === 'hut') notice('A horsehair catches on the empty hitching peg.');
@@ -508,7 +548,9 @@ addEventListener('storage', (e) => {
   if (profiles.activeSlot() !== slot) location.replace('/village-2d/');
   else if (e.key === lightKey) void setMoonlight(savedMoonlight(), false);
   else if (e.key === key) {
-    quest = progress(read());
+    const saved = read();
+    quest = progress(saved);
+    delivery = firstRide(saved);
     close();
   }
 });
