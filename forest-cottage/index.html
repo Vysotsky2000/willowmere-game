@@ -88,7 +88,7 @@ function objective(story){
 const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,darkness:.24,
  lights:[{x:145,y:742,r:290,strength:.95},{x:332,y:259,r:257,strength:.78},{x:866,y:396,r:242,strength:.75},{x:165,y:1149,r:244,strength:.72}],
  fog:[{x:535,y:420,rx:340,ry:125,alpha:.08,drift:40},{x:660,y:1200,rx:330,ry:105,alpha:.085,drift:55}]});
-const keys=new Set();let joystick=null,zoom=innerWidth<600?.84:Math.min(1.14,Math.max(.7,innerHeight/1460));let cam={x:hero.x,y:hero.y},route=[],ready=false,near=null,last=performance.now(),lastPaint=0,dialogTimer=0,typing=false,fullLine='',noteTimer=0,lastSave=0,fighting=false;
+const keys=new Set();let joystick=null,zoom=innerWidth<600?.84:Math.min(1.14,Math.max(.7,innerHeight/1460));let cam={x:hero.x,y:hero.y},route=[],ready=false,near=null,last=performance.now(),lastPaint=0,dialogTimer=0,typing=false,fullLine='',noteTimer=0,lastSave=0,fighting=false,bellCheckOpen=false;
 function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2800);}
 function persist(){const s=read();s.cottagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
 function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null){route=[];joystick?.reset();keys.clear();shade.hidden=false;
@@ -106,12 +106,14 @@ function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null)
 }
 function closeDialog(){clearInterval(dialogTimer);typing=false;shade.hidden=true;actions.innerHTML='';}
 function skill(which,onSuccess,onFail){const s=read();
+ bellCheckOpen=true;route=[];joystick?.reset();keys.clear();
  window.WillowmereSkillChallenge.open({title:'The blue handbell · Spot',
  description:'Find the missing note in the bellmaker’s pattern, then read the faint runes.',
  skillName:'Spot',skillBonus:cottageSkillBonus(s,'WIS','Spot'),dc:11,onComplete:result=>{
+ bellCheckOpen=false;
  if(result.success||s.testKit){onSuccess();return;}
  openDialog('The mechanism resists','Your roll reached '+result.total+'. The handbell needs 11. Nothing is lost; you can try again.',[{label:'Try again',primary:true,act:()=>skill(which,onSuccess,onFail)},{label:'Explore first'}],art.room);
- },onCancel:()=>onFail?.()});
+ },onCancel:()=>{bellCheckOpen=false;interact.focus({preventScroll:true});onFail?.();}});
 }
 function cottageSkillBonus(s,ability,name){
  const score=Number(s.stats?.[ability])||10,rank=Number(s.skills?.[name])||0;
@@ -190,7 +192,7 @@ workshopGuide.onclick=()=>leave(true);
 document.querySelector('#leave').onclick=leave;
 function closest(){let result=null,d=140;const list=read().story.cottageShadeDefeated?[...things,keeper]:things;
  for(const t of list){const distance=Math.hypot(hero.x-t.x,hero.y-t.y);if(distance<d){result=t;d=distance;}}return result;}
-function interactHere(){if(!near||!shade.hidden)return;switch(near.id){case'journal':journal();break;case'clock':clock();break;case'mirror':mirror();break;case'bells':hangingBells();break;case'handbell':handbell();break;case'chair':chair();break;case'keeper':keeperTalk();break;case'exit':leave();}}
+function interactHere(){if(!near||!shade.hidden||bellCheckOpen)return;switch(near.id){case'journal':journal();break;case'clock':clock();break;case'mirror':mirror();break;case'bells':hangingBells();break;case'handbell':handbell();break;case'chair':chair();break;case'keeper':keeperTalk();break;case'exit':leave();}}
 interact.onclick=interactHere;
 document.querySelector('#character').onclick=()=>{const s=read();openDialog(profiles.displayName(profiles.activeSlot())+' · '+(s.className||'Fighter'),
  'Level '+(s.level||1)+' · Health '+(s.hp??4)+' / '+(s.maxHp||4)+' · '+(s.gold||0)+' gold.\nThe Bell That Stole a Name: '+(s.story.cottageComplete?'complete':s.story.cottageShadeDefeated?'speak to Ilya':s.story.cottageBellTuned?'fight the Bellwraith':s.story.cottageMirrorHeard?'inspect the blue handbell':s.story.cottageClockSet?'inspect the mirror':s.story.cottageJournalRead?'repair the clock':'read the workbench journal')+'.',
@@ -200,7 +202,7 @@ function move(dx,dy){const moved=geometry.move(hero,dx,dy);
 function walkTo(p){if(!ready||!shade.hidden)return;route=geometry.findPath(hero,p)||[];
  if(!route.length&&!geometry.walkable(p.x,p.y))toast('That point is not open floor.');}
 guide.onclick=()=>{
- if(!ready||!shade.hidden||fighting||window.WillowmereClockEcho?.isOpen())return;
+ if(!ready||!shade.hidden||fighting||bellCheckOpen||window.WillowmereClockEcho?.isOpen())return;
  const [id]=objective(read().story),p=objectiveStops[id];
  if(!p||near?.id===id)return;
  const next=geometry.findPath(hero,p);
@@ -209,14 +211,14 @@ guide.onclick=()=>{
 };
 joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
-addEventListener('keydown',e=>{if(window.WillowmereClockEcho?.isOpen())return;if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}});
+addEventListener('keydown',e=>{if(bellCheckOpen||window.WillowmereClockEcho?.isOpen())return;if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}});
 addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
 function release(){joystick?.reset();keys.clear();}addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();if(document.hidden)persist();last=performance.now();});
 let pointer=null;const worldPoint=(x,y)=>({x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y});
-canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
+canvas.addEventListener('pointerdown',e=>{if(!ready||!shade.hidden||bellCheckOpen)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
 canvas.addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const d=Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y);pointer=null;if(d<13)walkTo(worldPoint(e.clientX,e.clientY));});canvas.addEventListener('pointercancel',()=>pointer=null);
 function render(now){requestAnimationFrame(render);if(document.hidden||!ready||window.WillowmereClockEcho?.isOpen()){last=now;return;}if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;const dt=Math.min(.06,(now-last)/1000||0);last=now;
- if(shade.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
+ if(shade.hidden&&!bellCheckOpen){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
  if(dx||dy){const len=Math.hypot(dx,dy);move(dx/len*170*dt*Math.min(1,len),dy/len*170*dt*Math.min(1,len));hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');}
  else if(route.length){const p=route[0],vx=p.x-hero.x,vy=p.y-hero.y,d=Math.hypot(vx,vy);if(d<.001)route.shift();else{const step=Math.min(d,155*dt);if(!move(vx/d*step,vy/d*step))route=[];hero.face=Math.abs(vx)>Math.abs(vy)?(vx<0?'left':'right'):(vy<0?'up':'down');}}}
  const dpr=Math.min(devicePixelRatio||1,1.5),cw=Math.round(innerWidth*dpr),ch=Math.round(innerHeight*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
