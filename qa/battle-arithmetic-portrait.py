@@ -94,6 +94,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                     answer(page,'+')
                     answer(page,'−')
                 else:
+                    page.wait_for_function("window.MQ?.battle?.enemy",timeout=25000)
                     assert page.evaluate("window.MQ.battle.enemy.hp")==20
                     shield=page.locator('.legacy-shield')
                     for turn in range(4):

@@ -1,0 +1,33 @@
+/* A painted vision tethered to Ilya; no new art files to load into the world. */
+#dialog-shade .dialog:has(.forest-memory-view){display:grid;grid-template-columns:1fr 1fr;gap:6px;
+ max-width:426px;background:radial-gradient(ellipse at 50% 27%,#253946,#131e25 65%,#0d171f)}
+#dialog-shade .dialog:has(.forest-memory-view) .dialog-top,#dialog-shade .dialog:has(.forest-memory-view) .dialog-copy,
+#dialog-shade .dialog:has(.forest-memory-view) .dialog-actions{display:contents}
+.dialog:has(.forest-memory-view) #dialog-title{grid-column:1/-1;grid-row:1;text-align:center;margin:3px 0 7px}
+.dialog:has(.forest-memory-view) #dialog-text{grid-row:3;grid-column:1/-1;
+ min-height:0;position:relative;margin:0 0 2px;padding:9px 11px;font-size:15px;line-height:1.4;
+ background:#13242f;border:1px solid #7c8a86;border-radius:9px;color:#f8e4bf}
+.dialog:has(.forest-memory-view) .dialog-actions button{grid-row:4;min-width:0;padding:7px 5px}
+.dialog:has(.forest-memory-view) .dialog-actions [data-story-language]{grid-row:5;grid-column:1/-1;background:#132429}
+.forest-memory-view{grid-row:2;grid-column:1/-1;position:relative;isolation:isolate;
+ height:clamp(147px,32dvh,286px);margin:0 5px 27px 23px;
+ filter:drop-shadow(0 6px 12px #0007)}
+.forest-memory-view>img:first-child{display:block;width:100%;height:100%;object-fit:cover;
+ border:1px solid #b8ad89;border-radius:24% 17% 21% 24% / 25% 23% 32% 29%;
+ box-shadow:0 0 18px #a9bbd84a;background:#1b242a}
+.forest-memory-view[data-beat="3"]>img:first-child{object-position:center 72%}
+.forest-memory-view::before,.forest-memory-view::after{content:"";position:absolute;z-index:2;
+ background:#aebacf;border:1px solid #cfdddb;border-radius:50%;box-shadow:0 0 8px #9ab2d17a;pointer-events:none}
+.forest-memory-view::before{bottom:9px;left:40px;width:14px;height:10px;transform:rotate(-22deg)}
+.forest-memory-view::after{bottom:1px;left:32px;width:7px;height:6px}
+.forest-memory-speaker{position:absolute;left:-14px;bottom:-19px;height:57px;width:47px;
+ object-fit:cover;object-position:50% 18%;border:1px solid #bfaa83;border-radius:50%;
+ box-shadow:0 3px 9px #000;background:#2a3539}
+.forest-memory-step{position:absolute;bottom:10px;right:22px;padding:3px 7px;
+ color:#f8dfb5;background:#0b1821db;border:1px solid #cebc985e;border-radius:9px;
+ font:650 12px/1.2 system-ui,sans-serif}
+@media(prefers-reduced-motion:no-preference){
+ .forest-memory-view>img:first-child{animation:forest-memory-resolve .42s ease-out both}
+ @keyframes forest-memory-resolve{from{opacity:.28;filter:blur(3px);transform:scale(.98)}
+ to{opacity:1;filter:blur(0);transform:none}}
+}

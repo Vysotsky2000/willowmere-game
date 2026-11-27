@@ -1,0 +1,24 @@
+#face-small-echo[hidden]{display:none}
+#face-small-echo{min-height:44px;background:linear-gradient(145deg,#493c31,#23262a);border-color:#d0ad7d}
+.minor-echo{border:1px solid #b99466;border-radius:12px;padding:0 13px 12px;
+ width:min(400px,calc(100vw - 26px));max-height:calc(100dvh - 22px);color:#fae3bd;background:#152328;text-align:center}
+.minor-echo::backdrop{background:#020910cb;backdrop-filter:blur(3px)}
+.minor-stage{height:clamp(110px,29dvh,221px);margin:0 -13px 9px;overflow:hidden;position:relative;display:grid;place-items:center;
+ background:linear-gradient(0deg,#152328,transparent 55%,#0c151cc4),url('./cottage-room-v1.svg') center 54%/cover}
+.minor-stage img{height:88%;max-width:70%;object-fit:contain;filter:drop-shadow(0 8px 12px #000d);animation:minor-float 2.6s ease-in-out infinite}
+.minor-echo h2{font:700 25px Georgia,serif;margin:2px 0 5px}
+.minor-echo .minor-health{font:600 12px system-ui,sans-serif;color:#dfc6a4}
+.minor-task{margin:10px 0 0;font:700 clamp(24px,8vw,33px) Georgia,serif}
+.minor-result{font:600 13px system-ui,sans-serif;margin:4px 0;min-height:20px}
+.minor-choices{display:flex;justify-content:center;gap:7px;margin:0 0 8px}
+.minor-choices button{flex:1;font:700 21px Georgia,serif;min-height:46px}
+.minor-exit{min-height:44px}
+.minor-echo[data-strike=miss] .minor-stage img{animation:minor-lunge .45s ease}
+.minor-echo[data-strike=hit] .minor-stage img{animation:minor-hit .39s ease}
+.minor-echo[data-strike=win] .minor-stage img{opacity:.2;animation:none}
+.minor-echo[data-strike=hit] .minor-stage span{position:absolute;inset:12% 27%;border:2px solid #f0d28f;border-radius:50%;animation:minor-wave .44s ease-out both;pointer-events:none}
+@keyframes minor-float{50%{transform:translateY(-7px)}}
+@keyframes minor-lunge{42%{transform:scale(1.25);filter:drop-shadow(0 7px 19px #a87b64)}}
+@keyframes minor-hit{37%{transform:translateY(-8px) scale(.87);opacity:.4}}
+@keyframes minor-wave{0%{opacity:.9;transform:scale(.24)}100%{opacity:0;transform:scale(1.24)}}
+@media(prefers-reduced-motion:reduce){.minor-stage img,.minor-stage span{animation:none!important}}
