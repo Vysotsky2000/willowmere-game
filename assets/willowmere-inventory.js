@@ -11,6 +11,8 @@
     {id:'stone-sword',slot:'weapon',name:'Stone sword',cost:65,rank:1,detail:'Crude but sharper than a wooden practice blade.'},
     {id:'copper-sword',slot:'weapon',name:'Copper sword',cost:115,rank:1,detail:'Soft metal; a little better balanced than stone.'},
     {id:'worn-iron',slot:'weapon',name:'Worn iron sword',cost:190,rank:2,detail:'Pitted, serviceable iron. Torren must repair the rack first.',quest:true},
+    {id:'stone-greatsword',slot:'weapon',name:'Stone greatsword',cost:145,rank:1,damage:3,quest:true,detail:'A broad slate blade. Deals ¾ heart per strike, ¼ more than a stone sword.'},
+    {id:'iron-greatsword',slot:'weapon',name:'Iron greatsword',cost:260,rank:2,damage:4,quest:true,detail:'A heavy, pitted iron blade. Deals 1 heart per strike, ¼ more than a worn iron sword.'},
     {id:'old-padded',slot:'torso',name:'Old padded coat',cost:28,rank:0,detail:'Stained and repaired, mostly warmth.'},
     {id:'cracked-leather',slot:'torso',name:'Cracked leather armour',cost:70,rank:1,detail:'A few sound straps remain.'},
     {id:'rusted-mail',slot:'torso',name:'Rusted chain shirt',cost:170,rank:2,detail:'Heavy and noisy, with a few missing rings.',quest:true},
@@ -110,6 +112,10 @@
     if(slot==='torso')return 'legacy-torso-'+bounded(s&&s.armor,ARMOUR.length-1);
     return null;
   }
+  function weaponDamage(s){
+    const item=itemById(wornId(s,'weapon'));
+    return item?.damage??WEAPONS[item?.rank??0].damage;
+  }
   function ownedGear(s){
     const gear=[...WEAPONS.map((_,i)=>itemById('legacy-weapon-'+i)).filter(i=>owns(s,i.id)),
       ...ARMOUR.map((_,i)=>itemById('legacy-torso-'+i)).filter(i=>owns(s,i.id)),
@@ -194,5 +200,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });

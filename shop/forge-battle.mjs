@@ -160,7 +160,7 @@ export function open(M){
   if(done||!enemies[id]||!(state==='strike'&&id===target||state==='wheel'&&ranged&&bow&&id==='hook'))return;
   clearDrag();target=id;view('moving');stage.dataset.effect=ranged?'arrow':'cut';
   M.animateBattle('hero-attack');raid.clang('tool');
-  const strength=M.WEAPONS[M.s.weapon||0].damage;
+  const strength=window.WillowmereInventory?.weaponDamage?.(M.s)??M.WEAPONS[M.s.weapon||0].damage;
   enemies[id]=Math.max(0,enemies[id]-(strength>=3?2:1));health();
   status.textContent=enemies[id]?names[id]+' stumbles back.':names[id]+' flees!';
   await wait(290);if(!alive())return;

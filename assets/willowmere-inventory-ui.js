@@ -123,7 +123,7 @@
       if(dressingRoom)dressingRoom.show(content,s,I,nameFor(s),dressingFrom);
       else{
         content.textContent='Opening the Dressing Room…';
-        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs').then(module=>{
+        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs?v=greatswords1').then(module=>{
           dressingRoom=module;
           if(!veil.hidden&&tab==='dressing')render();
         }).catch(()=>{

@@ -620,7 +620,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="toast hidden" id="toast" role="status"></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <link rel="stylesheet" href="/combat/level-training.css"><script src="/profile-saves.js?v=normalgear1"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
-<script src="/assets/willowmere-inventory.js?v=normalgear1"></script><script src="/assets/willowmere-inventory-ui.js?v=normalgear1" defer></script>
+<script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
 <script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=stableart1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
@@ -938,9 +938,9 @@ slime:{name:"Wandering slime",icon:"🟢",hp:4,attack:1,armor:0,xp:9,gold:8,taun
 beetle:{name:"Moss beetle",icon:"🪲",hp:4,attack:1,armor:0,xp:9,gold:7,taunt:"The little beetle disappears under a stone."},
 rat:{name:"Forest rat",icon:"🐀",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"Squeak! You will have to be faster than that."},
 crow:{name:"Dusk Crow",icon:"🐦‍⬛",hp:3,attack:1,armor:0,xp:8,gold:3,taunt:"The crow shrieks toward the shuttered mill."},
-hound:{name:"Shadow Hound",icon:"🐺",hp:6,attack:2,armor:0,xp:14,gold:4,taunt:"The hound unravels into wisps of living darkness."},
-veilmoth:{name:"Veilmoth",icon:"🦋",hp:3,attack:1,armor:0,xp:10,gold:3,taunt:"Its tattered wings conceal a thousand tiny moonlit eyes."},
-'briar-revenant':{name:"Briar Revenant",icon:"🌿",hp:6,attack:1,armor:0,xp:15,gold:5,taunt:"The roots whisper your name in a voice borrowed from the earth."},
+hound:{name:"Shadow Hound",icon:"🐺",hp:8,attack:2,armor:0,xp:14,gold:4,taunt:"The hound unravels into wisps of living darkness."},
+veilmoth:{name:"Veilmoth",icon:"🦋",hp:5,attack:1,armor:0,xp:10,gold:3,taunt:"Its tattered wings conceal a thousand tiny moonlit eyes."},
+'briar-revenant':{name:"Briar Revenant",icon:"🌿",hp:8,attack:1,armor:0,xp:15,gold:5,taunt:"The roots whisper your name in a voice borrowed from the earth."},
 candlegrin:{name:"The Candlegrin",icon:"🎭",hp:6,attack:1,armor:0,xp:17,gold:6,taunt:"You cannot shut a smile behind a door. I know the way through the roots."},
 'cellar-rats':{name:"Cellar Rats",icon:"🐀",hp:7,attack:1,armor:0,xp:9,gold:3,taunt:"Duke Gnaw will avenge us!"},
 'rat-duke':{name:"Duke Gnaw",icon:"🐀",hp:10,attack:2,armor:0,xp:19,gold:11,taunt:"No one steals from my pantry kingdom!"},
@@ -1226,7 +1226,7 @@ M.animateBattle("windup");
 await M.wait(b.impactForce>=3?105:65);if(M.battle!==b||M.battleDone)return;
 M.animateBattle("attack");M.$("fighter").classList.add("lunge");
 await M.wait(b.impactForce>=3?245:185);if(M.battle!==b||M.battleDone)return;
-var dealt=Math.max(0,M.WEAPONS[M.s.weapon].damage-b.enemy.armor);
+var dealt=Math.max(0,(window.WillowmereInventory?.weaponDamage?.(M.s)??M.WEAPONS[M.s.weapon].damage)-b.enemy.armor);
 if(b.id==='candlegrin'&&!M.s.testKit)dealt=Math.max(2,dealt+(b.responseMs<=5000?2:1));
 if(b.pack){
  if(i===0&&b.pack.action==='interrupt')dealt++;
@@ -1395,7 +1395,7 @@ M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
 M.battleDone=true;window.WillowmereBattleMusic?.stop();M.animateBattle("defeat");
 var witness=b.id==='night-witness';
-var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&M.WEAPONS[M.s.weapon].damage<=b.enemy.armor;
+var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&(window.WillowmereInventory?.weaponDamage?.(M.s)??M.WEAPONS[M.s.weapon].damage)<=b.enemy.armor;
 var xpLoss=witness?Math.min(2,Math.max(0,Math.floor(Number(M.s.xp)||0))):0;
 M.s.gold-=loss;M.s.xp-=xpLoss;M.s.lossCount++;
 var healerSafe=!!(M.s.story&&M.s.story.healerRescued);
