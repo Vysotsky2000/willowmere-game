@@ -7,6 +7,8 @@ canvas{display:block;width:100%;height:100dvh;touch-action:none}button,input{min
 button{cursor:pointer;touch-action:manipulation;color:#f8ead0;padding:8px 13px;border:1px solid #b69262;background:#252f2f;box-shadow:0 3px 12px #0007}button:focus-visible,input:focus-visible{outline:2px solid #edca8f;outline-offset:2px}
 #top,#bottom{position:fixed;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:0 10px;gap:8px;pointer-events:none}#top>* ,#bottom>*{pointer-events:auto}
 #top{top:calc(8px + env(safe-area-inset-top))}#bottom{bottom:calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
+body:has(#top>.wm-room-controls) #battle-music-button{top:calc(61px + env(safe-area-inset-top))!important;right:10px;left:auto!important;transform:none!important}
+body:has(#top>.wm-room-controls) #tip{top:calc(114px + env(safe-area-inset-top))}
 h1{font:600 15px Georgia,serif;letter-spacing:.06em;margin:0;padding:10px 11px;border-radius:8px;background:#101719eb}.tools{display:grid;justify-items:end;gap:8px}#character{display:none}#action,.primary{background:#615035;border-color:#dbb77e}
 #tip{position:fixed;top:calc(61px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:88%;margin:0;padding:8px 13px;color:#f5e6ce;background:#181d20ef;border:1px solid #b6926285;border-radius:10px;font-size:13px;text-align:center;pointer-events:none}
 dialog{border:1px solid #bc9766;border-radius:15px;background:#1b2426;color:inherit;width:min(357px,calc(100vw - 24px));max-height:85dvh;padding:20px;box-shadow:0 20px 90px #000c}dialog::backdrop{background:#070d14cb}
@@ -15,7 +17,9 @@ dialog{border:1px solid #bc9766;border-radius:15px;background:#1b2426;color:inhe
 .wood-story>img{position:absolute;display:block;height:95%;width:auto;object-fit:contain;bottom:0;left:13%;filter:drop-shadow(1px 6px 6px #100b08cc)}
 .wood-story>img.wood-prop{height:78%;max-width:70%;left:auto;right:4%;bottom:3%}.wood-story[data-beat="2"]{background:radial-gradient(ellipse at 72% 43%,#94744b,#33251c 73%)}
 .nell-line{font-weight:650}.tools button{max-width:48vw}
-</style></head><body>
+</style>  <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
+  <script src="/room-fullscreen.js?v=room1" defer></script>
+</head><body>
 <canvas id="scene" aria-label="West Cottage. Use the joystick, arrow keys, or tap the floor to walk."></canvas>
 <div id="top"><h1>West Cottage</h1><button id="leave">Back to village</button></div>
 <p id="tip" role="status" aria-live="polite">Loading the cottage…</p>

@@ -32,7 +32,9 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 #objective-marker.whispering::after{content:'';position:absolute;inset:-5px;border:1px solid #b8e4e1;border-radius:50%;pointer-events:none;animation:shelf-whisper 1.2s ease-out 3}
 @keyframes shelf-whisper{to{transform:scale(1.45);opacity:0}}
 @media(prefers-reduced-motion:reduce){#objective-marker.whispering::after{animation:none}}
-</style></head><body>
+</style>  <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
+  <script src="/room-fullscreen.js?v=room1" defer></script>
+</head><body>
 <script src="./shelf-glimpse.js"></script>
 <canvas id="scene" aria-label="Explore the House of Books. Move with the circular joystick, arrow keys, or tap the painted floor."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
