@@ -5,6 +5,7 @@ import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
+import { nightGrades, nightCanvas, shadeBeyondTorch } from './night-palette.mjs';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
 const places = { ...trailPlaces, ...watchSites };
 const $ = (id) => document.getElementById(id);
@@ -87,7 +88,7 @@ function savedMoonlight() {
     return false;
   }
 }
-const images = {};
+const images = {}, nightPaint = {};
 const woodlandMasks = {};
 const actorCanvas = document.createElement('canvas');
 function woodlandPaint(map, pine) {
@@ -101,11 +102,12 @@ function woodlandPaint(map, pine) {
   const fork = raised.forest.find(p => p.asset === 'fork-pines');
   return [...pieces, { ...fork, image: pine, depthAt: x => baseAt(fork, x) }].sort((a, b) => (a.depth ?? a.base[0][1]) - (b.depth ?? b.base[0][1]));
 }
-async function image(name, src, collection = images) {
+async function image(name, src, collection = images, grade) {
   const bitmap = new Image();
   bitmap.src = src;
   await bitmap.decode();
   collection[name] = bitmap;
+  if (grade) nightPaint[name] = nightCanvas(bitmap, grade);
 }
 async function sceneImage(name, manifest) {
   const bitmap = new Image();
@@ -115,11 +117,12 @@ async function sceneImage(name, manifest) {
     window.WillowmereSceneRaster.load(bitmap, manifest, true);
   });
   images[name] = bitmap;
+  if (nightGrades[name]) nightPaint[name] = nightCanvas(bitmap, nightGrades[name]);
 }
 let roomArt;
 function loadRoom() {
   if (!roomArt) {
-    const overlays = raised.inside.map((p) => image(p.asset, p.asset + '.svg'));
+    const overlays = raised.inside.map((p) => image(p.asset, p.asset + '.svg', images, nightGrades.inside));
     roomArt = Promise.all([sceneImage('inside', maps.inside.image), ...overlays]).catch((error) => {
       roomArt = null;
       throw error;
@@ -653,7 +656,8 @@ function horse(h, x, y, face = 'left', height = 54, brush = ctx) {
       : h.coat === 'dark'
         ? 'grayscale(.65) brightness(.7)'
         : '';
-  brush.filter = [coat, scene === 'forest' && moonlit ? moonShade : ''].filter(Boolean).join(' ') || 'none';
+  const ambient = scene === 'forest' && moonlit ? moonShade : scene === 'inside' ? 'brightness(.86)' : 'brightness(.82)';
+  brush.filter = [coat, ambient].filter(Boolean).join(' ') || 'none';
   brush.drawImage(images.pony, -height * 0.54, -height, height * 1.08, height);
   brush.restore();
 }
@@ -745,7 +749,7 @@ function render(now) {
   ctx.translate(w / 2 - camera.x * zoom, h / 2 - camera.y * zoom);
   ctx.scale(zoom, zoom);
   const night = scene === 'forest' && moonlit;
-  ctx.drawImage(night ? images.moonlit : images[scene], 0, 0, m.width, m.height);
+  ctx.drawImage(night ? images.moonlit : nightPaint[scene], 0, 0, m.width, m.height);
   drawTracks();
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
   quest.following.forEach((id, i) => {
@@ -776,9 +780,10 @@ function render(now) {
       for (const prop of raised[scene]) {
         if (a.x + 36 < prop.x || a.x - 36 > prop.x + prop.w || a.y < prop.y || a.y >= baseAt(prop, a.x))
           continue;
-        ctx.drawImage(images[prop.asset], prop.x, prop.y, prop.w, prop.h);
+        ctx.drawImage(nightPaint[prop.asset] ?? images[prop.asset], prop.x, prop.y, prop.w, prop.h);
       }
     });
+  if (scene === 'forest') shadeBeyondTorch(ctx, hero, mounted, camera, w, h, zoom);
   canvas.dataset.feet = Math.round(hero.x) + ',' + Math.round(hero.y);
 }
 let lastUi = 0;
@@ -801,8 +806,8 @@ function frame(now) {
 }
 async function start() {
   try {
-    const cutouts = [...raised.stable, ...raised.forest]
-      .map((p) => image(p.asset, p.asset + '.svg'));
+    const cutouts = ['stable', 'forest'].flatMap(name =>
+      raised[name].map(p => image(p.asset, p.asset + '.svg', images, nightGrades[name])));
     await Promise.all([
       ...cutouts,
       ...woodlandLayers.map(p => image(p.asset, 'woodland/' + p.asset + '.svg', woodlandMasks)),
@@ -811,7 +816,7 @@ async function start() {
       image('pony', 'pony.svg'),
       image('hero', '/assets/hero-walk-painterly-v1.webp')
     ]);
-    images.dayWoodland = woodlandPaint(images.forest, images['fork-pines']);
+    images.dayWoodland = woodlandPaint(nightPaint.forest, nightPaint['fork-pines']);
     if (scene === 'inside') {
       try {
         await loadRoom();

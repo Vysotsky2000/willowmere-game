@@ -45,7 +45,7 @@ window.WillowmereReedglass = {
         if (!document.querySelector('link[data-reedglass-style]')) {
           const css = document.createElement('link');
           css.rel = 'stylesheet';
-          css.href = '/village-2d/reedglass/caves.css';
+          css.href = '/village-2d/reedglass/caves.css?v=night1';
           css.dataset.reedglassStyle = '';
           document.head.append(css);
         }

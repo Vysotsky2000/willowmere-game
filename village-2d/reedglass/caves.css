@@ -39,7 +39,10 @@
   position:relative; isolation:isolate; overflow:hidden; margin:0; width:100%; aspect-ratio:1.52;
   background-size:cover; background-position:50% 50%; border-block:1px solid #77856980;
 }
-.rg-view.reach {background-color:#193d34; background-image:url('./reach.svg')}
+.rg-view.reach {
+  background-color:#122b29;
+  background-image:radial-gradient(ellipse at 64% 57%, #17201617 3%, #091a293e 48%, #0612219c 100%),url('./reach.svg');
+}
 .rg-view.nursery {background-color:#183941; background-image:url('./nursery.svg')}
 .rg-rays,.rg-caustics,.rg-silt,.rg-bubbles,.rg-young {position:absolute; inset:0; pointer-events:none}
 .rg-rays {
