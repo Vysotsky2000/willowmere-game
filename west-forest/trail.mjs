@@ -5,7 +5,7 @@ import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
-import { nightGrades, nightCanvas, shadeBeyondTorch } from './night-palette.mjs';
+import { nightGrades, nightCanvas, shadeBeyondTorch, stableLight, paintStableTorch } from './night-palette.mjs?v=stable-night2';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
 const places = { ...trailPlaces, ...watchSites };
 const $ = (id) => document.getElementById(id);
@@ -102,12 +102,12 @@ function woodlandPaint(map, pine) {
   const fork = raised.forest.find(p => p.asset === 'fork-pines');
   return [...pieces, { ...fork, image: pine, depthAt: x => baseAt(fork, x) }].sort((a, b) => (a.depth ?? a.base[0][1]) - (b.depth ?? b.base[0][1]));
 }
-async function image(name, src, collection = images, grade) {
+async function image(name, src, collection = images, grade, layout) {
   const bitmap = new Image();
   bitmap.src = src;
   await bitmap.decode();
   collection[name] = bitmap;
-  if (grade) nightPaint[name] = nightCanvas(bitmap, grade);
+  if (grade) nightPaint[name] = nightCanvas(bitmap, grade, layout);
 }
 async function sceneImage(name, manifest) {
   const bitmap = new Image();
@@ -117,12 +117,12 @@ async function sceneImage(name, manifest) {
     window.WillowmereSceneRaster.load(bitmap, manifest, true);
   });
   images[name] = bitmap;
-  if (nightGrades[name]) nightPaint[name] = nightCanvas(bitmap, nightGrades[name]);
+  if (nightGrades[name]) nightPaint[name] = nightCanvas(bitmap, nightGrades[name], {scene:name, x:0, y:0, w:maps[name].width, h:maps[name].height});
 }
 let roomArt;
 function loadRoom() {
   if (!roomArt) {
-    const overlays = raised.inside.map((p) => image(p.asset, p.asset + '.svg', images, nightGrades.inside));
+    const overlays = raised.inside.map((p) => image(p.asset, p.asset + '.svg', images, nightGrades.inside, {...p, scene:'inside'}));
     roomArt = Promise.all([sceneImage('inside', maps.inside.image), ...overlays]).catch((error) => {
       roomArt = null;
       throw error;
@@ -656,7 +656,8 @@ function horse(h, x, y, face = 'left', height = 54, brush = ctx) {
       : h.coat === 'dark'
         ? 'grayscale(.65) brightness(.7)'
         : '';
-  const ambient = scene === 'forest' && moonlit ? moonShade : scene === 'inside' ? 'brightness(.86)' : 'brightness(.82)';
+  const ambient = scene === 'forest' ? (moonlit ? moonShade : 'brightness(.82)') :
+    'brightness(' + (.62 + .22 * stableLight(scene, x, y)).toFixed(2) + ')';
   brush.filter = [coat, ambient].filter(Boolean).join(' ') || 'none';
   brush.drawImage(images.pony, -height * 0.54, -height, height * 1.08, height);
   brush.restore();
@@ -750,6 +751,7 @@ function render(now) {
   ctx.scale(zoom, zoom);
   const night = scene === 'forest' && moonlit;
   ctx.drawImage(night ? images.moonlit : nightPaint[scene], 0, 0, m.width, m.height);
+  if (scene === 'stable' || scene === 'inside') paintStableTorch(ctx, hero, mounted);
   drawTracks();
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
   quest.following.forEach((id, i) => {
@@ -807,7 +809,7 @@ function frame(now) {
 async function start() {
   try {
     const cutouts = ['stable', 'forest'].flatMap(name =>
-      raised[name].map(p => image(p.asset, p.asset + '.svg', images, nightGrades[name])));
+      raised[name].map(p => image(p.asset, p.asset + '.svg', images, nightGrades[name], {...p, scene:name})));
     await Promise.all([
       ...cutouts,
       ...woodlandLayers.map(p => image(p.asset, 'woodland/' + p.asset + '.svg', woodlandMasks)),
