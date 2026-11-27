@@ -55,6 +55,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             reload_character(slot)
         view()
         expect(card(4)).to_contain_text('Empty')
+        first=card(1)
+        delete=ctl('Delete save in slot 1')
+        expect(delete).to_be_in_viewport()
+        assert delete.bounding_box()['y'] < first.locator('input').bounding_box()['y']
+        assert first.get_by_role('button',name='Continue').bounding_box()['y']==delete.bounding_box()['y']
         create(4,'Fourth Alder')
         view()
         expect(card(4)).to_contain_text('Fourth Alder')
