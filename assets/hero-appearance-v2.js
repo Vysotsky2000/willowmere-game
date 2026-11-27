@@ -2,7 +2,12 @@
    Keep the painted limb poses intact. Only pose-anchored fittings are drawn over them. */
 (()=>{'use strict';
  const outfits={cloth:'/assets/hero-walk-cloth-v2.webp',leather:'/assets/hero-walk-leather-v2.webp',mail:'/assets/hero-walk-mail-v2.webp'};
- const images={};for(const [id,url] of Object.entries(outfits)){const img=new Image();img.decoding='async';img.src=url;images[id]=img;}
+ const images={};
+ function loadOutfit(id){
+  if(!Object.prototype.hasOwnProperty.call(outfits,id))return;
+  if(!images[id]){const img=new Image();img.decoding='async';img.src=outfits[id];images[id]=img;}
+  return images[id];
+ }
  let cached={},cacheTime=-Infinity,cacheKey='';
  function state(){const key=window.WillowmereProfiles?.saveKey?.()||'willowmere-rpg-save';const now=performance.now();if(key===cacheKey&&now-cacheTime<320)return cached;
   cacheTime=now;cacheKey=key;try{cached=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){cached={};}return cached;
@@ -12,7 +17,9 @@
   if(torso==='rusted-mail')return 'mail';if(torso==='cracked-leather')return 'leather';if(torso==='old-padded')return 'cloth';
   const armour=Number(s?.armor)||0;return armour>=3?'old':armour>=2?'mail':armour>=1?'leather':'cloth';
  }
- function atlas(s,fallback){const i=images[outfit(s||state())];return i&&i.complete&&i.naturalWidth?i:fallback;}
+ // Begin the saved outfit while the scenery loads, not the two unworn versions.
+ loadOutfit(outfit(state()));
+ function atlas(s,fallback){const i=loadOutfit(outfit(s||state()));return i&&i.complete&&i.naturalWidth?i:fallback;}
  // Anchors measured on the painted poses in a 150-unit square, relative to
  // the top-left of each frame. The caller mirrors this space for left travel.
  const headX=[[80,79,80,79],[84,83,84,83],[75,76,76,77]];
