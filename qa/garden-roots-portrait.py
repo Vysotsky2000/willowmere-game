@@ -54,8 +54,10 @@ def shot(page, name):
 
 
 def map_open(page):
-    page.locator('#village-map').tap(timeout=45000)
-    return page.get_by_label('Current objective')
+    target = page.get_by_label('Current objective')
+    if not target.is_visible():
+        page.locator('#village-map').tap(timeout=45000)
+    return target
 
 
 def at_door(page, xy):
@@ -128,7 +130,8 @@ def chapter(page, base):
     button(page, 'Measure the extract').tap()
     button(page, '12 mL').tap()
     expect(page.get_by_role('heading', name='The garden survey sketch')).to_be_visible()
-    button(page, 'Return to village').tap()
+    button(page, 'Find Garrick’s garden').tap()
+    expect(page.get_by_label('Current objective')).to_contain_text('Beneath Garrick’s Garden')
     follow(page, 'Garden', [926, 721])
     expect(page.get_by_role('img', name='The survey sketch shows stairs under the wall.')).to_be_visible()
     page.locator('.garden-painting img').evaluate('(image)=>image.decode()')
@@ -189,7 +192,7 @@ def chapter(page, base):
                       'inventory': {**original['inventory'], 'millRootToken': True}}
     button(page, 'See the rubbing').tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
-    expect(page.get_by_text('Optional: Find the Old Mill on Village Map.', exact=False)).to_be_visible()
+    expect(page.get_by_text('Optional: Take the stairs under the waterwheel.')).to_be_visible()
     shot(page, 'rubbing')
     button(page, 'Keep exploring').tap()
     expect(hint).to_have_text('For the Old Mill, tap Village.')
@@ -197,10 +200,11 @@ def chapter(page, base):
     button(page, 'Read the Old Mill mark').or_(button(page, 'Inspect the Old Mill mark')).first.tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
     assert story_items(page) == solved
-    button(page, 'Return to village').tap()
-    target = map_open(page)
+    button(page, 'Find the Old Mill').tap()
+    expect(page).to_have_url(base + '/village-2d/')
+    target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')
-    page.locator('#sheet-close').tap()
+    expect(target.get_by_role('button',name='Follow road to the Old Mill · Optional')).to_be_visible()
     follow(page, 'Old Mill', [978, 554])
     expect(page.get_by_text('Your rubbing shows stairs under the waterwheel.')).to_be_visible()
     expect(button(page, 'Listen at the shutters · Spot check')).to_be_visible()
@@ -229,7 +233,9 @@ def gate(page, base):
 def older(page, base):
     seed(page, [978, 554], {'alchemistWorkshopComplete': True, 'gardenRootsComplete': True, 'lastMorningStage': 2},
          {'gardenPetal': True, 'villagerFlower': True})
-    page.goto(base + '/village-2d/')
+    page.goto(base + '/village-2d/?route=old-mill')
+    expect(page).to_have_url(base + '/village-2d/')
+    expect(page.get_by_label('Current objective')).not_to_be_visible()
     at_door(page, [978, 554])
     button(page, 'Inspect the Old Mill').tap()
     expect(button(page, 'Take the stairs under the waterwheel')).to_have_count(0)
