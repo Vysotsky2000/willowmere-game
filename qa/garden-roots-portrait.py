@@ -54,8 +54,10 @@ def shot(page, name):
 
 
 def map_open(page):
-    page.locator('#village-map').tap(timeout=45000)
-    return page.get_by_label('Current objective')
+    target = page.get_by_label('Current objective')
+    if not target.is_visible():
+        page.locator('#village-map').tap(timeout=45000)
+    return target
 
 
 def at_door(page, xy):
@@ -128,7 +130,8 @@ def chapter(page, base):
     button(page, 'Measure the extract').tap()
     button(page, '12 mL').tap()
     expect(page.get_by_role('heading', name='The garden survey sketch')).to_be_visible()
-    button(page, 'Return to village').tap()
+    button(page, 'Find Garrick’s garden').tap()
+    expect(page.get_by_label('Current objective')).to_contain_text('Beneath Garrick’s Garden')
     follow(page, 'Garden', [926, 721])
     expect(page.get_by_role('img', name='The survey sketch shows stairs under the wall.')).to_be_visible()
     page.locator('.garden-painting img').evaluate('(image)=>image.decode()')
@@ -202,7 +205,6 @@ def chapter(page, base):
     target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')
     expect(target.get_by_role('button',name='Follow road to the Old Mill · Optional')).to_be_visible()
-    page.locator('#sheet-close').tap()
     follow(page, 'Old Mill', [978, 554])
     expect(page.get_by_text('Your rubbing shows stairs under the waterwheel.')).to_be_visible()
     expect(button(page, 'Listen at the shutters · Spot check')).to_be_visible()
