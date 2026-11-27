@@ -2076,6 +2076,8 @@
           return 'Read the open book on the left table.';
         case 'shop':
           if(!active.enter)return atBarredDoor();
+          if(story.forgeRescue==='ropes')return 'Go inside the Worn Shield and untie Torren’s ropes.';
+          if(story.forgeVoices&&story.forgeRescue!=='free')return 'Face the raiders at the Worn Shield.';
           if(!story.outfitterQuest)return 'Talk to Torren. Ask if you can help repair something.';
           return story.outfitterStage?'Inspect the old armour on the right.':'Inspect the chipped swords on the left.';
         case 'forestCottage':
