@@ -9,6 +9,19 @@ const css=`
 .wm-check-dice{text-align:center}.wm-dice-stage{position:relative;width:min(350px,100%);aspect-ratio:4/3;margin:4px auto 13px;border:1px solid #b08a59;border-radius:13px;overflow:hidden;background:#221917 url('/assets/dice-tray-painted-v1.webp') center/cover;box-shadow:0 14px 30px #000b,inset 0 0 0 2px #130e0d}.wm-dice-stage:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 35px 17px #060b16a8;border-radius:12px}.wm-check-dice canvas{position:relative;z-index:1;display:block;width:100%;height:100%;filter:drop-shadow(0 7px 7px #0009)}.wm-check-result{font:600 15px/1.7 system-ui,sans-serif;color:#f2d19c}.wm-check-result strong{color:#fff3c6;font-size:21px}.wm-check-outcome{font:700 23px Georgia,serif;color:#cbe4cb}.wm-check-outcome.fail{color:#eec8ae}.wm-check-small{color:#c2cfcd;font:12px/1.5 system-ui,sans-serif}.wm-dice-detail{margin-top:5px}.wm-bonus-line{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px auto}.wm-bonus-line span{padding:5px 10px;color:#f9dda8;border:1px solid #a0824e;border-radius:999px;background:#18282bdc;font:600 12px system-ui,sans-serif}.wm-speed-hint{margin:-6px 0 12px;color:#d1b57d;text-align:center;font:12px/1.5 system-ui,sans-serif}
 .wm-quick-equation{text-align:center;font:700 32px Georgia,serif;margin:14px 0;color:#f2d19c}.wm-quick-answers{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.wm-quick-answers button{min-height:61px;border-radius:11px;border:1px solid #ba986a;background:linear-gradient(150deg,#354951,#142630);font:700 22px Georgia,serif;color:#f6e1b9;cursor:pointer}.wm-quick-answers button:focus-visible{outline:3px solid #e5cb85}.wm-quick-hint{text-align:center;font:13px/1.5 system-ui,sans-serif;color:#d1c5b2;margin-top:10px}
 .wm-quick-answers button.wrong{border-color:#e17870;color:#eac8c0;background:#4c2933}
+/* Search opts into a short illustrated context; other check layouts stay untouched. */
+.wm-search-panel{padding:12px}.wm-search-panel h2{font-size:20px;margin-bottom:8px}.wm-search-panel .wm-check-close{width:44px;height:44px;top:8px;right:9px}
+.wm-search-panel .wm-check-meta,.wm-search-panel .wm-speed-hint,.wm-search-panel .wm-bonus-line{display:none}
+.wm-search-clue{position:relative;overflow:hidden;border:1px solid #a88962;border-radius:10px;margin:0 0 9px;background:#14262e;color:#f9e7c4}
+.wm-search-clue img{display:block;width:100%;height:clamp(75px,15vh,130px);object-fit:cover;object-position:50% 55%}
+.wm-search-clue figcaption{color:#f9e7c4;padding:6px 9px;font:650 13px/1.3 system-ui,sans-serif;background:#11242dec}
+.wm-search-phases{display:flex;justify-content:center;align-items:center;gap:7px;margin:5px 0;color:#e2ca9e;font:650 12px system-ui,sans-serif}
+.wm-search-phases span{border:1px solid #7b6b56;border-radius:999px;padding:4px 8px}.wm-search-phases [aria-current=step]{border-color:#e3c28c;background:#57452d;color:#fff0cb}
+.wm-search-panel .wm-quick-equation{margin:8px 0}.wm-search-panel .wm-quick-answers button{min-height:50px}
+.wm-search-panel .wm-dice-stage{margin:5px auto 7px;height:clamp(92px,20vh,164px);aspect-ratio:auto;width:min(100%,300px)}
+.wm-search-panel .wm-check-outcome{font-size:21px}.wm-search-panel .wm-check-btn{margin:9px auto 2px;min-height:47px}
+.wm-search-panel .wm-dice-detail{margin-top:5px}.wm-search-panel .wm-dice-detail summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 8px;color:#d8c4a2}
+.wm-search-panel .wm-dice-detail p{margin:0 0 4px}
 @media(max-width:370px){.wm-check-panel{padding:12px}.wm-check-panel h2{font-size:20px}.wm-match-board{column-gap:15%}.wm-match-prompt,.wm-match-answer{min-height:55px;font-size:19px}}
 @media(prefers-reduced-motion:reduce){.wm-match-answer.wrong{animation:none}}`;
 let active=null;
@@ -98,10 +111,27 @@ function open(config){if(active)active.close();styleOnce();const pairs=questions
  function rollDie(b,seconds){if(rolling||closed)return;rolling=true;mask.querySelector('.wm-skill-ready').hidden=true;mask.querySelector('.wm-check-dice').hidden=false;const roll=1+Math.floor(Math.random()*20),skill=Number(config.skillBonus)||0,total=roll+skill+b.total,success=total>=Number(config.dc);const result={roll,skillBonus:skill,mathBonus:b.total,accuracyBonus:b.accuracy,speedBonus:b.speed,mistakes,elapsedSeconds:seconds,total,success};config.onRolled?.(result);const canvas=mask.querySelector('canvas'),ctx=canvas.getContext('2d');const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;const duration=reduced?0:1900,start=performance.now();
  function paint(now){if(closed)return;const t=duration?Math.min(1,(now-start)/duration):1,ease=1-Math.pow(1-t,3);const angle=[.5+(1-ease)*Math.PI*7.4,.5+(1-ease)*Math.PI*8.2,(1-ease)*Math.PI*5.8];diceFrame(ctx,angle,roll,t);if(t<1){frame=requestAnimationFrame(paint);return;}mask.querySelector('.wm-dice-number').textContent='D20 · '+roll+' rolled';const outcome=mask.querySelector('.wm-check-outcome');outcome.hidden=false;outcome.classList.toggle('fail',!success);outcome.textContent=success?'Skill check passed!':'The check failed';mask.querySelector('.wm-dice-detail').textContent=roll+' (die) '+(skill>=0?'+ ':'− ')+Math.abs(skill)+' (skill) + '+b.total+' (math) = '+total+' vs DC '+config.dc;const cont=mask.querySelector('.wm-continue');cont.hidden=false;cont.textContent=success?'Continue ✓':'Continue';on(cont,'click',()=>{close();config.onComplete?.(result);});}frame=requestAnimationFrame(paint);}
  mask.querySelector('[data-q]')?.focus();return {close};}
- function openQuick(config){if(active)active.close();styleOnce();const question=questions()[0],correct=question.value;
+ function openQuick(config){if(active)active.close();styleOnce();
+  const search=config.searchVisual;
+  const searchFacts=[[6,7],[6,8],[6,9],[7,7],[7,8],[7,9],[8,8],[8,9],[9,9]];
+  const fact=search&&searchFacts[Math.floor(Math.random()*searchFacts.length)];
+  const question=fact?{text:fact[0]+' × '+fact[1],value:fact[0]*fact[1]}:questions()[0],correct=question.value;
   const options=shuffle([correct,correct+3+Math.floor(Math.random()*8),Math.max(1,correct-3-Math.floor(Math.random()*8))]);
   const mask=document.createElement('div');mask.className='wm-check-overlay';
   mask.innerHTML='<section class="wm-check-panel" role="dialog" aria-modal="true" aria-label="'+esc(config.title||'Charisma check')+'"><button class="wm-check-close" aria-label="Cancel check">×</button><h2>✦ '+esc(config.title||'Charisma check')+'</h2><p>'+esc(config.description||'Answer correctly to strengthen your question.')+'</p><div class="wm-check-meta"><span>'+esc(config.skillName||'Charisma')+' '+(config.skillBonus>=0?'+':'')+(config.skillBonus||0)+' · DC '+config.dc+'</span><span class="wm-check-timer">0s</span></div><div class="wm-quick-step"><div class="wm-quick-equation">'+esc(question.text)+' = ?</div><div class="wm-quick-answers">'+options.map(n=>'<button data-answer="'+n+'">'+n+'</button>').join('')+'</div><div class="wm-quick-hint" role="status">One question before your d20 roll.</div></div><div class="wm-check-dice" hidden><canvas width="260" height="240" aria-label="An illustrated twenty-sided die rolling in three dimensions"></canvas><div class="wm-check-result wm-dice-number" role="status">The die tumbles…</div><div class="wm-check-outcome" hidden></div><div class="wm-check-small wm-dice-detail"></div><button class="wm-check-btn wm-continue" hidden>Continue</button></div></section>';
+  const panel=mask.firstElementChild;
+  if(search){
+   panel.classList.add('wm-search-panel');
+   const clue=document.createElement('figure');clue.className='wm-search-clue';
+   if(search.art){const painted=document.createElement('img');painted.src=search.art;painted.alt=search.alt||'';clue.append(painted);}
+   const text=document.createElement('figcaption');text.textContent=search.clue;clue.append(text);
+   panel.querySelector('h2+p').replaceWith(clue);
+   const phases=document.createElement('div');phases.className='wm-search-phases';phases.innerHTML='<span aria-current="step">1 · Solve</span><b aria-hidden="true">›</b><span>2 · Roll</span>';
+   clue.after(phases);
+   mask.querySelector('.wm-quick-hint').textContent='';
+   const detail=document.createElement('details');detail.className='wm-check-small wm-dice-detail';detail.hidden=true;
+   detail.innerHTML='<summary>Roll details</summary><p></p>';mask.querySelector('.wm-dice-detail').replaceWith(detail);
+  }
   document.body.append(mask);decorateDice(mask,true);let misses=0,started=performance.now(),closed=false,rolling=false,frame=0;const cleanup=[];
   function on(node,event,fn){node.addEventListener(event,fn);cleanup.push(()=>node.removeEventListener(event,fn));}
   function close(){if(closed)return;closed=true;cancelAnimationFrame(frame);clearInterval(tick);cleanup.forEach(fn=>fn());mask.remove();if(active?.close===close)active=null;}
@@ -115,14 +145,22 @@ function open(config){if(active)active.close();styleOnce();const pairs=questions
    const accuracy=misses===0?2:0,speed=seconds<=8?2:seconds<=16?1:0,mathBonus=accuracy+speed;displayBonus(mask,accuracy,speed);
    mask.querySelector('.wm-quick-step').hidden=true;mask.querySelector('.wm-check-dice').hidden=false;
    mask.querySelector('.wm-check-timer').textContent='Math bonus +'+mathBonus;
+   if(search){const steps=mask.querySelectorAll('.wm-search-phases span');steps[0].removeAttribute('aria-current');steps[1].setAttribute('aria-current','step');}
    const roll=1+Math.floor(Math.random()*20),skill=Number(config.skillBonus)||0,total=roll+skill+mathBonus,success=total>=Number(config.dc);
    const ctx=mask.querySelector('canvas').getContext('2d'),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,duration=reduced?0:1250,begin=performance.now();
    function paint(now){if(closed)return;const t=duration?Math.min(1,(now-begin)/duration):1,ease=1-Math.pow(1-t,3);
     diceFrame(ctx,[.4+(1-ease)*Math.PI*5.1,.6+(1-ease)*Math.PI*6.4,(1-ease)*Math.PI*3.5],roll,t);
     if(t<1){frame=requestAnimationFrame(paint);return;}
     mask.querySelector('.wm-dice-number').textContent='D20 · '+roll+' rolled';const outcome=mask.querySelector('.wm-check-outcome');outcome.hidden=false;outcome.classList.toggle('fail',!success);outcome.textContent=success?(config.skillName==='Hide'?'You slip into hiding. Stay still.':'Skill check passed!'):(config.skillName==='Hide'?'A twig snaps. It heard you!':'The check failed');
-    mask.querySelector('.wm-dice-detail').textContent=roll+' (die) '+(skill>=0?'+ ':'− ')+Math.abs(skill)+' ('+(config.skillName||'Charisma')+') + '+mathBonus+' (math) = '+total+' vs DC '+config.dc;
-    const continueBtn=mask.querySelector('.wm-continue');continueBtn.hidden=false;on(continueBtn,'click',()=>{close();config.onComplete?.({roll,skillBonus:skill,mathBonus,accuracyBonus:accuracy,speedBonus:speed,misses,elapsedSeconds:seconds,total,success});});
+    const detail=mask.querySelector('.wm-dice-detail');
+    const math=roll+' (die) '+(skill>=0?'+ ':'− ')+Math.abs(skill)+' ('+(config.skillName||'Charisma')+') + '+mathBonus+' (math) = '+total+' vs DC '+config.dc;
+    const continueBtn=mask.querySelector('.wm-continue');
+    if(search){
+     outcome.textContent=success?'You spot something.':'Nothing found this time.';
+     detail.querySelector('p').textContent=math+' · Accuracy +'+accuracy+' · Speed +'+speed;
+     detail.hidden=false;continueBtn.textContent=success?'Check the hiding spot':'Back to the trail';
+    }else detail.textContent=math;
+    continueBtn.hidden=false;on(continueBtn,'click',()=>{close();config.onComplete?.({roll,skillBonus:skill,mathBonus,accuracyBonus:accuracy,speedBonus:speed,misses,elapsedSeconds:seconds,total,success});});
    }frame=requestAnimationFrame(paint);
   }));
   mask.querySelector('[data-answer]')?.focus();return {close};
