@@ -2,10 +2,10 @@
    Keep the painted limb poses intact. Only pose-anchored fittings are drawn over them. */
 (()=>{'use strict';
  const outfits={cloth:'/assets/hero-walk-cloth-v2.webp',leather:'/assets/hero-walk-leather-v2.webp',mail:'/assets/hero-walk-mail-v2.webp'};
- const images={};
+ const images={}, atlasKind=new WeakMap(), walkHistory=new WeakMap();
  function loadOutfit(id){
   if(!Object.prototype.hasOwnProperty.call(outfits,id))return;
-  if(!images[id]){const img=new Image();img.decoding='async';img.src=outfits[id];images[id]=img;}
+  if(!images[id]){const img=new Image();img.decoding='async';img.src=outfits[id];images[id]=img;atlasKind.set(img,id);}
   return images[id];
  }
  let cached={},cacheTime=-Infinity,cacheKey='';
@@ -72,13 +72,29 @@
   ctx.restore();
  }
  const poseCycle=[1,0,1,2];
- // Normalized to the actual lowest boot pixel in each painted cell. The floor
- // stays at the existing collision point regardless of pose, armor or scale.
- const insole=[[.030,.044,.029],[.056,.054,.047],[.017,.031,.021]];
- const soleCenter=[[.045,-.015,.045],[.105,.047,-.10],[.018,-.014,.048]];
+ // Each pair gives the transparent bottom margin and planted sole centre,
+ // measured at the first solid boot row of that outfit's painted frame.
+ const soles={
+  old:[[[.033,.051],[.047,-.025],[.033,.051]],[[.058,.028],[.055,.041],[.055,-.153]],[[.022,.014],[.030,-.023],[.025,.052]]],
+  cloth:[[[.028,.050],[.047,.020],[.028,.052]],[[.061,-.031],[.052,.040],[.052,-.104]],[[.017,.011],[.028,-.023],[.022,.054]]],
+  leather:[[[.025,.048],[.044,.022],[.025,.054]],[[.055,-.028],[.050,.041],[.044,-.151]],[[.003,.012],[.028,-.022],[.019,.055]]],
+  mail:[[[.022,.048],[.036,.025],[.022,.052]],[[.055,-.019],[.047,.035],[.044,-.133]],[[.008,.012],[.028,.003],[.014,.057]]]
+ };
  function stride(distance,height,moving){
   if(!moving)return 1;
   return poseCycle[Math.floor(Math.max(0,distance)/(height*.40))%poseCycle.length];
+ }
+ // Indoor rooms are painted at a much larger scale than the village. Follow
+ // actual movement instead of animating against a wall or sliding between frames.
+ function walkFrame(actor,height){
+  const prior=walkHistory.get(actor);
+  if(!prior){walkHistory.set(actor,{x:actor.x,y:actor.y,distance:0});return 1;}
+  const moved=Math.hypot(actor.x-prior.x,actor.y-prior.y),step=Math.max(18,height*.14);
+  prior.x=actor.x;prior.y=actor.y;
+  if(moved>height*.55){prior.distance=0;return 1;}
+  if(moved<.05)return 1;
+  prior.distance=(prior.distance+moved)%(step*poseCycle.length);
+  return poseCycle[Math.floor(prior.distance/step)];
  }
  function floorContact(ctx,x,y,radius,aspect=.29,alpha=.48){
   ctx.save();ctx.translate(x,y);ctx.scale(1,aspect);
@@ -92,14 +108,18 @@
   const sw=a.naturalWidth/4,sh=a.naturalHeight/3,w=height*sw/sh;
   ctx.save();ctx.translate(grounded?x:Math.round(x),grounded?y:Math.round(y));if(face==='left')ctx.scale(-1,1);
   if(grounded){
-   floorContact(ctx,(soleCenter[row]?.[frame]||0)*w,0,w*.21,.26);
-   ctx.translate(0,(insole[row]?.[frame]||0)*height);
+   const [bottom,sole]=soles[atlasKind.get(a)||'old'][row]?.[frame]||[0,0];
+   // Torchlight comes from above the hero's feet. Keep only a narrow soft
+   // contact directly underneath the planted boot, not a floating oval.
+   floorContact(ctx,sole*w,0,w*.14,.19,.24);
+   ctx.translate(0,bottom*height);
+  }else if(shadow){
+   floorContact(ctx,0,0,w*.13,.18,.17);
   }
-  if(shadow){ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,-2,w*.3,5,0,0,Math.PI*2);ctx.fill();}
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
   ctx.drawImage(a,frame*sw,row*sh,sw,sh,-w/2,-height,w,height);
   const gear={...(s?.equipment||{}),...(s?.shopEquip||{})};
   paintedGear(ctx,s,gear,row,frame,height);ctx.restore();return true;
  }
- window.WillowmereAppearance={state,invalidate,atlas,outfit,draw,stride,floorContact};
+ window.WillowmereAppearance={state,invalidate,atlas,outfit,draw,stride,walkFrame,floorContact};
 })();

@@ -175,8 +175,8 @@
   g.drawImage(base,0,0);shadow(g);
   const elapsed=now-dawnAt;gold(g,elapsed>=0&&elapsed<5200?(reduced()?.40:.82*Math.min(1,elapsed/680,(5200-elapsed)/1750)):0);
   if(hero.y>=548)standing(g);
-  const row=hero.face==='up'?2:hero.face==='down'?0:1,phase=moving?[1,0,1,2][Math.floor(now/145)%4]:1;
-  window.WillowmereAppearance.draw(g,{...hero,row,frame:phase,height,fallback:atlas,shadow:true});
+  const row=hero.face==='up'?2:hero.face==='down'?0:1,phase=window.WillowmereAppearance.walkFrame(hero,height);
+  window.WillowmereAppearance.draw(g,{...hero,row,frame:phase,height,fallback:atlas,grounded:true});
   if(hero.y<548)standing(g);
   M.foreground(g,layers,hero,height);
   requestAnimationFrame(frame);

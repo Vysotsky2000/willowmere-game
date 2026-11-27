@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script>
 <script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
-<script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
+<script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
 <script src="/indoor-atmosphere.js"></script>
@@ -319,8 +319,8 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||w
  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b1018';g.fillRect(0,0,innerWidth,innerHeight);g.translate(innerWidth/2,innerHeight/2);g.scale(zoom,zoom);g.translate(-cam.x,-cam.y);g.drawImage(map,0,0,W,H);
  if(ilyaHere&&ilyaBehind)drawKeeper();
  smallEchoes?.draw(g,hero,s.story,now,true);
- g.save();const shadow=g.createRadialGradient(hero.x,hero.y-2,2,hero.x,hero.y-2,37);shadow.addColorStop(0,'#0007');shadow.addColorStop(1,'#0000');g.fillStyle=shadow;g.fillRect(hero.x-38,hero.y-38,76,76);
- {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length,frame=moving?[1,0,1,2][Math.floor(now/150)%4]:1;window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:290,fallback:heroAtlas});}g.restore();
+ const row=hero.face==='up'?2:hero.face==='down'?0:1;
+ window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:window.WillowmereAppearance.walkFrame(hero,290),height:290,fallback:heroAtlas,grounded:true});
  if(ilyaHere&&!ilyaBehind)drawKeeper();
  smallEchoes?.draw(g,hero,s.story,now,false);
  fore.draw(g,foreground,hero,290,255);

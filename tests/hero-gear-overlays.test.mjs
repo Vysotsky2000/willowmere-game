@@ -15,8 +15,11 @@ function renderer(){
   save=s;appearance.invalidate();
   const calls=[];
   const ctx=new Proxy({},{
-   get:(_,name)=> (...args)=>calls.push([name,...args.map(a=>a instanceof Image?a.src:a)]),
-   set:(_,name,value)=>(calls.push([name,value]),true)
+   get:(_,name)=> (...args)=>{
+     calls.push([name,...args.map(a=>a instanceof Image?a.src:a)]);
+     if(name==='createRadialGradient')return {addColorStop(at,color){calls.push(['stop',at,color]);}};
+    },
+   set:(_,name,value)=>(calls.push([name,typeof value==='object'?'gradient':value]),true)
   });
   assert.equal(appearance.draw(ctx,options),true);
   return calls;
@@ -57,7 +60,7 @@ test('Helmets, painted coats and held gear still draw; every shared page loads t
  assert.equal(bow.length,2);
  assert.match(bow[1][1],/field-shortbow-v1/);
  for(const page of inventoryPages){
-  const version=['village-2d','healer','tavern','combat','shop','forest-cottage'].includes(page)?'normalgear1':page==='west-forest'?'grounded1':'outfit-demand1';
+  const version=page==='combat'?'normalgear1':'boot-contact1';
   assert(read(page+'/index.html').includes('hero-appearance-v2.js?v='+version),page);
  }
 });

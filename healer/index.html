@@ -217,7 +217,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/battle-music.js?v=score3-hearth1"></script><script src="/profile-saves.js?v=more-saves1"></script>
 <script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/assets/willowmere-loot.js"></script>
-<script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
+<script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script>
 <script src="/skill-challenge.js"></script>
 <script src="/indoor-joystick.js"></script>
 <script src="/indoor-atmosphere.js"></script>
@@ -872,15 +872,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      g.save();g.fillStyle='#0008';g.beginPath();g.ellipse(healer.x,healer.y+1,18,7,0,0,6.284);g.fill();
      g.drawImage(healerSprite,healer.x-94,healer.y-245,188,246);g.restore();
    }
-   // Feathered floor-contact shadow: no opaque oval/black line when the
-   // player walks beneath the front stonework or behind furniture.
-   g.save();const contact=g.createRadialGradient(hero.x,hero.y-2,1,hero.x,hero.y-2,36);
-   contact.addColorStop(0,'rgba(0,0,0,.36)');contact.addColorStop(.5,'rgba(0,0,0,.16)');contact.addColorStop(1,'rgba(0,0,0,0)');
-   g.fillStyle=contact;g.fillRect(hero.x-38,hero.y-38,76,76);
-   {const row=hero.face==='up'?2:hero.face==='down'?0:1,moving=joystick.magnitude>.1||keys.size||route.length;
-     const phase=moving?[1,0,1,2][Math.floor(now/150)%4]:1;
-     window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:phase,height:290,fallback:heroAtlas});
-   }g.restore();
+ const row=hero.face==='up'?2:hero.face==='down'?0:1;
+ window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:window.WillowmereAppearance.walkFrame(hero,290),height:290,fallback:heroAtlas,grounded:true});
    paintForeground(g);
    // Flickering candle pools and a tiny slow drift of indoor smoke. No heavy image filters.
    const pulse=.07*Math.sin(now*.004)+.04*Math.sin(now*.011+2);

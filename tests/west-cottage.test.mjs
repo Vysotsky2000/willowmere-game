@@ -116,7 +116,7 @@ test('the real painted-room controls walk, open the correct puzzles, and preserv
   innerWidth:393,innerHeight:852,devicePixelRatio:1,performance:{now:()=>tick},Image:Pic,matchMedia:()=>({matches:true}),Path2D,
  };
  globals.window={WillowmereWestCottage:{...M,layers:()=>[],foreground:()=>{}},WillowmereProfiles:{saveKey:()=> 'test-character'},
-  WillowmereAppearance:{draw(){}},WillowmereSceneRaster:{load(img){img.onload();}},WillowmereIndoorJoystick:{attach:()=>input},
+  WillowmereAppearance:{walkFrame:()=>1,draw(){}},WillowmereSceneRaster:{load(img){img.onload();}},WillowmereIndoorJoystick:{attach:()=>input},
   WillowmereSupper:{...supper,quiz:options=>supper.quiz({...options,random:()=>0})}};
  // Map object and drawing context are stubs; the exact alpha and raster run in the companion native test.
  const c=new Proxy({}, {get:(o,k)=>o[k]??(()=>k==='createRadialGradient'?{addColorStop(){}}:null),set:(o,k,v)=>(o[k]=v,true)});
