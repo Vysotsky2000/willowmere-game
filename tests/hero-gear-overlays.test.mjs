@@ -56,7 +56,7 @@ test('Helmets, painted coats and held gear still draw; every shared page loads t
  const bow=calls({shopEquip:{weapon:'shortbow'},shopOwned:{shortbow:true}});
  assert.equal(bow.length,2);
  assert.match(bow[1][1],/field-shortbow-v1/);
- for(const page of inventoryPages)assert.match(read(page+'/index.html'),/hero-appearance-v2\.js\?v=(?:helm-fit1|ratwatch1)/);
+ for(const page of inventoryPages)assert.match(read(page+'/index.html'),/hero-appearance-v2\.js\?v=outfit-demand1/);
 });
 
 test('both existing helmets stay on the surveyed crown across idle, mirrored steps and the wrap',()=>{
