@@ -47,7 +47,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
  assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
  let state={story:{}}, rendered='', focusSelector='';
- const context={hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
+ const context={canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
   buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};

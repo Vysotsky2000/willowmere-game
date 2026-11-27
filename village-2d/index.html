@@ -89,6 +89,7 @@
     .campaign-objective{border-left:3px solid #dbb565;padding:7px 10px;background:#b99a5624;border-radius:5px}
     .campaign-objective strong{color:#ffe3a4}
     .campaign-objective p{margin:4px 0 7px;line-height:1.4}
+    .woodland-options summary{cursor:pointer;padding:10px 0;color:#efdfbd}
     .campaign-objective button{min-height:44px;font-size:13px}
     .hero-objective{margin-bottom:10px}
     .hero-objective h3{margin:2px 0 5px}
@@ -178,7 +179,10 @@
   <script src="/assets/story-language.js?v=ru1"></script>
   <script src="./reedglass/shore.js?v=night1"></script>
   <script src="./foliage-fringes.js"></script>
-  <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
+  <script src="/west-forest/herd-state.js"></script>
+  <script src="/west-forest/woodland-travel.js"></script>
+  <script src="./woodland-foliage.js"></script>
+  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -238,7 +242,8 @@
     const hero={x:787,y:544,face:'down',pace:0};
     // Character positions are independent too. A recent battle/healer return
     // overrides this snapshot later in the boot sequence.
-    const savedLocation=window.WillowmereProfiles.readSlot(window.WillowmereProfiles.activeSlot())?.villagePosition;
+    const savedHero=window.WillowmereProfiles.readSlot(window.WillowmereProfiles.activeSlot());
+    const savedLocation=savedHero?.villagePosition;
     if(savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.y)){
       hero.x=Math.max(22,Math.min(W-22,savedLocation.x));
       hero.y=Math.max(22,Math.min(H-22,savedLocation.y));
@@ -436,6 +441,15 @@
     // A lightweight character sheet reads the *same* save as the classic
     // battle/level-up engine. No alternate XP pool or parallel character.
     const saveKey=window.WillowmereProfiles.saveKey();
+    const woodlandTravel=window.WillowmereWoodlandTravel;
+    let forestLight=woodlandTravel.lightMode(saveKey), woodlandBlend=0;
+    const canRide=window.WillowmereHerdState.progress(savedHero).trained;
+    let mounted=canRide && savedLocation?.mounted===true;
+    const villagePony=new Image();
+    if(canRide)villagePony.src='/west-forest/pony.svg';
+    addEventListener('storage',e=>{
+      if(e.key===saveKey+'-west-forest-light-v1')setVillageForestLight(woodlandTravel.lightMode(saveKey));
+    });
     const sheetShade=document.querySelector('#sheet-shade');
     const sheetContent=document.querySelector('#sheet-content');
     const heroButton=document.querySelector('#character');
@@ -465,6 +479,7 @@
       // Reload immediately before merging to avoid losing newly earned XP.
       const state=readProgress();
       state.villagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};
+      if(mounted)state.villagePosition.mounted=true;
       saveProgress(state);
     }
     function escapeText(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -835,6 +850,13 @@
     sheetContent.addEventListener('click',e=>{
       const button=e.target.closest('button[data-sheet-action]');if(!button)return;
       const action=button.dataset.sheetAction;
+      if(action==='woodland-mount'&&canRide){
+        mounted=!mounted;saveVillagePosition();closeSheet();return;
+      }
+      if(action==='woodland-light'){
+        setVillageForestLight(forestLight==='daylight'?'moonlit':'daylight');
+        woodlandTravel.saveLight(saveKey,forestLight);closeSheet();return;
+      }
       if(action.startsWith('step-')){actThirdStep(action.slice(5));return;}
       if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
       if(action.startsWith('dive-')){actDive(action.slice(5));return;}
@@ -1531,9 +1553,6 @@
       poly([650,360],[672,356],[690,373],[686,390],[660,397],[644,380]),
       // Blossom-tree canopy is decorative; its trunk and roots are solid.
       poly([731,682],[754,679],[766,707],[755,729],[731,723]),
-      // The blue-green pine's needles overhang the path. Only its low trunk
-      // and roots collide; the crown is a foreground layer, not a wall.
-      poly([806,825],[817,815],[830,820],[837,846],[811,849]),
       poly([1106,820],[1127,820],[1132,842],[1101,842]),
       poly([190,922],[211,922],[217,944],[185,944]),
       poly([55,924],[105,902],[125,969],[94,1024],[0,1024],[0,969]),
@@ -1566,6 +1585,12 @@
       const a=river[i],b=river[i+1];maskCtx.strokeStyle='#000';
       const mid=(a[2]+b[2])/2;maskCtx.lineWidth=mid;
       maskCtx.beginPath();maskCtx.moveTo(a[0],a[1]);maskCtx.lineTo(b[0],b[1]);maskCtx.stroke();
+    }
+    if(typeof forest!=='undefined' && forest.eastLandingGrass){
+      maskCtx.fillStyle='#fff';
+      trace(maskCtx,forest.eastLandingGrass);maskCtx.fill();
+      trace(maskCtx,forest.eastMeadow);maskCtx.fill();
+      maskCtx.fillStyle='#000';
     }
     // The illustrated bank has a skinny, dry dirt strip just west of the
     // actual waterline. Restore only this surveyed ribbon; the coarse river
@@ -1646,6 +1671,13 @@
     ];
     maskCtx.strokeStyle='#000';maskCtx.lineCap='round';maskCtx.lineJoin='round';
     for(const line of [...bridgeWalls,...fenceLines]){maskCtx.lineWidth=bridgeWalls.includes(line)?9:5;maskCtx.beginPath();maskCtx.moveTo(...line[0]);for(const p of line.slice(1))maskCtx.lineTo(...p);maskCtx.stroke();}
+    if(typeof forest!=='undefined' && forest.trunkFeet){
+      maskCtx.fillStyle='#000';
+      for(const [x,y,rx,ry] of forest.trunkFeet){
+        maskCtx.beginPath();maskCtx.ellipse(x,y,rx,ry,0,0,Math.PI*2);maskCtx.fill();
+      }
+      trace(maskCtx,forest.hushwoodShore);maskCtx.fill();
+    }
     const pixels=maskCtx.getImageData(0,0,W,H).data;
     let surfacePixels=null;
     const inPaintedGround=(x,y)=>{
@@ -2126,6 +2158,9 @@
         (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
         (guideToStable?'<div class="skill-actions">'+millButton+'</div>':
           '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>')+
+        '<details class="woodland-options"><summary>Woodland travel</summary><div class="skill-actions">'+
+        (canRide?'<button data-sheet-action="woodland-mount">'+(mounted?'Dismount':'Mount Bracken')+'</button>':'')+
+        '<button data-sheet-action="woodland-light">'+(forestLight==='daylight'?'Explore woods at night':'Explore woods by daylight')+'</button></div></details>'+
         '<ol class="campaign-rows">'+rows+'</ol>'+(hiddenCount?'<p class="campaign-unknown">'+hiddenCount+' more '+(hiddenCount===1?'location unlocks':'locations unlock')+' as the story continues.</p>':'')+
         '<div class="skill-actions"><button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
@@ -2177,11 +2212,9 @@
       {x:753,y:651,rx:105,ry:83,front:764},
       {x:435,y:699,rx:49,ry:38,front:768}
     ];
-    const pineCrowns=[
-      {x:815,y:790,rx:62,ry:85,front:852},
-      {x:946,y:789,rx:66,ry:84,front:863},
-      ...forest.crowns
-    ];
+    const riverbankPine={x:946,y:789,rx:66,ry:84,front:863};
+    const woods=window.WillowmereWoodlandFoliage;
+    const pineCrowns=[riverbankPine,...woods.trees];
     // Thin foliage cutouts are visual only; they never alter collision.
     const shrubCrowns=shrubClearings.map(([x,y,rx,ry])=>({x,y:y-5,rx,ry:ry+6,front:y+ry}));
     // The clearing beside the tavern lies inside its overhanging blossom.
@@ -2259,9 +2292,27 @@
         }
       }
       for(const t of blossomCrowns)selectCrown(t,'pink');
-      for(const t of pineCrowns)selectCrown(t,'pine');
+      selectCrown(riverbankPine,'pine');
+      for(const t of woods.trees){
+        const left=t.x-t.rx,top=t.y-t.ry,w=t.rx*2,h=t.ry*2;
+        source.width=colour.width=w;source.height=colour.height=h;
+        sc.drawImage(img,left,top,w,h,0,0,w,h);
+        lc.drawImage(litCanvas,left,top,w,h,0,0,w,h);
+        const paint=lc.getImageData(0,0,w,h),raw=sc.getImageData(0,0,w,h).data;
+        woods.rasterize(t,raw,paint.data,w,h,left,top);
+        const crown=document.createElement('canvas');crown.width=w;crown.height=h;
+        crown.getContext('2d').putImageData(paint,0,0);crownLayers.set(t,crown);
+      }
       for(const t of shrubCrowns)selectCrown(t,'shrub');
       treePixelsReady=true;
+    }
+    function setVillageForestLight(mode){
+      if(mode===forestLight)return;
+      forestLight=mode;
+      if(ready)prepareVillagePaint();
+    }
+    function prepareVillagePaint(){
+      prepareLitMap();bridgeParapets.prepare(litCanvas);scarecrow.prepare(litCanvas);prepareTreeForeground();
     }
     function prepareLitMap(){
       const g=litCanvas.getContext('2d');g.drawImage(img,0,0,W,H);
@@ -2284,6 +2335,22 @@
       const arcane=s.createRadialGradient(1241,274,6,1241,274,214);
       arcane.addColorStop(0,'rgba(0,0,0,.93)');arcane.addColorStop(.35,'rgba(0,0,0,.46)');arcane.addColorStop(1,'rgba(0,0,0,0)');
       s.fillStyle=arcane;s.fillRect(1027,60,428,428);
+      if(forestLight==='daylight'){
+        // Open the night grade over the four painted groves. Bake this into
+        // the same map sampled by every nearby prop and foreground cutout.
+        for(const zone of forest.zones){
+          const trees=woods.trees.filter(t=>t.id.startsWith(zone.id+'/'));
+          const left=Math.min(...zone.polygon.map(p=>p[0]),...trees.map(t=>t.x-t.rx));
+          const right=Math.max(...zone.polygon.map(p=>p[0]),...trees.map(t=>t.x+t.rx));
+          const top=Math.min(...zone.polygon.map(p=>p[1]),...trees.map(t=>t.y-t.ry));
+          const bottom=Math.max(...zone.polygon.map(p=>p[1]),...trees.map(t=>t.front));
+          s.save();s.translate((left+right)/2,(top+bottom)/2);
+          s.scale((right-left)/2+36,(bottom-top)/2+28);
+          const edge=s.createRadialGradient(0,0,.64,0,0,1.2);
+          edge.addColorStop(0,'black');edge.addColorStop(1,'transparent');
+          s.fillStyle=edge;s.fillRect(-1.2,-1.2,2.4,2.4);s.restore();
+        }
+      }
       g.drawImage(shade,0,0);
       // A restrained coloured spill lets the blue alchemist window feel uncanny.
       const blue=g.createRadialGradient(1241,282,8,1241,282,169);
@@ -2429,8 +2496,7 @@
       // The painted sprite holds the torch on the viewer's left when facing
       // forward and on the right when seen from behind or in right profile.
       // Keep the glow attached to the hand as the illustrated walker scales.
-      const torchX=hero.face==='down'?-9.6:hero.face==='up'?9.6:hero.face==='left'?-12.8:12.8;
-      const x=hero.x+torchX,y=hero.y-44;
+      const {x,y}=woodlandTravel.flame(hero,mounted&&!riverSwim.isActive());
       const light=g.createRadialGradient(x,y,3,x,y,radius);
       light.addColorStop(0,`rgba(255,179,88,${.5+flicker-.28*gust.dip+.065*gust.rebound})`);
       light.addColorStop(.18,`rgba(252,144,61,${.38+flicker*.7-.19*gust.dip+.05*gust.rebound})`);
@@ -2639,8 +2705,8 @@
     }
     const leafActor=document.createElement('canvas'),leafInk=leafActor.getContext('2d');
     function behindCrown(actor,t) {
-      const reach=t===healerBriar?12:22;
-      return Math.abs(actor.x-t.x)<=t.rx+reach && actor.y>=t.y-t.ry && actor.y<=t.front;
+      const reach=actor===hero&&mounted?36:t===healerBriar?12:22;
+      return Math.abs(actor.x-t.x)<=t.rx+reach && actor.y>=t.y-t.ry && (t.id?actor.y<t.front:actor.y<=t.front);
     }
     function drawHero(g,now){
       let behind=false;
@@ -2657,10 +2723,9 @@
       leafInk.imageSmoothingEnabled=g.imageSmoothingEnabled;
       drawHeroBody(leafInk,now);
       leafInk.save();leafInk.globalCompositeOperation='destination-out';
-      const canopy=forest.canopyAt(hero);
       for(const [t,crown] of crownLayers){
         if(!behindCrown(hero,t))continue;
-        leafInk.globalAlpha=t===healerBriar?.86:canopy?.x===t.x?.97:.89;
+        leafInk.globalAlpha=t.id?1:t===healerBriar?.86:.89;
         leafInk.drawImage(crown,t.x-t.rx,t.y-t.ry);
       }
       leafInk.restore();
@@ -2668,6 +2733,14 @@
     }
     function drawHeroBody(g,now){
       const moving=route.length>0||joystick?.magnitude>.1||pressed.size>0||keyDirs.size>0;
+      if(mounted && !riverSwim.isActive() && villagePony.naturalWidth){
+        const pose=woodlandTravel.riderPose(hero);
+        g.save();g.translate(hero.x,hero.y);
+        if(pose.face==='right')g.scale(-1,1);
+        g.drawImage(villagePony,-33.48,-62,66.96,62);g.restore();
+        window.WillowmereAppearance.draw(g,{...pose,height:49.6,fallback:preparedHeroAtlas()});
+        return;
+      }
       const row=hero.face==='up'?2:hero.face==='down'?0:1;
       const frame=moving?[1,0,1,2][Math.floor(now/145)%4]:1;
       // Restore the original village scale; indoor characters remain larger.
@@ -2731,7 +2804,7 @@
         if(!behindCrown(actor,t)||(actor===hero && crownLayers.has(t)))continue;
         const x=Math.max(0,Math.floor(t.x-t.rx)),y=Math.max(0,Math.floor(t.y-t.ry));
         const w=Math.min(W-x,Math.ceil(t.rx*2)),h=Math.min(H-y,Math.ceil(t.ry*2));
-        ctx.save();ctx.globalAlpha=forest.canopyAt(actor)?.x===t.x ? .97 : .89;
+        ctx.save();ctx.globalAlpha=t.id?1:.89;
         const crown=crownLayers.get(t);
         if(crown)ctx.drawImage(crown,x,y);
         else ctx.drawImage(treeLayer,x,y,w,h,x,y,w,h);
@@ -3283,7 +3356,9 @@
     // Stage One: observational events share the existing update and paint cycle.
     const horrorAudio=window.WillowmereHorrorAudio.create();
     const ambientHorror=window.WillowmereAmbientHorror.create({audio:horrorAudio,lamps:lightSources,buildings,shadow:shadowStamp});
-    const pilgrimHide=window.WillowmereHorrorHide.create({hero,buildings,trees:[...blossomCrowns,...pineCrowns],
+    const pilgrimHide=window.WillowmereHorrorHide.create({hero,buildings,
+      // Preserve the existing hiding affordances separately from the visible art.
+      trees:[...blossomCrowns,{x:815,y:790,rx:62,ry:85,front:852},riverbankPine,...forest.crowns],
       bonus:()=>{const s=readProgress();return (Number(s.skills?.Hide)||0)+Math.floor(((Number(s.stats?.DEX)||10)-10)/2);},
       stopPlayer:()=>{route=[];destination=null;joystick.reset();pressed.clear();keyDirs.clear();},
       challenge:window.WillowmereSkillChallenge,notify:toast});
@@ -3433,11 +3508,12 @@
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
-        const n=Math.hypot(dx,dy),speed=Math.min(1,n);dx=dx/n*180*dt*speed;dy=dy/n*180*dt*speed;move(dx,dy);
+        const n=Math.hypot(dx,dy),stride=(mounted?235:180)*dt*Math.min(1,n);
+        dx=dx/n*stride;dy=dy/n*stride;move(dx,dy);
       }
       else if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
-        const step=Math.min(d,150*dt);
+        const step=Math.min(d,(mounted?235:150)*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk();}
         else {
           const target={x:hero.x+vx/d*step,y:hero.y+vy/d*step};
@@ -3450,6 +3526,9 @@
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
       const forestHere=!!forest.zoneAt(hero),forestCanopy=forest.canopyAt(hero);
+      // Ease the change at the border so the road keeps its normal village lighting.
+      const inWoods=forestHere || (hero.x>1420 && hero.y>810 && forest.within(hero,forest.eastMeadow));
+      woodlandBlend+=(Number(inWoods)-woodlandBlend)*Math.min(1,dt*5);
       if(forestHere&&!forestWasEntered&&moved>.01&&now-lastForestWelcome>20000){
         toast('Pine boughs close overhead. The forest conceals you, but something stirs beneath the roots.',3600);
         lastForestWelcome=now;
@@ -3571,9 +3650,7 @@
       drawMovingDarkness(ctx,now);
       drawFog(ctx,now);
       const heroBehindHouse=!riverSwim.isActive()&&entirelyBehindHouse(hero);
-      if(!heroBehindHouse){
-        ctx.save();ctx.globalAlpha=forestCanopy ? .56 : 1;drawTorchLight(ctx,now);ctx.restore();
-      }
+      if(!heroBehindHouse)drawTorchLight(ctx,now);
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
       if(!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
@@ -3583,7 +3660,7 @@
       if(riverSwim.isActive()){
         window.WillowmereRiverDepth.draw(ctx,hero,now,drawHero,riverSwim);
       }else if(!heroBehindHouse){
-        ctx.save();ctx.globalAlpha=forestCanopy ? .57 : 1;drawHero(ctx,now);ctx.restore();
+        drawHero(ctx,now);
       }
       if(hero.y<bridlePost.y)drawBridlePost();
       if(laneWoman?.actor()?.y>=hero.y)drawLaneWoman();
@@ -3596,11 +3673,14 @@
       lampLighting.glimmer(ctx,now,hero,'front',visibleWorld);
       if(pilgrim.actor()?.y>=hero.y)drawPilgrim(now,true);
       watchingWindows.draw(ctx,litCanvas);
+      if(forestLight!=='daylight' && woodlandBlend>.005){
+        woodlandTravel.shade(ctx,woodlandTravel.flame(hero,mounted),cropX,cropY,cropRight-cropX,cropBottom-cropY,woodlandBlend);
+      }
       requestAnimationFrame(frame);
     }
     img.onload=()=>{
       const imagePrepAt=performance.now();
-      prepareLitMap();bridgeParapets.prepare(litCanvas);scarecrow.prepare(litCanvas);prepareTreeForeground();ready=true;
+      prepareVillagePaint();ready=true;
       diagnostics.imagePrepMs=Math.round(performance.now()-imagePrepAt);
       diagnostics.readyMs=Math.round(performance.now()-bootAt);
       canvas.dataset.imagePrepMs=String(diagnostics.imagePrepMs);

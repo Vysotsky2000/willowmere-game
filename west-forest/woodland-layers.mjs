@@ -3,7 +3,11 @@
 export const woodlandLayers = [
   ['hut-stump',474,208,77,58,250], ['hut-spruce',542,192,95,181,360],
   ['glade-spruce',313,248,88,134,361], ['east-sapling',1382,366,82,89,440],
-  ['glade-blossom',273,353,140,112,450], ['split-oak',580,17,522,469,442],
+  ['glade-blossom',273,353,140,112,450], ['oak-west-limb',597,49,262,421,425],
+  ['oak-east-roots',860,335,154,130,431],
+  ['split-oak',727,41,373,433,463],
+  ['hut-birch-west',441,-6,119,183,171],
+  ['hut-birch-east',539,17,117,176,186],
   ['lane-maple',1064,338,163,172,490], ['lane-fern',1167,440,82,75,499],
   ['west-blossom',30,530,98,84,605], ['slate-spruce',971,491,141,200,677],
   ['slate-fern',936,611,90,101,692], ['bank-bracken',1198,614,114,106,666],
@@ -13,27 +17,6 @@ export const woodlandLayers = [
   ['shelf-juniper-east',1166,571,80,88,650], ['shelf-log',1137,641,101,38,666],
   ['fork-brush',378,373,70,82,440], ['fork-fern',418,397,67,61,449]
 ].map(([asset,x,y,w,h,depth]) => ({asset,x,y,w,h,depth}));
-
-export function prepareWoodland(paint, masks, createCanvas) {
-  const layers = {};
-  for (const p of woodlandLayers) {
-    const canvas = createCanvas(p.w, p.h);
-    const brush = canvas.getContext('2d');
-    brush.drawImage(masks[p.asset], 0, 0);
-    brush.globalCompositeOperation = 'source-in';
-    brush.drawImage(paint, p.x, p.y, p.w, p.h, 0, 0, p.w, p.h);
-    brush.globalCompositeOperation = 'source-over';
-    layers[p.asset] = canvas;
-  }
-  return layers;
-}
-
-// Blend the last few units of a lateral pass at a canopy lip. Solid trunk
-// footprints keep the character on the correct side of the trunk itself.
-export function coverAt(feet, base) {
-  const behind = Math.min(1, Math.max(0, (base - feet) / 9));
-  return behind * behind * (3 - 2 * behind);
-}
 
 export function drawWoodlandActor(screen, scratch, actor, layers) {
   const left = actor.x - 39, top = actor.y - 79, right = actor.x + 39, bottom = actor.y + 4;
@@ -56,13 +39,20 @@ export function drawWoodlandActor(screen, scratch, actor, layers) {
   brush.clearRect(0, 0, w, h);
   brush.setTransform(transform.a, 0, 0, transform.d, transform.e - dx, transform.f - dy);
   actor.draw(brush);
-  // Restrict the actual prepared plant pixels to this actor. Empty ground and
-  // other actors retain their original pixels, even at fractional camera zoom.
+  // Remove only covered actor pixels. The already-lit painting (or a nearer
+  // actor) shows through, with no colour seam at a fractional camera position.
   brush.save();
-  brush.globalCompositeOperation = 'source-atop';
+  brush.setTransform(1, 0, 0, 1, 0, 0);
+  brush.globalCompositeOperation = 'destination-out';
   for (const p of cover) {
-    brush.globalAlpha = coverAt(actor.y, depth(p));
-    brush.drawImage(p.image, p.x, p.y, p.w, p.h);
+    // Sample only the overlapping native texels, with a pixel for filtering.
+    const x = Math.max(p.x, Math.floor(left) - 1);
+    const y = Math.max(p.y, Math.floor(top) - 1);
+    const w = Math.min(p.x + p.w, Math.ceil(right) + 1) - x;
+    const h = Math.min(p.y + p.h, Math.ceil(bottom) + 1) - y;
+    brush.drawImage(p.image, x - p.x, y - p.y, w, h,
+      x * transform.a + transform.e - dx, y * transform.d + transform.f - dy,
+      w * transform.a, h * transform.d);
   }
   brush.restore();
   screen.save();

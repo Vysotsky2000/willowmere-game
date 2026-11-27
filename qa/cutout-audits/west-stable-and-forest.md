@@ -22,13 +22,15 @@ The ground, hoofprints, and baked shadows are drawn before the actors. Only the 
 
 ## Woodland understory
 
-Both 1536 × 1024 paintings share their world coordinates. An individual native alpha image picks out the raised material for each plant. At initialization `woodland-layers.mjs` samples its colors once from the selected original painting. The forest draws the resulting transparent object onto the overlapping actor at that actor’s screen transform. Its feet set the order. The last nine world units behind a plant ease the crossing at the side of a branch. This applies to the rider, horse and followers. The existing fork needles retain their original day and night assets.
+Both 1536 × 1024 paintings share world coordinates. The renderer draws each actor onto a small transparent canvas at the current camera transform. It uses the plant alpha to erase only the actor pixels behind that plant’s foot line. This exposes the original, already-lit painting through the silhouette, including overlapping branches and the gaps between them. The rider, horse, and painted torch share one pass. The same alpha serves daylight, torchlight, and moonlight.
 
 | Part of the forest | Independently registered raised subjects |
 |---|---|
 | Hut yard | `west-forest/woodland/hut-stump.svg`, `west-forest/woodland/hut-spruce.svg`, `west-forest/woodland/glade-spruce.svg` |
 | Fern glade | `west-forest/woodland/glade-blossom.svg`, `west-forest/woodland/west-blossom.svg`, `west-forest/woodland/glade-alder.svg`, `west-forest/woodland/fork-brush.svg`, `west-forest/woodland/fork-fern.svg` |
 | Oak and eastern lane | `west-forest/woodland/split-oak.svg`, `west-forest/woodland/lane-maple.svg`, `west-forest/woodland/lane-hazel.svg`, `west-forest/woodland/lane-fern.svg`, `west-forest/woodland/east-sapling.svg` |
+| Split oak fork and roots | `west-forest/woodland/oak-west-limb.svg`, `west-forest/woodland/oak-east-roots.svg`, `west-forest/woodland/split-oak.svg`. The western trunk, elevated eastern root, and nearest trunk use separate feet planes at world y 425, 431, and 463. Bark and overhead leaf clusters are registered to their original pixels in either light. |
+| Hut birches | `west-forest/woodland/hut-birch-west.svg`, `west-forest/woodland/hut-birch-east.svg`. Both white-barked forked trees retain narrow branches and breaks in the leaf cover; their feet planes are at world y 171 and 186. |
 | Slate pool and shelf | `west-forest/woodland/slate-spruce.svg`, `west-forest/woodland/slate-fern.svg`, `west-forest/woodland/bank-bracken.svg`, `west-forest/woodland/bank-fern.svg`, `west-forest/woodland/shelf-pine.svg`, `west-forest/woodland/shelf-juniper.svg`, `west-forest/woodland/shelf-juniper-east.svg`, `west-forest/woodland/shelf-log.svg` |
 
 The white images expose the alpha for direct inspection. The paired painted checkerboards show the isolated original colors in both modes. Check the gaps between the blossom clusters, fern leaflets and split oak limbs at native size. Grass, fallen leaves, small ground flowers and shadows belong to the base scene. The contact map in `woodland-ground.mjs` describes the open understory, tree feet, roots, boulders and deep water independently.
@@ -36,3 +38,5 @@ The white images expose the alpha for direct inspection. The paired painted chec
 The focused tests in `tests/west-forest-woodland.test.mjs` check route connectivity, four-sided trunk contacts, registration of every alpha pixel in both paints, ground beside the sprite, fractional camera compositing and recovery of an old position at the hut sill.
 
 [Portrait playtest frames from the fern glade](west-forest-walk-review.svg)
+
+The dark violet limb at (844,310), (852,319), and (855,327) had been cleared by the previous matte. Both enclosing limbs and the hanging leaves at (855,269) and (862,282) now sample opaque or mostly opaque pixels in both paintings. The sunlit grass at (845,295), (852,301), (856,312), and (859,320) remains fully transparent. The oak alpha planes are disjoint; stationary plants use the painting's native RGB and cover only occupied sprite alpha. White-birch stems by the hut retain their two independent foot planes and transparent windows at (542,112) and (571,145).

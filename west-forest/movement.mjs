@@ -1,4 +1,4 @@
-import { buildForestGround } from './woodland-ground.mjs';
+import { buildForestGround, woodlandClearings } from './woodland-ground.mjs';
 import { stableRoom, roomForeground, stallOpenings } from './stable-room.mjs';
 /* Map coordinates follow the dry painted ground. Actors are placed by their feet. */
 export const maps = {
@@ -272,7 +272,7 @@ export function resumeFeet(id, x, y) {
   if (ground(id, x, y)) return { x, y };
   if (id !== 'forest') return null;
   const { clearings, lanes } = maps.forest;
-  if (!clearings.some(p => inside(x, y, p)) && !lanes.some(l => onLane(x, y, l))) return null;
+  if (![...clearings, ...woodlandClearings].some(p => inside(x, y, p)) && !lanes.some(l => onLane(x, y, l))) return null;
   // Some old saves sit a few pixels inside the newly traced hut sill.
   // Settle on the closest dry foot position without touching the profile.
   let nearest = null, best = Infinity;
