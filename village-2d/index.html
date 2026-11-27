@@ -1874,7 +1874,7 @@
       if(bridleSign.complete&&bridleSign.naturalWidth)ctx.drawImage(bridleSign,bridlePost.x-15,bridlePost.y-54,30,55);
     }
     function followStableLane(){
-      if(!ready||encounter.pending||riverSwim.isActive())return;
+      if(encounter.pending||riverSwim.isActive())return;
       const planned=exactRoadRoute(hero,stableLane,true);
       if(!planned){toast('Reach the cobbled road, then follow the stable sign.');return;}
       closeSheet();resumeStableButton.hidden=true;
@@ -3594,9 +3594,9 @@
       const showStableResume=resumeStableOnArrival;
       resumeStableOnArrival=false;
       resumeStableButton.hidden=!showStableResume;
-      message.textContent=villageArrivalHint(arrivalState,hero);
+      if(!destination?.westStable)message.textContent=villageArrivalHint(arrivalState,hero);
       if(showStableResume)message.textContent='Road to West Stable paused.';
-      else toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
+      else if(!destination?.westStable)toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':
