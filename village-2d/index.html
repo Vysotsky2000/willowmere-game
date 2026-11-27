@@ -31,7 +31,7 @@
     .music-toggle[aria-pressed="true"] {border-color:#d6b579;background:#344c45e8;}
     .music-toggle:focus-visible {outline:2px solid #e8c78f;outline-offset:3px;}
     #message { color:#e5c990; }
-    #resume-stable-road {min-width:0;max-width:100%;margin-top:5px;border-color:#d6b579;background:#364c40;}
+    #resume-stable-road,#retry-village {min-width:0;max-width:100%;margin-top:5px;border-color:#d6b579;background:#364c40;}
     a.back { pointer-events:auto;display:inline-block;flex:none;text-decoration:none;color:#f7e1b8;border:1px solid #a88d64;background:#101e23e8;padding:10px;border-radius:9px;font:600 12px system-ui,sans-serif;box-shadow:0 4px 12px #0008; }
     .bottom {position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom));pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;gap:8px;}
     .tools button { -webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;color:#ffebbd;background:linear-gradient(160deg,#264149dc,#0d2028e8);border:1px solid #ad9469b8;border-radius:13px;box-shadow:0 4px 14px #000a,inset 0 1px 1px #ffffff20;font:700 13px system-ui,sans-serif; }
@@ -121,7 +121,7 @@
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
-  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small><button type="button" id="resume-stable-road" class="music-toggle" hidden>Resume to West Stable</button><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button></div><div class="hud-view-controls"><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button><button type="button" class="music-toggle" id="village-fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="fs-exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button></div></div>
+  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small><button type="button" id="resume-stable-road" class="music-toggle" hidden>Resume to West Stable</button><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button><button type="button" id="retry-village" class="music-toggle" aria-describedby="message" hidden>Retry village</button></div><div class="hud-view-controls"><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button><button type="button" class="music-toggle" id="village-fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="fs-exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button></div></div>
   <div id="village-fullscreen-message" role="status"></div>
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
@@ -138,6 +138,36 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your iron blade hums in its presence. You can face it now—or surrender the night to it.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
+  <script>
+  (() => {
+    // Keep recovery independent of the game scripts it helps the player retry.
+    const map=document.querySelector('#village-map'),retry=document.querySelector('#retry-village');
+    const status=document.querySelector('#message'),initial=status.textContent;
+    const slow='Taking longer than usual.',failed='The village didn’t load.';
+    function offer(text){
+      if(!map.disabled)return;
+      status.textContent=text;
+      retry.hidden=false;
+    }
+    const timer=setTimeout(()=>offer(slow),12000);
+    const readyObserver=new MutationObserver(()=>{
+      if(map.disabled)return;
+      clearTimeout(timer);
+      retry.hidden=true;
+      if(status.textContent===slow||status.textContent===failed)status.textContent=initial;
+      readyObserver.disconnect();
+    });
+    readyObserver.observe(map,{attributes:true,attributeFilter:['disabled']});
+    document.addEventListener('DOMContentLoaded',()=>{
+      clearTimeout(timer);
+      offer(failed);
+    },{once:true});
+    retry.addEventListener('click',()=>{
+      retry.disabled=true;
+      location.reload();
+    });
+  })();
+  </script>
   <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=pockets1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=outfit-demand1"></script>
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
