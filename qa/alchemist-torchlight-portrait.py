@@ -38,7 +38,7 @@ def run(base,w,h):
           }}
           return grad;
         }};""")
-        for room in ('workshop','attic','cellar','refuge'):
+        for room in ('workshop','attic','cellar','refuge','glass'):
             url='/alchemist-workshop/' if room=='workshop' else '/alchemist-workshop/search.html?room='+room
             page.goto(base+url,wait_until='domcontentloaded',timeout=45000)
             page.wait_for_function('window.wmTorch.seen>2',timeout=25000)

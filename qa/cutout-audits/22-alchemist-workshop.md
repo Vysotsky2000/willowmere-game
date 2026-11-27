@@ -22,3 +22,8 @@ Room and fight use the same cutouts. The second confrontation remains hidden unt
 - `alchemist-workshop/search-refuge-compact-v2.svg`: the concealed stone refuge takes a narrow bend around the winch wall to the final workbench. The stair, scattered vials and winch are visual landmarks.
 
 These are complete room paintings, not cutouts. Exact stepped floor contours live in `alchemist-workshop/search-room-layout.js`; the hero always draws independently of these backgrounds. The original ground-floor interactables and station coordinates are untouched. Old saved room positions that land outside a rebuilt floor fall back to its stairs.
+
+### East glass room
+
+- `alchemist-workshop/glass/scene-raster.json` is the full painted violet conservatory, not an overlay. The accessible floor curves from the left threshold toward the river-facing panes. Standing planters, the right bench base and the sill stay outside the walking contour.
+- `alchemist-workshop/glass-door-v1.svg` contains only the painted stone arch, leaded pane, jambs and narrow built-in sill. The open center and surroundings have real alpha. Its opening looks toward the annex and its workshop approach stays in front of its measured base.

@@ -1,10 +1,12 @@
-/* Single lightweight room renderer used for three separate workshop levels. */
+/* Single lightweight room renderer used for the workshop rooms. */
 (() => {
  'use strict';
  const S=window.WillowmereAlchemistSearch,C=window.WillowmereCampaign,P=window.WillowmereProfiles;
  const levels=window.WillowmereSearchRooms;
- const room=new URLSearchParams(location.search).get('room');
+ const params=new URLSearchParams(location.search),room=params.get('room');
  const scene=Object.hasOwn(levels,room)?levels[room]:null;
+ const annex=room==='glass';
+ const glassNote={id:'glass-note',label:'Inspect the violet glass',title:'The night garden',text:'Beyond the violet panes, the river slips past. The seedlings turn toward your torch.'};
  const key=P.saveKey();
  const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}};
  function change(action){
@@ -15,7 +17,7 @@
  let activeSave=read();
  addEventListener('storage',e=>{if(e.key===key)activeSave=read();});
  const entry=activeSave;
- if(!scene||!C.canEnter(entry,'alchemistWorkshop')||!S.roomOpen(entry,room)){location.replace('/alchemist-workshop/');return;}
+ if(!scene||!C.canEnter(entry,'alchemistWorkshop')||(!annex&&!S.roomOpen(entry,room))){location.replace('/alchemist-workshop/');return;}
  const $=id=>document.getElementById(id),canvas=$('scene'),g=canvas.getContext('2d',{alpha:false});
  const objective=$('objective'),dialog=$('puzzle'),go=$('go'),inspect=$('inspect'),down=$('next-level'),controls=$('mechanism');
  $('room-name').textContent=scene.name;
@@ -24,6 +26,7 @@
  atlas.src='/assets/hero-walk-painterly-v1.webp';
  const nav=window.WillowmereWorkshopMovement.create(scene.layout);
  const positionKey=key+':workshop:'+room;
+ if(annex&&params.get('enter')==='1'){try{sessionStorage.removeItem(positionKey);}catch(e){} history.replaceState(null,'','?room=glass');}
  let saved=null;
  try{saved=JSON.parse(sessionStorage.getItem(positionKey)||'null');}catch(e){}
  const hero={...(saved&&[saved.x,saved.y].every(Number.isFinite)&&nav.walkable(saved.x,saved.y)?saved:scene.spawn),
@@ -42,7 +45,7 @@
  }
  function leave(){
   persist();
-  location.assign(room==='refuge'?'/alchemist-workshop/search.html?room=cellar':'/alchemist-workshop/');
+  location.assign(room==='refuge'?'/alchemist-workshop/search.html?room=cellar':annex?'/alchemist-workshop/?return=glass':'/alchemist-workshop/');
  }
  $('return').onclick=leave;
  addEventListener('pagehide',persist);
@@ -73,6 +76,7 @@
  function locate(id){return scene.points.find(p=>p.id===id)||null;}
  function msg(text){if(objective.textContent!==text)objective.textContent=text;}
  function stateOfRoom(){
+  if(annex)return {main:{...locate('glass-note'),data:glassNote},text:'A small garden under glass.'};
   const save=activeSave,q=S.status(save),cur=S.next(save,room);
   if(cur){
    const point=locate(cur.id);
@@ -88,7 +92,8 @@
  function ui(){
   const {main,text}=stateOfRoom();target=main;
   msg(text);
-  const available=[main,{...scene.rest,data:S.rest[room]}].filter(Boolean);
+  const secondary=annex?{...scene.bottom,data:{id:'exit',label:'Return to workshop'}}:{...scene.rest,data:S.rest[room]};
+  const available=[main,secondary].filter(Boolean);
   nearest=available.filter(t=>Math.hypot(t.x-hero.x,t.y-hero.y)<=112)
    .sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0]||null;
   const nearGoal=nearest?.data===main?.data;
@@ -290,11 +295,12 @@
   }
   const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
   zoom=w<600?Math.max(.42,Math.min(.70,w/650,h/1400)):Math.max(.63,Math.min(1.02,h/1390));
+  if(annex)zoom=w<600?Math.max(.38,Math.min(.59,w/840)):zoom;
   const hx=Math.min(nav.W/2,w/(2*zoom)),hy=Math.min(nav.H/2,h/(2*zoom));
   camera.x=Math.max(hx,Math.min(nav.W-hx,camera.x+(hero.x-camera.x)*Math.min(1,dt*9)));
   camera.y=Math.max(hy,Math.min(nav.H-hy,camera.y+(hero.y-camera.y)*Math.min(1,dt*9)));
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
-  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#101618';g.fillRect(0,0,w,h);
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=annex?'#050506':'#101618';g.fillRect(0,0,w,h);
   g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-camera.x,-camera.y);
   g.drawImage(map,0,0,nav.W,nav.H);
   function creature(behind){
@@ -321,7 +327,8 @@
  map.onload=()=>{roomReady=true;requestAnimationFrame(frame);};
  map.onerror=()=>{msg('This room did not load. Go back and try again.');};
  msg('Lighting the room…');
- map.src=scene.art;
+ if(annex)window.WillowmereSceneRaster.load(map,scene.art,{cacheArtwork:true});
+ else map.src=scene.art;
  const music=window.WillowmereBattleMusic;
  if(music?.scene)music.scene('alchemist-workshop');
 })();

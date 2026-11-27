@@ -51,7 +51,7 @@ test('working search saves do not replace old campaign book, vial procedure, ske
  assert.equal(campaign.canEnter(fresh,'gardenRoots'),true);
  assert.equal(search.status(fresh).started,false);
 });
-test('door and walk points match clear floor in all three distinct altitude layouts',()=>{
+test('door and walk points match clear floor in all workshop layouts',()=>{
  for(const room of Object.values(scenes)){
   const nav=movement.create(room.layout);
   assert.ok(nav.walkable(room.spawn.x,room.spawn.y));
@@ -67,6 +67,7 @@ test('door and walk points match clear floor in all three distinct altitude layo
 
 test('compact painted rooms keep the stairs and all action stations connected without walking over furniture',()=>{
  const wallAndFurniture={
+  glass:[[260,858],[822,919],[810,1160],[73,1353]],
   attic:[[254,901],[722,773],[796,1056],[520,1344]],
   cellar:[[244,772],[790,682],[819,877],[190,1116]],
   refuge:[[626,694],[332,1087],[711,1138],[210,728]]
@@ -79,7 +80,7 @@ test('compact painted rooms keep the stairs and all action stations connected wi
    const b=room.floor[(index+1)%room.floor.length];
    return sum+a[0]*b[1]-a[1]*b[0];
   },0))/2;
-  assert.ok(area<300_000,id+' still has an oversized room');
+  assert.ok(area<(id==='glass'?365_000:300_000),id+' still has an oversized room');
   if(id==='refuge')assert.ok(area<previousRefugeArea*.66,'the hideaway should be smaller than the cellar');
   if(id==='cellar')previousRefugeArea=area;
   for(const [x,y] of wallAndFurniture[id])assert.equal(nav.walkable(x,y),false,id+' allows entering a painted solid');

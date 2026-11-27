@@ -36,13 +36,13 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div id="hint" class="workshop-hint" role="status">Loading the workshop…</div>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div id="note" class="note" role="status"></div><div id="door-pin" class="workshop-door-pin" aria-hidden="true" hidden></div>
-<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="find-garden" hidden>Find the garden</button><button id="search-alchemist" hidden>Search for the alchemist</button><button id="interact" hidden>Inspect</button></div></div>
+<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="glass-guide" hidden>Walk to the glass room</button><button id="find-garden" hidden>Find the garden</button><button id="search-alchemist" hidden>Search for the alchemist</button><button id="interact" hidden>Inspect</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div id="vial-chart" role="img" hidden></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/scene-raster.js?v=2"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/village-campaign.js?v=healerLock1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
-<script src="./room-layout.js?v=workshop1"></script><script src="./movement.js?v=search1"></script><script src="./quest.js?v=workshop-vials1"></script><script src="./alchemist-search.js?v=1"></script><script src="./torchlight.js?v=1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="./foreground-alpha.js?v=workshop1"></script>
+<script src="./room-layout.js?v=glass1"></script><script src="./movement.js?v=search1"></script><script src="./quest.js?v=workshop-vials1"></script><script src="./alchemist-search.js?v=1"></script><script src="./torchlight.js?v=1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="./foreground-alpha.js?v=workshop1"></script>
 <script>
 (()=>{'use strict';
  const profiles=window.WillowmereProfiles,key=profiles.saveKey(),campaign=window.WillowmereCampaign;
@@ -54,7 +54,10 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));refreshSearch(s);return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'alchemistWorkshop')){location.replace('/village-2d/');return;}
  const search=window.WillowmereAlchemistSearch,searchButton=$('search-alchemist'),pin=$('door-pin');
- const entry=read(),saved=entry.alchemistWorkshopPosition,gardenDone=!!entry.story?.gardenRootsComplete;
+ const entry=read(),glassStep={x:827,y:801,id:'glass'},glassGuide=$('glass-guide');
+ const fromGlass=new URLSearchParams(location.search).get('return')==='glass';
+ if(fromGlass)history.replaceState(null,'',location.pathname);
+ const saved=fromGlass?{...glassStep,face:'left'}:entry.alchemistWorkshopPosition,gardenDone=!!entry.story?.gardenRootsComplete;
  let searchStatus,searchHint;
  function refreshSearch(s){searchStatus=search.status(s);searchHint=search.objective(s);}
  refreshSearch(entry);
@@ -69,7 +72,9 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  let chosenDoor=null;
  const atticStep={x:145,y:381,id:'attic'},cellarStep={x:882,y:381,id:'cellar'};
  const searchSteps={attic:atticStep,cellar:cellarStep};
- const items=[{...objects.bench,id:'bench'},{...objects.exit,id:'exit'}];
+ const items=[{...objects.bench,id:'bench'},{...objects.exit,id:'exit'},glassStep];
+ const glassDoor=new Image();glassDoor.src='./glass-door-v1.svg';
+ glassGuide.onclick=()=>{if(shade.hidden)route=movement.findPath(hero,glassStep,true)||[];};
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(notice);notice=setTimeout(()=>note.classList.remove('show'),2700);}
  function persist(){const s=read();s.alchemistWorkshopPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};store(s);}
  function leave(toGarden=false){persist();location.assign(toGarden===true?'/village-2d/?route=garden-roots':'/village-2d/');}
@@ -172,6 +177,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(!shade.hidden||!near)return;
   if(near.id==='exit')leave();
   else if(near.id==='attic'||near.id==='cellar')stairs(near.id);
+  else if(near.id==='glass'){persist();location.assign('/alchemist-workshop/search.html?room=glass&enter=1');}
   else showMeasurement();
  }
  interact.onclick=doInteract;
@@ -214,6 +220,12 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(scene.width!==Math.round(w*dpr)||scene.height!==Math.round(h*dpr)){scene.width=Math.round(w*dpr);scene.height=Math.round(h*dpr);}
   g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#111719';g.fillRect(0,0,w,h);g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-camera.x,-camera.y);
   g.drawImage(map,0,0,movement.W,movement.H);
+  if(glassDoor.complete&&glassDoor.naturalWidth){
+   const recess=g.createLinearGradient(906,698,967,698);
+   recess.addColorStop(0,'#181323');recess.addColorStop(1,'#0a0a11');g.fillStyle=recess;
+   g.beginPath();g.moveTo(907,790);g.lineTo(907,651);g.quadraticCurveTo(935,623,968,620);g.lineTo(968,762);g.closePath();g.fill();
+   g.drawImage(glassDoor,851,540,146,270);
+  }
   const row=hero.face==='up'?2:hero.face==='down'?0:1;
   const pose=window.WillowmereAppearance.walkFrame(hero,290);
   window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:pose,height:290,fallback:atlas,grounded:true});
@@ -223,11 +235,12 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   let best=null,dist=110;for(const item of q.started?[...items,atticStep,cellarStep]:items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
   near=best;interact.hidden=!near;
   const hideGardenGuide=!guideToGarden||!shade.hidden;
+  glassGuide.hidden=!shade.hidden||near?.id==='glass'||Math.hypot(hero.x-glassStep.x,hero.y-glassStep.y)>545;
   if(gardenGuide.hidden!==hideGardenGuide)gardenGuide.hidden=hideGardenGuide;
   searchButton.hidden=!shade.hidden;
   const label=q.rescued?'Revisit his rooms':q.started?'Find the alchemist':'Search for the alchemist';
   if(searchButton.textContent!==label)searchButton.textContent=label;
-  if(near)interact.textContent=near.id==='exit'?'Leave workshop':near.id==='attic'?'Climb to the attic':near.id==='cellar'?'Go down to the cellar':completed?'Read survey sketch':'Measure the extract';
+  if(near)interact.textContent=near.id==='exit'?'Leave workshop':near.id==='attic'?'Climb to the attic':near.id==='cellar'?'Go down to the cellar':near.id==='glass'?'Enter the glass room':completed?'Read survey sketch':'Measure the extract';
   const hintText=q.started&&!q.rescued?searchHint:!completed?'Measure the extract at the bench.':gardenDone?'Read the survey sketch at the bench.':'Next: Find Garrick’s garden on the Village Map.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   const p=chosenDoor&&searchSteps[chosenDoor],px=p?(p.x-camera.x)*zoom+w/2:0,py=p?(p.y-camera.y)*zoom+h/2:0;
