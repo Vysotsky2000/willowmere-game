@@ -156,7 +156,7 @@ function followMirror(){if(read().story.cottageClockSet)walkTo({x:666,y:468});}
 function clock(){const s=read(),f=s.story;
  if(clockPassed(f)){openDialog('Midnight clock','The pendulum moves again, though its hands are still fixed at midnight. A voice from the covered mirror whispers, “I remember the hour.”',
   f.cottageClockSet&&!f.cottageMirrorHeard?[{label:'Go to the mirror',primary:true,act:followMirror}]:[{label:'Step away',primary:true}],art.room);return;}
- if(!f.cottageJournalRead){openDialog('A stopped clock','The key is missing. Read the journal on the workbench.',[{label:'Search the workbench'}],art.room);return;}
+ if(!f.cottageJournalRead){openDialog('A stopped clock','The key is missing. Read the journal on the workbench.',[{label:'Go to the journal',primary:true,act:()=>walkToObjective('journal')}],art.room);return;}
  if(!window.WillowmereClockEcho){openDialog('A stopped clock','The clock face could not load.',[{label:'Reload the cottage',primary:true,act:()=>{persist();location.reload();}},{label:'Step away'}],art.room);return;}
  route=[];keys.clear();joystick?.reset();
  window.WillowmereClockEcho.open({progress:echoProgress(f),skillBonus:cottageSkillBonus(s,'DEX','Open Lock'),dc:10,
@@ -166,11 +166,11 @@ function mirror(){const s=read();if(s.story.cottageComplete){openDialog('The emp
  if(!s.story.cottageClockSet){openDialog('The covered mirror','The cloth is colder than the window glass. Beneath it, something scratches: three taps, a pause, three taps. A stopped clock nearby answers with silence.',[{label:'Step back'}],art.room);return;}
  if(!s.story.cottageMirrorHeard){s.story.cottageMirrorHeard=true;save(s);}
  openDialog('A face in the dark glass','The cloth falls away. An old man stands inside the reflection, although the room behind you is empty. “I am Ilya Thorn. The thing in my blue handbell stole my name and put me here. Please—find the note it cannot swallow.”',
- [{label:'I will help you',primary:true},{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','“When the clock began again, I heard it: not a high note, not a low one. A note between the two. Touch the blue bell and listen with your eyes.”',[{label:'I understand'}],art.keeper)}],art.keeper);
+ [{label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')},{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','“When the clock began again, I heard it: not a high note, not a low one. A note between the two. Touch the blue bell and listen with your eyes.”',[{label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')}],art.keeper)}],art.keeper);
 }
 function hangingBells(){const s=read();openDialog('The hanging bells',s.story.cottageShadeDefeated?'The brass bells answer your touch with gentle music. Every note is its own again.':
  'Twelve brass bells hang on the shelf, but only eleven have clappers. A torn silver thread leads down toward the blue handbell by the door. Something has taken the twelfth note.',[{label:'Remember the pattern'}],art.room);}
-function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('The blue handbell','The blue crack has gone dark. When you lift the little bell, it answers with a warm copper note. The thing inside has fled.',[{label:'Speak to Ilya'}],art.room);return;}
+function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('The blue handbell','The blue crack has gone dark. When you lift the little bell, it answers with a warm copper note. The thing inside has fled.',[{label:'Go to Ilya',primary:true,act:()=>walkToObjective('keeper')}],art.room);return;}
  if(!s.story.cottageMirrorHeard){openDialog('A bell with no sound','Cold blue sparks crawl across the dented copper. The clapper is perfectly still. There is more to learn before you dare ring it.',[{label:'Search the cottage'}],art.room);return;}
  if(s.story.cottageBellTuned){openDialog('The bell is awake','The air inside the bell takes the shape of a tall, hollow figure draped in cobwebs and rusted chimes. It points at your shadow.',[{label:'Confront the Bellwraith',primary:true,act:()=>battle()},{label:'I need a moment'}],art.wraith);return;}
  openDialog('The missing twelfth note','You listen to the clock and watch its pendulum. On each third swing, a symbol appears inside the bell’s crack. Perhaps you can decode the pattern.',
@@ -203,14 +203,15 @@ function move(dx,dy){const moved=geometry.move(hero,dx,dy);
  if(moved&&performance.now()-lastSave>5000){lastSave=performance.now();persist();}return moved;}
 function walkTo(p){if(!ready||!shade.hidden)return;route=geometry.findPath(hero,p)||[];
  if(!route.length&&!geometry.walkable(p.x,p.y))toast('That point is not open floor.');}
-guide.onclick=()=>{
+function walkToObjective(id){
  if(!ready||!shade.hidden||fighting||bellCheckOpen||window.WillowmereClockEcho?.isOpen())return;
- const [id]=objective(read().story),p=objectiveStops[id];
+ const p=objectiveStops[id];
  if(!p||near?.id===id)return;
  const next=geometry.findPath(hero,p);
  if(!next?.length){toast('Try stepping onto the open floor.');return;}
  joystick?.reset();keys.clear();route=next;
-};
+}
+guide.onclick=()=>walkToObjective(objective(read().story)[0]);
 joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
 addEventListener('keydown',e=>{if(bellCheckOpen||window.WillowmereClockEcho?.isOpen())return;if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}});
