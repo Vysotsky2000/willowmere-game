@@ -53,9 +53,20 @@ def win_encounter(page, base):
             end.tap()
             expect(page).to_have_url(base + '/village-2d/')
             return
-        a, b = map(int, re.findall(r'\d+', question.inner_text()))
+        prompt = question.inner_text().strip()
+        if product := re.fullmatch(r'(\d+) × (\d+)(?: ([+−]) (\d+))? = \?', prompt):
+            left, right, op, extra = product.groups()
+            answer = int(left) * int(right) + (int(extra) * (1 if op == '+' else -1) if extra else 0)
+        elif total := re.fullmatch(r'(\d+) ([+−]) (\d+) = \?', prompt):
+            left, op, right = total.groups()
+            answer = int(left) + int(right) * (1 if op == '+' else -1)
+        elif factor := re.fullmatch(r'(\d+) × \? = (\d+)|\? × (\d+) = (\d+)', prompt):
+            left, total, right, reversed_total = factor.groups()
+            answer = int(total or reversed_total) // int(left or right)
+        else:
+            raise AssertionError(f'Unhandled road encounter question: {prompt!r}')
         previous = question.element_handle()
-        button(page, str(a * b)).tap()
+        button(page, str(answer)).tap()
         page.wait_for_function("old=>!old.isConnected||!!document.querySelector('[data-action=end-battle]')", arg=previous)
     raise AssertionError('The road encounter did not finish')
 
@@ -97,10 +108,17 @@ def play(browser, base, width, height):
         expect(page.locator('#message')).to_have_text('Road to West Stable paused.')
         expect(page.locator('#world')).to_have_attribute('data-route', '0')
         assert page.evaluate('k=>sessionStorage.getItem(k)', RETURN) is None
+        if fights == 1:
+            page.reload(wait_until='domcontentloaded', timeout=65000)
+            expect(page.locator('#world')).to_have_attribute('data-ready-ms', re.compile(r'\d+'), timeout=45000)
+            expect(resume).to_be_visible(timeout=3500)
+            expect(page.locator('#message')).to_have_text('Road to West Stable paused.')
+            expect(page.locator('#world')).to_have_attribute('data-route', '0')
         if fights == 1 and (folder := os.getenv('WM_WEST_RESUME_SHOTS')):
             page.screenshot(path=Path(folder) / f'{width}-stable-resume.png')
         resume.tap()
         expect(resume).to_be_hidden()
+        assert page.evaluate("sessionStorage.getItem('willowmere-paused-campaign-road')") is None
     else:
         raise AssertionError('Normal road did not reach West Stable')
     assert fights > 0, 'The full walk must actually exercise a battle return'
@@ -113,7 +131,7 @@ def play(browser, base, width, height):
     assert save['story']['sluiceWardenDefeated'] and save['inventory']['millRootToken']
     assert not errors, errors
     context.close()
-    print(f'PASS {width}px: {fights} real battle return(s), no forced movement, visible Resume, actual stable.')
+    print(f'PASS {width}px: {fights} real battle return(s), reload, visible Resume, actual stable.')
 
 
 

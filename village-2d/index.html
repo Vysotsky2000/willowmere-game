@@ -233,7 +233,8 @@
     const message=document.querySelector('#message'),note=document.querySelector('#note');
     const interact=document.querySelector('#interact'),resumeStableButton=document.querySelector('#resume-stable-road');
     resumeStableButton.onclick=()=>{
-      if(!pausedCampaignRoad){followStableLane();return;}
+      if(pausedCampaignRoad===stableRoadId){followStableLane();return;}
+      if(!pausedCampaignRoad)return;
       const id=pausedCampaignRoad;
       if(followVillageMap(id)||campaign.describe(readProgress()).next!==id){
         clearPausedCampaignRoad();
@@ -296,6 +297,7 @@
     const encounterResultKey='willowmere-2d-encounter-result';
     const pausedCampaignRoadKey='willowmere-paused-campaign-road';
     const roadResumeTimeout=20*60*1000;
+    const stableRoadId='west-stable';
     const witnessAltarReturnKey='willowmere-altar-wake';
     const healerVillageReturnKey='willowmere-healer-village-return';
     const tavernVillageReturnKey='willowmere-tavern-village-return';
@@ -304,7 +306,7 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='',resumeStableOnArrival=false,pausedCampaignRoad=null;
+    let encounterResult='',pausedCampaignRoad=null;
     function clearPausedCampaignRoad(){
       pausedCampaignRoad=null;
       try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
@@ -328,12 +330,14 @@
         hero.y=Math.max(22,Math.min(H-22,saved.y));
         if(['up','down','left','right'].includes(saved.face))hero.face=saved.face;
         if(encounterResult==='defeat'){hero.x=787;hero.y=544;hero.face='down';}
-        resumeStableOnArrival=encounterResult==='victory'&&
-          saved.stableRoadFor===window.WillowmereProfiles.saveKey();
-        if(encounterResult==='victory'&&saved.campaignRoad?.save===roadOwner
-          &&typeof saved.campaignRoad.id==='string'){
-          pausedCampaignRoad=saved.campaignRoad.id;
-          sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id:pausedCampaignRoad,at}));
+        if(encounterResult==='victory'){
+          const id=saved.stableRoadFor===roadOwner?stableRoadId:
+            saved.campaignRoad?.save===roadOwner&&typeof saved.campaignRoad.id==='string'
+              ?saved.campaignRoad.id:null;
+          if(id){
+            pausedCampaignRoad=id;
+            sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at}));
+          }
         }
       }
       const fromHealer=JSON.parse(sessionStorage.getItem(healerVillageReturnKey)||'null');
@@ -2050,7 +2054,7 @@
       if(encounter.pending||riverSwim.isActive())return;
       const planned=exactRoadRoute(hero,stableLane,true);
       if(!planned){toast('Reach the cobbled road, then follow the stable sign.');return;}
-      closeSheet();resumeStableButton.hidden=true;
+      closeSheet();clearPausedCampaignRoad();resumeStableButton.hidden=true;
       route=planned.points;destination={...planned.end,westStable:true};
       message.textContent='Follow the horseshoe sign to West Stable.';
     }
@@ -3787,12 +3791,11 @@
       canvas.dataset.invalidRoads=invalidRoadSegments.map(s=>`${s.x1},${s.y1}-${s.x1+s.vx},${s.y1+s.vy}`).join(';');
       }
       const arrivalState=readProgress();
-      const showStableResume=resumeStableOnArrival;
-      resumeStableOnArrival=false;
+      const showStableResume=pausedCampaignRoad===stableRoadId;
       const guide=campaign.describe(arrivalState);
       const resumeHouse=pausedCampaignRoad&&pausedCampaignRoad===guide.next
         ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
-      if(!resumeHouse)clearPausedCampaignRoad();
+      if(!showStableResume&&!resumeHouse)clearPausedCampaignRoad();
       resumeStableButton.hidden=!showStableResume&&!resumeHouse;
       resumeStableButton.textContent=resumeHouse?'Resume to '+resumeHouse.name:'Resume to West Stable';
       if(!destination?.westStable)message.textContent=villageArrivalHint(arrivalState,hero);
