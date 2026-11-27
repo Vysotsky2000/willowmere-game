@@ -85,8 +85,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         a, b = shortcut.bounding_box(), button('Read survey sketch').bounding_box()
         assert a['height'] >= 44 and a['y']+a['height'] <= b['y'] and a['x']+a['width'] <= width
         expect(page.locator('#hint')).to_have_text('Next: Find Garrick’s garden on the Village Map.')
-        hud, leave = page.locator('#hint').bounding_box(), button('↶ Village').bounding_box()
-        assert hud['x'] + hud['width'] < leave['x']
+        hud = page.locator('#hint').bounding_box()
+        for control in (button('↶ Village'), page.locator('.wm-room-fullscreen'), button('♫ Music on')):
+            if control.is_visible():
+                top = control.bounding_box()
+                assert hud['y'] >= top['y'] + top['height'] + 3, (hud,top)
         page.reload()
         expect(shortcut).to_be_visible()
         approach()
