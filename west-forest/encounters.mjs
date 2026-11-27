@@ -66,7 +66,7 @@ export function showStalls(q, ui) {
 function scene(h) {
   const pos = { bracken: '69% 46%', ripple: '72% 84%', ember: '15% 56%' }[h.id];
   return (
-    '<div class="vignette" style="background-image:linear-gradient(0deg,#10221e44,transparent),var(--forest-paint);background-size:300%;background-position:' +
+    '<div class="vignette" style="background-image:radial-gradient(ellipse at 30% 74%,#40271050 2%,#0d1920b8 68%,#071015e8),var(--forest-paint);background-size:100% 100%,300%;background-position:center,' +
     pos +
     '">' +
     '<span class="horse-light">' + pony(h, h.id === 'ember' ? 'cursed' : '') + '</span>' +
@@ -109,163 +109,116 @@ function setup(h, ui, title, words, body) {
     }
   };
 }
+const startingBowls = [5, 2, 0];
+const reserve = 6;
 function feed(h, ui) {
-  const bowls = [0, 0, 0];
-  const view = setup(
-    h,
-    ui,
-    'Bracken · Share the oats',
-    'Each scoop holds two oats. Share twelve oats equally between three bowls.',
-    '<div class="game"><div id="oats" class="artline"></div><div class="kit" id="bowls"></div><div class="kit"><button data-empty>Empty bowls</button><button class="primary" data-offer>Offer oats</button></div></div>'
-  );
+  let bowls = [...startingBowls], scoop = 1;
+  const view = setup(h, ui, 'Bracken · Share the oats',
+    '30 oats in all. Fill 3 bowls equally. Keep 6 in the sack.',
+    '<div class="game taming"><div id="oats" class="artline" aria-live="polite"></div><div class="kit" id="scoop"></div><div class="kit" id="bowls"></div><div class="kit"><button data-empty>Start over</button><button class="primary" data-offer>Offer oats</button></div></div>');
+  const left = () => 30 - bowls.reduce((a, b) => a + b, 0);
   const update = () => {
-    const left = 6 - bowls.reduce((a, b) => a + b, 0);
-    ui.panel.querySelector('#oats').innerHTML =
-      '<span aria-label="' +
-      left +
-      ' scoops left">' +
-      ('🌾 '.repeat(left) || 'Basket empty') +
-      '</span>';
-    ui.panel.querySelector('#bowls').innerHTML = bowls
-      .map(
-        (n, i) =>
-          '<button data-bowl="' +
-          i +
-          '" aria-label="Add scoop to bowl ' +
-          (i + 1) +
-          '" ' +
-          (!left ? 'disabled' : '') +
-          ' class="feed-bowl">' +
-          '<span class="grains" aria-hidden="true">' +
-          '<i></i>'.repeat(n * 2) +
-          '</span><span class="bowl-count">' +
-          n * 2 +
-          '</span></button>'
-      )
-      .join('');
+    ui.panel.querySelector('#oats').textContent = left() + ' in the sack';
+    ui.panel.querySelector('#scoop').innerHTML = [1, 3, 5].map(n =>
+      '<button data-scoop="' + n + '" aria-pressed="' + (n === scoop) + '"' + (n === scoop ? ' class="primary"' : '') + '>+' + n + '</button>').join('');
+    ui.panel.querySelector('#bowls').innerHTML = bowls.map((n, i) =>
+      '<button class="feed-bowl" data-bowl="' + i + '" aria-label="Bowl ' + (i + 1) + ': ' + n + ' oats" ' +
+      (left() < scoop ? 'disabled' : '') + '><span class="grains" aria-hidden="true">' +
+      '<i></i>'.repeat(Math.min(n, 12)) + '</span><span class="bowl-count">' + n + '</span></button>').join('');
   };
   update();
-  ui.panel.onclick = (e) => {
+  ui.panel.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.hasAttribute('data-bowl')) {
-      const i = Number(b.dataset.bowl);
-      if (bowls.reduce((a, n) => a + n, 0) < 6) bowls[i]++;
-      const even = bowls.filter((v) => v === 2).length;
-      view.report(even ? 'Bracken steps closer to a full bowl.' : 'Bracken watches the scoop.', even);
+    if (b.hasAttribute('data-scoop')) scoop = Number(b.dataset.scoop);
+    if (b.hasAttribute('data-bowl') && left() >= scoop) {
+      bowls[Number(b.dataset.bowl)] += scoop;
+      view.report('Bracken sniffs the oats.', Math.min(2, (23 - left()) / 8));
     }
     if (b.hasAttribute('data-empty')) {
-      bowls.fill(0);
-      view.report('The oats are back in the basket.', 0);
+      bowls = [...startingBowls];
+      view.report('The bowls are back as they were.', 0);
     }
     if (b.hasAttribute('data-offer')) {
-      if (bowls.every((n) => n === 2)) {
-        view.finish();
-        return;
-      }
-      view.report('Bracken waits. Give each bowl the same share, using all twelve oats.', 0);
+      if (left() === reserve && bowls.every(n => n === bowls[0])) return view.finish();
+      view.report(left() !== reserve ? 'Take away the 6 you need to keep. Share what is left.' :
+        'Check all three bowls. Do they have the same number?', 0);
     }
     update();
   };
 }
+
 function echo(h, ui) {
-  const pattern = [2, 2, 1, 1, 1];
-  let hit = 0;
-  const view = setup(
-    h,
-    ui,
-    'Ripple · Echo the hoofbeats',
-    'The pool echoes two pairs, then three single steps. Tap the same groups.',
-    '<div class="game"><div class="artline" id="beats" aria-label="Two pairs and three singles"></div><div class="kit"><button data-beat="1">Tap one hoof</button><button data-beat="2">Tap a pair</button></div></div>'
-  );
+  let stage = 0;
+  const view = setup(h, ui, 'Ripple · Echo the hoofbeats', 'One beat repeats every 4. The other repeats every 6.',
+    '<div class="game taming"><div class="artline" id="beats"></div><p id="echo-ask"></p><div class="kit" id="echo-pick"></div></div>');
+  const answers = [[8, 10, 12, 16], [5, 6, 7, 8]];
   const update = () => {
-    ui.panel.querySelector('#beats').innerHTML = pattern
-      .map(
-        (v, i) =>
-          '<span class="beat ' + (i < hit ? 'sounded' : '') + '">' + (v === 2 ? '∩∩' : '∩') + '</span>'
-      )
-      .join(' ');
+    ui.panel.querySelector('#beats').innerHTML =
+      '<span class="beat" aria-label="First trail: 4, 8, then unknown">∩ 4 · 8 · ?</span> ' +
+      '<span class="beat" aria-label="Second trail: 6, then unknown">∩ 6 · ?</span>';
+    ui.panel.querySelector('#echo-ask').textContent = stage
+      ? 'Beat 5 is now. How many more beats to 12?' : 'On which beat do both hoofbeats first land together?';
+    ui.panel.querySelector('#echo-pick').innerHTML = answers[stage].map(n =>
+      '<button data-beat="' + n + '">' + n + '</button>').join('');
   };
   update();
-  ui.panel.onclick = (e) => {
+  ui.panel.onclick = e => {
     const b = e.target.closest('[data-beat]');
     if (!b) return;
-    if (Number(b.dataset.beat) !== pattern[hit]) {
-      hit = 0;
-      view.report('Ripple steps back. Start with the two pairs.', 0);
-      update();
-      return;
+    if (Number(b.dataset.beat) !== [12, 7][stage]) {
+      return view.report(stage ? 'Count only the beats after 5.' : 'Keep adding 4 on one trail and 6 on the other.', stage);
     }
-    hit++;
+    if (stage) return view.finish();
+    stage = 1;
+    view.report('Two hoofbeats land together.', 1);
     update();
-    if (hit === pattern.length) {
-      view.finish();
-      return;
-    }
-    view.report(hit <= 2 ? 'Ripple turns an ear to the echo.' : 'Ripple comes closer.', hit * 0.65);
   };
 }
 const wards = [
-  { groups: 2, per: 3, options: [5, 6, 8] },
-  { groups: 2, per: 4, options: [8, 6, 9] },
-  { groups: 3, per: 3, options: [6, 8, 9] }
+  { clue: 'Three flames and two embers make 18 lights. Each flame is worth 4.',
+    question: 'How many lights in one ember?', art: '✦4 · ✦4 · ✦4 · ◇? · ◇?', answer: 3, options: [2, 3, 4, 6],
+    hint: 'The flames use 12. Share the rest between two embers.' },
+  { clue: 'One flame and two embers.', question: 'How many lights now?', art: '✦4 · ◇ · ◇', answer: 10,
+    options: [7, 9, 10, 12], hint: 'Add the flame and both embers.' }
 ];
 function cleanse(h, ui) {
-  let stage = 0,
-    charged = false;
-  const view = setup(
-    h,
-    ui,
-    'Ember · Break the shadow',
-    'Choose one light per spark. Then tap the knot on the shadow.',
-    '<div class="game"><div class="shade-band" aria-hidden="true">〰 ◆ 〰 ◆ 〰 ◆ 〰</div><div class="artline" id="knots"></div><div class="kit" id="lights"></div></div>'
-  );
+  let stage = 0, charged = false;
+  const view = setup(h, ui, 'Ember · Break the shadow', 'Light the two knots to free Ember.',
+    '<div class="game taming"><p id="ward-clue"></p><div class="artline" id="knots" aria-hidden="true"></div><p id="ward-ask"></p><div class="kit" id="lights"></div></div>');
   const knot = document.createElement('button');
   knot.className = 'shadow-knot';
-  knot.disabled = true;
-  knot.textContent = 'Shadow knot';
   knot.setAttribute('aria-label', 'Unbind shadow knot');
   ui.panel.querySelector('.vignette').append(knot);
   const update = () => {
-    const ward = wards[stage];
-    ui.panel.querySelector('#knots').innerHTML = Array.from(
-      { length: ward.groups },
-      () =>
-        '<span class="knot" aria-label="' + ward.per + ' sparks">' + '✧'.repeat(ward.per) + '</span>'
-    ).join(' ');
-    ui.panel.querySelector('#lights').innerHTML = ward.options
-      .map((n) => '<button data-light="' + n + '">' + n + ' lights</button>')
-      .join('');
-    ui.panel.querySelector('.shade-band').style.opacity = String(1 - stage * 0.28);
+    const w = wards[stage];
+    ui.panel.querySelector('#ward-clue').textContent = w.clue;
+    ui.panel.querySelector('#ward-ask').textContent = w.question;
+    ui.panel.querySelector('#knots').textContent = w.art;
+    ui.panel.querySelector('#lights').innerHTML = w.options.map(n =>
+      '<button data-light="' + n + '" ' + (charged ? 'disabled' : '') + '>' + n + '</button>').join('');
     knot.textContent = charged ? 'Unbind ✧' : '◆ Knot';
     knot.disabled = !charged;
     knot.style.left = 51 - stage * 7 + '%';
   };
   update();
-  ui.panel.onclick = (e) => {
+  ui.panel.onclick = e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b === knot && charged) {
       charged = false;
-      stage++;
-      if (stage === wards.length) {
+      if (++stage === wards.length) {
         knot.remove();
-        view.finish();
-        return;
+        return view.finish();
       }
-      view.report('A knot breaks. The shadow pulls away from Ember.', stage);
+      view.report('The first knot breaks. Each ember holds 3.', stage);
       update();
       return;
     }
-    if (!b.hasAttribute('data-light')) return;
+    if (!b.hasAttribute('data-light') || charged) return;
     const w = wards[stage];
-    charged = Number(b.dataset.light) === w.groups * w.per;
-    view.report(
-      charged
-        ? 'Your lantern glows. Tap the knot on the shadow.'
-        : 'The knot holds. Count the sparks in each group and try again.',
-      stage
-    );
+    charged = Number(b.dataset.light) === w.answer;
+    view.report(charged ? 'Your lantern glows. Tap the knot.' : w.hint, stage);
     update();
   };
 }
