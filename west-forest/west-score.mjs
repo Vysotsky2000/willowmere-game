@@ -83,5 +83,14 @@ export const westScores = [
   part('west-thicket','A Call Through Alder',68,2,forestRoots,forestTune,forest(false),true,'alder'),
   part('west-thicket-moon','A Call Through Alder · Moonlight',58,2,forestRoots,forestTune,forest(true),true,'alder'),
   part('west-tackling','Seven Loose Buckles',128,2,tackRoots,tackTune,buckles),
-  part('west-ringward','Rings Under Root',96,2,rootBass,rootTune,rings)
+  part('west-ringward','Rings Under Root',96,2,rootBass,rootTune,rings),
+  part('west-roam-root','Something under the Moss',102,2,rootBass,rootTune,({beat,note,root,play,thump})=>{
+    if(beat===0||beat===5){play(root-12,beat===0?4.8:1.7,.119,'drone');thump(beat===0);}
+    if(note)play(note-7,1.1,.091,beat%2?'pluck':'reed');
+  }),
+  part('west-roam-light','Lantern with a Hollow Flame',106,2,forestRoots,forestTune,({bar,beat,note,root,play,thump})=>{
+    if(beat===0)play(root-12,4,.092,'strings');
+    if(beat===1||beat===4){play(root+18,1,.108,'bell');if(bar%3===0)thump(false);}
+    if(note)play(note+5,1.27,.085,'flute');
+  })
 ];

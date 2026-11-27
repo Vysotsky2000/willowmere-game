@@ -1,4 +1,4 @@
-import { westScores } from './west-score.mjs';
+import { westScores } from './west-score.mjs?v=roam1';
 
 const muteKey='willowmere-overworld-music-enabled-v1';
 const volumeKey='willowmere-west-music-volume-v1';

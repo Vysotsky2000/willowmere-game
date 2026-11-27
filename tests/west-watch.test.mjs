@@ -44,7 +44,7 @@ test('placing a ward can be revised; a wave resolves only at its predicted physi
   for(let i=0;i<2;i++){s=playWatch(playWatch(s,'ward',2),'catch');if(!i)s=playWatch(s,'next');}
   assert.equal(s.phase,'driven');assert.deepEqual(playWatch(s,'again'),beginWatch('ringward'));
 });
-test('all five original scores carry a 16-bar phrase and repeat on their own downbeat',()=>{
+test('all seven West Forest scores carry a 16-bar phrase and repeat on their own downbeat',()=>{
   const signatures=new Set();
   for(const c of westScores) {
     const sequence=begin=>{
@@ -58,7 +58,8 @@ test('all five original scores carry a 16-bar phrase and repeat on their own dow
     const bars=sequence(0);assert.deepEqual(bars,sequence(c.meter*16));assert.ok(bars.length>60);
     signatures.add(JSON.stringify(bars));assert.ok(bars.some(row=>row[0]===0));
   }
-  assert.equal(signatures.size,5);assert.equal(westScores.filter(c=>c.ambient).length,3);
+  assert.equal(signatures.size,7);assert.equal(westScores.filter(c=>c.ambient).length,3);
+  assert.deepEqual(westScores.slice(-2).map(c=>c.id),['west-roam-root','west-roam-light']);
 });
 test('the two native enemy paintings have real alpha, holes and empty surroundings',async()=>{
   for(const name of ['ringward','tackling']){
