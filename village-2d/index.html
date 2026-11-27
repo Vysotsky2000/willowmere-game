@@ -1332,11 +1332,32 @@
     function inspectAlchemist(errandOnly=false){
       const s=readProgress(),stage=s.story.alchemistErrand||0;
       if(!errandOnly&&campaign.canEnter(s,'alchemistWorkshop')){
-        questPanel('Alchemist’s Workshop',s.story.alchemistWorkshopComplete?
-          'The workshop stays open. You can read the survey sketch again, or ask about the optional garden errands.':
-          'At the mention of Ilya, the alchemist pulls back the bolt. “Come inside. If my measurements are right, the roots lead somewhere beneath Garrick’s garden.”',
-          alchemistArt,[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},
-            {label:'Ask about the garden errands',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+        if(!s.story.alchemistSearch?.rescued){
+          questPanel('Alchemist’s Workshop','Ilya’s bell rattles. No one answers. The workshop door is ajar.',
+            '/alchemist-workshop/search-attic.svg',[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},{label:'Read the garden requests',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+        }else{
+          questPanel('Alchemist’s Workshop','The alchemist nods. The workshop stays open.',
+            alchemistArt,[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},
+              {label:'Ask about the garden errands',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+        }
+        return;
+      }
+      if(errandOnly&&campaign.canEnter(s,'alchemistWorkshop')&&!s.story.alchemistSearch?.rescued){
+        const back={label:'Step away',action:'close'};
+        const choices=[[
+          'A note asks for one fallen moonwhite petal from Garrick’s garden.',
+          {label:'I’ll bring a petal',action:'alchemist-accept-bloom',primary:true}
+        ],[
+          s.inventory.gardenPetal?'Leave the petal in the marked tray.':'Look for one fallen petal at Garrick’s garden.',
+          s.inventory.gardenPetal?{label:'Leave the petal',action:'alchemist-deliver',primary:true}:null
+        ],[
+          'A second note asks for a loose black root by the garden wall.',
+          {label:'I’ll look for the root',action:'alchemist-accept-root',primary:true}
+        ],[
+          s.inventory.gardenRoot?'Leave the root in the marked tray.':'Look for a loose root by Garrick’s wall.',
+          s.inventory.gardenRoot?{label:'Leave the root',action:'alchemist-deliver',primary:true}:null
+        ],['Both samples are in the tray.',null]][Math.min(4,Math.max(0,stage))];
+        questPanel('Garden requests',choices[0],'/alchemist-workshop/search-attic.svg',[choices[1],back].filter(Boolean));
         return;
       }
       if(stage===0){questPanel('The Alchemist · A small favour',
@@ -1369,7 +1390,9 @@
         message='He drops the black root into a stoppered jar. It taps once against the glass from the inside. The alchemist turns white and pays you without counting the coins.';}
       else{inspectAlchemist(true);return;}
       s.xp=(Number(s.xp)||0)+gainXP;s.gold=(Number(s.gold)||0)+gainGold;saveProgress(s);
-      questPanel('The Alchemist · Reward',message+' You earn '+gainXP+' XP and '+gainGold+' gold.',alchemistArt,[{label:'Leave him to his work',action:'close',primary:true}]);
+      const absent=campaign.canEnter(s,'alchemistWorkshop')&&!s.story.alchemistSearch?.rescued;
+      questPanel('The Alchemist · Reward',(absent?'You leave the sample and take the reward beside the tray.':message)+' You earn '+gainXP+' XP and '+gainGold+' gold.',
+        absent?'/alchemist-workshop/search-attic.svg':alchemistArt,[{label:absent?'Step away':'Leave him to his work',action:'close',primary:true}]);
     }
     function enterGardenRoots(){
       if(!campaign.canEnter(readProgress(),'gardenRoots'))return;

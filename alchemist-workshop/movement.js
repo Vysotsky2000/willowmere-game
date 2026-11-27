@@ -5,6 +5,7 @@
 const geometry=typeof module==='object'&&module.exports?require('../indoor-geometry.js'):root.WillowmereIndoorGeometry;
 let layout=root.WillowmereWorkshopLayout;
 if(typeof module==='object'&&module.exports){layout=require('./room-layout.js').layout;}
+function create(layout){
 const {walkable}=geometry.create(layout);
 const W=1024,H=1536;
 function segmentOpen(x,y,xx,yy){
@@ -67,7 +68,9 @@ function findPath(start,target,snap=false){
  }
  return trimmed;
 }
-const api={W,H,layout,walkable,segmentOpen,move,findPath};
+return {W,H,layout,walkable,segmentOpen,move,findPath};
+}
+const api={...create(layout),create};
 if(typeof module==='object'&&module.exports)module.exports=api;
 root.WillowmereWorkshopMovement=api;
 })(typeof window!=='undefined'?window:globalThis);

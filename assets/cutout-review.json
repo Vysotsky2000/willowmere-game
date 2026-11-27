@@ -1,6 +1,11 @@
 {
   "version": 1,
   "assets": [
+    {"path":"alchemist-workshop/ink-moth-v1.svg","role":"cutout","kind":"character","usage":"The Ink Moth in the workshop attic and its arithmetic fight.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the painted wings, body, legs and antennae. Alpha around the whole silhouette, no floor or scene."}},
+    {"path":"alchemist-workshop/valve-gnawer-v1.svg","role":"cutout","kind":"character","usage":"The Valve Gnawer in the cellar and its arithmetic fight.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted tank valves are part of the creature. No ground, pipes outside the silhouette, or detached shadow."}},
+    {"path":"alchemist-workshop/search-attic.svg","role":"scene","usage":"Painterly workshop attic room, full-scene background.","reason":"Whole opaque painting behind the hero. It never enters the foreground pass; collisions use measured wall bases."},
+    {"path":"alchemist-workshop/search-cellar.svg","role":"scene","usage":"Painterly workshop cellar room, full-scene background.","reason":"Whole opaque painting behind the hero. It never enters the foreground pass; collisions use measured wall bases."},
+    {"path":"alchemist-workshop/search-refuge.svg","role":"scene","usage":"Painterly workshop refuge room, full-scene background.","reason":"Whole opaque painting behind the hero. It never enters the foreground pass; collisions use measured wall bases."},
     {"path":"assets/dressing-room/stone-greatsword.svg","role":"cutout","kind":"prop","usage":"Held slate greatsword in the Try On portrait.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the slate blade, leather grip, and crossguard. No hand, ground or cast shadow."}},
     {"path":"assets/dressing-room/iron-greatsword.svg","role":"cutout","kind":"prop","usage":"Held iron greatsword in the Try On portrait.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only pitted iron, crossguard, leather grip and bronze pommel. No scenery or cast shadow."}},
     {"path":"shop/forge/bench.svg","role":"cutout","kind":"prop","usage":"Forge battle bench in front of the hidden thief.","review":{"checkerboard":true,"noTerrain":true,"notes":"Original painted bench rail, fittings, tools, legs and shelf contents. Clear air beneath the rail and between feet."}},
