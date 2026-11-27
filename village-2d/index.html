@@ -3692,10 +3692,11 @@
     const startParams=new URLSearchParams(location.search),startRoute=startParams.get('route');
     if(!profiles.selectedExplicitly()||startParams.get('characters')==='1')
       openCharacters();
-    else if(startRoute==='worn-shield'||startRoute==='bellkeepers-cottage'||startRoute==='garden-roots'||startRoute==='old-mill'){
+    else if(startRoute==='worn-shield'||startRoute==='bellkeepers-cottage'||startRoute==='alchemist-workshop'||startRoute==='garden-roots'||startRoute==='old-mill'){
       const state=readProgress(),next=campaign.describe(state).next;
       if(startRoute==='worn-shield'&&next==='shop')showVillageMap('shop');
       if(startRoute==='bellkeepers-cottage'&&next==='forestCottage')showVillageMap('forestCottage');
+      if(startRoute==='alchemist-workshop'&&next==='alchemistWorkshop')showVillageMap('alchemistWorkshop');
       if(startRoute==='garden-roots'&&next==='gardenRoots'&&campaign.canEnter(state,'gardenRoots'))showVillageMap('gardenRoots');
       if(startRoute==='old-mill'&&!next&&state.story.gardenRootsComplete&&state.inventory.millRootToken&&!state.story.sluiceWardenDefeated)showVillageMap();
       const url=new URL(location.href);

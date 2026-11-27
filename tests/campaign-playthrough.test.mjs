@@ -150,7 +150,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bell.handbell();choices[0].act();next('forestCottage',/fight the Bellwraith/);
  run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Speak to Ilya/);
  bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
- assert.deepEqual(Array.from(choices,c=>c.label),['Back to village','Ask about the forest']);
+ assert.deepEqual(Array.from(choices,c=>c.label),['Find the Workshop','Ask about the forest']);
 
  next('alchemistWorkshop',/measure the extract/);
  assert.equal(workshop.answer(s,7),'incorrect');next('alchemistWorkshop',/measure/);
