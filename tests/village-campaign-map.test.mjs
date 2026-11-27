@@ -73,7 +73,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.doesNotMatch(rendered,/Lantern Tavern|House of Books|Worn Shield|Bellkeeper/);
  context.showVillageMap('shop');assert.doesNotMatch(rendered,/village-map-follow-shop/);
  context.followVillageMap('shop');assert.equal(context.destination,null);
- context.followVillageMap('healer');assert.equal(JSON.stringify(context.destination),'{"x":438,"y":563}');
+ context.followVillageMap('healer');assert.equal(JSON.stringify(context.destination),'{"x":438,"y":563,"campaignId":"healer"}');
  state={story:{healerRescued:true},inventory:{healerCottageMap:true}};
  context.showHealerMap();assert.match(rendered,/Next: 2\. Lantern Tavern/);
  assert.match(rendered,/data-sheet-action="track-rat-packs">Track rat packs/);

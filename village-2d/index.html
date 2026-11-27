@@ -218,7 +218,14 @@
       !!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
     const message=document.querySelector('#message'),note=document.querySelector('#note');
     const interact=document.querySelector('#interact'),resumeStableButton=document.querySelector('#resume-stable-road');
-    resumeStableButton.onclick=followStableLane;
+    resumeStableButton.onclick=()=>{
+      if(!pausedCampaignRoad){followStableLane();return;}
+      const id=pausedCampaignRoad;
+      if(followVillageMap(id)||campaign.describe(readProgress()).next!==id){
+        pausedCampaignRoad=null;
+        resumeStableButton.hidden=true;
+      }
+    };
     // Versioned raster keeps the original reference available for rollback.
     const img=new Image();
     img.fetchPriority='high';
@@ -280,7 +287,7 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='',resumeStableOnArrival=false;
+    let encounterResult='',resumeStableOnArrival=false,pausedCampaignRoad=null;
     try{
       const saved=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
       encounterResult=sessionStorage.getItem(encounterResultKey)||'';
@@ -293,6 +300,8 @@
         if(encounterResult==='defeat'){hero.x=787;hero.y=544;hero.face='down';}
         resumeStableOnArrival=encounterResult==='victory'&&
           saved.stableRoadFor===window.WillowmereProfiles.saveKey();
+        if(encounterResult==='victory'&&saved.campaignRoad?.save===window.WillowmereProfiles.saveKey()
+          &&typeof saved.campaignRoad.id==='string')pausedCampaignRoad=saved.campaignRoad.id;
       }
       const fromHealer=JSON.parse(sessionStorage.getItem(healerVillageReturnKey)||'null');
       sessionStorage.removeItem(healerVillageReturnKey);
@@ -380,7 +389,9 @@
     function launchEncounter(forcedFoe,trailSize=0){
       if(encounter.pending||changingCharacter||profiles.saveKey()!==saveKey)return;
       encounter.pending=true;encounter.count++;
-      const stableRoadFor=typeof forcedFoe!=='string'&&route.length&&destination?.westStable?saveKey:null;
+      const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
+      const stableRoadFor=naturalRoad&&destination?.westStable?saveKey:null;
+      const campaignRoad=naturalRoad&&destination?.campaignId?{id:destination.campaignId,save:saveKey}:null;
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       toast(trailSize===2?'Two rats leap onto the lane!':'Something rustles in the dark…');
       document.body.classList.add('encountering');
@@ -394,7 +405,7 @@
         if(changingCharacter||profiles.saveKey()!==saveKey){
           encounter.pending=false;document.body.classList.remove('encountering');return;
         }
-        keepPlace(stableRoadFor);
+        keepPlace(stableRoadFor,campaignRoad);
         let adventure='';
         try{
           if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
@@ -464,10 +475,10 @@
     }
     function xpTarget(s){return 70+Math.max(1,statNumber(s.level,1))*30;}
     function levelReady(s){return !!s.pendingLevel||statNumber(s.xp)>=xpTarget(s);}
-    function keepPlace(stableRoadFor=null){
+    function keepPlace(stableRoadFor=null,campaignRoad=null){
       try{sessionStorage.setItem(encounterReturnKey,JSON.stringify({
         x:hero.x,y:hero.y,face:hero.face,at:Date.now(),
-        ...(stableRoadFor?{stableRoadFor}:{})
+        ...(stableRoadFor?{stableRoadFor}:{}),...(campaignRoad?{campaignRoad}:{})
       }));}catch(e){}
     }
     let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null,stepMarkerKey=null;
@@ -1864,7 +1875,7 @@
     function cancelWalk(){
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
-      route=[];destination=null;resumeStableButton.hidden=true;
+      route=[];destination=null;pausedCampaignRoad=null;resumeStableButton.hidden=true;
     }
     function walkTo(point){
       if(destination?.ratTracks||!resumeStableButton.hidden)cancelWalk();
@@ -2125,8 +2136,10 @@
       if(!house||(!house.enter&&!house.ready)||(!guide.testKit&&!house.current&&!house.enter&&!house.completed))return;
       const planned=planVillageMapRoute(id);
       if(!planned){toast('Use the thumbstick to reach the cobbled road, then reopen Village Map to follow it.',4400);return;}
-      route=planned;destination=planned.at(-1);
+      route=planned;
+      destination={...planned.at(-1),...(guide.next===id&&!guide.testKit?{campaignId:id}:{})};
       message.textContent='Following the road to '+house.name+'…';
+      return true;
     }
     function planFishingMapRoute(){
       const spot=fishing?.spot;
@@ -3636,9 +3649,15 @@
       const arrivalState=readProgress();
       const showStableResume=resumeStableOnArrival;
       resumeStableOnArrival=false;
-      resumeStableButton.hidden=!showStableResume;
+      const guide=campaign.describe(arrivalState);
+      const resumeHouse=pausedCampaignRoad&&pausedCampaignRoad===guide.next
+        ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
+      if(!resumeHouse)pausedCampaignRoad=null;
+      resumeStableButton.hidden=!showStableResume&&!resumeHouse;
+      resumeStableButton.textContent=resumeHouse?'Resume to '+resumeHouse.name:'Resume to West Stable';
       if(!destination?.westStable)message.textContent=villageArrivalHint(arrivalState,hero);
       if(showStableResume)message.textContent='Road to West Stable paused.';
+      else if(resumeHouse)message.textContent='Road to '+resumeHouse.name+' paused.';
       else if(!destination?.westStable)toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
