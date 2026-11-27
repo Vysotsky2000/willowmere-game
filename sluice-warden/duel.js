@@ -22,10 +22,10 @@
  function button(text,action){
   const b=doc.createElement('button');b.type='button';b.className='primary';b.textContent=text;b.onclick=action;return b;
  }
- function transitionTo(text,label,action){
+ function transitionTo(text,label,action,extra=null){
   transition.replaceChildren();
   const p=doc.createElement('p');p.textContent=text;const b=button(label,action);
-  transition.append(p,b);
+  transition.append(p);if(extra)transition.append(extra);transition.append(b);
   transition.hidden=false;b.focus?.({preventScroll:true});
  }
  function render(focus=null,fresh=false){
@@ -70,20 +70,32 @@
  }
  $('begin-duel').onclick=begin;
  if(entered.story?.sluiceWardenDefeated)status.textContent='You already opened the gate. Replay the duel for practice.';
+ function rewardReceipt(){
+  const receipt=doc.createElement('ul');receipt.className='reward-receipt';receipt.setAttribute('aria-label','New rewards');
+  for(const [name,where,icon] of [['Mill Gatekeeper','Pack · Badges',root.WillowmereBadgeArt?.url('mill-gatekeeper')],['Sluice seal','Pack · Finds',null]]){
+   const row=doc.createElement('li'),words=doc.createElement('div'),label=doc.createElement('strong'),place=doc.createElement('small');
+   const mark=doc.createElement(icon?'img':'span');
+   if(icon){mark.src=icon;mark.alt='';}else{mark.textContent='◇';mark.setAttribute('aria-hidden','true');}
+   mark.className='reward-mark';label.textContent=name;place.textContent=where;
+   words.append(label,place);row.append(mark,words);receipt.append(row);
+  }
+  return receipt;
+ }
  let stored=false;
  function victory(){
   if(stored)return;stored=true;
   root.WillowmereBattleMusic?.start('sluice-chamber');
   const save=read(),result=game.claim(save,battle);
-  let line;
+  let line,saved=false;
   if(result==='earned'){
    try{
     storage.setItem(key,JSON.stringify(save));
-    line='The Warden yields. You find a sluice seal engraved with the same root marks seen beneath Garrick’s garden.';
-   }catch{line='The gate opens, but this browser could not save the seal.';}
-  }else line=result==='already'?'The Warden yields again. Your seal is already recorded.':'The Warden yields. Test Kit mode does not award a seal.';
+    line='The Warden yields. The seal bears Garrick’s root marks.';
+    saved=true;
+   }catch{line='The gate opens, but this browser could not save the rewards.';}
+  }else line=result==='already'?'The gate stays open. No new rewards.':'Practice victory. No rewards in Test Kit mode.';
   status.textContent='Victory · The sluice gate opens.';
-  transitionTo(line,'Return to the Old Mill',canReturn);
+  transitionTo(line,'Return to the Old Mill',canReturn,saved?rewardReceipt():null);
  }
  function choose(side,value,node){
   clearWrong();
