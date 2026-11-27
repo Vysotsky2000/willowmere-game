@@ -16,7 +16,10 @@ class Quiet(SimpleHTTPRequestHandler):
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
     Thread(target=host.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
+    launch = dict(executable_path=os.getenv('WM_CHROME'))
+    if trust := os.getenv('WM_TRUST_HOME'):
+        launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
+    browser = pw.chromium.launch(**launch)
     base = os.getenv('WM_WORKSHOP_URL', f'http://127.0.0.1:{host.server_port}').rstrip('/')
     errors = []
     for width, height in ((393, 852), (320, 680)):
@@ -43,6 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 finally:
                     page.keyboard.up('ArrowUp')
         expect(page.locator('#hint')).to_have_text('Measure the extract at the bench.', timeout=15000)
+        expect(button('Find the garden')).to_be_hidden()
         approach()
         button('Measure the extract').tap()
         chart = page.get_by_role('img', name='3 vials, 4 mL in each.')
@@ -72,16 +76,31 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         assert state['inventory'] == {**before['inventory'],'gardenSurveySketch':True}, state
         assert state['story'] == {**before['story'],'alchemistWorkshopComplete':True}, state
         assert state['gold'] == before['gold'] and state['xp'] == before['xp']
+        expect(button('Find the garden')).to_be_hidden()
         button('Keep exploring').tap()
+        shortcut = button('Find the garden')
+        expect(shortcut).to_be_visible()
+        if os.getenv('WM_WORKSHOP_SHOT'):
+            page.screenshot(path=f'{os.environ["WM_WORKSHOP_SHOT"]}-shortcut-{width}.png')
+        a, b = shortcut.bounding_box(), button('Read survey sketch').bounding_box()
+        assert a['height'] >= 44 and a['y']+a['height'] <= b['y'] and a['x']+a['width'] <= width
         expect(page.locator('#hint')).to_have_text('Next: Find Garrick’s garden on the Village Map.')
-        hud, leave = page.locator('#hint').bounding_box(), button('↶ Village').bounding_box()
-        assert hud['x'] + hud['width'] < leave['x']
+        hud = page.locator('#hint').bounding_box()
+        for control in (button('↶ Village'), page.locator('.wm-room-fullscreen'), button('♫ Music on')):
+            if control.is_visible():
+                top = control.bounding_box()
+                assert hud['y'] >= top['y'] + top['height'] + 3, (hud,top)
         page.reload()
+        expect(shortcut).to_be_visible()
         approach()
         button('Read survey sketch').tap()
         expect(page.get_by_text(clue)).to_be_visible()
         assert read()['inventory'] == state['inventory']
-        button('Find Garrick’s garden').tap()
+        if width == 393:
+            button('Keep exploring').tap()
+            shortcut.tap()
+        else:
+            button('Find Garrick’s garden').tap()
         expect(page).to_have_url(f'{base}/village-2d/')
         expect(page.locator('[data-map-marker="gardenRoots"]')).to_have_attribute('aria-pressed','true')
         expect(page.get_by_label('Current objective')).to_contain_text('Beneath Garrick’s Garden')
@@ -104,6 +123,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
           localStorage.setItem('willowmere-selected-character-v1','1');
           localStorage.setItem('{KEY}',{json.dumps(json.dumps(state))});
         }}''')
+        if lock=='after garden':
+            page.goto(f'{base}/alchemist-workshop/')
+            expect(page.locator('#hint')).to_have_text('Read the survey sketch at the bench.',timeout=20000)
+            expect(page.get_by_role('button',name='Find the garden',exact=True)).to_be_hidden()
         page.goto(f'{base}/village-2d/?route=garden-roots')
         expect(page).to_have_url(f'{base}/village-2d/')
         expect(page.get_by_label('Current objective')).not_to_be_visible()
