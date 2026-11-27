@@ -1,5 +1,5 @@
 """Walk into both forest skirmishes through the actual West Forest UI."""
-import json,os,re
+import json,os,re,time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
@@ -7,8 +7,19 @@ from threading import Thread
 from playwright.sync_api import expect,sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 KEY='math-quest-willowmere-v3'
+ART_PROBE=os.getenv('WM_WEST_ROAM_ART_PROBE','')
+if ART_PROBE and os.getenv('WM_WEST_ROAM_URL'):
+    raise ValueError('Run simulated art faults on the local fixture only')
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_):pass
+    def do_GET(self):
+        art=self.path.partition('?')[0]
+        if ART_PROBE=='slow' and art.endswith(('/skirmishes/rootlurker.svg','/skirmishes/lantern-thief.svg')):
+            time.sleep(2.4)
+        if ART_PROBE=='missing' and art.endswith('/skirmishes/lantern-thief.svg'):
+            self.send_error(404)
+            return
+        super().do_GET()
     def copyfile(self,source,out):
         try:super().copyfile(source,out)
         except (BrokenPipeError,ConnectionResetError):pass
@@ -64,6 +75,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         old=coords();page.keyboard.down('ArrowRight');page.wait_for_timeout(260);page.keyboard.up('ArrowRight')
         assert coords()==old
         page.wait_for_function("document.querySelector('link[data-forest-skirmish-css]').sheet !== null")
+        art=dialog.locator('.fsk-art')
+        caption=art.locator('figcaption')
+        if ART_PROBE=='slow':
+            expect(art).to_have_attribute('data-paint','pending')
+            expect(caption).to_be_visible()
+            shot('art-pending')
+        expect(art).to_have_attribute('data-paint','ready',timeout=15000)
+        expect(caption).to_be_hidden()
         shot('area')
         dims=page.locator('.fsk-clearing').get_attribute('aria-label')
         a,z=map(int,re.findall(r'\d+',dims))
@@ -77,6 +96,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         page.evaluate('window.roamTestAdvance=17000')
         encounter(i)
         expect(dialog.get_by_role('heading',name='Lantern Thief')).to_be_visible()
+        if ART_PROBE=='missing':
+            expect(art).to_have_attribute('data-paint','missing',timeout=12000)
+            expect(caption).to_be_visible()
+            expect(caption).to_have_text('The creature stays in shadow.')
+            expect(dialog.get_by_role('button',name='Raise the lantern')).to_be_enabled()
+        else:
+            expect(art).to_have_attribute('data-paint','ready',timeout=15000)
         shot('subtraction')
         dialog.get_by_role('button',name='Retreat').tap()
         expect(dialog).to_have_count(0)

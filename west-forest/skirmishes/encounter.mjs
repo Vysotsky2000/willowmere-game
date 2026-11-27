@@ -19,7 +19,7 @@ let serial=0,active=null;
 function styles(){
   let l=document.querySelector('link[data-forest-skirmish-css]');
   if(!l){
-    l=document.createElement('link');l.rel='stylesheet';l.href=url('encounter.css');l.dataset.forestSkirmishCss='';document.head.append(l);
+    l=document.createElement('link');l.rel='stylesheet';l.href=url('encounter.css?v=art-ready1');l.dataset.forestSkirmishCss='';document.head.append(l);
   }
 }
 /**
@@ -53,9 +53,18 @@ export function openForestSkirmish({kind,onFinish=()=>{},signal,rng=Math.random,
   }
   function controls(){return kind==='rootlurker'?area():subtraction();}
   d.innerHTML='<div class="fsk-card"><header><span>WEST FOREST</span><h2 id="'+id+'-title">'+f.name+'</h2>'+btn('retreat','Retreat','fsk-away')+'</header>'+
-    '<figure class="fsk-art"><img src="'+url(f.art)+'" alt="'+f.description+'"><div class="fsk-swarm" aria-hidden="true"></div><div class="fsk-fx" aria-hidden="true"></div></figure>'+
+    '<figure class="fsk-art" data-paint="pending"><figcaption aria-hidden="true">Something moves in the dark.</figcaption><img decoding="async" src="'+url(f.art)+'" alt="'+f.description+'"><div class="fsk-swarm" aria-hidden="true"></div><div class="fsk-fx" aria-hidden="true"></div></figure>'+
     '<section><p role="status" aria-live="polite" id="'+id+'-prompt" class="fsk-prompt">'+f.prompt+'</p><div class="fsk-board">'+controls()+'</div></section></div>';
   const one=s=>d.querySelector(s),board=one('.fsk-board'),hint=one('.fsk-prompt');
+  const art=one('.fsk-art'), picture=art.querySelector('img');
+  const updatePaint=()=>{
+    if(!picture.complete)return;
+    art.dataset.paint=picture.naturalWidth?'ready':'missing';
+    if(!picture.naturalWidth)art.querySelector('figcaption').textContent='The creature stays in shadow.';
+  };
+  picture.addEventListener('load',updatePaint,{once:true});
+  picture.addEventListener('error',updatePaint,{once:true});
+  updatePaint();
   function updateJar(){
     for(const [key,n] of [['tens',tens],['ones',ones]]){
       const slider=one('input[data-key="'+key+'"]');
