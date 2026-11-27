@@ -31,6 +31,7 @@
     .music-toggle[aria-pressed="true"] {border-color:#d6b579;background:#344c45e8;}
     .music-toggle:focus-visible {outline:2px solid #e8c78f;outline-offset:3px;}
     #message { color:#e5c990; }
+    #resume-stable-road {min-width:0;max-width:100%;margin-top:5px;border-color:#d6b579;background:#364c40;}
     a.back { pointer-events:auto;display:inline-block;flex:none;text-decoration:none;color:#f7e1b8;border:1px solid #a88d64;background:#101e23e8;padding:10px;border-radius:9px;font:600 12px system-ui,sans-serif;box-shadow:0 4px 12px #0008; }
     .bottom {position:fixed;inset:auto 0 calc(14px + env(safe-area-inset-bottom));pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;gap:8px;}
     .tools button { -webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;color:#ffebbd;background:linear-gradient(160deg,#264149dc,#0d2028e8);border:1px solid #ad9469b8;border-radius:13px;box-shadow:0 4px 14px #000a,inset 0 1px 1px #ffffff20;font:700 13px system-ui,sans-serif; }
@@ -120,7 +121,7 @@
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
-  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button></div><div class="hud-view-controls"><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button><button type="button" class="music-toggle" id="village-fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="fs-exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button></div></div>
+  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small><button type="button" id="resume-stable-road" class="music-toggle" hidden>Resume to West Stable</button><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button></div><div class="hud-view-controls"><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button><button type="button" class="music-toggle" id="village-fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="fs-exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button></div></div>
   <div id="village-fullscreen-message" role="status"></div>
   <div class="note" id="note" role="status"></div>
   <div class="bottom">
@@ -183,7 +184,8 @@
     const mobileLightweight=innerWidth<700||
       !!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
     const message=document.querySelector('#message'),note=document.querySelector('#note');
-    const interact=document.querySelector('#interact');
+    const interact=document.querySelector('#interact'),resumeStableButton=document.querySelector('#resume-stable-road');
+    resumeStableButton.onclick=followStableLane;
     // Versioned raster keeps the original reference available for rollback.
     const img=new Image();
     img.fetchPriority='high';
@@ -245,7 +247,7 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='';
+    let encounterResult='',resumeStableOnArrival=false;
     try{
       const saved=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
       encounterResult=sessionStorage.getItem(encounterResultKey)||'';
@@ -256,6 +258,8 @@
         hero.y=Math.max(22,Math.min(H-22,saved.y));
         if(['up','down','left','right'].includes(saved.face))hero.face=saved.face;
         if(encounterResult==='defeat'){hero.x=787;hero.y=544;hero.face='down';}
+        resumeStableOnArrival=encounterResult==='victory'&&
+          saved.stableRoadFor===window.WillowmereProfiles.saveKey();
       }
       const fromHealer=JSON.parse(sessionStorage.getItem(healerVillageReturnKey)||'null');
       sessionStorage.removeItem(healerVillageReturnKey);
@@ -343,7 +347,8 @@
     function launchEncounter(forcedFoe,trailSize=0){
       if(encounter.pending||changingCharacter||profiles.saveKey()!==saveKey)return;
       encounter.pending=true;encounter.count++;
-      route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();
+      const stableRoadFor=typeof forcedFoe!=='string'&&route.length&&destination?.westStable?saveKey:null;
+      route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       toast(trailSize===2?'Two rats leap onto the lane!':'Something rustles in the dark…');
       document.body.classList.add('encountering');
       let foe=typeof forcedFoe==='string'?forcedFoe:trailSize===2?'rat':encounterFoe();
@@ -356,7 +361,7 @@
         if(changingCharacter||profiles.saveKey()!==saveKey){
           encounter.pending=false;document.body.classList.remove('encountering');return;
         }
-        keepPlace();
+        keepPlace(stableRoadFor);
         let adventure='';
         try{
           if(developerMode||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
@@ -426,9 +431,10 @@
     }
     function xpTarget(s){return 70+Math.max(1,statNumber(s.level,1))*30;}
     function levelReady(s){return !!s.pendingLevel||statNumber(s.xp)>=xpTarget(s);}
-    function keepPlace(){
+    function keepPlace(stableRoadFor=null){
       try{sessionStorage.setItem(encounterReturnKey,JSON.stringify({
-        x:hero.x,y:hero.y,face:hero.face,at:Date.now()
+        x:hero.x,y:hero.y,face:hero.face,at:Date.now(),
+        ...(stableRoadFor?{stableRoadFor}:{})
       }));}catch(e){}
     }
     let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null,stepMarkerKey=null;
@@ -1814,11 +1820,11 @@
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     function cancelWalk(){
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
-      else if(destination)message.textContent=villageArrivalHint(readProgress(),hero);
-      route=[];destination=null;
+      else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
+      route=[];destination=null;resumeStableButton.hidden=true;
     }
     function walkTo(point){
-      if(destination?.ratTracks)cancelWalk();
+      if(destination?.ratTracks||!resumeStableButton.hidden)cancelWalk();
       let building=buildings.find(b=>within(point,b.footprint));
       if(building)point={x:building.entry[0],y:building.entry[1]};
       if(!building&&free(point.x,point.y)&&lineFree(hero,point)){route=[point];destination=point;message.textContent='Walking across open ground';return;}
@@ -1868,9 +1874,11 @@
       if(bridleSign.complete&&bridleSign.naturalWidth)ctx.drawImage(bridleSign,bridlePost.x-15,bridlePost.y-54,30,55);
     }
     function followStableLane(){
+      if(!ready||encounter.pending||riverSwim.isActive())return;
       const planned=exactRoadRoute(hero,stableLane,true);
       if(!planned){toast('Reach the cobbled road, then follow the stable sign.');return;}
-      closeSheet();route=planned.points;destination=planned.end;
+      closeSheet();resumeStableButton.hidden=true;
+      route=planned.points;destination={...planned.end,westStable:true};
       message.textContent='Follow the horseshoe sign to West Stable.';
     }
     const westernHunt={x:303,y:578};
@@ -3583,8 +3591,12 @@
       canvas.dataset.invalidRoads=invalidRoadSegments.map(s=>`${s.x1},${s.y1}-${s.x1+s.vx},${s.y1+s.vy}`).join(';');
       }
       const arrivalState=readProgress();
+      const showStableResume=resumeStableOnArrival;
+      resumeStableOnArrival=false;
+      resumeStableButton.hidden=!showStableResume;
       message.textContent=villageArrivalHint(arrivalState,hero);
-      toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
+      if(showStableResume)message.textContent='Road to West Stable paused.';
+      else toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':
