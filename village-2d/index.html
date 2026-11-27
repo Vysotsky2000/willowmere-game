@@ -354,7 +354,7 @@
       encounter.walked=0;encounter.next=pacing.nextDistance(state);
       encounter.readyAt=performance.now()+pacing.openingGrace(state,result);
     }
-    let encounterTimer=0,leavingRatPack=false;
+    let encounterTimer=0,encounterRecoveryTimer=0;
     let witnessTransition=false;
     let zoom=1.12,camera={x:hero.x,y:hero.y},view={w:innerWidth,h:innerHeight,dpr:1},last=0,ready=false;
     let route=[],destination=null,toastTimer=0,nearby=null,horrorPreview=null;
@@ -428,11 +428,26 @@
             const ticket=[saveKey,foe,token,natural];
             if(pack>1)ticket.push(pack);
             sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify(ticket));
-            leavingRatPack=pack>1;
-            adventure='&adventure='+encodeURIComponent(token)+(leavingRatPack?'&ratPack='+pack:'');
+            adventure='&adventure='+encodeURIComponent(token)+(pack>1?'&ratPack='+pack:'');
           }
         }catch(e){}
-        location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure);
+        // A cancelled navigation can leave this very document alive, with the
+        // transition still blocking movement. Recover only if it never left.
+        const recover=()=>{
+          clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
+          if(changingCharacter||profiles.saveKey()!==saveKey||!encounter.pending)return;
+          encounter.pending=false;
+          document.body.classList.remove('encountering');
+          try{
+            sessionStorage.removeItem(encounterReturnKey);
+            sessionStorage.removeItem('willowmere-first-battle-origin');
+          }catch(e){}
+          resetEncounters();
+          toast('The battle didn’t open. You can keep walking.',4200);
+        };
+        encounterRecoveryTimer=setTimeout(recover,8000);
+        try{location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure);}
+        catch(e){recover();}
       },320);
     }
     function releasePendingEncounterForSwim(){
@@ -667,17 +682,17 @@
       openSheet(html);
       heroButton.textContent='✦ Lv '+level;
     }
-    let healerLockCheck=null,healerAmbushLeaving=false;
+    let healerLockCheck=null;
     window.addEventListener('pageshow',event=>{
       if(event.persisted&&!sheetShade.hidden&&sheetContent.querySelector('#hero-next-title'))showCharacter();
     });
     window.addEventListener('pageshow',e=>{
       // Back can restore the pre-combat document with a spent navigation timer.
-      if(e.persisted&&(healerAmbushLeaving||leavingRatPack))location.reload();
+      if(e.persisted&&document.body.classList.contains('encountering'))location.reload();
     });
     function resumeHealerAmbush(s=readProgress()){
       if(encounter.pending||campaign.healerLock(s)!=='check'||campaign.healerLockProgress(s).ambush!=='pending')return false;
-      encounter.pending=true;healerAmbushLeaving=true;
+      encounter.pending=true;
       closeSheet();
       hero.x=438;hero.y=563;hero.face='up';
       saveVillagePosition();keepPlace();
@@ -3765,7 +3780,10 @@
     villageMapButton.onclick=()=>{stopHorrorPreview(false);showVillageMap();};
     villageMapButton.textContent="⌖ Village Map";
     villageMapButton.disabled=false;
-    window.addEventListener('pagehide',saveVillagePosition);
+    window.addEventListener('pagehide',()=>{
+      clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
+      saveVillagePosition();
+    });
     document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
     const startParams=new URLSearchParams(location.search),startRoute=startParams.get('route');
     if(!profiles.selectedExplicitly()||startParams.get('characters')==='1')

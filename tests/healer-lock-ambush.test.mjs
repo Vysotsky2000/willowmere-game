@@ -37,8 +37,12 @@ test('Actual village Lock handler saves at dice press, guards duplicate callback
   window:{addEventListener(){},WillowmereSkillChallenge:{open:q=>calls.push(q)}},skillBonus:()=>0,statNumber:Number,openSheet:s=>panels.push(s),levelReady:()=>false,
   site:{id:'healerDoor',skill:'Open Lock',dc:10,xp:5,gold:0,desc:'Lock',success:'Opened'}
  };
- const between=(a,b)=>village.slice(village.indexOf(a),village.indexOf(b,village.indexOf(a)));
- vm.runInNewContext(between('    let healerLockCheck=null,','    let swimChecking=')+between('    function recordSkillResult(', '    function showBadgeBook('),ctx);
+ const between=(a,b)=>{
+  const start=village.indexOf(a),end=village.indexOf(b,start);
+  assert.ok(start>=0&&end>start,'Missing lock-handler fixture anchor: '+a);
+  return village.slice(start,end);
+ };
+ vm.runInNewContext(between('    let healerLockCheck=null;','    let swimChecking=')+between('    function recordSkillResult(', '    function showBadgeBook('),ctx);
  const start=()=>vm.runInNewContext('startSkillCheck(site)',ctx);
  const no={success:false,roll:1,skillBonus:0,mathBonus:2,total:3};
  start();calls[0].onCancel();calls[0].onRolled(no);assert.equal(a.story.healerLockFailures,undefined);
