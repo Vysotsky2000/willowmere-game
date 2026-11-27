@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"village-2d/dive-stone-bank-v1.svg","role":"scene","usage":"Freshwater stone-step backdrop for Dive.","reason":"A complete painting behind independently moving hero, light and silt."},
+    {"path":"village-2d/dive-hero-v1.svg","role":"cutout","kind":"character","usage":"Rear view of the breathing diver as an independent foreground layer.","review":{"checkerboard":true,"noTerrain":true,"notes":"Hood, hands, mantle, legs and boots only; no water or terrain belongs in this silhouette."}},
     {"path":"village-2d/surface-bank-v1.svg","role":"scene","usage":"Water-level surface swimming view.","reason":"Complete hand-painted river and distant lantern shore behind the swimmer."},
     {"path":"village-2d/surface-swimmer-v1.svg","role":"cutout","kind":"character","usage":"Rear-view swimmer, independently over the water." ,"review":{"checkerboard":true,"noTerrain":true,"notes":"Only hood, cloth, arms and hands; inspect transparent spaces and lower waterline blending at phone scale."}},
     {"path":"west-forest/woodland/fork-fern.svg","role":"cutout","kind":"prop","usage":"Raised fronds at the glade fork beside the main trail.","review":{"checkerboard":true,"noTerrain":true,"notes":"Separate upright leaflets, preserving the grassy gaps and bare ground around their stems."}},
