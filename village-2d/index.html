@@ -2738,7 +2738,7 @@
       const frame=window.WillowmereAppearance.stride(walkDistance,49.6,walkMotion);
       // Restore the original village scale; indoor characters remain larger.
       // Equipment variants still draw through the shared painted atlas system.
-      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,grounded:!riverSwim.isActive(),fallback:preparedHeroAtlas()}))return;
+      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,fallback:preparedHeroAtlas(),grounded:!riverSwim.isActive()}))return;
       // If the atlas genuinely fails, the existing drawn adventurer keeps
       // traversal playable. Never flash the old flat sprite during loading.
       if(heroWalkAtlas.complete)drawLegacyHero(g,now);
