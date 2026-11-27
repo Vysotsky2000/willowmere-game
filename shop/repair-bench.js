@@ -190,7 +190,7 @@
         return 'One ring is left over. Pick ' + fittedSize + ' rings.';
       }
       if (!mail && groups === 0) return 'Torren gives you 2 rivets. Tap the bright holes.';
-      if (!selected) return mail ? 'Pick 3 rings to mend down, or 4 to mend across.' : 'Two holes in each buckle. Pick a handful.';
+      if (!selected) return mail ? 'Pick 3 rings to mend down, or 4 to mend across.' : 'Pick 2 rivets. Then tap a glowing hole.';
       if (mail && fittedSize === 0) return selected === 3 ? 'Tap the three bright holes to mend down.' : 'Tap the four bright holes to mend across.';
       if (mail) return activeSize() === 3 ? 'Tap the next column of holes.' : 'Tap the next row of holes.';
       return 'Tap the next buckle to fit the rivets.';
@@ -213,6 +213,7 @@
         (planned && groups === 0 ? 'Tap the bright holes to fit the first patch.' : prompt());
       board.setAttribute('aria-label', done ? (mail ? 'Mended chain shirt' : 'Three fastened buckles') :
         (mail ? 'Fit rings into the chain shirt' : 'Fit rivets into the buckle'));
+      board.classList.remove('show-sockets');
       board.disabled = done || !!planning;
       pieces.hidden = !!planning && !order;
       trays.hidden = done || !!planning || planned;
@@ -334,7 +335,10 @@
               Math.abs(event.clientY - centerY) <= Math.max(23, rect.height * .72);
           });
           if (!inside) {
-            instruction.textContent = 'Aim for the bright holes on the ' + (mail ? 'mail.' : 'buckle.');
+            board.classList.remove('show-sockets');
+            void board.offsetWidth; // Restart the short clue on a repeat miss.
+            board.classList.add('show-sockets');
+            instruction.textContent = 'Tap a glowing hole.';
             return;
           }
         }
