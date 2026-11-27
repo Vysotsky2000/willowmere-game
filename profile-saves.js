@@ -1,17 +1,23 @@
 /* Willowmere character saves, shared by the village, healer and battles.
-   Slot 1 deliberately keeps the original key so an existing hero is never
-   migrated, overwritten or stranded by a failed migration. */
+   Existing heroes keep their original keys. A deleted slot gets a new backing
+   key so a stale room cannot write into the next character. */
 (() => {
   'use strict';
   const legacyKey='math-quest-willowmere-v3';
   const selectionKey='willowmere-selected-character-v1';
   const namesKey='willowmere-character-names-v1';
+  const countKey='willowmere-character-slots-v1';
+  const versionKey=slot=>'willowmere-character-generation-v1-'+slot;
+  const defaultSlots=3,maxSlots=999;
   const sessionKeys=[
     'willowmere-2d-encounter-return','willowmere-2d-encounter-result',
     'willowmere-healer-village-return','willowmere-healer-return',
     'willowmere-healer-wake','willowmere-healer-combat','willowmere-healer-monster',
     'willowmere-tavern-village-return','willowmere-tavern-return',
-    'willowmere-tavern-combat','willowmere-tavern-foe','willowmere-tavern-rat-flight'
+    'willowmere-tavern-combat','willowmere-tavern-foe','willowmere-tavern-rat-flight',
+    'willowmere-library-village-return','willowmere-library-return','willowmere-library-combat','willowmere-library-foe',
+    'willowmere-cottage-return','willowmere-cottage-combat','willowmere-cottage-foe','willowmere-shop-village-return',
+    'willowmere-workshop-return','willowmere-garden-roots-return','willowmere-sluice-return','willowmere-altar-wake'
   ];
   const classes={
     Fighter:{stats:{STR:14,DEX:12,CON:14,INT:10,WIS:10,CHA:10},skills:{Climb:2,Swim:1,Ride:1,'Open Lock':0,Spot:1,Hide:0}},
@@ -19,7 +25,7 @@
     Ranger:{stats:{STR:13,DEX:14,CON:12,INT:11,WIS:13,CHA:10},skills:{Climb:2,Swim:2,Ride:2,'Open Lock':0,Spot:3,Hide:0}},
     Cleric:{stats:{STR:12,DEX:10,CON:13,INT:10,WIS:15,CHA:12},skills:{Climb:1,Swim:1,Ride:0,'Open Lock':0,Spot:2,Hide:0}}
   };
-  const validSlot=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=3?Number(n):null;
+  const validSlot=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=maxSlots?Number(n):null;
   const storageGet=key=>{try{return localStorage.getItem(key);}catch(e){return null;}};
   const storageSet=(key,value)=>{try{localStorage.setItem(key,value);return true;}catch(e){return false;}};
   const readJSON=key=>{try{return JSON.parse(storageGet(key)||'null');}catch(e){return null;}};
@@ -28,7 +34,23 @@
     const slot=validSlot(storageGet(selectionKey));
     return slot!==null&&readSlot(slot)!==null;
   };
-  const saveKey=slot=>(validSlot(slot)||activeSlot())===1?legacyKey:legacyKey+'-slot-'+(validSlot(slot)||activeSlot());
+  const version=slot=>{
+    const n=Number(storageGet(versionKey(slot)));
+    return Number.isSafeInteger(n)&&n>0?n:0;
+  };
+  const baseKey=slot=>slot===1?legacyKey:legacyKey+'-slot-'+slot;
+  const saveKey=slot=>{
+    const id=validSlot(slot)||activeSlot(),revision=version(id);
+    return baseKey(id)+(revision?'-g-'+revision:'');
+  };
+  const occupied=slot=>!!validSlot(slot)&&storageGet(saveKey(slot))!=null;
+  const reserved=()=>Math.max(defaultSlots,validSlot(storageGet(countKey))||0);
+  const listSlots=()=>{
+    const ids=Array.from({length:reserved()},(_,i)=>i+1);
+    if(ids.length<maxSlots&&ids.every(occupied))ids.push(ids.length+1);
+    return ids;
+  };
+  const clearJourney=()=>{for(const item of sessionKeys){try{sessionStorage.removeItem(item);}catch(e){}}};
   // Test Kit was temporary: remove only its flag and virtual sword.
   // Real rank, owned gear, quests and test-era badge provenance stay intact.
   const retireTestKit=state=>{
@@ -51,19 +73,23 @@
     return state&&typeof state==='object'&&!Array.isArray(state)?state:null;
   };
   const names=()=>{const value=readJSON(namesKey);return value&&typeof value==='object'&&!Array.isArray(value)?value:{};};
+  const nameIndex=slot=>version(slot)?saveKey(slot):slot;
   const displayName=slot=>{
-    const name=names()[slot];
+    const name=names()[nameIndex(slot)];
     return typeof name==='string'&&name.trim()?name.trim():(slot===1?'Original Hero':'Hero '+slot);
   };
   const rename=(slot,name)=>{
-    if(!validSlot(slot)||!readSlot(slot))return false;
+    slot=validSlot(slot);
+    if(!slot||!readSlot(slot))return false;
     const trimmed=String(name||'').replace(/\s+/g,' ').trim().slice(0,22);
     if(!trimmed)return false;
-    return storageSet(namesKey,JSON.stringify({...names(),[slot]:trimmed}));
+    return storageSet(namesKey,JSON.stringify({...names(),[nameIndex(slot)]:trimmed}));
   };
   const create=(slot,name,className)=>{
-    if(!validSlot(slot)||readSlot(slot))return false;
-    const chosen=classes[className]?className:'Fighter';
+    slot=validSlot(slot);
+    if(!slot||occupied(slot))return false;
+    if(slot>reserved()&&(!listSlots().includes(slot)||!storageSet(countKey,String(slot))))return false;
+    const chosen=Object.prototype.hasOwnProperty.call(classes,className)?className:'Fighter';
     const preset=classes[chosen];
     const state={
       started:true,className:chosen,level:1,xp:0,hp:4,maxHp:4,gold:12,
@@ -80,15 +106,42 @@
     };
     if(!storageSet(saveKey(slot),JSON.stringify(state)))return false;
     const trimmed=String(name||'').replace(/\s+/g,' ').trim().slice(0,22);
-    if(trimmed)storageSet(namesKey,JSON.stringify({...names(),[slot]:trimmed}));
+    if(trimmed)storageSet(namesKey,JSON.stringify({...names(),[nameIndex(slot)]:trimmed}));
     return true;
   };
   const activate=slot=>{
     if(!validSlot(slot)||!readSlot(slot)||!storageSet(selectionKey,String(slot)))return false;
     // A journey-in-progress belongs to the former hero, not the new slot.
-    for(const key of sessionKeys){try{sessionStorage.removeItem(key);}catch(e){}}
+    clearJourney();
     return true;
   };
-  for(const slot of [1,2,3])readSlot(slot);
-  window.WillowmereProfiles={retireTestKit,activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,activate,classes};
+  const remove=(slot,expectedKey)=>{
+    slot=validSlot(slot);
+    if(!slot||!occupied(slot)||expectedKey!==saveKey(slot))return false;
+    const revision=version(slot),oldName=nameIndex(slot),wasActive=validSlot(storageGet(selectionKey))===slot;
+    // Commit the replacement identity first. Old tabs can only write their
+    // captured key, never resurrect this character in the newly empty slot.
+    if(!Number.isSafeInteger(revision+1)||!storageSet(versionKey(slot),String(revision+1)))return false;
+    if(wasActive){try{localStorage.removeItem(selectionKey);}catch(e){}clearJourney();}
+    const nextNames=names();
+    if(Object.prototype.hasOwnProperty.call(nextNames,oldName)){
+      delete nextNames[oldName];
+      storageSet(namesKey,JSON.stringify(nextNames));
+    }
+    try{
+      const related=[];
+      for(let i=0;i<localStorage.length;i++){
+        const item=localStorage.key(i);
+        if(typeof item!=='string'||!item.startsWith(expectedKey+'-'))continue;
+        const suffix=item.slice(expectedKey.length+1);
+        // Legacy slot 1 is a prefix of the other slots. Never touch them,
+        // or keys belonging to any later incarnation of this slot.
+        if(!/^(?:slot|g)-\d+(?:-|$)/.test(suffix))related.push(item);
+      }
+      for(const item of [expectedKey,...related]){try{localStorage.removeItem(item);}catch(e){}}
+    }catch(e){try{localStorage.removeItem(expectedKey);}catch(e){}}
+    return true;
+  };
+  for(const slot of listSlots())readSlot(slot);
+  window.WillowmereProfiles={retireTestKit,activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,activate,classes,listSlots,occupied,remove};
 })();
