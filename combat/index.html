@@ -1030,29 +1030,36 @@ if(!M.battle)return;
 M.$("battle-player-hp").innerHTML=M.hearts(M.s.hp,M.s.maxHp);
 M.$("battle-enemy-hp").innerHTML=M.hearts(M.battle.hp,M.battle.enemy.hp);
 };
-// Each creature changes the *form* of the arithmetic, not the curriculum.
-// Everything here stays in 3–9 times tables or easy two-digit sums without regrouping.
+// Repeated encounters teach a recognizable table, without repeating one fact
+// or taking away authored formats such as the crow's missing bundles.
+const battleTables=Object.freeze(Object.assign(Object.create(null),{
+ rat:[6,false], 'cellar-rats':[6,false], 'rat-duke':[6,false],
+ crow:[4,true], slime:[5,false], beetle:[7,false], veilmoth:[8,true],
+ 'briar-revenant':[9,false], candlegrin:[9,true],
+ 'cottage-wisp':[7,true], 'cursed-hairball':[8,false]
+}));
+function takeBattleMultiplier(id){
+ const fight=M.battle?.id===id?M.battle:null;
+ if(!fight)return M.dice(4)+5;
+ if(!fight.tableBag?.length){
+  const upper=[6,7,8,9], lower=[4,5], draw=pool=>pool.splice(Math.max(0,Math.min(pool.length-1,M.dice(pool.length)-1)),1)[0];
+  const next=[];
+  while(upper.length)next.push(draw(upper));
+  if(next[0]===fight.lastTableMultiplier)[next[0],next[1]]=[next[1],next[0]];
+  while(lower.length)next.push(draw(lower));
+  fight.tableBag=next;
+ }
+ return fight.lastTableMultiplier=fight.tableBag.shift();
+}
 M.creatureQuestion=function(id){
  var a,b,answer;
- if(id==='crow'){
-  a=M.dice(7)+2;b=M.dice(7)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
- }
- if(id==='veilmoth'){
-  a=M.dice(6)+3;b=M.dice(7)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
- }
- if(id==='briar-revenant'){
-  a=M.dice(6)+3;b=M.dice(6)+3;answer=a*b;
-  return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication',fact:[a,b]};
- }
- if(id==='candlegrin'){
-  a=M.dice(5)+4;b=M.dice(7)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
- }
- if(id==='cottage-wisp'){
-  a=M.dice(4)+2;b=M.dice(4)+2;answer=b;
-  return {question:a+' × ? = '+(a*b),answer:answer,kind:'Missing factor',fact:[a,b]};
+ const pattern=battleTables[id];
+ if(pattern){
+  a=pattern[0];b=takeBattleMultiplier(id);
+  const hint=a+' times table';
+  return pattern[1]?
+   {question:a+' × ? = '+(a*b),answer:b,kind:'Missing factor',fact:[a,b],hint}:
+   {question:a+' × '+b+' = ?',answer:a*b,kind:'Multiplication',fact:[a,b],hint};
  }
  // Named cottage fights add one arithmetic step without changing normal
  // walks, the tavern shade, or the special boss mechanics in other rooms.
@@ -1080,7 +1087,7 @@ M.creatureQuestion=function(id){
   a=(leftTens+2)*10+leftUnits;b=rightTens*10+rightUnits;answer=a-b;
   return {question:a+' − '+b+' = ?',answer:answer,kind:'Subtraction'};
  }
- a=M.dice(7)+2;b=M.dice(7)+2;answer=a*b;
+ a=M.dice(7)+2;b=M.dice(a===3?6:7)+(a===3?3:2);answer=a*b;
  return {question:a+' × '+b+' = ?',answer:answer,kind:'Multiplication',fact:[a,b]};
 };
 M.combatQuestion=function(){

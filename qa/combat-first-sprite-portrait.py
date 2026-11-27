@@ -108,7 +108,7 @@ async def answer(page):
     return text
 
 
-async def sample(browser, host, out, width, case, mode, baseline):
+async def sample(browser, host, out, width, case, mode, baseline, check_tables=False):
     tag = f'{width}-{case}-{mode}'
     expected = EXPECTED[case]
     ctx = await browser.new_context(viewport={'width': width, 'height': 680 if width == 320 else 852},
@@ -207,6 +207,28 @@ async def sample(browser, host, out, width, case, mode, baseline):
             await expect(page.locator('[data-rat-target]:visible')).to_have_count(2)
         if mode != 'fast':
             await page.screenshot(path=out / (tag+'-waiting.png'))
+        if check_tables and case in ('crow','pack'):
+            table=4 if case=='crow' else 6
+            def factor(question):
+                if case=='crow':
+                    match=re.fullmatch(r'4 × \? = (\d+)',question)
+                    assert match and int(match[1])%4==0,question
+                    return int(match[1])//4
+                match=re.fullmatch(r'6 × (\d+) = \?',question)
+                assert match,question
+                return int(match[1])
+            seen=[]
+            for _ in range(3):
+                await page.wait_for_function("!MQ.battle.busy")
+                await expect(page.get_by_text(f'{table} times table',exact=True)).to_be_visible()
+                current=await page.locator('#combat-question .question').inner_text()
+                multiplier=factor(current)
+                assert 6<=multiplier<=9 and multiplier not in seen,(case,seen,current)
+                seen.append(multiplier)
+                if case=='crow' and len(seen)==1:
+                    await expect(page.locator('#cn-src')).to_contain_text('Bundle of 4')
+                if len(seen)==1:await page.screenshot(path=out/(tag+'-table.png'))
+                if len(seen)<3:await answer(page)
         exercise = await answer(page)
         if mode == 'slow':
             release.set()
@@ -256,11 +278,14 @@ async def sample(browser, host, out, width, case, mode, baseline):
 
 async def main(args, base):
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--disable-gpu','--disable-dev-shm-usage'])
+        launch=dict(executable_path=os.getenv('CHROMIUM'),args=['--disable-gpu','--disable-dev-shm-usage'])
+        if trust:=os.getenv('WM_TRUST_HOME'):
+            launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
+        browser = await pw.chromium.launch(**launch)
         sem = asyncio.Semaphore(2)
         async def job(width, case, mode):
             async with sem:
-                await sample(browser, base, args.out, width, case, mode, args.baseline)
+                await sample(browser, base, args.out, width, case, mode, args.baseline, args.check_tables)
         try:
             await asyncio.gather(*(job(w,c,m) for c in args.cases for m in args.modes for w in args.widths))
         finally:
@@ -275,8 +300,9 @@ if __name__ == '__main__':
     parser.add_argument('--modes', nargs='+', choices=['slow','failed','fast'], default=['slow','failed','fast'])
     parser.add_argument('--widths',nargs='+',type=int,default=[320,393])
     parser.add_argument('--baseline',action='store_true')
+    parser.add_argument('--check-tables',action='store_true')
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(args.root))) as server:
         Thread(target=server.serve_forever,daemon=True).start()
-        asyncio.run(main(args,f'http://127.0.0.1:{server.server_port}'))
+        asyncio.run(main(args,os.getenv('WM_COMBAT_URL',f'http://127.0.0.1:{server.server_port}').rstrip('/')))

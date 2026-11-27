@@ -18,6 +18,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 def tap_answer(panel,correct=True):
     a,b,*c=map(int,re.findall(r'\d+',panel.locator('[data-swim-prompt]').inner_text()))
+    assert a>=6 and b>=6, (a,b,c)
     answer=a*b-(c[0] if c else 0)
     buttons=panel.locator('[data-swim-answer]')
     for button in buttons.all():
@@ -64,6 +65,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         swim.tap(timeout=30000)
         expect(panel).to_have_attribute('data-phase','practice')
         expect(panel.get_by_text('Try one stroke.')).to_be_visible()
+        expect(panel.locator('[data-swim-prompt]')).to_have_text('6 × 7')
         shot('start')
         panel.get_by_role('button',name='Untimed: Off').tap()
         expect(panel.get_by_role('button',name='Untimed: On')).to_have_attribute('aria-pressed','true')

@@ -155,3 +155,45 @@ test('Incorrect live answers counter once; a slow sword can win a trio with the 
   assert.equal(M.battle.hp, 0);
   assert.ok(M.battle.pack.members.every(r => r.hp === 0));
 });
+
+test('Enemy families keep one table, favor upper factors, and preserve distinct arithmetic formats', () => {
+  for (const [id,table,missing] of [
+    ['rat',6,false], ['cellar-rats',6,false], ['rat-duke',6,false],
+    ['crow',4,true], ['slime',5,false], ['beetle',7,false], ['veilmoth',8,true],
+    ['briar-revenant',9,false], ['candlegrin',9,true], ['cottage-wisp',7,true],
+    ['cursed-hairball',8,false]
+  ]) {
+    const {M} = harness({id});
+    M.battle.tableBag = null;
+    M.battle.lastTableMultiplier = null;
+    const facts = Array.from({length:12},()=>M.creatureQuestion(id));
+    for(const [i,q] of facts.entries()){
+      const [a,b]=q.fact;
+      assert.equal(a,table,id);
+      assert.equal(q.kind,missing?'Missing factor':'Multiplication',id);
+      assert.equal(q.answer,missing?b:a*b,id);
+      assert.equal(q.hint,table+' times table',id);
+      assert(b>=(i%6<4?6:4)&&b<=9,id);
+      if(i)assert.notEqual(b,facts[i-1].fact[1],id);
+    }
+    for(const start of [0,6])assert.equal(new Set(facts.slice(start,start+6).map(q=>q.fact[1])).size,6,id);
+  }
+  const {M}=harness({id:'hound'});
+  assert.match(M.creatureQuestion('hound').kind,/^(Addition|Subtraction)$/);
+});
+
+test('Ordinary roaming singles and packs both start on the same rat table',()=>{
+  for(const size of [1,2,3]){
+    const {M}=harness({size});
+    assert.equal(M.battle.badgeFact[0],6);
+    assert(M.battle.badgeFact[1]>=6);
+  }
+});
+
+test('Fallback products do not dip below 4 × 3',()=>{
+  const {M}=harness({id:'goblin'});
+  M.dice=()=>1;
+  const q=M.creatureQuestion('goblin');
+  assert.equal(q.answer,12);
+  assert.equal(q.question,'3 × 4 = ?');
+});
