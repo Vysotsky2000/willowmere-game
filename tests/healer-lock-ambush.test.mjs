@@ -25,7 +25,7 @@ test('The cottage can be picked at level one without training; only two failed r
  assert.equal(campaign.healerLockResult(reload,true).bonus,0);
  assert.equal(campaign.canEnter(reload,'healer'),true);
  assert.equal(campaign.canEnter(reload,'tavern'),false);
- assert.equal(campaign.healerLockResult({...b,testKit:true},false),null);
+ assert.equal(campaign.healerLockResult({...b,testKit:true},false).bonus,1);
 });
 test('Actual village Lock handler saves at dice press, guards duplicate callbacks and resumes the ambush',()=>{
  const a=hero(),b=hero(),calls=[],jobs=[],assignments=[],panels=[];

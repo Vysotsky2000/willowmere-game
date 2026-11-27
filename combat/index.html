@@ -619,10 +619,10 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-label="Game dialog"><div class="dialog" id="dialog"></div></div>
 <div class="toast hidden" id="toast" role="status"></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
-<link rel="stylesheet" href="/combat/level-training.css"><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
-<script src="/assets/willowmere-inventory.js?v=ratwatch1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script>
+<link rel="stylesheet" href="/combat/level-training.css"><script src="/profile-saves.js?v=normalgear1"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
+<script src="/assets/willowmere-inventory.js?v=normalgear1"></script><script src="/assets/willowmere-inventory-ui.js?v=normalgear1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
-<script src="/assets/hero-appearance-v2.js?v=outfit-demand1"></script>
+<script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
 <script src="/crow-nest.js"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=stableart1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
@@ -658,6 +658,7 @@ M.SKILL_ABILITY={Climb:"STR",Swim:"STR",Ride:"DEX","Open Lock":"DEX",Spot:"WIS",
 M.newSave=function(){return {started:false,className:"Fighter",level:1,xp:0,hp:4,maxHp:4,gold:12,weapon:0,armor:0,roamWins:0,streetWins:0,questWins:0,steps:0,worldX:1082,worldY:714,questStage:0,activeJob:null,jobProgress:0,stats:Object.assign({},M.CLASSES.Fighter.stats),skills:Object.assign({},M.CLASSES.Fighter.skills),feats:[],quest:"locked",completed:{},answeredSkills:{},winCount:0,lossCount:0,story:{lockpicksFound:false,firstBattleLootClaimed:false,healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,tavernVisited:false,tavernRatScoutsDefeated:false,tavernRatsCleared:false,tavernClueRead:false,tavernShadeCleared:false,tavernQuestComplete:false},inventory:{lockpickTools:false,healerCottageMap:false},equipment:{},shopOwned:{},shopEquip:{}};};
 M.load=function(){
 try{var data=JSON.parse(localStorage.getItem(M.KEY));if(!data||typeof data!=="object")return M.newSave();
+globalThis.WillowmereProfiles?.retireTestKit?.(data);
 var s=Object.assign(M.newSave(),data);
 if(!M.CLASSES[s.className]||!s.stats||!s.skills||!Array.isArray(s.feats))return M.newSave();
 function integer(value,fallback,min,max){return Number.isFinite(Number(value))?Math.max(min,Math.min(max,Math.floor(Number(value)))):fallback;}
@@ -1109,7 +1110,7 @@ if(M.battle.pack)ratPack.beginRound(M.battle.pack,performance.now(),document.hid
 var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
 M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.busy=false;M.animateBattle("idle");
 var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
-M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.s.testKit?'Tester’s One-Hit Sword':M.equippedWeaponName(M.s))+combo+'</div>'+
+M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equippedWeaponName(M.s))+combo+'</div>'+
 '<div class="question">'+M.esc(exercise.question)+'</div>'+
 (exercise.hint?'<p class="battle-math-hint">'+M.esc(exercise.hint)+'</p>':'');
 var panel=M.$("combat-question");
@@ -1225,7 +1226,7 @@ M.animateBattle("windup");
 await M.wait(b.impactForce>=3?105:65);if(M.battle!==b||M.battleDone)return;
 M.animateBattle("attack");M.$("fighter").classList.add("lunge");
 await M.wait(b.impactForce>=3?245:185);if(M.battle!==b||M.battleDone)return;
-var dealt=M.s.testKit?Math.max(1,b.hp):Math.max(0,M.WEAPONS[M.s.weapon].damage-b.enemy.armor);
+var dealt=Math.max(0,M.WEAPONS[M.s.weapon].damage-b.enemy.armor);
 if(b.id==='candlegrin'&&!M.s.testKit)dealt=Math.max(2,dealt+(b.responseMs<=5000?2:1));
 if(b.pack){
  if(i===0&&b.pack.action==='interrupt')dealt++;

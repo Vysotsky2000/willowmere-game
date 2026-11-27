@@ -171,7 +171,7 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=pockets1"></script><script src="/assets/willowmere-inventory-ui.js?v=trail-rider1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=grounded1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js?v=normalgear1"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=normalgear1"></script><script src="/assets/willowmere-inventory-ui.js?v=normalgear1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
   <script src="/skill-challenge.js?v=searchVisual1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
@@ -463,6 +463,7 @@
       let saved=null;
       try{saved=JSON.parse(localStorage.getItem(saveKey)||'null');}catch(e){}
       if(!saved||typeof saved!=='object')saved={};
+      profiles.retireTestKit?.(saved);
       const baseline=profiles.classes[saved.className]||profiles.classes.Fighter;
       return {...{started:true,className:'Fighter',level:1,xp:0,hp:4,maxHp:4,
         gold:12,feats:[],
@@ -637,10 +638,6 @@
         '<button data-sheet-action="preview-horror-ambient">Moving shadow</button>'+
         '<button data-sheet-action="preview-horror-scarecrow">Moving scarecrow</button>'+
         '<button data-sheet-action="preview-horror-bridge">Bridge apparition</button></div>';
-      if(developerMode)html+='<h3>Testing equipment</h3><p>'+(s.testKit?
-        'Active for this character: temporary lockpicks and quest access, plus a one-hit Tester’s Sword for battles.':'Turn this on to explore quests quickly without earning gear or levels first.')+'</p>'+
-        '<button class="primary" data-sheet-action="toggle-test-kit">'+(s.testKit?'Turn off Test Kit':'Enable Test Kit')+'</button>'+
-        '<p><small>Only save slot '+profiles.activeSlot()+'. Turning it off restores normal rules; quest progress already completed remains saved.</small></p>';
       html+='<h3>Where to practise</h3><p>Try Swim near the river, Open Lock at the healer’s cottage, Climb near the old northern wall, or Spot on the forest trail. Solve the d20 arithmetic to see whether you succeed.</p>';
       html+='<div class="skill-actions"><button data-sheet-action="close">Return to Willowmere</button></div>';
       openSheet(html);
@@ -965,10 +962,6 @@
       }
       if(action==='villager-question')askFlowerVillager();
       if(action==='villager-deliver')deliverFlowerVillager();
-      if(action==='toggle-test-kit'){
-        const s=readProgress();s.testKit=!s.testKit;saveProgress(s);
-        showCharacter();toast(s.testKit?'Test Kit enabled for this hero.':'Normal quest and combat rules restored.');
-      }
       if(action==='select-character'){
         saveVillagePosition();
         if(profiles.activate(Number(button.dataset.slot))){

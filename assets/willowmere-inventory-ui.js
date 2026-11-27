@@ -19,8 +19,6 @@
     cabinet=view;
   }
   const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
-  const testingLink=new URLSearchParams(location.search);
-  const qaAccess=testingLink.get('qa')==='1'||testingLink.has('debug');
   const fallback=new Image();fallback.decoding='async';fallback.src='/assets/hero-walk-painterly-v1.webp';
   const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='Pack';button.setAttribute('aria-label','Open hero collection and equipment');
   anchor.after(button);
@@ -65,20 +63,8 @@
   }
   function gearRow(item,s,c){
     const badge=item.equipped?'':
-      (s.testKit&&item.slot==='weapon'?'<span class="wmi-tag">After Test Kit</span>':'<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>');
+      '<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>';
     return '<article class="wmi-item wc-gear-row">'+cabinet.tile(item,c.shelf)+badge+'</article>';
-  }
-  function testSwordOffer(){
-    return '<article class="wmi-item wmi-tester-offer"><div><strong>⚔ Tester’s One-Hit Sword</strong>'+
-      '<small>Testing only. One correct answer defeats any enemy; Test Kit also opens some quest doors. Your real equipment is kept safe.</small></div>'+
-      '<button type="button" data-wmi-testkit="toggle">Equip</button></article>';
-  }
-  function testingPanel(s){
-    if(!qaAccess&&!s.testKit)return '';
-    return '<section class="wmi-testing"><strong>⚔ '+(s.testKit?'Tester’s Sword equipped':'One-hit testing sword')+'</strong>'+
-      '<p>'+(s.testKit?'One correct math answer defeats any enemy. Your real sword is safely remembered. Test Kit also bypasses some locked-quest requirements.':
-        'Temporarily use a one-hit sword to explore quests quickly. Test Kit also unlocks some doors; turn it off when finished.')+'</p>'+
-      '<button type="button" data-wmi-testkit="toggle">'+(s.testKit?'Turn off Test Kit':'Equip one-hit Test Sword')+'</button></section>';
   }
   function portrait(s){
     const weapon=I.itemById(I.wornId(s,'weapon'))?.name||'Wooden sword';
@@ -150,16 +136,15 @@
       content.querySelector('.wc-hero p').insertAdjacentHTML('afterend',dressingButton);
       paintPreview();
     }else if(tab==='equipped'){
-      content.innerHTML='<button class="wc-back" data-wmi-tab="bag">‹ Gear</button>'+previewMarkup(s)+'<div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div>'+testingPanel(s);
+      content.innerHTML='<button class="wc-back" data-wmi-tab="bag">‹ Gear</button>'+previewMarkup(s)+'<div class="wmi-slots">'+I.SLOTS.map(slot=>slotRow(s,slot)).join('')+'</div>';
       paintPreview();
     }else if(tab==='bag'){
       const sections=I.SLOTS.map(slot=>{
         const items=owned.filter(item=>item.slot===slot.id);
         if(!items.length)return '';
-        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('')+
-          (slot.id==='weapon'&&!s.testKit?testSwordOffer():'');
+        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('');
       }).join('');
-      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>'+testingPanel(s);
+      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else if(tab==='badges'){
       content.innerHTML=cabinet.badgeView(c,inVillage);
     }else{
@@ -219,13 +204,6 @@
       render();content.querySelector('[data-wc-pin]')?.focus({preventScroll:true});return;
     }
     if(target.dataset.wmiTurn){const turn=target.dataset.wmiTurn;faceIndex=(faceIndex+Number(turn)+faces.length)%faces.length;render();content.querySelector('[data-wmi-turn="'+turn+'"]')?.focus();return;}
-    if(target.dataset.wmiTestkit==='toggle'){
-      if(isFighting()){notice='Finish this battle before changing testing equipment.';render();return;}
-      const s=read();
-      s.testKit=!s.testKit;
-      notice=s.testKit?'Tester’s Sword ready. One correct answer defeats any enemy.':'Test Kit disabled. Your real equipment is restored.';
-      write(s);render();return;
-    }
     const id=target.dataset.wmiEquip,slot=target.dataset.wmiUnequip;
     if(!id&&!slot)return;
     if(isFighting()){notice='Finish this battle before changing equipment.';render();return;}
