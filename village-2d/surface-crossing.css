@@ -1,0 +1,24 @@
+/* Surface river painting, independent swimmer alpha, and overlaid touch controls. */
+.wm-surface-crossing{position:fixed;inset:0;width:min(100%,580px);height:100dvh;max-height:none;max-width:none;margin:auto;padding:0;overflow:hidden;border:0;color:#f8e6c2;background:#12262a;font:600 15px system-ui,sans-serif}
+.wm-surface-crossing::backdrop{background:#06131aeb}
+.wm-swim-viewport{position:absolute;inset:0;overflow:hidden;background:#13292e}
+.wm-swim-bank{position:absolute;inset:0;background:center center/cover url("./surface-bank-v1.svg");transform:scale(calc(1 + var(--swim-progress,0)*.37));transform-origin:68% 16%;transition:transform .6s ease}
+.wm-swim-viewport::after{content:"";position:absolute;inset:0;background:linear-gradient(#07182086 1%,transparent 18%,transparent 56%,#071921d6);pointer-events:none}
+.wm-swim-hero{position:absolute;width:min(62%,300px);height:24%;top:calc(39% - var(--swim-progress,0)*17%);left:calc(50% + var(--swim-progress,0)*21%);transform:translateX(-50%) scale(calc(1 - var(--swim-progress,0)*.53));background:center center/contain no-repeat url("./surface-swimmer-v1.svg");mask-image:linear-gradient(black 68%,transparent 96%);transition:top .52s ease,left .52s ease,transform .55s ease;filter:saturate(.8) brightness(.86)}
+.wm-swim-wake{position:absolute;width:66%;height:13%;left:calc(17% + var(--swim-progress,0)*21%);top:calc(48% - var(--swim-progress,0)*20%);pointer-events:none;transition:top .52s ease,left .52s ease;}
+.wm-swim-top,.wm-swim-bottom{position:absolute;left:10px;right:10px;padding:12px;border:1px solid #a8895e;border-radius:14px;background:#102128ed;color:#f8e6c2}
+.wm-swim-top{top:calc(9px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wm-swim-bottom{bottom:calc(10px + env(safe-area-inset-bottom))}
+.wm-swim-bottom p{margin:0 0 4px}
+.wm-swim-question{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+[data-swim-prompt]{font:700 28px Georgia,serif;min-height:31px}
+[data-swim-choices]{display:flex;gap:7px}
+.wm-surface-crossing button{min-height:46px;cursor:pointer;border:1px solid #a8895e;border-radius:9px;color:#fae4b8;background:#2a433e;padding:6px 9px;font:700 14px system-ui,sans-serif}
+[data-swim-choices] button{flex:1;font-size:21px;background:#775b34}
+.wm-surface-crossing [data-swim-untimed]{margin-top:7px}
+.wm-swim-feedback{display:block;min-height:20px;margin-top:4px;color:#edd39a}
+@media(prefers-reduced-motion:reduce){.wm-swim-bank,.wm-swim-hero,.wm-swim-wake{transition:none}}
+
+.wm-surface-crossing[data-phase="landed"] .wm-swim-hero{mask-image:linear-gradient(black 68%,transparent 96%);transform:translateX(-50%) scale(.34)}
+.wm-surface-crossing[data-phase="landed"] .wm-swim-wake{opacity:.42}
+.wm-surface-crossing [data-swim-exit][hidden]{display:none}

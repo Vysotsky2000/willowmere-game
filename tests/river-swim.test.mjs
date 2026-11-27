@@ -59,7 +59,7 @@ test('one visible Hauntings button, a safe Swim button, no change to hero size o
   assert.ok(html.includes('river-swim.js?v='));
   assert.ok(html.includes('frame,height:49.6'));
   assert.ok(html.includes('willowmere-music.js'));
-  assert.ok(html.includes('onComplete:q=>'));
+  assert.ok(html.includes('WillowmereSurfaceCrossingView.open'));
 });
 
 test('the three upstream banks approach from open water and emerge through the centre of the painted arch',()=>{
