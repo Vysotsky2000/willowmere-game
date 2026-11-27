@@ -18,7 +18,7 @@ const segment=(text,a,b)=>{
 };
 const village=page('village-2d');
 const guideScope={};
-vm.runInNewContext(segment(village,'    function mapQuestHint(','    function showVillageMap(')+'\nthis.hint=mapQuestHint;',guideScope);
+vm.runInNewContext(segment(village,'    function showStableQuestAfterMill(','    function showVillageMap(')+'\nthis.hint=mapQuestHint;',guideScope);
 const guidance=s=>guideScope.hint(s,campaign.describe(s).houses.find(x=>x.current));
 
 test('Fresh campaign advances through real reward and room handlers, with actionable next clues',()=>{

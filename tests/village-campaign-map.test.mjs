@@ -113,7 +113,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
 test('Hero gives the same short current step as Village Map before the collections and stats',()=>{
  const start=html.indexOf('    function showCharacter(){');
  const end=html.indexOf('\n    }',start)+6;
- const hint=html.indexOf('    function mapQuestHint(');
+ const hint=html.indexOf('    function showStableQuestAfterMill(');
  const hintEnd=html.indexOf('    function showVillageMap(',hint);
  let view='',state={story:{},inventory:{},skills:{}};
  const context={campaign,window:{},profiles:{activeSlot:()=>1,displayName:()=>'Scout'},escapeText:x=>String(x),
@@ -147,5 +147,9 @@ test('Hero gives the same short current step as Village Map before the collectio
  state.inventory.millRootToken=true;
  assert.match(show(),/Village quests complete.*Take the stairs under the waterwheel/);
  state.story.sluiceWardenDefeated=true;
+ assert.match(show(),/Village quests complete.*check the empty stalls at West Stable/);
+ state.story.westHerd={started:true,home:['ripple']};
+ assert.match(show(),/Village quests complete.*return to West Stable/);
+ state.story.westHerd={started:true,home:['ripple','bracken','ember'],trained:true};
  assert.match(show(),/Village quests complete.*revisit the stairs/);
 });

@@ -1948,8 +1948,17 @@
       }
       return 'Tap Village Map, then Find battles to get lockpicks.';
     }
+    function showStableQuestAfterMill(state){
+      // The horse trail remains optional and never takes over a main chapter.
+      const herd=state.story?.westHerd;
+      const trained=herd?.trained===true&&Array.isArray(herd.home)&&['bracken','ripple','ember'].every(id=>herd.home.includes(id));
+      return !state.testKit&&state.story?.sluiceWardenDefeated===true&&!trained;
+    }
     function mapQuestHint(state,active){
       if(!active){
+        if(showStableQuestAfterMill(state))return state.story?.westHerd?.started===true
+          ? 'Optional: return to West Stable to help with the horses.'
+          : 'Optional: check the empty stalls at West Stable.';
         if(state.story?.sluiceWardenDefeated)return 'Optional: revisit the stairs under the Old Mill’s waterwheel.';
         if(!state.inventory?.millRootToken)return 'Optional: return to Garrick’s root wall to pick up the Old Mill rubbing.';
         return 'Optional: take the rubbing to the Old Mill. Take the stairs under the waterwheel.';
@@ -2035,22 +2044,26 @@
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
       const missingRubbing=!active&&!state.inventory?.millRootToken&&!state.story?.sluiceWardenDefeated;
+      const guideToStable=!active&&showStableQuestAfterMill(state);
+      const stableButton='<button type="button" class="primary" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>';
+      const millButton='<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>';
       const objective=active?'Next: '+active.number+'. '+active.name:'Village quests complete';
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong><p>'+mapQuestHint(state,active)+'</p>'+
         (battleFirst?battleButton:topRoute?routeButton(active,true):!active?
-          (missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):
-          '<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill · Optional</button>'):'')+'</section>'+
+          (guideToStable?stableButton:missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):millButton):'')+'</section>'+
         (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button></div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
+        (guideToStable?'<g data-optional-stable transform="translate('+stableLane.x+' '+stableLane.y+')" fill="#263d36" stroke="#f5d27b"><circle r="21" stroke-width="5"/><path d="M-8-8V1a8 8 0 0 0 16 0v-9" fill="none" stroke-width="4" stroke-linecap="round"/></g>':'')+
         (!active&&!missingRubbing?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
         (hunt||tracks?'<g data-western-hunt aria-hidden="true" transform="translate('+huntPin.x+' '+huntPin.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
-        '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>'+
+        (guideToStable?'<div class="skill-actions">'+millButton+'</div>':
+          '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>')+
         '<ol class="campaign-rows">'+rows+'</ol>'+(hiddenCount?'<p class="campaign-unknown">'+hiddenCount+' more '+(hiddenCount===1?'location unlocks':'locations unlock')+' as the story continues.</p>':'')+
         '<div class="skill-actions"><button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
