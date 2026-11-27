@@ -12,6 +12,10 @@
 .fsk-dialog [hidden]{display:none!important}
 .fsk-dialog .fsk-art{position:relative;isolation:isolate;overflow:hidden;margin:0;width:100%;height:clamp(128px,29svh,260px);background:#151a14}
 .fsk-dialog .fsk-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%;transform-origin:50% 60%}
+.fsk-dialog .fsk-art:not([data-paint=ready]){background:radial-gradient(ellipse at 57% 17%,#67583e55,transparent 62%),radial-gradient(ellipse at 26% 100%,#222c20,#10150f 76%)}
+.fsk-dialog .fsk-art:not([data-paint=ready]) img{opacity:0}
+.fsk-dialog .fsk-art figcaption{position:absolute;z-index:2;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;color:#dacbaa;font:italic 16px/1.3 Georgia,serif;pointer-events:none}
+.fsk-dialog .fsk-art[data-paint=ready] figcaption{display:none}
 .fsk-dialog .fsk-art:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#10130f 0,transparent 18%,transparent 90%,#09100850)}
 .fsk-dialog section{padding:6px 15px 15px;position:relative}
 .fsk-dialog .fsk-prompt{margin:0 0 10px;text-align:center;font:600 clamp(16px,4.6vw,21px)/1.22 Georgia,serif;color:var(--ink);text-wrap:balance;min-height:1.22em}

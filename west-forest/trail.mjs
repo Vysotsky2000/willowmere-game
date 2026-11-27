@@ -901,7 +901,11 @@ function safeForRoam(){
 function beginRoam(ticket){
   const controller=new AbortController(), planned=route.slice(), destination=selected;
   const mode=scene;
-  liveRoam={controller,ticket};stop();
+  // Start only this fight's painting while its code loads. Do not add art to trail entry.
+  const paint = new Image();
+  paint.fetchPriority = 'high';
+  paint.src = new URL('./skirmishes/'+ticket.kind+'.svg', import.meta.url).href;
+  liveRoam={controller,ticket,paint};stop();
   try{localStorage.setItem(roamKey,JSON.stringify(roam.snapshot()));}catch{}
   notice('Something moves between the trees.');
   function complete(outcome,resume=true){
@@ -924,7 +928,7 @@ function beginRoam(ticket){
     }
   }
   liveRoam.abort=()=>{complete('retreated',false);controller.abort();};
-  import('./skirmishes/encounter.mjs?v=roam1').then(({openForestSkirmish})=>{
+  import('./skirmishes/encounter.mjs?v=art-ready1').then(({openForestSkirmish})=>{
     if(liveRoam?.ticket!==ticket)return;
     if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete('retreated',false);return;}
     const active=openForestSkirmish({
