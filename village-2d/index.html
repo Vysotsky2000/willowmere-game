@@ -236,7 +236,7 @@
       if(!pausedCampaignRoad){followStableLane();return;}
       const id=pausedCampaignRoad;
       if(followVillageMap(id)||campaign.describe(readProgress()).next!==id){
-        pausedCampaignRoad=null;
+        clearPausedCampaignRoad();
         resumeStableButton.hidden=true;
       }
     };
@@ -294,6 +294,8 @@
     // Session-only travel state returns the walker to the same map position.
     const encounterReturnKey='willowmere-2d-encounter-return';
     const encounterResultKey='willowmere-2d-encounter-result';
+    const pausedCampaignRoadKey='willowmere-paused-campaign-road';
+    const roadResumeTimeout=20*60*1000;
     const witnessAltarReturnKey='willowmere-altar-wake';
     const healerVillageReturnKey='willowmere-healer-village-return';
     const tavernVillageReturnKey='willowmere-tavern-village-return';
@@ -303,11 +305,24 @@
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
     let encounterResult='',resumeStableOnArrival=false,pausedCampaignRoad=null;
+    function clearPausedCampaignRoad(){
+      pausedCampaignRoad=null;
+      try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
+    }
     try{
       const saved=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
       encounterResult=sessionStorage.getItem(encounterResultKey)||'';
       sessionStorage.removeItem(encounterReturnKey);
       sessionStorage.removeItem(encounterResultKey);
+      const roadOwner=window.WillowmereProfiles.saveKey(),at=Date.now();
+      // The one-use battle return is consumed on arrival, but a reload should
+      // keep the offered road until the player takes it or chooses to move.
+      if(saved||encounterResult)clearPausedCampaignRoad();
+      else{
+        const paused=JSON.parse(sessionStorage.getItem(pausedCampaignRoadKey)||'null');
+        const age=at-paused?.at;
+        if(paused?.save===roadOwner&&typeof paused.id==='string'&&age>=0&&age<roadResumeTimeout)pausedCampaignRoad=paused.id;
+      }
       if(saved&&Date.now()-saved.at<20*60*1000&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
         hero.x=Math.max(22,Math.min(W-22,saved.x));
         hero.y=Math.max(22,Math.min(H-22,saved.y));
@@ -315,8 +330,11 @@
         if(encounterResult==='defeat'){hero.x=787;hero.y=544;hero.face='down';}
         resumeStableOnArrival=encounterResult==='victory'&&
           saved.stableRoadFor===window.WillowmereProfiles.saveKey();
-        if(encounterResult==='victory'&&saved.campaignRoad?.save===window.WillowmereProfiles.saveKey()
-          &&typeof saved.campaignRoad.id==='string')pausedCampaignRoad=saved.campaignRoad.id;
+        if(encounterResult==='victory'&&saved.campaignRoad?.save===roadOwner
+          &&typeof saved.campaignRoad.id==='string'){
+          pausedCampaignRoad=saved.campaignRoad.id;
+          sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id:pausedCampaignRoad,at}));
+        }
       }
       const fromHealer=JSON.parse(sessionStorage.getItem(healerVillageReturnKey)||'null');
       sessionStorage.removeItem(healerVillageReturnKey);
@@ -407,6 +425,7 @@
       const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
       const stableRoadFor=naturalRoad&&destination?.westStable?saveKey:null;
       const campaignRoad=naturalRoad&&destination?.campaignId?{id:destination.campaignId,save:saveKey}:null;
+      clearPausedCampaignRoad();
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       toast(trailSize===2?'Two rats leap onto the lane!':'Something rustles in the dark…');
       document.body.classList.add('encountering');
@@ -1975,7 +1994,7 @@
     function cancelWalk(){
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
-      route=[];destination=null;pausedCampaignRoad=null;resumeStableButton.hidden=true;
+      route=[];destination=null;clearPausedCampaignRoad();resumeStableButton.hidden=true;
     }
     function walkTo(point){
       if(destination?.ratTracks||!resumeStableButton.hidden)cancelWalk();
@@ -3773,7 +3792,7 @@
       const guide=campaign.describe(arrivalState);
       const resumeHouse=pausedCampaignRoad&&pausedCampaignRoad===guide.next
         ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
-      if(!resumeHouse)pausedCampaignRoad=null;
+      if(!resumeHouse)clearPausedCampaignRoad();
       resumeStableButton.hidden=!showStableResume&&!resumeHouse;
       resumeStableButton.textContent=resumeHouse?'Resume to '+resumeHouse.name:'Resume to West Stable';
       if(!destination?.westStable)message.textContent=villageArrivalHint(arrivalState,hero);

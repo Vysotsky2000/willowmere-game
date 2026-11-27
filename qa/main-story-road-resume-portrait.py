@@ -101,6 +101,10 @@ def play(browser, base, width, height):
         assert min(resume.bounding_box()['height'],resume.bounding_box()['width'])>=44
         if folder := os.getenv('WM_MAIN_RESUME_SHOTS'):
             page.screenshot(path=Path(folder) / f'{width}-main-resume.png')
+        if fights==1:
+            page.reload(wait_until='domcontentloaded',timeout=65000)
+            expect(resume).to_be_in_viewport(timeout=15000)
+            expect(page.locator('#message')).to_have_text('Road to Worn Shield paused.')
         resume.tap()
         expect(resume).to_be_hidden()
     else:
@@ -112,7 +116,7 @@ def play(browser, base, width, height):
     assert save['inventory']['libraryRootMap'] and save['story']['libraryQuestComplete'] and save['xp']>75
     assert not errors,errors
     context.close()
-    print(f'PASS {width}px: Library → {fights} actual rat fight(s) → Resume → Worn Shield door.')
+    print(f'PASS {width}px: Library → {fights} actual rat fight(s) → reload → Resume → Worn Shield door.')
 
 
 def safeguards(browser, base):
@@ -140,6 +144,24 @@ def safeguards(browser, base):
         print(f'PASS 320px safeguard: {label}')
 
 
+def reload_safeguards(browser,base):
+    for label,owner,destination,age in (
+        ('wrong profile','other-hero','shop',0),
+        ('expired',KEY,'shop',21*60000),
+        ('wrong destination',KEY,'tavern',0),
+    ):
+        fixture=f"""sessionStorage.setItem('willowmere-paused-campaign-road',JSON.stringify({{
+           save:{json.dumps(owner)},id:{json.dumps(destination)},at:Date.now()-{age}
+        }}));"""
+        context,page=new_hero(browser,320,680,fixture)
+        page.goto(base+'/village-2d/',wait_until='domcontentloaded',timeout=65000)
+        expect(page.locator('#world')).to_have_attribute('data-ready-ms',re.compile(r'\d+'),timeout=45000)
+        expect(page.locator('#resume-stable-road')).to_be_hidden()
+        assert page.evaluate("sessionStorage.getItem('willowmere-paused-campaign-road')") is None
+        context.close()
+        print(f'PASS 320px saved marker: {label}')
+
+
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
     Thread(target=host.serve_forever, daemon=True).start()
     launch = dict(executable_path=os.getenv('WM_CHROME'))
@@ -150,4 +172,5 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     for w, h in ((393, 852), (320, 680)):
         play(browser, base, w, h)
     safeguards(browser, base)
+    reload_safeguards(browser,base)
     browser.close()
