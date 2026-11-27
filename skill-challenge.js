@@ -111,6 +111,11 @@ function open(config){if(active)active.close();styleOnce();const pairs=questions
  function rollDie(b,seconds){if(rolling||closed)return;rolling=true;mask.querySelector('.wm-skill-ready').hidden=true;mask.querySelector('.wm-check-dice').hidden=false;const roll=1+Math.floor(Math.random()*20),skill=Number(config.skillBonus)||0,total=roll+skill+b.total,success=total>=Number(config.dc);const result={roll,skillBonus:skill,mathBonus:b.total,accuracyBonus:b.accuracy,speedBonus:b.speed,mistakes,elapsedSeconds:seconds,total,success};config.onRolled?.(result);const canvas=mask.querySelector('canvas'),ctx=canvas.getContext('2d');const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;const duration=reduced?0:1900,start=performance.now();
  function paint(now){if(closed)return;const t=duration?Math.min(1,(now-start)/duration):1,ease=1-Math.pow(1-t,3);const angle=[.5+(1-ease)*Math.PI*7.4,.5+(1-ease)*Math.PI*8.2,(1-ease)*Math.PI*5.8];diceFrame(ctx,angle,roll,t);if(t<1){frame=requestAnimationFrame(paint);return;}mask.querySelector('.wm-dice-number').textContent='D20 · '+roll+' rolled';const outcome=mask.querySelector('.wm-check-outcome');outcome.hidden=false;outcome.classList.toggle('fail',!success);outcome.textContent=success?'Skill check passed!':'The check failed';mask.querySelector('.wm-dice-detail').textContent=roll+' (die) '+(skill>=0?'+ ':'− ')+Math.abs(skill)+' (skill) + '+b.total+' (math) = '+total+' vs DC '+config.dc;const cont=mask.querySelector('.wm-continue');cont.hidden=false;cont.textContent=success?'Continue ✓':'Continue';on(cont,'click',()=>{close();config.onComplete?.(result);});}frame=requestAnimationFrame(paint);}
  mask.querySelector('[data-q]')?.focus();return {close};}
+ function quickRoll(misses,seconds,skillBonus,dc){
+  const accuracy=misses===0?2:0,speed=seconds<=8?2:seconds<=16?1:0,mathBonus=accuracy+speed;
+  const roll=1+Math.floor(Math.random()*20),skill=Number(skillBonus)||0,total=roll+skill+mathBonus;
+  return {roll,skillBonus:skill,mathBonus,accuracyBonus:accuracy,speedBonus:speed,misses,elapsedSeconds:seconds,total,success:total>=Number(dc)};
+ }
  function openQuick(config){if(active)active.close();styleOnce();
   const search=config.searchVisual;
   const searchFacts=[[6,7],[6,8],[6,9],[7,7],[7,8],[7,9],[8,8],[8,9],[9,9]];
@@ -142,11 +147,11 @@ function open(config){if(active)active.close();styleOnce();const pairs=questions
    if(rolling)return;
    if(Number(btn.dataset.answer)!==correct){misses++;mask.querySelector('.wm-quick-hint').textContent='Not quite. Try another answer.';btn.classList.add('wrong');return;}
    rolling=true;clearInterval(tick);const seconds=(performance.now()-started)/1000;
-   const accuracy=misses===0?2:0,speed=seconds<=8?2:seconds<=16?1:0,mathBonus=accuracy+speed;displayBonus(mask,accuracy,speed);
+   const result=quickRoll(misses,seconds,config.skillBonus,config.dc);
+   const {roll,skillBonus:skill,total,success,mathBonus,accuracyBonus:accuracy,speedBonus:speed}=result;displayBonus(mask,accuracy,speed);
    mask.querySelector('.wm-quick-step').hidden=true;mask.querySelector('.wm-check-dice').hidden=false;
    mask.querySelector('.wm-check-timer').textContent='Math bonus +'+mathBonus;
    if(search){const steps=mask.querySelectorAll('.wm-search-phases span');steps[0].removeAttribute('aria-current');steps[1].setAttribute('aria-current','step');}
-   const roll=1+Math.floor(Math.random()*20),skill=Number(config.skillBonus)||0,total=roll+skill+mathBonus,success=total>=Number(config.dc);
    const ctx=mask.querySelector('canvas').getContext('2d'),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,duration=reduced?0:1250,begin=performance.now();
    function paint(now){if(closed)return;const t=duration?Math.min(1,(now-begin)/duration):1,ease=1-Math.pow(1-t,3);
     diceFrame(ctx,[.4+(1-ease)*Math.PI*5.1,.6+(1-ease)*Math.PI*6.4,(1-ease)*Math.PI*3.5],roll,t);
@@ -160,10 +165,10 @@ function open(config){if(active)active.close();styleOnce();const pairs=questions
      detail.querySelector('p').textContent=math+' · Accuracy +'+accuracy+' · Speed +'+speed;
      detail.hidden=false;continueBtn.textContent=success?'Check the hiding spot':'Back to the trail';
     }else detail.textContent=math;
-    continueBtn.hidden=false;on(continueBtn,'click',()=>{close();config.onComplete?.({roll,skillBonus:skill,mathBonus,accuracyBonus:accuracy,speedBonus:speed,misses,elapsedSeconds:seconds,total,success});});
+    continueBtn.hidden=false;on(continueBtn,'click',()=>{close();config.onComplete?.(result);});
    }frame=requestAnimationFrame(paint);
   }));
   mask.querySelector('[data-answer]')?.focus();return {close};
  }
- window.WillowmereSkillChallenge={open,openQuick,bonusFor};
+ window.WillowmereSkillChallenge={open,openQuick,bonusFor,quickRoll};
 })();

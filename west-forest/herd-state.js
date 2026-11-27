@@ -1,7 +1,7 @@
 // Both outdoor maps use the same saved herd and riding-lesson eligibility.
 (function () {
   const herd = [
-    { id: 'bracken', name: 'Bracken', place: 'oak', coat: 'chestnut', x: 1030, y: 479 },
+    { id: 'bracken', name: 'Bracken', place: 'oak', coat: 'chestnut', x: 869, y: 328 },
     { id: 'ripple', name: 'Ripple', place: 'pool', coat: 'silver', x: 1018, y: 796 },
     { id: 'ember', name: 'Ember', place: 'glade', coat: 'dark', x: 272, y: 550 }
   ];

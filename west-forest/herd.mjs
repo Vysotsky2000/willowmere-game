@@ -1,4 +1,4 @@
-import './herd-state.js';
+import './herd-state.js?v=survival1';
 export const {herd, progress} = globalThis.WillowmereHerdState;
 
 export function nextHorse(q) {
@@ -28,15 +28,8 @@ export function objective(q, map, lesson = false) {
   if (map === 'stable')
     return q.following.length
       ? ['stalls', 'Lead your horses to their stalls.']
-      : ['gate', 'Follow the tracks into the forest.'];
+      : ['gate', 'Find the lost horses.'];
   const h = nextHorse(q);
   if (!h) return ['home', 'Lead the herd back to West Stable.'];
-  return [
-    h.place,
-    {
-      oak: 'Find Bracken by the split oak.',
-      pool: 'Find Ripple by the slate pool.',
-      glade: 'Free Ember in the fern glade.'
-    }[h.place]
-  ];
+  return [null, 'Find the lost horses.'];
 }

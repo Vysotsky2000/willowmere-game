@@ -52,7 +52,7 @@ test('only known unique horses can follow and home horses stay in their stalls',
   assert.deepEqual(q.home, ['ripple']);
   assert.deepEqual(q.following, ['bracken']);
   assert.equal(q.trained, false);
-  assert.deepEqual(objective(q, 'forest')[0], 'glade');
+  assert.deepEqual(objective(q, 'forest'), [null, 'Find the lost horses.']);
   assert.deepEqual(objective(q, 'stable')[0], 'stalls');
 });
 test('every marked destination and return path stays on painted ground for irregular step sizes', () => {

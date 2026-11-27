@@ -28,6 +28,29 @@ def approach(page, label):
     go.tap()
 
 
+def search_landmark(page, landmark, stops, encounter):
+    page.locator('#routes').tap()
+    page.locator(f'[data-path="{landmark}"]').tap()
+    expect(page.locator('#go')).to_have_text('Look around', timeout=45000)
+    trail = page.locator('#trail')
+    lx, ly = {'oak': (995,488), 'pool': (976,778), 'glade': (313,553)}[landmark]
+    page.wait_for_function('([x,y])=>{const a=document.querySelector("#trail").dataset.feet.split(",").map(Number);return Math.hypot(a[0]-x,a[1]-y)<2}', arg=[lx,ly])
+    for x, y in stops:
+        hx, hy = map(int, trail.get_attribute('data-feet').split(','))
+        w, h = page.viewport_size.values()
+        zoom = max(1.05, min(1.65, h / 1024))
+        cx = max(w/(2*zoom), min(1536-w/(2*zoom), hx))
+        cy = max(h/(2*zoom), min(1024-h/(2*zoom), hy))
+        page.touchscreen.tap(w/2+(x-cx)*zoom, h/2+(y-cy)*zoom)
+        page.wait_for_function("""([x,y]) => {
+          const [hx,hy]=document.querySelector('#trail').dataset.feet.split(',').map(Number);
+          return Math.hypot(hx-x,hy-y)<3.5;
+        }""", arg=[x,y], timeout=10000)
+        page.wait_for_timeout(120)
+    expect(page.locator('#go')).to_have_text(encounter)
+    page.locator('#go').tap()
+
+
 def shot(page, width, name):
     if folder := os.getenv('WM_WEST_TAMING_SHOTS'):
         page.wait_for_timeout(350)  # Let native tap feedback settle.
@@ -57,7 +80,7 @@ def walk(browser, base, width, height, _):
         approach(page, 'Check stalls')
         button(page, 'Follow the hoofprints').tap()
     approach(page, 'Enter forest')
-    approach(page, 'Approach Bracken')
+    search_landmark(page, 'oak', [(978,453),(970,397),(925,350),(893,345)], 'Approach Bracken')
     expect(page.get_by_text('23 in the sack')).to_be_visible()
     shot(page, width, 'bracken')
     tap('[data-offer]')
@@ -70,7 +93,7 @@ def walk(browser, base, width, height, _):
     expect(page.get_by_text('6 in the sack', exact=True)).to_be_visible()
     tap('[data-offer]')
     button(page,'Lead Bracken along').tap()
-    approach(page, 'Approach Ripple')
+    search_landmark(page, 'pool', [(1007,807)], 'Approach Ripple')
     shot(page, width, 'ripple')
     tap('[data-beat="8"]')
     expect(page.locator('.feedback')).to_contain_text('Keep adding')
@@ -79,7 +102,7 @@ def walk(browser, base, width, height, _):
     expect(page.locator('.feedback')).to_contain_text('after 5')
     tap('[data-beat="7"]')
     button(page,'Lead Ripple along').tap()
-    approach(page, 'Break the curse')
+    search_landmark(page, 'glade', [(279,564)], 'Break the curse')
     shot(page, width, 'ember')
     tap('[data-light="2"]')
     expect(page.locator('.feedback')).to_contain_text('use 12')

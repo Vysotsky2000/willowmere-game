@@ -19,7 +19,8 @@ export const woodlandLayers = [
 ].map(([asset,x,y,w,h,depth]) => ({asset,x,y,w,h,depth}));
 
 export function drawWoodlandActor(screen, scratch, actor, layers) {
-  const left = actor.x - 39, top = actor.y - 79, right = actor.x + 39, bottom = actor.y + 4;
+  const {x:left, y:top, w:spanX, h:spanY} = actor.bounds ?? {x:actor.x-39, y:actor.y-79, w:78, h:83};
+  const right = left+spanX, bottom = top+spanY;
   const depth = p => p.depthAt ? p.depthAt(actor.x) : p.depth;
   const cover = layers.filter(p => actor.y < depth(p) && left < p.x + p.w && right > p.x &&
     top < p.y + p.h && bottom > p.y);
