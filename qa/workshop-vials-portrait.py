@@ -64,7 +64,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         assert read() == before
         button('Measure the extract').tap()
         button('12 mL').tap()
-        clue = 'Open Village Map to find Garrick’s garden. The sketch shows an opening beneath the wall.'
+        clue = 'Find the opening under Garrick’s garden wall.'
         expect(page.get_by_role('heading', name='The garden survey sketch')).to_be_visible()
         expect(page.get_by_text(clue)).to_be_visible()
         expect(chart).not_to_be_visible()
@@ -73,7 +73,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         assert state['story'] == {**before['story'],'alchemistWorkshopComplete':True}, state
         assert state['gold'] == before['gold'] and state['xp'] == before['xp']
         button('Keep exploring').tap()
-        expect(page.locator('#hint')).to_have_text('Next: Open Village Map. Find Garrick’s garden.')
+        expect(page.locator('#hint')).to_have_text('Next: Find Garrick’s garden on the Village Map.')
         hud, leave = page.locator('#hint').bounding_box(), button('↶ Village').bounding_box()
         assert hud['x'] + hud['width'] < leave['x']
         page.reload()
@@ -81,11 +81,33 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         button('Read survey sketch').tap()
         expect(page.get_by_text(clue)).to_be_visible()
         assert read()['inventory'] == state['inventory']
-        button('Return to village').tap()
+        button('Find Garrick’s garden').tap()
         expect(page).to_have_url(f'{base}/village-2d/')
-        page.locator('#village-map').tap()
+        expect(page.locator('[data-map-marker="gardenRoots"]')).to_have_attribute('aria-pressed','true')
         expect(page.get_by_label('Current objective')).to_contain_text('Beneath Garrick’s Garden')
         expect(page.get_by_label('Current objective')).to_contain_text('Enter beneath the garden')
+        expect(page.get_by_role('button',name='Follow road to Beneath Garrick’s Garden')).to_be_visible()
+        if os.getenv('WM_GARDEN_MAP_SHOT'):
+            page.screenshot(path=f'{os.environ["WM_GARDEN_MAP_SHOT"]}-{width}.png')
+        ctx.close()
+
+    # Bookmarked route links cannot reveal a locked target or hijack a revisit.
+    for lock in ('before workshop','after garden'):
+        ctx=browser.new_context(viewport={'width':393,'height':852},is_mobile=True,has_touch=True)
+        page=ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        state={**seed,'story':dict(seed['story']),'inventory':dict(seed['inventory'])}
+        if lock=='after garden':
+            state['story'].update(alchemistWorkshopComplete=True,gardenRootsComplete=True)
+            state['inventory']['gardenSurveySketch']=True
+        page.add_init_script(f'''if(!localStorage.getItem('{KEY}')){{
+          localStorage.setItem('willowmere-selected-character-v1','1');
+          localStorage.setItem('{KEY}',{json.dumps(json.dumps(state))});
+        }}''')
+        page.goto(f'{base}/village-2d/?route=garden-roots')
+        expect(page).to_have_url(f'{base}/village-2d/')
+        expect(page.get_by_label('Current objective')).not_to_be_visible()
+        assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).story',KEY)==state['story']
         ctx.close()
     assert not errors, errors
     browser.close()

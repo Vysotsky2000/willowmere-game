@@ -62,7 +62,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  const items=[{...objects.bench,id:'bench'},{...objects.exit,id:'exit'}];
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(notice);notice=setTimeout(()=>note.classList.remove('show'),2700);}
  function persist(){const s=read();s.alchemistWorkshopPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};store(s);}
- function leave(){persist();location.assign('/village-2d/');}
+ function leave(toGarden=false){persist();location.assign(toGarden===true?'/village-2d/?route=garden-roots':'/village-2d/');}
  $('leave').onclick=leave;
  function disableMotion(){route=[];pressed.clear();joystick.reset();}
  function close(){shade.hidden=true;actions.textContent='';interact.focus?.({preventScroll:true});}
@@ -90,8 +90,12 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   }
   controls.querySelector?.('button')?.focus?.({preventScroll:true});
  }
- function showClue(title='The garden survey sketch',line=quest.clue){
-  dialogue(title,line,[['Return to village',leave,true],['Keep exploring',close]]);
+ function showClue(){
+  const s=read(),findGarden=campaign.describe(s).next==='gardenRoots'&&campaign.canEnter(s,'gardenRoots');
+  dialogue('The garden survey sketch',findGarden?'Find the opening under Garrick’s garden wall.':quest.clue,[
+   findGarden?['Find Garrick’s garden',()=>leave(true),true]:['Return to village',leave,true],
+   ['Keep exploring',close]
+  ]);
  }
  function showMeasurement(){
   if(completed){
@@ -166,7 +170,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   let best=null,dist=110;for(const item of items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
   near=best;interact.hidden=!near;
   if(near)interact.textContent=near.id==='exit'?'Leave workshop':completed?'Read survey sketch':'Measure the extract';
-  const hintText=!completed?'Measure the extract at the bench.':gardenDone?'Read the survey sketch at the bench.':'Next: Open Village Map. Find Garrick’s garden.';
+  const hintText=!completed?'Measure the extract at the bench.':gardenDone?'Read the survey sketch at the bench.':'Next: Find Garrick’s garden on the Village Map.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
  }
