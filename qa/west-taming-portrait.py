@@ -39,7 +39,7 @@ def walk(browser, base, width, height, _):
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    story = {} if width == 393 else {'westHerd': {'started': True, 'home': [], 'following': ['bracken']}}
+    story = {} if width == 393 else {'healerRescued': True, 'westHerd': {'started': True, 'home': [], 'following': []}}
     seed = {'started': True, 'className': 'Fighter', 'xp': 20, 'gold': 11, 'hp': 4, 'story': story}
     page.add_init_script(f"""if(!sessionStorage.wmHerdSeed){{
       sessionStorage.wmHerdSeed=1;
@@ -57,20 +57,19 @@ def walk(browser, base, width, height, _):
         approach(page, 'Check stalls')
         button(page, 'Follow the hoofprints').tap()
     approach(page, 'Enter forest')
-    if width == 393:
-        approach(page, 'Approach Bracken')
-        expect(page.get_by_text('23 in the sack')).to_be_visible()
-        shot(page, width, 'bracken')
-        tap('[data-offer]')
-        expect(page.locator('.feedback')).to_contain_text('6 you need')
-        for amount, bowl in [(3,0), (5,1), (1,1), (5,2), (3,2)]:
-            tap(f'[data-scoop="{amount}"]')
-            tap(f'[data-bowl="{bowl}"]')
-        for index in range(3):
-            expect(page.locator(f'[data-bowl="{index}"] .bowl-count')).to_have_text('8')
-        expect(page.get_by_text('6 in the sack', exact=True)).to_be_visible()
-        tap('[data-offer]')
-        button(page,'Lead Bracken along').tap()
+    approach(page, 'Approach Bracken')
+    expect(page.get_by_text('23 in the sack')).to_be_visible()
+    shot(page, width, 'bracken')
+    tap('[data-offer]')
+    expect(page.locator('.feedback')).to_contain_text('6 you need')
+    for amount, bowl in [(3,0), (5,1), (1,1), (5,2), (3,2)]:
+        tap(f'[data-scoop="{amount}"]')
+        tap(f'[data-bowl="{bowl}"]')
+    for index in range(3):
+        expect(page.locator(f'[data-bowl="{index}"] .bowl-count')).to_have_text('8')
+    expect(page.get_by_text('6 in the sack', exact=True)).to_be_visible()
+    tap('[data-offer]')
+    button(page,'Lead Bracken along').tap()
     approach(page, 'Approach Ripple')
     shot(page, width, 'ripple')
     tap('[data-beat="8"]')
@@ -98,6 +97,8 @@ def walk(browser, base, width, height, _):
     page.locator('#go').tap()
     save = page.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
     assert save['story']['westHerd']['trained'] and len(save['story']['westHerd']['home']) == 3, save
+    if width == 320:
+        assert save['story']['healerRescued']
     page.reload(wait_until='domcontentloaded')
     expect(page.locator('#clue')).to_have_text('Optional: pack feed at the stalls.')
     assert not errors, errors
