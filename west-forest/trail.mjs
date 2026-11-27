@@ -5,7 +5,7 @@ import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs?v=taming2';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
-import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=stable-night2';
+import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
 const places = { ...trailPlaces, ...watchSites };
 const $ = (id) => document.getElementById(id);
@@ -174,6 +174,7 @@ async function setForestLight(mode, persist) {
 let route = [],
   selected = null,
   walking = false,
+  walkDistance = 0,
   camera = { x: 0, y: 0 },
   zoom = 1,
   lastTime = 0,
@@ -323,6 +324,7 @@ function enterScene(id, entry) {
   stop();
   const wasInside = scene === 'inside';
   scene = id;
+  walkDistance = 0;
   hero = { ...entry };
   selected = null;
   trailHistory = [];
@@ -636,6 +638,7 @@ const moonShade = 'saturate(.76) brightness(.85)';
 function horse(h, x, y, face = 'left', height = 54, brush = ctx) {
   brush.save();
   brush.translate(x, y);
+  if(scene==='inside')window.WillowmereAppearance.floorContact(brush,0,-.7,height*.38,.28,.53);
   if (face === 'right') brush.scale(-1, 1);
   const coat = h.cursed
     ? 'grayscale(1) brightness(.48) sepia(.8) hue-rotate(220deg) saturate(3) drop-shadow(0 0 2px #b197ef)'
@@ -703,14 +706,14 @@ function drawTracks() {
   ctx.restore();
 }
 function drawPlayer(now, brush) {
-  const facing = hero.face,
-    frame = walking ? [1, 0, 1, 2][Math.floor(now / (mounted ? 110 : 150)) % 4] : 1;
+  const facing = hero.face, height = scene === 'inside' ? 64 : 49.6,
+    frame = window.WillowmereAppearance.stride(walkDistance,height,walking);
   if (mounted) horse(herd[0], hero.x, hero.y, facing, 62, brush);
   brush.save();
   if (scene === 'forest' && lighting === 'moonlit') brush.filter = moonShade;
   window.WillowmereAppearance.draw(brush, {
     ...(mounted ? travel.riderPose(hero) : {...hero, row:facing === 'up' ? 2 : facing === 'down' ? 0 : 1, frame}),
-    height: 49.6,
+    height, grounded: !mounted,
     fallback: images.hero
   });
   brush.restore();
@@ -736,7 +739,7 @@ function render(now) {
   const night = scene === 'forest' && lighting === 'moonlit';
   const forestDay = scene === 'forest' && lighting === 'daylight';
   ctx.drawImage(night ? images.moonlit : forestDay ? images.forest : nightPaint[scene], 0, 0, m.width, m.height);
-  if (scene === 'stable' || scene === 'inside') paintStableTorch(ctx, hero, mounted);
+  if (scene === 'stable' || scene === 'inside') paintStableTorch(ctx, hero, mounted, scene === 'inside' ? 64 / 49.6 : 1);
   if (scene === 'forest' && !forestDay) {
     const at = travel.flame(hero, mounted);
     const glow = ctx.createRadialGradient(at.x, at.y, 2, at.x, at.y, 85);
@@ -790,7 +793,9 @@ let lastUi = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
   lastTime = now;
+  const prior={x:hero.x,y:hero.y};
   walking = !sheet.open && !document.hidden && move(dt);
+  if(walking&&!mounted)walkDistance+=distance(hero,prior);
   if (walking && now - lastSave > 1200) {
     remember();
     lastSave = now;

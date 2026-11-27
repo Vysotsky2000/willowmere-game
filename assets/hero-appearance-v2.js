@@ -71,16 +71,35 @@
   }
   ctx.restore();
  }
- function draw(ctx,{x,y,face,row,frame,height,fallback,shadow=false}){
+ const poseCycle=[1,0,1,2];
+ // Normalized to the actual lowest boot pixel in each painted cell. The floor
+ // stays at the existing collision point regardless of pose, armor or scale.
+ const insole=[[.030,.044,.029],[.056,.054,.047],[.017,.031,.021]];
+ const soleCenter=[[.045,-.015,.045],[.105,.047,-.10],[.018,-.014,.048]];
+ function stride(distance,height,moving){
+  if(!moving)return 1;
+  return poseCycle[Math.floor(Math.max(0,distance)/(height*.40))%poseCycle.length];
+ }
+ function floorContact(ctx,x,y,radius,aspect=.29,alpha=.48){
+  ctx.save();ctx.translate(x,y);ctx.scale(1,aspect);
+  const ink=ctx.createRadialGradient(0,0,0,0,0,radius);
+  ink.addColorStop(0,'rgba(9,6,4,'+alpha+')');ink.addColorStop(.5,'rgba(11,8,6,'+alpha*.48+')');ink.addColorStop(1,'rgba(9,6,4,0)');
+  ctx.fillStyle=ink;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
+ }
+ function draw(ctx,{x,y,face,row,frame,height,fallback,shadow=false,grounded=false}){
   const s=state(),a=atlas(s,fallback);
   if(!a||!a.naturalWidth)return false;
   const sw=a.naturalWidth/4,sh=a.naturalHeight/3,w=height*sw/sh;
-  ctx.save();ctx.translate(Math.round(x),Math.round(y));if(face==='left')ctx.scale(-1,1);
+  ctx.save();ctx.translate(grounded?x:Math.round(x),grounded?y:Math.round(y));if(face==='left')ctx.scale(-1,1);
+  if(grounded){
+   floorContact(ctx,(soleCenter[row]?.[frame]||0)*w,0,w*.21,.26);
+   ctx.translate(0,(insole[row]?.[frame]||0)*height);
+  }
   if(shadow){ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,-2,w*.3,5,0,0,Math.PI*2);ctx.fill();}
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
   ctx.drawImage(a,frame*sw,row*sh,sw,sh,-w/2,-height,w,height);
   const gear={...(s?.equipment||{}),...(s?.shopEquip||{})};
   paintedGear(ctx,s,gear,row,frame,height);ctx.restore();return true;
  }
- window.WillowmereAppearance={state,invalidate,atlas,outfit,draw};
+ window.WillowmereAppearance={state,invalidate,atlas,outfit,draw,stride,floorContact};
 })();

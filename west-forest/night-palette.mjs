@@ -61,8 +61,8 @@ export function nightCanvas(image, palette, layout = null) {
   return canvas;
 }
 
-export function paintStableTorch(ctx, hero, mounted) {
-  const x = hero.x + (hero.face === 'left' ? -8 : 8), y = hero.y - (mounted ? 41 : 27);
+export function paintStableTorch(ctx, hero, mounted, scale=1) {
+  const x = hero.x + (hero.face === 'left' ? -8 : 8)*scale, y = hero.y - (mounted ? 41 : 27*scale);
   const glow = ctx.createRadialGradient(x, y, 3, x, y, 95);
   glow.addColorStop(0, 'rgba(255,171,76,.20)');
   glow.addColorStop(.48, 'rgba(226,143,57,.10)');
