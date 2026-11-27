@@ -10,6 +10,9 @@ test('village woodland foreground preserves painted bark, leaves and the surveye
     'western-thicket/broadleaf':{solid:[[108,554]],clear:[[121,547],[120,565],[71,575]]},
     'north-pines/middle':{solid:[[722,65]],clear:[[709,71],[712,52]]},
     'north-pines/east-bough':{solid:[[777,126],[778,134],[784,89]],clear:[[759,117],[790,130]]},
+    'southwest-home/fence-pine':{solid:[[23,817],[23,847]],clear:[[29,853],[47,847]]},
+    'southwest-home/lower-bough':{solid:[[23,873],[29,885],[137,891]],clear:[[65,897],[95,897]]},
+    'southwest-home/front-spruce':{solid:[[168,881],[168,911]],clear:[[186,911],[180,917]]},
     'southern-hushwood/high-pine':{solid:[[708,939],[703,892]],clear:[[723,930],[699,927]]},
     'east-bank-trees/meadow-spruce':{solid:[[1499,937],[1522,909]],clear:[[1490,934],[1492,947]]},
     'east-bank-trees/bank-bough':{solid:[[1482,914]],clear:[[1508,905],[1513,916]]},
@@ -34,6 +37,6 @@ test('village woodland foreground preserves painted bark, leaves and the surveye
     const zone=t.id.split('/')[0];zones.set(zone,(zones.get(zone)||0)+1);
   }
   assert.deepEqual(Object.fromEntries(zones),{
-    'western-thicket':3,'north-pines':3,'southern-hushwood':5,'east-bank-trees':5
+    'western-thicket':3,'north-pines':3,'southwest-home':3,'southern-hushwood':5,'east-bank-trees':5
   });
 });
