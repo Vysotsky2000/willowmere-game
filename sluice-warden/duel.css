@@ -27,6 +27,8 @@ button:focus-visible{outline:3px solid #fff0b5;outline-offset:2px}
   linear-gradient(-45deg,transparent 42%,#fff1cd 42% 58%,transparent 58%)}
 .match-column button.new-card{animation:new-card .22s ease-out}
 @keyframes new-card{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+#duel-transition .duel-handoff{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;width:min(100%,350px)}
+#duel-transition .duel-handoff button{padding-inline:6px}
 #duel-transition p{font-size:14px;margin:4px 0 10px;max-width:34rem}
 .primary{background:#6a5232;border-color:#dfb97c;color:#fff4d7;padding-inline:18px}
 @media(max-height:700px){.arena{height:clamp(185px,39dvh,350px)}.match-column button{min-height:47px}}
