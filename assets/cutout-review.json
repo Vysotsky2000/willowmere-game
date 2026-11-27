@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path":"alchemist-workshop/search-refuge-compact-v2.svg","role":"scene","usage":"Small hidden refuge with a bent stone passage and three story landmarks.","reason":"Whole opaque hand-painted cutaway, behind the hero only. Walking boundary follows the wall and furniture at their visible lower contact edges."},
+    {"path":"alchemist-workshop/search-cellar-compact-v2.svg","role":"scene","usage":"Compact cellar with uneven stone walls, tucked-away sluice, marked valves and storage stacks.","reason":"Whole opaque hand-painted cutaway, behind the hero only. Walking boundary follows the wall and furniture at their visible lower contact edges."},
+    {"path":"alchemist-workshop/search-attic-compact-v2.svg","role":"scene","usage":"Compact pitched-roof attic with original exterior details and crate, window, and lens work stations.","reason":"Whole opaque hand-painted cutaway, behind the hero only. Walking boundary follows the wall and furniture at their visible lower contact edges."},
     {"path":"alchemist-workshop/ink-moth-v1.svg","role":"cutout","kind":"character","usage":"The Ink Moth in the workshop attic and its arithmetic fight.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the painted wings, body, legs and antennae. Alpha around the whole silhouette, no floor or scene."}},
     {"path":"alchemist-workshop/valve-gnawer-v1.svg","role":"cutout","kind":"character","usage":"The Valve Gnawer in the cellar and its arithmetic fight.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted tank valves are part of the creature. No ground, pipes outside the silhouette, or detached shadow."}},
     {"path":"alchemist-workshop/search-attic.svg","role":"scene","usage":"Painterly workshop attic room, full-scene background.","reason":"Whole opaque painting behind the hero. It never enters the foreground pass; collisions use measured wall bases."},

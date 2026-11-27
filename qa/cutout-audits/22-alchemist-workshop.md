@@ -14,3 +14,11 @@
 - `alchemist-workshop/valve-gnawer-v1.svg`: isolated planted claws, body and attached valve shoulders. Verified transparent padding and light contact below the visible claws.
 
 Room and fight use the same cutouts. The second confrontation remains hidden until the first one is completed.
+
+### Compact search-room rebuild
+
+- `alchemist-workshop/search-attic-compact-v2.svg`: the cottage's existing steep violet gable, blue circular window and stone flue are carried into a tight loft. The crate ledger and the telescope are reached from the aisle, not while standing on the furniture.
+- `alchemist-workshop/search-cellar-compact-v2.svg`: stairs lead into an uneven foundation squeezed by the painted storage faces, with the sluice on the left and pressure machinery ahead. The path reaches each object without allowing feet on the storage.
+- `alchemist-workshop/search-refuge-compact-v2.svg`: the concealed stone refuge takes a narrow bend around the winch wall to the final workbench. The stair, scattered vials and winch are visual landmarks.
+
+These are complete room paintings, not cutouts. Exact stepped floor contours live in `alchemist-workshop/search-room-layout.js`; the hero always draws independently of these backgrounds. The original ground-floor interactables and station coordinates are untouched. Old saved room positions that land outside a rebuilt floor fall back to its stairs.

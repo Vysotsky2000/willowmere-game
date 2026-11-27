@@ -1334,7 +1334,7 @@
       if(!errandOnly&&campaign.canEnter(s,'alchemistWorkshop')){
         if(!s.story.alchemistSearch?.rescued){
           questPanel('Alchemist’s Workshop','Ilya’s bell rattles. No one answers. The workshop door is ajar.',
-            '/alchemist-workshop/search-attic.svg',[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},{label:'Read the garden requests',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+            '/alchemist-workshop/search-attic-compact-v2.svg',[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},{label:'Read the garden requests',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
         }else{
           questPanel('Alchemist’s Workshop','The alchemist nods. The workshop stays open.',
             alchemistArt,[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},
@@ -1357,7 +1357,7 @@
           s.inventory.gardenRoot?'Leave the root in the marked tray.':'Look for a loose root by Garrick’s wall.',
           s.inventory.gardenRoot?{label:'Leave the root',action:'alchemist-deliver',primary:true}:null
         ],['Both samples are in the tray.',null]][Math.min(4,Math.max(0,stage))];
-        questPanel('Garden requests',choices[0],'/alchemist-workshop/search-attic.svg',[choices[1],back].filter(Boolean));
+        questPanel('Garden requests',choices[0],'/alchemist-workshop/search-attic-compact-v2.svg',[choices[1],back].filter(Boolean));
         return;
       }
       if(stage===0){questPanel('The Alchemist · A small favour',
@@ -1392,7 +1392,7 @@
       s.xp=(Number(s.xp)||0)+gainXP;s.gold=(Number(s.gold)||0)+gainGold;saveProgress(s);
       const absent=campaign.canEnter(s,'alchemistWorkshop')&&!s.story.alchemistSearch?.rescued;
       questPanel('The Alchemist · Reward',(absent?'You leave the sample and take the reward beside the tray.':message)+' You earn '+gainXP+' XP and '+gainGold+' gold.',
-        absent?'/alchemist-workshop/search-attic.svg':alchemistArt,[{label:absent?'Step away':'Leave him to his work',action:'close',primary:true}]);
+        absent?'/alchemist-workshop/search-attic-compact-v2.svg':alchemistArt,[{label:absent?'Step away':'Leave him to his work',action:'close',primary:true}]);
     }
     function enterGardenRoots(){
       if(!campaign.canEnter(readProgress(),'gardenRoots'))return;

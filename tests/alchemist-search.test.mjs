@@ -64,3 +64,37 @@ test('door and walk points match clear floor in all three distinct altitude layo
   }
  }
 });
+
+test('compact painted rooms keep the stairs and all action stations connected without walking over furniture',()=>{
+ const wallAndFurniture={
+  attic:[[254,901],[722,773],[796,1056],[520,1344]],
+  cellar:[[244,772],[790,682],[819,877],[190,1116]],
+  refuge:[[626,694],[332,1087],[711,1138],[210,728]]
+ };
+ let previousRefugeArea;
+ for(const [id,room] of Object.entries(scenes)){
+  const nav=movement.create(room.layout);
+  const points=[room.spawn,room.bottom,room.rest,...room.points];
+  const area=Math.abs(room.floor.reduce((sum,a,index)=>{
+   const b=room.floor[(index+1)%room.floor.length];
+   return sum+a[0]*b[1]-a[1]*b[0];
+  },0))/2;
+  assert.ok(area<300_000,id+' still has an oversized room');
+  if(id==='refuge')assert.ok(area<previousRefugeArea*.66,'the hideaway should be smaller than the cellar');
+  if(id==='cellar')previousRefugeArea=area;
+  for(const [x,y] of wallAndFurniture[id])assert.equal(nav.walkable(x,y),false,id+' allows entering a painted solid');
+  for(const a of points)for(const b of points){
+   if(a===b)continue;
+   const steps=nav.findPath(a,b);
+   assert.ok(steps?.length,id+' has unreachable points');
+   let from=a;
+   for(const to of steps){
+    assert.ok(nav.segmentOpen(from.x,from.y,to.x,to.y),'a path crosses a painted solid');
+    from=to;
+   }
+   assert.deepEqual({x:from.x,y:from.y},{x:b.x,y:b.y});
+  }
+ }
+ const refuge=movement.create(scenes.refuge.layout);
+ assert.equal(refuge.segmentOpen(scenes.refuge.spawn.x,scenes.refuge.spawn.y,444,551),false,'refuge should bend around the winch wall');
+});
