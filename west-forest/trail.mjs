@@ -2,7 +2,7 @@ import { woodlandLayers, prepareWoodland, drawWoodlandActor } from './woodland-l
 import { maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
-import { showStalls, meetHorse } from './encounters.mjs';
+import { showStalls, meetHorse } from './encounters.mjs?v=taming2';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
 import { watchSites } from './west-watch-rules.mjs';
 import { nightGrades, nightCanvas, shadeBeyondTorch, stableLight, paintStableTorch } from './night-palette.mjs?v=stable-night2';
