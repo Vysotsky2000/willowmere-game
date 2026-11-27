@@ -175,7 +175,7 @@
   <script src="/skill-challenge.js?v=healerLock1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=mill-medal1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
+  <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
   <script src="/assets/story-language.js?v=ru1"></script>
   <script src="./reedglass/shore.js?v=night1"></script>
   <script src="./foliage-fringes.js"></script>
@@ -194,7 +194,7 @@
   <script src="./lamp-lighting.js?v=tiny2.1"></script>
   <script src="./bridge-boundaries.js?v=2"></script>
   <script src="./river-depth.js?v=arch2"></script>
-  <script src="./river-entry.js?v=arch2"></script>
+  <script src="./river-entry.js?v=dive-handoff1"></script>
   <link rel="stylesheet" href="./river-entry.css?v=arch2">
   <link rel="stylesheet" href="./surface-crossing.css?v=1"><script src="./surface-crossing.js?v=2"></script><script src="./surface-crossing-view.js?v=1"></script>
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
@@ -497,10 +497,10 @@
         ...(stableRoadFor?{stableRoadFor}:{}),...(campaignRoad?{campaignRoad}:{})
       }));}catch(e){}
     }
-    let questTypingTimer=0,badgeView=null,fishingCheck=null,diveRun=null,wraithRun=null,stepMarkerKey=null;
+    let questTypingTimer=0,badgeView=null,fishingCheck=null,divePlaying=false,wraithRun=null,stepMarkerKey=null;
     function closeBadgeView(){badgeView?.destroy();badgeView=null;}
     function openSheet(html){
-      fishingCheck?.destroy();fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
+      fishingCheck?.destroy();fishingCheck=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
       cancelWalk();joystick?.reset();pressed.clear();keyDirs.clear();
       sheetShade.dataset.required='';
@@ -508,7 +508,7 @@
       sheetContent.innerHTML=html;sheetShade.hidden=false;
     }
     function closeSheet(){
-      fishingCheck?.destroy();fishingCheck=null;diveRun=null;wraithRun=null;stepMarkerKey=null;
+      fishingCheck?.destroy();fishingCheck=null;wraithRun=null;stepMarkerKey=null;
       closeBadgeView();clearInterval(questTypingTimer);
       if(sheetShade.dataset.required==='character')return;
       sheetShade.hidden=true;sheetContent.innerHTML='';
@@ -707,7 +707,7 @@
     function updateMusicZone(now,forestHere){
       const engine=window.WillowmereBattleMusic;
       if(!engine||!window.WillowmereMusic)return;
-      const event=wraithRun?.stage==='fight'?'river-wraith':wraithRun||diveRun?'diving':
+      const event=wraithRun?.stage==='fight'?'river-wraith':wraithRun||divePlaying?'diving':
         fishingCheck?'fishing':swimChecking||riverSwim.isActive()?'swimming':'';
       const next=event||(forestHere?'forest':'');
       if(next!==pendingMusicZone){pendingMusicZone=next;musicZoneSince=now;}
@@ -853,7 +853,6 @@
       }
       if(action.startsWith('step-')){actThirdStep(action.slice(5));return;}
       if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
-      if(action.startsWith('dive-')){actDive(action.slice(5));return;}
       if(action==='close')closeSheet();
       if(action==='level')goToLevel();
       if(action==='show-badge-book'){showBadgeBook();return;}
@@ -2920,84 +2919,53 @@
     const diveButton=document.querySelector('#dive-button');
     function diveHere(){return dive?.at(hero,p=>free(hero.x,hero.y)&&lineFree(hero,p));}
     function startDive(){
-      if(!searchAvailable()||!diveHere())return;
-      saveVillagePosition(); // Reload or a closed tab returns to this dry bank.
-      showDive({key:profiles.saveKey(),level:dive.begin()});
-      window.WillowmereRiverEntry?.play({rank:readProgress().skills.Swim,deepBank:true,map:litCanvas,fallback:preparedHeroAtlas()});
+      const view=window.WillowmereCurrentDiveView;
+      if(!view||!searchAvailable()||!diveHere())return;
+      const state=readProgress(), key=profiles.saveKey(), learned=dive.learned(state);
+      const stage=thirdStep?.stage(state), rank=state.skills.Swim;
+      saveVillagePosition();
+      swimChecking=true;divePlaying=true;cancelWalk();joystick.reset();pressed.clear();keyDirs.clear();
+      const readyToFinish=()=>profiles.saveKey()===key&&diveHere();
+      const clear=()=>{swimChecking=false;divePlaying=false;joystick.reset();pressed.clear();keyDirs.clear();};
+      let opened=false;
+      const afterEntry=reason=>{
+        if(opened)return;
+        opened=true;
+        if(['pagehide','cancel','replaced'].includes(reason)||!readyToFinish()){clear();return;}
+        view.open({
+          practice:!learned,clapper:learned&&stage==='looking',clam:!state.testKit,audio:horrorAudio.enabled()&&!!navigator.userActivation?.hasBeenActive,
+          onMarker:['offer','looking','found'].includes(stage)?()=>{clear();if(readyToFinish())showThirdStepMarker();}:null,
+          onWraith:learned&&wraith?()=>{clear();if(readyToFinish())startWraith();}:null,
+          onDone:({outcome,run})=>{
+            clear();
+            if(outcome!=='surfaced'||!readyToFinish())return;
+            const current=readProgress();
+            const level={reachedBed:run.reachedBed,end:'surface'};
+            const trained=dive.finish(current,level);
+            const rescued=thirdStep?.advance(current,'land',{level,clapper:run.loot.clapper});
+            const landedClam=run.loot.clam&&!current.testKit;
+            if(landedClam)window.WillowmereInventory.changeIngredient(current,'riverClam',1);
+            if(trained||rescued||landedClam)saveProgress(current);
+            if(rescued){showThirdStepMarker();return;}
+            const title=landedClam?'River clam in your bag':trained?'Dive learned!':'Back on the bank';
+            const line=trained?'You reached the steps and surfaced.':landedClam?'Mara can cook it.':'You climb out on the same bank.';
+            openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+            sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+          }
+        });
+      };
+      if(window.WillowmereRiverEntry)window.WillowmereRiverEntry.play({
+        rank,deepBank:true,map:litCanvas,fallback:preparedHeroAtlas(),onDone:afterEntry
+      });
+      else afterEntry('played');
     }
-    function diveScene(depth){
-      return '<div class="dive-scene" aria-hidden="true"><svg viewBox="0 0 310 160" preserveAspectRatio="xMidYMid slice">'+
-        '<defs><linearGradient id="dive-water" x2="0" y2="1"><stop stop-color="#438e9c"/><stop offset=".24" stop-color="#196074"/><stop offset="1" stop-color="#071929"/></linearGradient>'+
-        '<radialGradient id="dive-glint"><stop stop-color="#ffebad"/><stop offset="1" stop-color="#998054" stop-opacity="0"/></radialGradient></defs>'+
-        '<rect width="310" height="160" fill="url(#dive-water)"/><path d="M0 18Q35 8 74 17T155 18T230 17T310 16" fill="none" stroke="#abdbd2" opacity=".57"/>'+
-        '<path d="m48 14 -18 110 104 6L83 15m101 0 12 102 65-10-49-95" fill="#bfe0c2" opacity=".08"/>'+
-        '<path d="M0 141Q36 119 79 133T154 142T219 134T310 140V160H0Z" fill="#152c37"/>'+
-        '<path d="M0 137Q38 121 16 85M23 140Q54 129 53 95M293 144Q254 120 265 88M309 141Q274 131 290 106" fill="none" stroke="#65845d" stroke-width="3" opacity=".55"/>'+
-        '<path d="M10 151Q32 126 51 147L93 160H0m234 0 27-16 28 9 21-4v11z" fill="#263c45"/>'+
-        '<ellipse cx="167" cy="138" rx="15" ry="12" fill="url(#dive-glint)"/><path d="M164 138h6m-3-3v6" stroke="#f0d89a"/>'+
-        '<g class="dive-walker" style="transform:translate(0,'+(23+depth*40)+'px)"><circle cx="145" cy="11" r="4" fill="#aacbe5" opacity=".65"/><circle cx="136" cy="3" r="2.2" fill="#b7e0dc" opacity=".48"/>'+
-        '<path d="M154 22q10-5 20-1l9 6-7 0-9-3-10 6-12 4-7-2 10-5z" fill="#c79365" stroke="#111e2a" stroke-width="1.5"/><circle cx="181" cy="22" r="4.2" fill="#ead0a6" stroke="#122631"/></g></svg></div>';
-    }
-    function showDive(token){
-      const {depth,breath,reachedBed}=token.level;
-      const state=readProgress(),questStage=thirdStep?.stage(state),learned=dive.learned(state);
-      const marker=depth===0&&!token.clapper&&['offer','looking','found'].includes(questStage)?
-        '<button type="button" class="wraith-surface" data-sheet-action="step-marker" style="margin-top:7px">'+
-        (questStage==='found'?'Return clapper to the marker':'Read the ferryman’s marker')+'</button>':'';
-      const recovery=depth===2&&questStage==='looking'&&learned&&!token.clapper?
-        '<button class="wraith-surface" data-sheet-action="dive-clapper" style="margin-top:7px">Lift the brass clapper</button>':'';
-      const clam=depth===2&&!token.clam&&!state.testKit?'<button data-sheet-action="dive-clam">Gather a river clam</button>':'';
-      const direction=token.clapper?'Clapper in hand. Surface now.':recovery?'The clapper is wedged beneath the third step.':reachedBed?'You reached the riverbed. Surface to finish.':'Swim deeper to the glint, then surface.';
-      const deep=depth===0&&wraith&&learned&&!token.clapper?
-        '<button type="button" class="wraith-surface" data-sheet-action="dive-deep-water" style="margin-top:7px">Explore deep water · Optional</button>':'';
-      openSheet('<h2>Under the river</h2><p>'+direction+'</p>'+diveScene(depth)+
-        '<p><strong>'+dive.names[depth]+'</strong></p><p class="dive-breath"><label for="dive-breath">Breath: '+breath+' / '+dive.maxBreath+'</label><meter id="dive-breath" min="0" max="'+dive.maxBreath+'" value="'+breath+'"></meter></p>'+
-        '<div class="dive-actions">'+
-        '<button data-sheet-action="dive-deeper"'+(depth>=dive.names.length-1?' disabled':'')+'>Swim deeper</button>'+
-        '<button data-sheet-action="dive-shallower"'+(depth<=0?' disabled':'')+'>Swim up</button>'+
-        '<button class="primary" data-sheet-action="dive-surface">Surface now</button></div>'+clam+recovery+marker+deep);
-      diveRun=token;
-      diveButton.hidden=true;
-      const focus=sheetContent.querySelector(recovery?'[data-sheet-action="dive-clapper"]':reachedBed?'[data-sheet-action="dive-surface"]':'[data-sheet-action="dive-deeper"]');
-      focus?.focus();
-    }
-    function actDive(action){
-      const token=diveRun;
-      if(!token||sheetShade.hidden||token.key!==profiles.saveKey()||!diveHere())return;
-      if(action==='clam'){
-        if(token.level.depth===2&&!token.clam&&!readProgress().testKit)showDive({...token,clam:true});
-        return;
-      }
-      if(action==='clapper'){
-        const state=readProgress();
-        if(token.level.depth===2&&!token.clapper&&dive.learned(state)&&thirdStep?.stage(state)==='looking')
-          showDive({...token,clapper:true});
-        return;
-      }
-      if(action==='deep-water'){
-        if(token.level.depth!==0||token.clapper||!wraith||!dive.learned(readProgress()))return;
-        openSheet('<h2>Beyond the reeds</h2><p>Two gold eyes open in the silt. Turn back, or solve two problems to fend it off.</p>'+
-          wraithImage()+'<div class="dive-actions"><button class="primary" data-sheet-action="wraith-fight">Face the river wraith</button>'+
-          '<button class="wraith-surface" style="grid-column:1/-1" data-sheet-action="wraith-surface">Surface now</button></div>');
-        wraithRun={key:token.key,stage:'ready',fight:wraith.begin()};
-        sheetContent.querySelector('[data-sheet-action="wraith-surface"]')?.focus();
-        return;
-      }
-      const level=dive.move(token.level,action);
-      if(level===token.level)return;
-      if(!level.end){showDive({...token,level});return;}
-      const state=readProgress();
-      const learned=dive.finish(state,level);
-      const rescued=thirdStep?.advance(state,'land',{...token,level});
-      const landedClam=level.end==='surface'&&token.clam&&!state.testKit;
-      if(landedClam)window.WillowmereInventory.changeIngredient(state,'riverClam',1);
-      if(learned||rescued||landedClam)saveProgress(state);
-      if(rescued){showThirdStepMarker();return;}
-      const title=landedClam?'River clam in your bag':learned?'Dive learned!':'Back on the bank';
-      const line=learned?'You reached the riverbed and surfaced safely. You can practice here again.':
-        level.end==='air'?(token.clapper?'You float back safely. The clapper slips back onto the step.':'You float back to the bank safely. Try fewer strokes next time.'):'You climb out on the same bank.';
-      openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
-      sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+    function startWraith(){
+      if(!wraith||!diveHere()||!dive.learned(readProgress()))return;
+      openSheet('<h2>Beyond the reeds</h2><p>Two gold eyes open in the silt. Turn back, or solve two problems to fend it off.</p>'+
+        wraithImage()+'<div class="dive-actions"><button class="primary" data-sheet-action="wraith-fight">Face the river wraith</button>'+
+        '<button class="wraith-surface" style="grid-column:1/-1" data-sheet-action="wraith-surface">Surface now</button></div>');
+      wraithRun={key:profiles.saveKey(),stage:'ready',fight:wraith.begin()};
+      sheetContent.querySelector('[data-sheet-action="wraith-surface"]')?.focus();
     }
     function showThirdStepMarker(){
       const state=readProgress(),stage=thirdStep?.stage(state);
@@ -3020,10 +2988,6 @@
     }
     function actThirdStep(action){
       if(sheetShade.hidden||!diveHere()||!thirdStep)return;
-      if(action==='marker'){
-        if(diveRun?.key===profiles.saveKey()&&diveRun.level.depth===0&&!diveRun.clapper)showThirdStepMarker();
-        return;
-      }
       if(stepMarkerKey!==profiles.saveKey())return;
       const state=readProgress();
       if(action==='accept'&&thirdStep.advance(state,'accept')){

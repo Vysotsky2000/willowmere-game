@@ -118,17 +118,28 @@ def water_retries(page, base):
     ready(page)
     for wraith in (False, True):
         page.locator("#dive-button").tap()
+        dive = page.get_by_role("dialog", name="Under the river")
+        expect(dive).to_be_visible()
         if wraith:
-            button(page, "Explore deep water · Optional").tap()
+            dive.get_by_role("button", name="Deep water · optional").tap()
             button(page, "Face the river wraith").tap()
             for _ in range(3):
                 button(page, "9").tap()
+            expect(page.get_by_role("heading", name="Back on the bank")).to_be_visible()
+            shot(page, "wraith-air")
+            button(page, "Keep exploring").tap()
         else:
-            for label in ["Swim deeper", "Swim deeper", "Swim up", "Swim deeper", "Swim up"]:
-                button(page, label).tap()
-        expect(page.get_by_role("heading", name="Back on the bank")).to_be_visible()
-        shot(page, "wraith-air" if wraith else "dive-air")
-        button(page, "Keep exploring").tap()
+            for _ in range(8):
+                a, op, b = dive.locator(".wm-dive-question").inner_text().split()
+                a, b = int(a), int(b)
+                right = {"×": a*b, "+": a+b, "−": a-b}[op]
+                wrong = next(x for x in dive.locator("[data-dive-answer]").all() if int(x.inner_text()) != right)
+                wrong.tap()
+                if dive.get_attribute("data-phase") == "drowned":
+                    break
+            expect(dive).to_have_attribute("data-phase", "drowned")
+            shot(page, "dive-air")
+            dive.get_by_role("button", name="Back to village").tap()
         expect(page.locator("#dive-button")).to_be_visible()
         expect(page.locator("#world")).to_have_attribute("data-hero", "1301,574")
         saved = read(page)

@@ -127,7 +127,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         new['villagePosition']={'x':1301,'y':574,'face':'up'}
         load_bank("dive",new)
         page.locator('#dive-button').tap(timeout=20000)
-        expect(page.get_by_role('heading',name='Under the river')).to_be_visible()
+        expect(page.get_by_role('dialog',name='Under the river')).to_be_visible()
         page.get_by_role('button',name='Surface now').tap()
         assert save()['story']['riverDiveLearned']
         assert not errors,errors
