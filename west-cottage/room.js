@@ -29,6 +29,7 @@
  function panel(heading,line,buttons,challenge=null,showVision=false){
   clear();act=challenge;form.hidden=!act;answer.value='';$('#feedback').textContent='';
   $('#heading').textContent=heading;$('#words').textContent=line;
+  window.WillowmereStoryLanguage?.bind($('#story-language'),[$('#heading'),$('#words')]);
   vision.hidden=!showVision;vision.replaceChildren();
   if(showVision){const art=document.createElement('img');art.className='dawn-story';art.width=720;art.height=294;
    art.alt='The old flower remembers: the sun rose, then a dark door came down and blocked its light.';
