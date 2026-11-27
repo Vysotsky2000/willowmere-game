@@ -76,7 +76,7 @@ test('quest discoveries are passive and unknown future flags remain visible',()=
 
 test('all saved shop items exist in one shared catalogue, with matching slots',()=>{
  const ids=I.STOCK.map(item=>item.id);
- assert.equal(ids.length,14);
+ assert.equal(ids.length,16);
  assert.equal(new Set(ids).size,ids.length);
  for(const item of I.STOCK){
   assert.ok(I.SLOTS.some(slot=>slot.id===item.slot),item.id);
@@ -122,4 +122,20 @@ test('equipped tab shows a rotating full-body preview rendered by the actual pai
  assert.match(css,/\.wmi-preview canvas\{display:block/);
  assert.match(source('combat/index.html'),/\/assets\/hero-appearance-v2\.js/,'combat page loads the shared hero painter for its inventory');
  assert.match(source('village-2d/index.html'),/height:49\.6/,'world hero remains the original size');
+});
+
+test('New weight classes add one damage unit without upgrading the saved rank or changing starter gear',()=>{
+ const save={weapon:0,shopOwned:{'stone-greatsword':true,'iron-greatsword':true,'stone-sword':true,'worn-iron':true}};
+ assert.equal(I.weaponDamage(save),1);
+ for(const [ordinary,upgrade,rank] of [['stone-sword','stone-greatsword',1],['worn-iron','iron-greatsword',2]]){
+  assert(I.equip(save,ordinary));
+  const damage=I.weaponDamage(save);
+  assert(I.equip(save,upgrade));
+  assert(I.itemById(upgrade).quest);
+  assert.equal(I.weaponDamage(save),damage+1);
+  assert.equal(save.weapon,rank);
+  assert.equal(I.wornId(JSON.parse(JSON.stringify(save)),'weapon'),upgrade);
+  assert(I.owns(save,ordinary));
+ }
+ assert.equal(I.weaponDamage({weapon:1,shopEquip:{weapon:'iron-greatsword'}}),2);
 });

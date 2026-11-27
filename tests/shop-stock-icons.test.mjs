@@ -10,7 +10,7 @@ const icons=require('../shop/stock-icons.js');
 const page=(name)=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 
 test('Every Worn Shield stock entry has its own painterly miniature with usable 44px alpha',async()=>{
- assert.equal(STOCK.length,14);
+ assert.equal(STOCK.length,16);
  assert.deepEqual(icons.ids,STOCK.map(({id})=>id));
  assert.equal(icons.url('toString'),null);
  const alphaHashes=new Set();
@@ -31,7 +31,7 @@ test('Every Worn Shield stock entry has its own painterly miniature with usable 
 test('Shop and archive render decorative icons in stock rows, independent of disabled quest and purchase states',()=>{
  for(const file of ['shop/index.html','dist/shop/index.html']){
   const html=page(file);
-  assert.match(html,/src="\/shop\/stock-icons\.js\?v=stock1"/);
+  assert.ok(html.includes('/shop/stock-icons.js?v='+(file.startsWith('dist/')?'stock1':'greatswords1')));
   assert.match(html,/icon\.className='gear-icon';icon\.alt='';icon\.width=44;icon\.height=44/);
   assert.match(html,/icon\.src=window\.WillowmereStockIcons\.url\(item\.id\)/);
   assert.match(html,/button\.disabled=isEquipped\|\|locked\|\|\(!isOwned&&gold<item\.cost\);button\.onclick=\(\)=>buy\(item\.id\);row\.append\(icon,about,button\)/);

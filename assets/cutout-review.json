@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"assets/dressing-room/stone-greatsword.svg","role":"cutout","kind":"prop","usage":"Held slate greatsword in the Try On portrait.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the slate blade, leather grip, and crossguard. No hand, ground or cast shadow."}},
+    {"path":"assets/dressing-room/iron-greatsword.svg","role":"cutout","kind":"prop","usage":"Held iron greatsword in the Try On portrait.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only pitted iron, crossguard, leather grip and bronze pommel. No scenery or cast shadow."}},
     {"path":"shop/forge/bench.svg","role":"cutout","kind":"prop","usage":"Forge battle bench in front of the hidden thief.","review":{"checkerboard":true,"noTerrain":true,"notes":"Original painted bench rail, fittings, tools, legs and shelf contents. Clear air beneath the rail and between feet."}},
     {"path":"shop/forge/bristle.svg","role":"cutout","kind":"character","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Boar raider, hammer, boots and worn armour."}},
     {"path":"shop/forge/hook.svg","role":"cutout","kind":"character","usage":"Worn Shield raid and forge encounter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Hooded raider, outstretched hand and boots."}},

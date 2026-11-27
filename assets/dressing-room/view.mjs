@@ -1,6 +1,6 @@
 // Mounted only after opening the Dressing Room. Gear actions bubble to the Pack,
 // which owns the combat guard, save write, and appearance-change notification.
-import {portraitArt} from './art.mjs';
+import {portraitArt} from './art.mjs?v=greatswords1';
 
 const stylesheet=document.createElement('link');
 stylesheet.rel='stylesheet';
@@ -106,8 +106,7 @@ export function show(content,save,inventory,heroName,from){
       if(item.equipped){
         row.append(element('small','Worn'));
         if(slot.id!=='torso'&&slot.id!=='weapon')row.append(action('Remove','wmiUnequip',slot.id));
-      }else if(slot.id==='weapon'&&save.testKit)row.append(element('small','After Test Kit'));
-      else row.append(action('Equip','wmiEquip',item.id));
+      }else row.append(action('Equip','wmiEquip',item.id));
       group.append(row);
     }
     wardrobe.append(group);
