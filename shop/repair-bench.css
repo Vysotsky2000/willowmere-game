@@ -125,6 +125,19 @@
   border: 2px dashed #ffdda0;
   box-shadow: 0 1px 3px #28190b, inset 0 1px 2px #2a1a0b;
 }
+.repair-board.show-sockets .repair-socket.waiting::before {
+  outline: 2px solid #ffe2a5;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .repair-board.show-sockets .repair-socket.waiting::before {
+    animation: repair-find-hole .65s ease-out 2;
+  }
+}
+@keyframes repair-find-hole {
+  0%, 100% { outline-offset: 2px; }
+  50% { outline-offset: 5px; }
+}
 .repair-spare {
   position: absolute;
   width: 13%;
