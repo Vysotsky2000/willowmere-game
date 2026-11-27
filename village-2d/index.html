@@ -47,6 +47,8 @@
     .sheet-shade[hidden] {display:none;}
     .sheet {position:relative;width:min(440px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:linear-gradient(155deg,#1d3037,#101d27 72%);border:1px solid #ae9062;border-radius:16px;padding:21px;box-shadow:0 22px 70px #000c;color:#f3dfbd;}
     .sheet h2 {font:700 23px Georgia,serif;margin:4px 0 9px}.sheet h3 {font:700 16px Georgia,serif;margin:17px 0 8px;color:#f0d7a6}.sheet p,.sheet small {color:#c9cbbe;line-height:1.5}.sheet p {font:13px/1.5 system-ui,sans-serif;margin:8px 0}.sheet .sheet-close {position:absolute;right:12px;top:11px;}
+    .sheet:has(.readable-letter)>.sheet-close{z-index:3}
+    .sheet .readable-letter>.letter-scroll:first-child{margin-top:40px}
     .sheet button {color:#f9e7c7;background:#29434b;border:1px solid #ab9166;border-radius:9px;padding:9px 12px;font:650 13px system-ui,sans-serif;min-height:44px;}
     .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
     .sheet .healer-roll-details{margin-top:12px;border-top:1px solid #ccac7440}.healer-roll-details summary{display:list-item;min-height:44px;padding:12px 0;cursor:pointer;color:#e3d1ac;font-size:13px}.healer-roll-details summary:focus-visible{outline:2px solid #f6d999;outline-offset:3px}
@@ -173,6 +175,7 @@
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><script src="./river-wraith.js?v=1"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=mara1"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
+  <script src="/assets/story-language.js?v=ru1"></script>
   <script src="./reedglass/shore.js?v=night1"></script>
   <script src="./foliage-fringes.js"></script>
   <script src="./forest-exploration.js?v=forest2"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
@@ -773,9 +776,14 @@
     function letterScroll({name,text,margin}){
       return '<article class="letter-scroll"><span class="letter-scroll-rod top" aria-hidden="true"></span>'+
         '<div class="letter-scroll-paper"><h2>'+escapeText(name)+'</h2><p class="letter-scroll-ink">'+escapeText(text)+'</p>'+
-        (margin?'<p class="letter-scroll-margin"><b>In the margin:</b> '+escapeText(margin)+'</p>':'')+
+        (margin?'<p class="letter-scroll-margin"><b>In the margin:</b> <span>'+escapeText(margin)+'</span></p>':'')+
         '<span class="letter-scroll-seal" aria-hidden="true">◇</span></div>'+
         '<span class="letter-scroll-rod bottom" aria-hidden="true"></span></article>';
+    }
+    function openReadableLetter(html,back){
+      openSheet('<section class="readable-letter">'+html+'<div class="skill-actions"><button type="button" data-story-language hidden></button></div>'+back+'</section>');
+      globalThis.WillowmereStoryLanguage?.bind(sheetContent.querySelector('[data-story-language]'),
+        Array.from(sheetContent.querySelectorAll('.letter-scroll-paper h2,.letter-scroll-ink,.letter-scroll-margin b,.letter-scroll-margin span')));
     }
     function showLetters(noteId='',guess=''){
       const save=readProgress(),letters=window.WillowmereLetters,items=window.WillowmereInventory.KEEPSAKES;
@@ -783,13 +791,13 @@
       const back='<div class="skill-actions"><button data-sheet-action="show-letters">Back to letters</button></div>';
       const dawnLetter=save.inventory.lastMorningLetter===true?items.lastMorningLetter:null;
       if(noteId==='lastMorningLetter'&&dawnLetter){
-        openSheet(letterScroll({name:dawnLetter.name,text:dawnLetter.detail})+back);return;
+        openReadableLetter(letterScroll({name:dawnLetter.name,text:dawnLetter.detail}),back);return;
       }
       const bonusLetter=dawnLetter?'<ul class="village-letters"><li><button type="button" data-sheet-action="letter-read-lastMorningLetter">'+
         escapeText(dawnLetter.name)+'</button><small>West Cottage · Optional letter</small></li></ul>':'';
       const note=found.find(entry=>entry.id===noteId);
       if(note){
-        openSheet('<p class="letter-archive-tag">'+(note.original?'Collected original':'Field copy')+'</p>'+letterScroll(note)+back);
+        openReadableLetter('<p class="letter-archive-tag">'+(note.original?'Collected original':'Field copy')+'</p>'+letterScroll(note),back);
         return;
       }
       const rows=notes.map(entry=>'<li>'+(entry.filed?
@@ -1131,8 +1139,13 @@
       const controls=(choices||[{label:'Continue exploring',action:'close'}]).map(c=>
         '<button '+(c.primary?'class="primary" ':'')+'data-sheet-action="'+escapeText(c.action)+'">'+escapeText(c.label)+'</button>').join('');
       openSheet('<div class="rune">✦</div><h2>'+escapeText(name)+'</h2><img class="'+(opts.door?'boarded-door-art':'quest-art')+'" src="'+art+'" alt="'+(opts.door?'Painted barricaded door with the warning KEEP OUT':'Painted portrait of '+escapeText(name))+'" width="440" height="185">'+
-        '<p class="quest-speech" aria-live="polite"></p><div class="skill-actions">'+controls+'</div>');
-      const p=sheetContent.querySelector('.quest-speech');
+        '<p class="quest-speech" aria-live="polite"></p><div class="skill-actions">'+controls+'<button type="button" data-story-language hidden></button></div>');
+      const p=sheetContent.querySelector('.quest-speech'),language=globalThis.WillowmereStoryLanguage;
+      if(language?.get(line)){
+        p.textContent=line;
+        language.bind(sheetContent.querySelector('[data-story-language]'),[p]);
+        return;
+      }
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
       let n=0;questTypingTimer=setInterval(()=>{n=Math.min(n+2,line.length);p.textContent=line.slice(0,n);
         if(n===line.length)clearInterval(questTypingTimer);},28);
