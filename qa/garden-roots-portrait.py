@@ -195,12 +195,18 @@ def chapter(page, base):
     expect(page.get_by_text('Optional: Take the stairs under the waterwheel.')).to_be_visible()
     shot(page, 'rubbing')
     button(page, 'Keep exploring').tap()
-    expect(hint).to_have_text('For the Old Mill, tap Village.')
+    expect(hint).to_have_text('Optional: Explore the Old Mill.')
+    expect(page.locator('#find-mill')).to_be_visible()
     page.reload()
+    expect(page.locator('#find-mill')).to_be_visible()
     button(page, 'Read the Old Mill mark').or_(button(page, 'Inspect the Old Mill mark')).first.tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
     assert story_items(page) == solved
-    button(page, 'Find the Old Mill').tap()
+    if page.viewport_size['width']==393:
+        button(page, 'Keep exploring').tap()
+        page.locator('#find-mill').tap()
+    else:
+        button(page, 'Find the Old Mill').tap()
     expect(page).to_have_url(base + '/village-2d/')
     target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')

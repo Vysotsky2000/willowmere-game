@@ -11,7 +11,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 .heading button{pointer-events:auto}.screen-reader-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .bottom{position:fixed;left:0;right:0;bottom:calc(11px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 11px;pointer-events:none}
 .actions{display:flex;flex-direction:column;gap:8px;pointer-events:auto}.actions button{min-width:78px}#interact{background:linear-gradient(145deg,#806033,#263b39);box-shadow:0 0 17px #d5a34d43}
-#interact[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;top:88px;left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
+#interact[hidden],#find-mill[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;top:88px;left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
 #dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#020814da;backdrop-filter:blur(4px)}
 .dialog{width:min(540px,100%);max-height:92dvh;overflow-y:auto;padding:15px;border:1px solid #bfa577;border-radius:15px;background:linear-gradient(155deg,#1e3036,#0b1722);box-shadow:0 24px 58px #000d}
 #hint{position:fixed;left:10px;padding:7px 9px;border:1px solid #ae986a;border-radius:8px;font:650 13px/1.4 system-ui,sans-serif;pointer-events:none}
@@ -31,7 +31,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div id="hint" role="status">Loading beneath the stone wall…</div>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div id="note" class="note" role="status"></div>
-<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Inspect</button></div></div>
+<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="find-mill" hidden>Find the Old Mill</button><button id="interact" hidden>Inspect</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><h2 id="dialog-title" tabindex="-1"></h2>
 <div class="wall-detail" id="wall-detail" hidden><canvas id="wall-view" width="748" height="478" role="img" aria-label="The root wall"></canvas><div id="root-buttons"></div></div>
 <div id="root-key" hidden><span><i class="root-drop" aria-hidden="true"></i>Dry</span><span><i class="root-drop wet" aria-hidden="true"></i>Wet</span></div>
@@ -55,14 +55,14 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  const movement=window.WillowmereGardenRootsMovement,objects=window.WillowmereGardenRootsObjects,quest=window.WillowmereGardenRootsQuest;
  const $=id=>document.getElementById(id);
  const scene=$('scene'),g=scene.getContext('2d',{alpha:false}),shade=$('dialog-shade'),actions=$('dialog-actions');
- const note=$('note'),hint=$('hint'),interact=$('interact'),rubbing=$('mill-rubbing');
+ const note=$('note'),hint=$('hint'),interact=$('interact'),rubbing=$('mill-rubbing'),millGuide=$('find-mill');
  const detail=$('wall-detail'),wallCanvas=$('wall-view'),rootButtons=$('root-buttons'),wallTarget=$('wall-target');
  const wallArt=window.WillowmereRootWall,reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'gardenRoots')){location.replace('/village-2d/');return;}
  const entry=read(),saved=entry.gardenRootsPosition;
- let completed=!!entry.story?.gardenRootsComplete,hasRubbing=!!entry.inventory?.millRootToken;
+ let completed=!!entry.story?.gardenRootsComplete,hasRubbing=!!entry.inventory?.millRootToken,guideMill=canGuideToMill(entry);
  let mask=quest.brushed(entry),wall,ringWalk=false,openedAt=null,detailStamp='';
  const hero={...(saved&&movement.walkable(saved.x,saved.y)?saved:objects.spawn),face:saved?.face||'up'};
  const lookAhead=()=>innerWidth<600?115:0;
@@ -76,6 +76,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function persist(){const s=read();s.gardenRootsPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};store(s);}
  function leave(toMill=false){persist();location.assign(toMill===true?'/village-2d/?route=old-mill':'/village-2d/');}
  $('leave').onclick=leave;
+ function canGuideToMill(s){return !!(s.inventory?.millRootToken&&s.story?.gardenRootsComplete&&!s.story?.sluiceWardenDefeated&&!campaign.describe(s).next);}
+ millGuide.onclick=()=>{if(shade.hidden&&canGuideToMill(read()))leave(true);};
  function disableMotion(){route=[];ringWalk=false;pressed.clear();joystick.reset();}
  function close(){
   shade.hidden=true;actions.replaceChildren();rootButtons.replaceChildren();
@@ -99,7 +101,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function showClue(){
   const s=read();
   if(!s.inventory?.millRootToken){showStone();return;}
-  const findMill=s.story?.gardenRootsComplete&&!s.story?.sluiceWardenDefeated&&!campaign.describe(s).next;
+  const findMill=guideMill=canGuideToMill(s);
   panel('The Old Mill rubbing',findMill?'Optional: Take the stairs under the waterwheel.':quest.clue,[
     findMill?{label:'Find the Old Mill',act:()=>leave(true),kind:'primary'}:{label:'Return to village',act:leave,kind:'primary'},
     {label:'Keep exploring',act:close}
@@ -162,7 +164,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(result==='incorrect'){inspectRoots('Leave out the two wet marks. Try again.');return;}
   if(result!=='solved'){inspectRoots();return;}
   if(!store(s)){inspectRoots('Could not save. Try your number again.');return;}
-  completed=true;hasRubbing=true;openedAt=performance.now();waterSound(220);showStone();
+  completed=true;hasRubbing=true;guideMill=canGuideToMill(s);openedAt=performance.now();waterSound(220);showStone();
  }
  function walkToRing(){
   if(!ready||!shade.hidden)return;
@@ -243,7 +245,9 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
     wallTarget.style.left=ringX+'px';wallTarget.style.top=ringY+'px';
     wallTarget.setAttribute('aria-label',completed?'Inspect the Old Mill mark':'Touch the copper ring');
   }
-  const hintText=completed&&hasRubbing?'For the Old Mill, tap Village.':
+  const hideMillGuide=!guideMill||!shade.hidden;
+  if(millGuide.hidden!==hideMillGuide)millGuide.hidden=hideMillGuide;
+  const hintText=completed&&hasRubbing?(guideMill?'Optional: Explore the Old Mill.':'Read the rubbing or return to Garrick.'):
     !markOnScreen?(near?.id==='roots'?'Inspect the mark on the wall.':'Walk to the root wall.'):completed?'Tap the Old Mill mark.':mask===quest.allRoots?'Tap the ring to add water.':'Tap the copper ring.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   if(ringWalk&&near?.id==='roots'){inspectRoots();}
