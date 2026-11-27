@@ -54,11 +54,21 @@ def play(browser, base, width, height):
     expect(go).to_be_enabled(timeout=45000)
     expect(trail).to_have_attribute('data-feet','384,352')
     measure('yard')
+    # Observe several periodic HUD refreshes. An idle live-region must not be rewritten.
+    mutations=page.evaluate('''()=>new Promise(resolve=>{
+      let count=0;
+      const observer=new MutationObserver(changes=>count+=changes.length);
+      for(const id of ['clue','place','go','back','saddle'])observer.observe(document.getElementById(id),{childList:true});
+      setTimeout(()=>{observer.disconnect();resolve(count);},860);
+    })''')
+    assert mutations==0, mutations
     button('Paths').tap()
     button('Stable doorway').tap()
     expect(go).to_have_text('Enter stable',timeout=45000)
     go.tap()
     expect(trail).to_have_attribute('data-scene','inside',timeout=45000)
+    expect(page.get_by_role('heading',name='Inside West Stable')).to_be_visible()
+    expect(button('To yard')).to_be_visible()
     measure('room')
     button('Paths').tap()
     button('Stable yard · way back').tap()
