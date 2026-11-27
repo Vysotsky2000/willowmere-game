@@ -412,7 +412,7 @@ function act(id) {
       lesson = false;
       selected = null;
       remember();
-      notice('Ride learned. Mount or dismount on either trail.');
+      notice(read()?.testKit ? 'Ride learned. Mount or dismount on either trail.' : 'Ride learned! West Trail Rider badge in Pack.');
     }
     sync();
     return;

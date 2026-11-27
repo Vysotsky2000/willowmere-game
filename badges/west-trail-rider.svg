@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68">
+ <defs>
+  <linearGradient id="bronze" x1="0" y1="0" x2=".85" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#efe1a1"/><stop offset=".2" stop-color="#b58a57"/><stop offset=".52" stop-color="#78583e"/><stop offset=".68" stop-color="#b69261"/><stop offset="1" stop-color="#59432e"/></linearGradient>
+  <linearGradient id="pine" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#45635d"/><stop offset=".48" stop-color="#2f4945"/><stop offset="1" stop-color="#1d2a2a"/></linearGradient>
+  <linearGradient id="iron" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#f3dba1"/><stop offset=".38" stop-color="#bdab89"/><stop offset=".68" stop-color="#7d877a"/><stop offset="1" stop-color="#cab080"/></linearGradient>
+  <filter id="handFinish" x="-5%" y="-5%" width="110%" height="110%">
+   <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="9" result="grain"/>
+   <feColorMatrix in="grain" type="matrix" values=".16 .16 .16 0 .22 .15 .15 .15 0 .17 .14 .14 .14 0 .12 0 0 0 .56 0" result="warmgrain"/>
+   <feComposite in="warmgrain" in2="SourceAlpha" operator="in" result="etched"/>
+   <feBlend in="SourceGraphic" in2="etched" mode="soft-light"/>
+  </filter>
+ </defs>
+ <g filter="url(#handFinish)">
+ <path d="M32 2 47 7 58 18 59 34 54 49 43 58 32 62 21 58 10 49 5 34 6 18 17 7Z" fill="#34291d" stroke="#171819" stroke-width="1.25"/>
+ <path d="M32 5 46 10 55 20 56 34 51 47 42 55 32 59 22 55 13 47 8 34 9 20 18 10Z" fill="url(#bronze)" stroke="#dcbe85" stroke-width=".7"/>
+ <path d="M32 11 44 15 50 22 51 34 47 44 39 51 32 54 25 51 17 44 13 34 14 22 20 15Z" fill="url(#pine)" stroke="#392e23" stroke-width="1.2"/>
+ <path d="M19 21l8 3-2 7-3-1q-1 4 2 8 4 6 8 6t8-6q3-4 2-8l-3 1-2-7 8-3q5 9 1 18-5 11-14 11t-14-11q-4-9 1-18Z" fill="url(#iron)" stroke="#242725" stroke-width="1.4" stroke-linejoin="round"/>
+ <path d="M20 23l5 2m14 0 5-2m-25 6q-1 5 3 11m23-11q1 5-3 11m-16 5q6 5 12 0" fill="none" stroke="#f3dfae" stroke-opacity=".7" stroke-linecap="round"/>
+ <path d="M22 34l1 3m4 5 2 1m13-9-1 3m-4 5-2 1" stroke="#444741" stroke-width="1.8" stroke-linecap="round"/>
+ <g fill="#edcf8e" stroke="#4c4638" stroke-width=".5"><circle cx="24" cy="16.5" r="1.3"/><path d="M32 13.4l2 3.2-2 3.2-2-3.2Z"/><circle cx="40" cy="16.5" r="1.3"/></g>
+ <path d="M12 25l1-5 5-5m34 10-1-5-5-5m-32 30 3 4 5 3m28-7-3 4-5 3m-14 4 4 2 4-2" fill="none" stroke="#f1d195" stroke-opacity=".62" stroke-width=".8" stroke-linecap="round"/>
+ <path d="M22 9l4-1m14 0 4 1M10 31l1 5m43-5-1 5m-33 16 2 1m22-1-2 1" fill="none" stroke="#463729" stroke-opacity=".76" stroke-width=".7" stroke-linecap="round"/>
+ <g fill="none" stroke-linecap="round" stroke-width=".35">
+  <path d="M18 11l3-1m2 0 2-1m17 2 3 1M9.5 25l1-3m43 3-.4-3M15 47l3 4m3 1 2 1m22-1 3-4m1-2 1-2M26 56l2 1m6 0 4-1M25 25l-.6 3m-5 4 .5 2m3 6 1 1m14 2 1-1m4-4 1-1m1-5-.5-2" stroke="#eadab4" opacity=".55"/>
+  <path d="M21 23l1 1m20-.5-1 1M21 35l1 2m1 1 .5 1m4 4 2 1m2 .5 1-.25m6-2 1-1m2-1 1-2m3-5-.5-2M17 43l1 2m26-1-1 1" stroke="#403327" opacity=".8"/>
+ </g>
+ </g>
+</svg>

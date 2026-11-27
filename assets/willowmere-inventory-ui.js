@@ -49,7 +49,7 @@
     const changed=seen ? selected.kind==='badge'&&P.describe(sample).pending.includes(selected.id)&&P.reveal(sample,selected.id) :
       cabinet.togglePin(sample,selected.kind,selected.id,I,window.WillowmereLetters,P);
     if(!changed)return false;
-    const fields=selected.kind==='badge'?['badgeBook','millGatekeeperBadge']:['collectionPins'];
+    const fields=selected.kind==='badge'?['badgeBook','millGatekeeperBadge','westTrailRiderBadge']:['collectionPins'];
     const patch=Object.fromEntries(fields.filter(field=>Object.hasOwn(sample,field)).map(field=>[field,sample[field]]));
     try{localStorage.setItem(key,JSON.stringify({...stored,...patch}));}
     catch{notice='Could not save this change on this device.';return false;}
