@@ -3602,11 +3602,13 @@
     villageMapButton.disabled=false;
     window.addEventListener('pagehide',saveVillagePosition);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
-    if(!profiles.selectedExplicitly()||new URLSearchParams(location.search).get('characters')==='1')
+    const startParams=new URLSearchParams(location.search),startRoute=startParams.get('route');
+    if(!profiles.selectedExplicitly()||startParams.get('characters')==='1')
       openCharacters();
-    else if(new URLSearchParams(location.search).get('route')==='worn-shield'){
-      const state=readProgress();
-      if(campaign.describe(state).next==='shop')showVillageMap('shop');
+    else if(startRoute==='worn-shield'||startRoute==='garden-roots'){
+      const state=readProgress(),next=campaign.describe(state).next;
+      if(startRoute==='worn-shield'&&next==='shop')showVillageMap('shop');
+      if(startRoute==='garden-roots'&&next==='gardenRoots'&&campaign.canEnter(state,'gardenRoots'))showVillageMap('gardenRoots');
       const url=new URL(location.href);
       url.searchParams.delete('route');
       history.replaceState(history.state,'',url);
