@@ -3158,15 +3158,18 @@
       if(Math.hypot(hero.x-bridlePost.x,hero.y-bridlePost.y)<32){
         nearby={id:'westStable'};interact.hidden=false;interact.textContent='Enter West Stable';interact.setAttribute('aria-label','Enter West Stable');return;
       }
-      const inspectName=candidate?.id==='mill'?'Inspect the Old Mill':'Inspect a nearby place';
+      const state=candidate?readProgress():null;
+      const cottageDoor=candidate?.id==='forestCottage';
+      const cottageOpen=cottageDoor&&campaign.canEnter(state,'forestCottage');
+      const inspectName=cottageDoor?(cottageOpen?'Enter the Bellkeeper’s Cottage':'Inspect the Bellkeeper’s cottage door'):
+        candidate?.id==='mill'?'Inspect the Old Mill':'Inspect a nearby place';
       if(interact.getAttribute('aria-label')!==inspectName)interact.setAttribute('aria-label',inspectName);
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
-        const state=readProgress();
         interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.id==='forestNest'?'Inspect the crow’s nest':candidate.skill?'Try '+candidate.skill:
           (candidate.id==='shop'||candidate.id==='tavern')?
             (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
-          candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':candidate.id==='mill'?inspectName:'Inspect';
+          candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':candidate.id==='mill'?inspectName:cottageDoor?(cottageOpen?'Enter cottage':'Inspect cottage door'):'Inspect';
       }
     }
     const swimButton=document.querySelector('#swim-button');
