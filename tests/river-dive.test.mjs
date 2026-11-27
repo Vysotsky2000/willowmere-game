@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
+import {diveWorld} from './helpers/current-dive-world.mjs';
 import {readFileSync} from 'node:fs';
 import dive from '../village-2d/river-dive.js';
 import fishing from '../assets/river-fishing.js';
@@ -40,28 +40,19 @@ test('Practice is at the surveyed east bank and can coexist with Fish without ov
  assert.match(nearby,/refreshFishButton/);assert.match(nearby,/diveButton.hidden=!searchAvailable\(\)\|\|!diveHere\(\)/);
  assert.match(nearby,/swimButton.hidden=!swimNear/);
 });
-test('Live controls always offer Surface, return to the exact bank and update the active hero once',()=>{
- const shade={hidden:true},button={hidden:false},hero={...dive.spot};
- let state={story:{},inventory:{riverPerch:true},gold:12},key='slot-one',writes=0,positionSaves=0,body='',focused='',blocked=false;
- const scope={window:{WillowmereDive:dive},document:{querySelector:()=>button},hero,diveRun:null,sheetShade:shade,
-   profiles:{saveKey:()=>key},readProgress:()=>structuredClone(state),saveProgress:s=>{state=structuredClone(s);writes++;},
-   searchAvailable:()=>shade.hidden&&!blocked,free:()=>true,lineFree:()=>true,saveVillagePosition(){positionSaves++;state.villagePosition={x:hero.x,y:hero.y};},
-   sheetContent:{querySelector:s=>({focus(){focused=s;}})},
-   openSheet(html){scope.diveRun=null;shade.hidden=false;body=html;},
-   closeSheet(){scope.diveRun=null;shade.hidden=true;body='';}};
- vm.runInNewContext(part('    const dive=','    const fishing='),scope);
- blocked=true;button.onclick();assert.equal(body,'');blocked=false;
- button.onclick();assert.equal(positionSaves,1);assert.deepEqual(state.villagePosition,{x:1301,y:574});assert.match(body,/Surface now/);assert.match(body,/Breath: 5 \/ 5/);assert.match(body,/dive-shallower" disabled/);
- scope.actDive('deeper');assert.match(body,/Between the reeds/);assert.match(body,/Breath: 4 \/ 5/);
- scope.actDive('deeper');assert.match(body,/At the riverbed/);assert.match(focused,/dive-surface/);
- scope.closeSheet();scope.actDive('surface');assert.equal(writes,0);
- button.onclick();scope.actDive('deeper');scope.actDive('deeper');key='slot-two';scope.actDive('surface');
- assert.equal(writes,0);scope.closeSheet();
- button.onclick();
- for(const action of ['deeper','deeper','shallower','deeper','shallower'])scope.actDive(action);
- assert.match(body,/float back.*safely/);assert.equal(writes,0);scope.closeSheet();
- button.onclick();scope.actDive('deeper');scope.actDive('deeper');scope.actDive('surface');
- assert.match(body,/Dive learned!/);assert.equal(writes,1);assert(dive.learned(state));assert.deepEqual(hero,dive.spot);
- scope.actDive('surface');assert.equal(writes,1);assert.equal(state.gold,12);assert.equal(state.inventory.riverPerch,true);
+test('Ranked cut starts once, returns to the exact bank, and only the active hero can earn Dive',()=>{
+ const x=diveWorld({},true);
+ x.button.onclick();x.button.onclick();
+ assert.equal(x.positionWrites,1);assert.equal(x.entry.rank,4);assert(x.entry.deepBank);assert.equal(x.active,null);
+ x.resolveEntry('skip');
+ const active=x.active;x.resolveEntry('played');assert.equal(x.active,active);
+ assert.equal(active.run.view().phase,'practice');assert(active.options.practice);
+ x.toBed();x.select('other');x.surface();assert.equal(x.writes,0);x.select('hero-1');
+ x.button.onclick();x.resolveEntry('pagehide');assert.equal(x.active,null);assert(!x.scope.swimChecking);
+ x.button.onclick();x.resolveEntry('played');x.toBed();x.active.run.tick(100000);x.finish();assert.equal(x.writes,0);
+ x.button.onclick();x.resolveEntry('played');x.toBed();x.surface();
+ assert.match(x.html,/Dive learned!/);assert.equal(x.writes,1);assert(dive.learned(x.state));
+ assert.equal(x.state.gold,12);assert(x.state.inventory.riverPerch);
+ assert.deepEqual(x.state.villagePosition,{x:1301,y:574});
  assert.match(html,/WillowmereDive\?\.learned\(s\).*Dive/);
 });
