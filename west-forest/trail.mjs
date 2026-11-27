@@ -2,6 +2,7 @@ import { makeRoamSchedule } from './roam-schedule.mjs?v=1';
 import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs';
 import { maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
+import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs';
 import { showStalls, meetHorse } from './encounters.mjs?v=taming2';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
@@ -37,6 +38,8 @@ let quest = progress(startingSave),
   entryOpening = 0,
   lesson = false;
 const positionKey = key + '-west-trail-v1';
+const baleKey = key + '-west-stable-bale-v1';
+let roomBale = null, savedBaleId = null;
 const fromVillage = new URL(location.href).searchParams.has('from');
 if (fromVillage) {
   mounted = quest.trained && startingSave?.villagePosition?.mounted === true;
@@ -48,6 +51,7 @@ else {
     const position = draft && resumeFeet(draft.scene, draft.x, draft.y);
     if (position) {
       scene = draft.scene;
+      if (scene === 'inside') savedBaleId = draft.baleId;
       hero = { ...position, face: draft.face || 'left' };
       entryOpening = Number.isInteger(draft.entryOpening) && stallOpenings[draft.entryOpening] ? draft.entryOpening : 0;
       lesson = draft.lesson === true && quest.home.length === 3 && !quest.trained && scene !== 'forest';
@@ -59,7 +63,7 @@ else {
 function remember() {
   if (profiles.activeSlot() !== slot) return;
   try {
-    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted, parkedMount, entryOpening }));
+    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted, parkedMount, entryOpening, baleId: scene === 'inside' ? roomBale?.id ?? savedBaleId : undefined }));
   } catch {}
 }
 function record(action, id) {
@@ -126,6 +130,48 @@ function loadRoom() {
   }
   return roomArt;
 }
+let baleArt;
+function setBale(fight) {
+  roomBale = fight?.status === 'ready' || fight?.status === 'won' ? fight : null;
+  savedBaleId = roomBale?.id;
+  if (roomBale?.status === 'ready') places.hayBale = balePlace;
+  else {
+    delete places.hayBale;
+    if (selected === 'hayBale') selected = null;
+  }
+}
+function readBale() {
+  return JSON.parse(localStorage.getItem(baleKey));
+}
+let baleVisit = 0;
+async function prepareBale(resume, id) {
+  const visit = ++baleVisit;
+  try {
+    const previous = readBale();
+    const record = resume ? previous : rollBale(previous, Date.now());
+    if (!record || (resume && record.fight?.id !== id) || record.fight.status === 'retreated') return;
+    baleArt ??= Promise.all(['bound','fallen'].map(name => image('bale-' + name, 'bale-art/' + name + '.svg')))
+      .catch(error => { baleArt = null; throw error; });
+    await baleArt;
+    if (visit !== baleVisit || scene !== 'inside' || profiles.activeSlot() !== slot) return;
+    // Another tab may have finished or spawned a fight while this art decoded.
+    const current = readBale();
+    if (current?.fight?.id !== previous?.fight?.id || current?.fight?.status !== previous?.fight?.status) return;
+    if (!resume) localStorage.setItem(baleKey, JSON.stringify(record));
+    setBale(record.fight);
+    remember();
+    sync();
+  } catch { /* The stable and all horse actions remain usable if this optional art or storage fails. */ }
+}
+function settleBale(id, status) {
+  if (profiles.activeSlot() !== slot || scene !== 'inside') return false;
+  const next = finishBale(readBale(), id, status);
+  if (!next) return false;
+  localStorage.setItem(baleKey, JSON.stringify(next));
+  setBale(next.fight);
+  remember();
+  return true;
+}
 let enteringRoom = false;
 async function goInside(opening) {
   if (enteringRoom || scene !== 'stable' || opening < 0) return;
@@ -136,6 +182,7 @@ async function goInside(opening) {
     if (scene === 'stable' && profiles.activeSlot() === slot && openingAt(hero.x) === opening && hero.y < 205) {
       entryOpening = opening;
       enterScene('inside', roomSpawn);
+      void prepareBale(false);
     }
   } catch {
     notice('The stable could not open. Try the doorway again.');
@@ -242,7 +289,10 @@ function horseActors() {
   return h ? [{ ...h, cursed: h.id === 'ember' }] : [];
 }
 function footprints() {
-  return horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
+  const bases = horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
+  savedBaleId = roomBale?.id;
+  if (roomBale?.status === 'ready') bases.push(baleFoot);
+  return bases;
 }
 function active() {
   if (delivery === 'ready') return scene === 'forest'
@@ -261,6 +311,7 @@ function targetId() {
   if (selected) return selected;
   const main = active()[0];
   if (nearby(places[main])) return main;
+  if (places.hayBale && nearby(balePlace)) return 'hayBale';
   return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
 }
 function nearby(place) {
@@ -268,6 +319,7 @@ function nearby(place) {
   return distance(hero, place) <= 26;
 }
 function verb(id) {
+  if (id === 'hayBale') return 'Face the bale';
   if (watchSites[id]) return watchSites[id].verb;
   if ((id === 'stalls' || id === 'innerStalls') && delivery === 'ready') return 'Pack feed';
   if (id === 'stalls' || id === 'innerStalls')
@@ -331,6 +383,7 @@ function navigate(id) {
 function enterScene(id, entry) {
   stop();
   const wasInside = scene === 'inside';
+  if (wasInside) { ++baleVisit; setBale(null); }
   scene = id;
   walkDistance = 0;
   hero = { ...entry };
@@ -389,6 +442,15 @@ function packRideFeed() {
 function act(id) {
   if (!nearby(places[id])) {
     navigate(id);
+    return;
+  }
+  if (id === 'hayBale') {
+    const fight = roomBale;
+    import('./bale-fight.mjs').then(({ faceBale }) => {
+      if (scene !== 'inside' || sheet.open || roomBale !== fight || !nearby(balePlace) || profiles.activeSlot() !== slot) return;
+      selected = null;
+      faceBale({ fight, sheet, panel, show, close, settle: settleBale, paint: images.inside.src });
+    }).catch(() => notice('The bale could not stir. Try again.'));
     return;
   }
   if (watchSites[id]) {
@@ -489,7 +551,7 @@ $('routes').onclick = () => {
             id +
             '">' +
             p.name +
-            (watchSites[id] ? ' · optional' : id === 'home' || id === 'roomExit' ? ' · way back' : id === 'village' ? ' · way home' : '') +
+            (watchSites[id] || id === 'hayBale' ? ' · optional' : id === 'home' || id === 'roomExit' ? ' · way back' : id === 'village' ? ' · way home' : '') +
             '</button>'
         )
         .join('') +
@@ -547,6 +609,14 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('storage', (e) => {
   if (profiles.activeSlot() !== slot) {liveRoam?.abort();location.replace('/village-2d/');}
+  else if (e.key === baleKey && roomBale) {
+    const record = readBale();
+    if (record?.fight?.id !== roomBale.id || record.fight.status !== roomBale.status) {
+      setBale(record?.fight?.id === roomBale.id ? record.fight : null);
+      if (sheet.classList.contains('bale-dialog')) close();
+      sync();
+    }
+  }
   else if (e.key === lightKey) void setForestLight(travel.lightMode(key), false);
   else if (e.key === key) {
     const saved = read();
@@ -561,6 +631,10 @@ canvas.addEventListener('pointerup', (e) => {
     x: (e.clientX - innerWidth / 2) / zoom + camera.x,
     y: (e.clientY - innerHeight / 2) / zoom + camera.y
   };
+  if (places.hayBale && Math.abs(pt.x - baleFoot.x) < 40 && pt.y >= baleFoot.y - 52 && pt.y <= baleFoot.y + 5) {
+    act('hayBale');
+    return;
+  }
   const landmark = Object.entries(places).find(([, p]) => p.map === scene && distance(pt, p) < 27);
   if (landmark) {
     const [id, p] = landmark;
@@ -807,6 +881,10 @@ function render(now) {
   }
   drawTracks();
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
+  if (roomBale) {
+    const fallen = roomBale.status === 'won';
+    actors.push({ ...baleFoot, draw: brush => drawRoomBale(brush, images[fallen ? 'bale-fallen' : 'bale-bound'], now, fallen) });
+  }
   quest.following.forEach((id, i) => {
     const pos = trailHistory[(i + 1) * 11];
     if (pos)
@@ -884,6 +962,7 @@ async function start() {
     if (scene === 'inside') {
       try {
         await loadRoom();
+        await prepareBale(true, savedBaleId);
       } catch {
         goOutside();
         notice('The stable could not open. Try the doorway again.');
