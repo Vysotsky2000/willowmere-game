@@ -15,7 +15,7 @@
   async function loadCabinet(){
     const [view]=await Promise.all([import('./collection-view.mjs'),
       window.WillowmereLetters || import('../village-2d/letters.js'),
-      window.WillowmereBadgeProgress || import('../badges/progress.js')]);
+      window.WillowmereBadgeProgress || import('../badges/progress.js?v=trail-rider1')]);
     cabinet=view;
   }
   const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
@@ -49,7 +49,7 @@
     const changed=seen ? selected.kind==='badge'&&P.describe(sample).pending.includes(selected.id)&&P.reveal(sample,selected.id) :
       cabinet.togglePin(sample,selected.kind,selected.id,I,window.WillowmereLetters,P);
     if(!changed)return false;
-    const fields=selected.kind==='badge'?['badgeBook','millGatekeeperBadge']:['collectionPins'];
+    const fields=selected.kind==='badge'?['badgeBook','millGatekeeperBadge','westTrailRiderBadge']:['collectionPins'];
     const patch=Object.fromEntries(fields.filter(field=>Object.hasOwn(sample,field)).map(field=>[field,sample[field]]));
     try{localStorage.setItem(key,JSON.stringify({...stored,...patch}));}
     catch{notice='Could not save this change on this device.';return false;}
