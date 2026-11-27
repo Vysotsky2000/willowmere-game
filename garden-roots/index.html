@@ -85,7 +85,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  }
  function panel(title,line,buttons,{wallView=false,math=false,paper=false}={}){
   disableMotion();
-  shade.hidden=false;detail.hidden=!wallView;rubbing.hidden=!paper;
+  shade.hidden=false;millGuide.hidden=true;detail.hidden=!wallView;rubbing.hidden=!paper;
   $('dialog-title').textContent=title;$('dialog-text').textContent=line;
   $('root-key').hidden=!math;$('root-equation').hidden=!math;
   rootButtons.replaceChildren();actions.replaceChildren();detailStamp='';

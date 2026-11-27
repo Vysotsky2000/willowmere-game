@@ -211,7 +211,7 @@ def chapter(page, base):
         button(page, 'Keep exploring').tap()
         page.locator('#find-mill').tap()
     else:
-        button(page, 'Find the Old Mill').tap()
+        page.get_by_role('dialog').get_by_role('button', name='Find the Old Mill', exact=True).tap()
     expect(page).to_have_url(base + '/village-2d/')
     target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')
