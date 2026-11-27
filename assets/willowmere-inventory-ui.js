@@ -19,7 +19,12 @@
     cabinet=view;
   }
   const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
-  const fallback=new Image();fallback.decoding='async';fallback.src='/assets/hero-walk-painterly-v1.webp';
+  let fallback;
+  function previewFallback(){
+    if(!fallback){fallback=new Image();fallback.decoding='async';fallback.src='/assets/hero-walk-painterly-v1.webp';}
+    return fallback;
+  }
+  if(!inVillage)previewFallback();
   const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='Pack';button.setAttribute('aria-label','Open hero collection and equipment');
   anchor.after(button);
   const veil=document.createElement('div');veil.className='wmi-veil';veil.hidden=true;
@@ -90,8 +95,9 @@
     const ctx=canvas.getContext('2d');if(!ctx)return;
     ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
     const face=faces[faceIndex].id,row=face==='down'?0:face==='up'?2:1;
-    if(!appearance){if(fallback.naturalWidth)ctx.drawImage(fallback,0,0,fallback.naturalWidth/4,fallback.naturalHeight/3,(w-h)/2,0,h,h);return;}
-    appearance.draw(ctx,{x:w/2,y:h-9,face,row,frame:previewFrame,height:Math.min(220,h-17),fallback,shadow:true});
+    const backup=previewFallback();
+    if(!appearance){if(backup.naturalWidth)ctx.drawImage(backup,0,0,backup.naturalWidth/4,backup.naturalHeight/3,(w-h)/2,0,h,h);return;}
+    appearance.draw(ctx,{x:w/2,y:h-9,face,row,frame:previewFrame,height:Math.min(220,h-17),fallback:backup,shadow:true});
   }
   function animatePreview(time){
     if(veil.hidden||selected||(tab!=='equipped'&&tab!=='hero')){previewRaf=0;return;}

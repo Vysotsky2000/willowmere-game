@@ -19,7 +19,7 @@
  }
  // Begin the saved outfit while the scenery loads, not the two unworn versions.
  loadOutfit(outfit(state()));
- function atlas(s,fallback){const i=loadOutfit(outfit(s||state()));return i&&i.complete&&i.naturalWidth?i:fallback;}
+ function atlas(s,fallback){const i=loadOutfit(outfit(s||state()));return i&&i.complete&&i.naturalWidth?i:typeof fallback==='function'?fallback():fallback;}
  // Anchors measured on the painted poses in a 150-unit square, relative to
  // the top-left of each frame. The caller mirrors this space for left travel.
  const headX=[[80,79,80,79],[84,83,84,83],[75,76,76,77]];
@@ -104,8 +104,11 @@
  }
  function draw(ctx,{x,y,face,row,frame,height,fallback,shadow=false,grounded=false}){
   const s=state(),a=atlas(s,fallback);
-  if(!a||!a.naturalWidth)return false;
-  const sw=a.naturalWidth/4,sh=a.naturalHeight/3,w=height*sw/sh;
+  // The village uses a pre-graded canvas for its old painted atlas.
+  const width=a?.naturalWidth||(a?.tagName==='CANVAS'?a.width:0);
+  const tall=a?.naturalHeight||(a?.tagName==='CANVAS'?a.height:0);
+  if(!width||!tall)return false;
+  const sw=width/4,sh=tall/3,w=height*sw/sh;
   ctx.save();ctx.translate(grounded?x:Math.round(x),grounded?y:Math.round(y));if(face==='left')ctx.scale(-1,1);
   if(grounded){
    const [bottom,sole]=soles[atlasKind.get(a)||'old'][row]?.[frame]||[0,0];
