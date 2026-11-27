@@ -309,8 +309,10 @@
   creature(true);
   const face=faceName[hero.face],appearance=window.WillowmereAppearance;
   const phase=appearance?.walkFrame?.(hero,236)??(route.length||keys.size||stick.x||stick.y?[1,0,1,2][Math.floor(time/160)%4]:1);
-  appearance?.draw(g,{x:hero.x,y:hero.y,face,row:face==='up'?2:face==='down'?0:1,frame:phase,height:236,fallback:atlas,grounded:true});
+  const row=face==='up'?2:face==='down'?0:1;
+  appearance?.draw(g,{x:hero.x,y:hero.y,face,row,frame:phase,height:236,fallback:atlas,grounded:true});
   creature(false);
+  window.WillowmereWorkshopTorch?.draw(g,hero,{width:nav.W,roomHeight:nav.H,height:236,row,frame:phase,face,now:time});
   canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);
   // The player position changes continuously, but progress only when a puzzle
   // succeeds. Keep the objective in sync without reflowing DOM every frame.

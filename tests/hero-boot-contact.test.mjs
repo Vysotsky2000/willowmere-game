@@ -21,7 +21,8 @@ test('every shared cottage room grounds boots without the old separate oval',()=
  for(const path of ['alchemist-workshop','garden-roots','forest-cottage','house-books','healer','shop','tavern']){
   const html=read(path+'/index.html');
   assert.match(html,/hero-appearance-v2\.js\?v=boot-contact1/);
-  assert.match(html,/WillowmereAppearance\.draw\([^\n]+walkFrame\([^\n]+grounded:true/);
+  assert.match(html,/WillowmereAppearance\.walkFrame\(hero,/);
+  assert.match(html,/WillowmereAppearance\.draw\([^\n]+grounded:true/);
   const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
   for(const s of scripts)if(s[1].trim())new vm.Script(s[1],{filename:path});
  }
