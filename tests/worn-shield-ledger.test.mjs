@@ -27,7 +27,7 @@ test('Lost Stock is optional: ignore, recover, and return without changing the c
 test('Real Torren dialogue guides both paths and returns the ledger once across reloads',()=>{
  let s={story:{shopDoorOpen:true},gold:0},menu=[],line='';
  const hero={...room.spawn};
- const scope={window:{},veil:{hidden:true},ledger,room,hero,route:null,ledgerStage:ledger.stage(s),read:()=>structuredClone(s),
+ const scope={window:{},veil:{hidden:true},campaign,ledger,room,hero,route:null,ledgerStage:ledger.stage(s),read:()=>structuredClone(s),
   write:t=>{s=structuredClone(t);scope.ledgerStage=ledger.stage(s);},story:t=>t.story,
   say:(_title,text,buttons)=>{line=text;menu=buttons;},close(){},toast(){},trade(){},questHint(){},leave(){}};
  vm.runInNewContext(readFileSync(new URL('../shop/torren-first-night.js',import.meta.url),'utf8'),scope);

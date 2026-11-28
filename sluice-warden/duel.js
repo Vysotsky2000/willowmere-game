@@ -92,7 +92,7 @@
   if(result==='earned'){
    try{
     storage.setItem(key,JSON.stringify(save));
-    line='The Warden yields. The seal bears Garrick’s root marks.';
+    line=save.story?.sisterCompass?'The Warden yields. Your sister’s mark is cut into the gate.':'The Warden yields. The seal bears Garrick’s root marks.';
     saved=true;
    }catch{line='The gate opens, but this browser could not save the rewards.';}
   }else line=result==='already'?'The gate stays open. No new rewards.':'Practice victory. No rewards in Test Kit mode.';

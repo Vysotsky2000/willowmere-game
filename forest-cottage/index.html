@@ -318,7 +318,10 @@ function showForestMemory(step=0){
 function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();return;}
  if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;
  const ring=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.bellkeeper);save(s);
- openDialog('Ilya Thorn · The Bell That Stole a Name','I’m Ilya Thorn again! Take this bell to the Alchemist’s Workshop next.\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
+ openDialog('Ilya Thorn · The Bell That Stole a Name',(s.story.sisterCompass
+  ? 'I’m Ilya Thorn again! Your sister left a sketch at the Alchemist’s Workshop.'
+  : 'I’m Ilya Thorn again! Take this bell to the Alchemist’s Workshop next.')
+   +'\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
  [{label:'Find the Workshop',primary:true,act:()=>leave(true)},{label:'Ask about the forest',immediate:true,act:showForestMemory}],art.keeper);return;}
  openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
  [...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),

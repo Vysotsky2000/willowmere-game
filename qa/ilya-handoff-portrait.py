@@ -35,6 +35,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
             if completed: state['story']['alchemistWorkshopComplete']=True
             if case=='reward':
                 state['story']['cottageComplete']=False
+                if w==320:state['story']['sisterCompass']=True
                 state['cottagePosition']={'x':176,'y':1298,'face':'up'}
             state['villagePosition']={'x':397,'y':970,'face':'down'}
             p.add_init_script(f"""if(!sessionStorage.wmHandoffSeed){{sessionStorage.wmHandoffSeed=1;localStorage.setItem('willowmere-selected-character-v1','1');localStorage.setItem('{KEY}',{json.dumps(json.dumps(state))});}}""")
@@ -52,6 +53,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                     p.get_by_role('button',name='Talk to Ilya Thorn',exact=True).tap()
                     panel=p.get_by_role('dialog')
                     expect(panel).to_contain_text('I’m Ilya Thorn again!')
+                    if w==320:expect(panel).to_contain_text('Your sister left a sketch at the Alchemist’s Workshop.')
                     expect(panel).to_contain_text('+12 XP')
                     expect(panel).to_contain_text('+8 gold')
                     panel.get_by_role('button',name='Find the Workshop',exact=True).tap()
@@ -64,6 +66,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                 expect(p).to_have_url(base+'/village-2d/')
                 goal=p.get_by_label('Current objective')
                 expect(goal).to_contain_text('Alchemist’s Workshop',timeout=15000)
+                if case=='reward' and w==320:expect(goal.locator('[data-sister-objective]')).to_have_text('She went to the Alchemist’s Workshop.')
                 go=goal.get_by_role('button',name='Follow road to Alchemist’s Workshop',exact=True)
                 expect(go).to_be_visible()
                 if folder:=os.getenv('WM_ILYA_HANDOFF_SHOTS'):

@@ -61,7 +61,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'gardenRoots')){location.replace('/village-2d/');return;}
- const entry=read(),saved=entry.gardenRootsPosition;
+ const entry=read(),saved=entry.gardenRootsPosition,hasSisterLead=!!entry.story?.sisterCompass;
  let completed=!!entry.story?.gardenRootsComplete,hasRubbing=!!entry.inventory?.millRootToken,guideMill=canGuideToMill(entry);
  let mask=quest.brushed(entry),wall,ringWalk=false,openedAt=null,detailStamp='';
  const hero={...(saved&&movement.walkable(saved.x,saved.y)?saved:objects.spawn),face:saved?.face||'up'};
@@ -102,7 +102,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const s=read();
   if(!s.inventory?.millRootToken){showStone();return;}
   const findMill=guideMill=canGuideToMill(s);
-  panel('The Old Mill rubbing',findMill?'Optional: Take the stairs under the waterwheel.':quest.clue,[
+  panel('The Old Mill rubbing',s.story?.sisterCompass?'Her mark points to stairs under the Old Mill’s waterwheel.':findMill?'Optional: Take the stairs under the waterwheel.':quest.clue,[
     findMill?{label:'Find the Old Mill',act:()=>leave(true),kind:'primary'}:{label:'Return to village',act:leave,kind:'primary'},
     {label:'Keep exploring',act:close}
   ],{paper:true});
@@ -247,7 +247,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   }
   const hideMillGuide=!guideMill||!shade.hidden;
   if(millGuide.hidden!==hideMillGuide)millGuide.hidden=hideMillGuide;
-  const hintText=completed&&hasRubbing?(guideMill?'Optional: Explore the Old Mill.':'Read the rubbing or return to Garrick.'):
+  const hintText=completed&&hasRubbing?(guideMill?(hasSisterLead?'Follow her trail to the Old Mill.':'Optional: Explore the Old Mill.'):'Read the rubbing or return to Garrick.'):
     !markOnScreen?(near?.id==='roots'?'Inspect the mark on the wall.':'Walk to the root wall.'):completed?'Tap the Old Mill mark.':mask===quest.allRoots?'Tap the ring to add water.':'Tap the copper ring.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   if(ringWalk&&near?.id==='roots'){inspectRoots();}

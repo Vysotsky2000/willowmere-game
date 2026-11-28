@@ -70,3 +70,9 @@ The close views appear in the repair dialog. The moving hero and room furniture 
 - `shop/forge/rope.svg` contains the binding and its knot. It moves independently when freed.
 - `shop/forge/wheel.svg` and `shop/forge/shield.svg` are the working wheel and hanging shield. Their silhouettes stay separate from the scene as they turn and swing.
 - `shop/forge/bench.svg` contains the painted front bench, its tools, legs and shelf. It sits in front of Hook until he jumps out. The floor between the legs stays transparent.
+
+### Broken compass and memory
+- `shop/sister-compass-v1.svg` is a full opaque painted closeup, shown only in the compass dialogue.
+- `shop/sister-compass-back-v1.svg` is the same prop from the reverse, shown only in the compass dialogue.
+- `shop/sister-memory-v1.svg` is a full opaque painted memory, shown only inside the thought bubble.
+None of these three scenes is used as a foreground mask, obstacle or map layer.

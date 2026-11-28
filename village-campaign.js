@@ -67,6 +67,26 @@
     save.story.healerLockAmbush='spent';
     return true;
   }
+  function compassAvailable(save){
+    const f=save?.story||{};
+    return !save?.testKit&&(f.sisterCompass===true||(!f.cottageComplete&&(f.forgeRescue==='free'||f.outfitterQuestComplete===true)));
+  }
+  function keepSisterCompass(save){
+    if(!compassAvailable(save)||save.story?.sisterCompass===true)return false;
+    (save.story||={}).sisterCompass=true;
+    (save.inventory||={}).sisterCompass=true;
+    return true;
+  }
+  function sisterLead(save){
+    const f=save?.story||{};
+    if(!f.sisterCompass||save.testKit)return null;
+    if(f.sluiceWardenDefeated)return 'You found her mark under the Old Mill.';
+    if(f.gardenRootsComplete)return 'Look for her trail under the Old Mill.';
+    if(f.alchemistWorkshopComplete)return 'Follow her sketch to Garrick’s garden.';
+    if(f.cottageComplete)return 'She went to the Alchemist’s Workshop.';
+    if(f.outfitterQuestComplete)return 'Find your sister. Ask Ilya where she went.';
+    return 'Find your sister. Finish Torren’s repairs to reach Ilya.';
+  }
   function describe(save){
     const story=save?.story||{};
     const next=chapters.find(c=>!story[c.complete])?.id||null;
@@ -76,12 +96,12 @@
       tavern:'At the door, pick the iron lock or break the boards with a Strength check.',
       shop:'At the door, pick the iron lock or break the boards with a Strength check.'
     };
-    return {next,testKit:false,houses:chapters.map((c,i)=>{
+    return {next,sisterLead:sisterLead(save),testKit:false,houses:chapters.map((c,i)=>{
       const enter=canEnter(save,c.id),ready=chapterReady(save,c.id),completed=!!story[c.complete],current=next===c.id;
       const status=completed?'Completed':enter?'Open':ready?(current?'Next':'Barred'):'Locked';
       const detail=completed?'Quest complete. You can revisit.':enter?c.lead:ready?details[c.id]:c.gate;
       return {...c,number:i+1,enter,ready,completed,current,status,detail};
     })};
   }
-  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,describe});
+  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,compassAvailable,keepSisterCompass,sisterLead,describe});
 });

@@ -27,6 +27,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         page = ctx.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
         seed = {'started':True, 'story':{k:True for k in ('healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete','cottageComplete')}, 'inventory':{'gardenRoot':True}, 'gold':17, 'xp':14}
+        if width==320:seed["story"]["sisterCompass"]=True
         page.add_init_script(f"""if(!sessionStorage.wmSeeded){{
           sessionStorage.wmSeeded=1;
           localStorage.setItem('willowmere-selected-character-v1','1');
@@ -68,7 +69,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         assert read() == before
         button('Measure the extract').tap()
         button('12 mL').tap()
-        clue = 'Find the opening under Garrick’s garden wall.'
+        clue = 'Her sketch shows a hidden door under Garrick’s garden wall.' if width==320 else 'Find the opening under Garrick’s garden wall.'
         expect(page.get_by_role('heading', name='The garden survey sketch')).to_be_visible()
         expect(page.get_by_text(clue)).to_be_visible()
         expect(chart).not_to_be_visible()
@@ -104,6 +105,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         expect(page).to_have_url(f'{base}/village-2d/')
         expect(page.locator('[data-map-marker="gardenRoots"]')).to_have_attribute('aria-pressed','true')
         expect(page.get_by_label('Current objective')).to_contain_text('Beneath Garrick’s Garden')
+        if width==320:expect(page.locator('[data-sister-objective]')).to_have_text('Follow her sketch to Garrick’s garden.')
         expect(page.get_by_label('Current objective')).to_contain_text('Enter beneath the garden')
         expect(page.get_by_role('button',name='Follow road to Beneath Garrick’s Garden')).to_be_visible()
         if os.getenv('WM_GARDEN_MAP_SHOT'):

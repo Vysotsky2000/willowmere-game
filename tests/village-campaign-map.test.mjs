@@ -105,7 +105,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
 
  for(const file of Object.values(files)){
   const page=readFileSync(new URL('../'+file+'/index.html',import.meta.url),'utf8');
-  assert.match(page,/\/village-campaign\.js\?v=healerLock1/);
+  assert.match(page,/\/village-campaign\.js\?v=(?:healerLock1|sister1)/);
   assert.match(page,/(?:WillowmereCampaign|campaign)\.canEnter\(/);
  }
 });

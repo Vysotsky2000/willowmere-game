@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path":"shop/sister-compass-back-v1.svg","role":"scene","usage":"Engraved underside of the compass on Torren’s bench.","reason":"Full painted tabletop still shown only in dialogue; never an occluding sprite or obstacle."},
+    {"path":"shop/sister-compass-v1.svg","role":"scene","usage":"The broken compass on Torren’s bench in the Worn Shield story scene.","reason":"Full painted tabletop still, not a sprite or collision asset."},
+    {"path":"shop/sister-memory-v1.svg","role":"scene","usage":"The hero’s thought bubble remembers giving his sister the compass.","reason":"Complete painted woodland memory, only inside the dialogue panel."},
     {"path":"tavern/last-candle-scene-v1.svg","role":"scene","usage":"The Last Candle conversation frame in the Lantern Tavern.","reason":"Full opaque painterly scene. Never used as an occluding sprite or as walkable geometry."},
     {"path":"assets/skill-oak-table.svg","role":"scene","usage":"Candlelit oak table beneath skill-check throws and material grain for the carved d20.","reason":"Complete opaque tabletop painting. The rotating die is isolated in a transparent canvas."},
     {"path":"alchemist-workshop/glass-door-v1.svg","role":"cutout","kind":"prop","usage":"Violet leaded-glass arch at the right workshop wall.","review":{"checkerboard":true,"noTerrain":true,"notes":"Textured stone, side jambs, glass and built-in threshold only; the opening and surrounds are transparent with no workshop floor."}},

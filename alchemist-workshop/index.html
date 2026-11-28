@@ -109,7 +109,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  gardenGuide.onclick=()=>{if(shade.hidden&&canGuideToGarden(read()))leave(true);};
  function showClue(){
   const findGarden=guideToGarden=canGuideToGarden(read());
-  dialogue('The garden survey sketch',findGarden?'Find the opening under Garrick’s garden wall.':quest.clue,[
+  dialogue('The garden survey sketch',read().story?.sisterCompass?'Her sketch shows a hidden door under Garrick’s garden wall.':findGarden?'Find the opening under Garrick’s garden wall.':quest.clue,[
    findGarden?['Find Garrick’s garden',()=>leave(true),true]:['Return to village',leave,true],
    ['Keep exploring',close]
   ]);

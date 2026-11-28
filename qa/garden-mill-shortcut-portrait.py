@@ -30,6 +30,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 story = dict.fromkeys(FLAGS,True)
                 if result != 'unsolved': story['gardenRootsComplete'] = True
                 if result == 'defeated': story['sluiceWardenDefeated'] = True
+                if width==320:story['sisterCompass']=True
                 state = dict(started=True, gold=17, xp=14, story=story,
                              inventory={'gardenSurveySketch':True, **({'millRootToken':True} if result in ('solved','defeated') else {})})
                 p.add_init_script(f"""if(!sessionStorage.millSeed) {{
@@ -45,7 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                     continue
                 p.reload(wait_until='domcontentloaded',timeout=45000)
                 expect(shortcut).to_be_visible(timeout=30000)
-                expect(p.locator('#hint')).to_have_text('Optional: Explore the Old Mill.')
+                expect(p.locator('#hint')).to_have_text('Follow her trail to the Old Mill.' if width==320 else 'Optional: Explore the Old Mill.')
                 a = shortcut.bounding_box()
                 assert a['height']>=44 and a['x']+a['width']<=width
                 for target in (p.locator('#joystick'),p.locator('#interact')):
@@ -58,7 +59,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 expect(p).to_have_url(base+'/village-2d/',timeout=40000)
                 target = p.get_by_label('Current objective')
                 expect(target).to_contain_text('Take the stairs under the waterwheel.',timeout=30000)
-                expect(target.get_by_role('button',name='Follow road to the Old Mill · Optional')).to_be_visible()
+                expect(target.get_by_role('button',name='Follow road to the Old Mill' if width==320 else 'Follow road to the Old Mill · Optional',exact=True)).to_be_visible()
+                if width==320:expect(target.locator('[data-sister-objective]')).to_have_text('Look for her trail under the Old Mill.')
                 actual=p.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
                 assert all(actual[k]==v for k,v in state.items() if k in ('story','inventory','gold','xp'))
         print(f'PASS {width}: earned optional shortcut, reload, selected road, unchanged rewards and all gates',flush=True)

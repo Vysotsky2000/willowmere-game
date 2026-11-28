@@ -22,6 +22,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     base = os.getenv('WM_DUEL_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
     seed = {'started': True, 'className':'Fighter','skills':{'Ride':1},'level':4, 'story': dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete'),True), 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
     for width, height in ((393, 852), (320, 680)):
+        if width==320:seed['story']['sisterCompass']=True
         ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page = ctx.new_page()
         errors = []
@@ -96,6 +97,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                     button('Begin phase two').tap()
             expect(status).to_contain_text('Victory')
         finish()
+        if width==320:expect(page.locator('#duel-transition')).to_contain_text('Your sister’s mark is cut into the gate.')
         rewards=page.get_by_role('list',name='New rewards')
         expect(rewards).to_contain_text('Mill Gatekeeper')
         expect(rewards).to_contain_text('Pack · Badges')
