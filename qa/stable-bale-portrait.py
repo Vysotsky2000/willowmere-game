@@ -148,6 +148,8 @@ def check(browser, base, w, h, mode):
         assert 0<=box['x'] and box['x']+box['width']<=w and box['y']+box['height']<=h
     right=button(page,str(volume))
     wrong=next(t for t in choices.all() if int(t.inner_text())!=volume)
+    cue=arena.locator('.bale-tap-cue')
+    expect(cue).to_be_hidden()
     snapshot(page,f'{w}-{mode}-ready')
     if mode=='retreat':
         button(page,'Retreat').tap()
@@ -155,7 +157,12 @@ def check(browser, base, w, h, mode):
         if mode=='drag':
             drag(session,point(wrong.bounding_box()),end)
         else:
-            wrong.tap();expect(wrong).to_have_attribute('aria-pressed','true');page.touchscreen.tap(*end)
+            wrong.tap();expect(wrong).to_have_attribute('aria-pressed','true')
+            expect(cue).to_be_visible();expect(cue).to_be_in_viewport()
+            assert cue.bounding_box()['y']>=b['y']+b['height']-45
+            snapshot(page,f'{w}-{mode}-armed')
+            page.touchscreen.tap(*end)
+            expect(cue).to_be_hidden()
         expect(arena).to_have_class(re.compile('bale-miss'))
         assert stored(page,RECORD)==spawned
         page.wait_for_timeout(750)
@@ -163,7 +170,10 @@ def check(browser, base, w, h, mode):
             # Inside the forgiving hit rectangle, above the straw silhouette.
             drag(session,point(right.bounding_box()),(end[0],b['y']+8))
         else:
-            right.tap();expect(right).to_have_attribute('aria-pressed','true');page.touchscreen.tap(*end)
+            right.tap();expect(right).to_have_attribute('aria-pressed','true')
+            expect(cue).to_be_visible()
+            page.touchscreen.tap(*end)
+            expect(cue).to_be_hidden()
         expect(arena).to_have_class(re.compile('bale-won'))
         for _ in range(3): page.touchscreen.tap(*end)
         page.wait_for_timeout(520); snapshot(page,f'{w}-{mode}-fallen')

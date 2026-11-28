@@ -106,7 +106,7 @@ export function faceBale({ fight, sheet, panel, show, close, settle, paint }) {
     <img class="bale-fallen" src="bale-art/fallen.svg" alt=""><span class="bale-body">
     <img class="bale-skin" src="bale-art/bound.svg" alt="">${rulers(fight.dims)}</span></button>
     <canvas class="bale-scatter" aria-hidden="true"></canvas>
-    <div class="bale-tray"><div class="bale-numbers">${fight.answers.map(n =>
+    <div class="bale-tray"><p class="bale-tap-cue" aria-hidden="true">Tap the bale</p><div class="bale-numbers">${fight.answers.map(n =>
       `<button type="button" aria-pressed="false" data-bale-answer="${n}">${n}</button>`).join('')}</div>
     <button type="button" class="bale-retreat"><span aria-hidden="true">↶</span>Retreat</button></div>
     <span class="bale-live" role="status"></span></section>`);
@@ -118,9 +118,11 @@ export function faceBale({ fight, sheet, panel, show, close, settle, paint }) {
   const listeners = new AbortController(), options = {signal:listeners.signal};
   let selected = null, drag = null, won = false, disposed = false, suppressClick = null;
   let hintTimer, finishTimer, stopScatter, returning;
-  function select(button) {
+  function select(button, tap = false) {
     selected = button;
+    arena.classList.toggle('bale-armed', !!button && tap);
     for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+    if (button && tap) status.textContent = 'Tap the bale.';
   }
   function release() {
     if (!drag) return;
@@ -220,10 +222,14 @@ export function faceBale({ fight, sheet, panel, show, close, settle, paint }) {
     if (won) return;
     const button = event.target.closest('[data-bale-answer]');
     if (suppressClick && button === suppressClick && event.detail) { suppressClick = null; return; }
-    if (button) select(button);
+    if (button) {
+      select(button, true);
+      if (!event.detail) target.focus({preventScroll:true});
+    }
     else if (target.contains(event.target) && selected) {
-      const a=target.getBoundingClientRect(), b=selected.getBoundingClientRect();
-      drop(selected, (a.left+a.width/2)-(b.left+b.width/2), (a.top+a.height/2)-(b.top+b.height/2));
+      const choice = selected, a=target.getBoundingClientRect(), b=choice.getBoundingClientRect();
+      drop(choice, (a.left+a.width/2)-(b.left+b.width/2), (a.top+a.height/2)-(b.top+b.height/2));
+      if (!event.detail && !won && !disposed) choice.focus({preventScroll:true});
     } else if (event.target.closest('.bale-retreat')) retreat();
   },options);
   sheet.addEventListener('cancel',event => { event.preventDefault(); retreat(); },options);

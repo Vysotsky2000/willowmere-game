@@ -479,7 +479,7 @@ function act(id) {
   }
   if (id === 'hayBale') {
     const fight = roomBale;
-    import('./bale-fight.mjs').then(({ faceBale }) => {
+    import('./bale-fight.mjs?v=tapcue1').then(({ faceBale }) => {
       if (scene !== 'inside' || sheet.open || roomBale !== fight || !nearby(balePlace) || profiles.activeSlot() !== slot) return;
       selected = null;
       faceBale({ fight, sheet, panel, show, close, settle: settleBale, paint: images.inside.src });

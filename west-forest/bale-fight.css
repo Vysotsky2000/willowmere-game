@@ -48,6 +48,14 @@ body:has(#trail[data-scene="inside"]) #go:active { filter:brightness(1.12); }
   position:absolute; width:100%; left:0; bottom:10%; opacity:0; pointer-events:none;
   filter:brightness(.88) saturate(.87) drop-shadow(0 3px 2px #26180c88);
 }
+.bale-armed .bale-skin { filter:brightness(1.02) saturate(.89) drop-shadow(0 0 7px #f0c2798c); }
+.bale-tap-cue {
+  position:absolute; bottom:100%; left:50%; transform:translateX(-50%); margin:0 0 7px;
+  padding:3px 10px; border:1px solid #be965d; border-radius:4px;
+  background:#251b13f2; color:#ffe7b7; font:600 14px Georgia,serif; white-space:nowrap;
+  visibility:hidden; pointer-events:none;
+}
+.bale-armed .bale-tap-cue { visibility:visible; }
 .bale-rulers { overflow:visible; }
 .bale-rulers path { fill:none; stroke:#f8d798; stroke-width:.62; stroke-linecap:round; filter:drop-shadow(0 1px 1px #1b1008); }
 .bale-rulers text { fill:#fff4d5; font:bold 10px Georgia,serif; text-anchor:middle; paint-order:stroke; stroke:#21160f; stroke-width:1.7; stroke-linejoin:round; }
