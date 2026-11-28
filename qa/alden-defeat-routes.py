@@ -124,7 +124,9 @@ def water_retries(page, base):
             dive.get_by_role("button", name="Deep water · optional").tap()
             button(page, "Face the river wraith").tap()
             for _ in range(3):
-                button(page, "9").tap()
+                a, b = map(int,page.locator('.wraith-prompt b').inner_text().split(' × '))
+                wrong = next(btn for btn in page.locator('.wraith-answers button').all() if int(btn.inner_text()) != a*b)
+                wrong.tap()
             expect(page.get_by_role("heading", name="Back on the bank")).to_be_visible()
             shot(page, "wraith-air")
             button(page, "Keep exploring").tap()

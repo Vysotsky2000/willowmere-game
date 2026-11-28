@@ -123,7 +123,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         page.reload(wait_until='domcontentloaded')
         open_dive();expect(panel.get_by_text('Ferryman’s marker',exact=True)).to_have_count(0)
         tap('Deep water · optional',panel)
-        tap('Face the river wraith');tap('12');tap('20')
+        tap('Face the river wraith')
+        for expected in ('×','−'):
+            a,op,n=page.locator('.wraith-prompt b').inner_text().split()
+            a,n=int(a),int(n)
+            assert op==expected and (min(a,n)>=6 if op=='×' else a%10<n%10)
+            page.locator('.wraith-answers').get_by_role('button',name=str(a*n if op=='×' else a-n),exact=True).tap()
         expect(page.get_by_role('heading',name='The wraith retreats')).to_be_visible()
         tap('Keep exploring')
         assert key()['gold']==15 and key()['inventory']['riverPerch']
