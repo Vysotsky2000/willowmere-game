@@ -31,6 +31,17 @@ test('The opened healer’s map matches the cottage prompt from every resumed sh
  }
 });
 
+test('The tavern’s map matches its indoor objective before and after the Rat King',()=>{
+ const room=page('tavern');
+ const scope={};
+ vm.runInNewContext(segment(room,'function tavernObjective(','function render(')+'\nthis.next=tavernObjective;',scope);
+ const flags=['tavernRatScoutsDefeated','tavernRatsCleared','tavernClueRead','tavernShadeCleared'];
+ for(let n=0;n<=flags.length;n++){
+  const story={healerRescued:true,tavernDoorOpen:true,...Object.fromEntries(flags.slice(0,n).map(f=>[f,true]))};
+  assert.equal(guidance({story}),scope.next(story).hint);
+ }
+});
+
 test('Fresh campaign advances through real reward and room handlers, with actionable next clues',()=>{
  const fresh={level:1,hp:4,maxHp:4,weapon:0,gold:12,winCount:0,roamWins:0,story:{},inventory:{}};
  let s=structuredClone(fresh),text='';
@@ -100,8 +111,8 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(s.xp,beforeRescue+12);
  next('tavern',/pick the lock/);
  s.story.tavernDoorOpen=true;
- run('cellar-rats','tavern','tavern-foe','tavern-rat-scouts');next('tavern',/bottom-right/);
- run('rat-duke','tavern','tavern-foe','tavern-rat-duke');next('tavern',/cellar latch/);
+ run('cellar-rats','tavern','tavern-foe','tavern-rat-scouts');next('tavern',/bottom right/);
+ run('rat-duke','tavern','tavern-foe','tavern-rat-duke');next('tavern',/cellar door at the back/);
  assert.match(text,/Rat King defeated!/);
  assert.match(text,/Next: Search the cellar door at the back of the tavern/);
  assert.match(text,/Return to the tavern/);
@@ -110,7 +121,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  const tavern=scene('tavern','function mara(){','function battle(foe,origin){',{
   maraPortrait:'',window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
  });
- tavern.cellar();assert.match(text,/Next: Inspect the candle on the middle table/);next('tavern',/candle on the central table/);
+ tavern.cellar();assert.match(text,/Next: Inspect the candle on the middle table/);next('tavern',/candle on the middle table/);
  run('moonshade','tavern','tavern-foe','tavern-shade');next('tavern',/Speak to Mara/);
  tavern.mara();assert.match(text,/House of Books/);
 

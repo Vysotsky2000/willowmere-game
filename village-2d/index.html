@@ -2199,11 +2199,11 @@
         }
         case 'tavern':
           if(!active.enter)return atBarredDoor();
-          if(story.tavernShadeCleared)return 'Speak to Mara to finish the Last Candle quest.';
-          if(story.tavernClueRead)return 'Inspect the candle on the central table.';
-          if(story.tavernRatsCleared)return 'Search the cellar latch and pass the Spot check.';
-          if(story.tavernRatScoutsDefeated)return 'Search the pantry sacks in the bottom-right corner. Fight Duke Gnaw.';
-          return 'Search the cellar door at the back of the tavern. Defeat the rats.';
+          if(story.tavernShadeCleared)return 'Speak to Mara.';
+          if(story.tavernClueRead)return 'Inspect the candle on the middle table.';
+          if(story.tavernRatsCleared)return 'Search the cellar door at the back.';
+          if(story.tavernRatScoutsDefeated)return 'Search the sacks at the bottom right.';
+          return 'Search the cellar door at the back.';
         case 'library':
           if(story.libraryCabinetOpen)return 'Face the Librarian at the archive cabinet.';
           if(story.libraryShadeDefeated)return 'Open the archive cabinet at the back right.';
