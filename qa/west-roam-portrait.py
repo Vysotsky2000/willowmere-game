@@ -15,7 +15,7 @@ class Quiet(SimpleHTTPRequestHandler):
     def do_GET(self):
         art=self.path.partition('?')[0]
         if ART_PROBE=='slow' and art.endswith(('/skirmishes/rootlurker.svg','/skirmishes/lantern-thief.svg')):
-            time.sleep(2.4)
+            time.sleep(3.5)
         if ART_PROBE=='missing' and art.endswith('/skirmishes/lantern-thief.svg'):
             self.send_error(404)
             return
@@ -37,6 +37,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     for w,h in ((393,852),(320,680)):
         c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        old_styles=[]
+        page.on('request', lambda request: old_styles.append(request.url)
+                if '/skirmishes/encounter.css' in request.url else None)
+        if ART_PROBE:
+            page.route('**/skirmishes/encounter.css*', lambda r: r.abort())
         seed={'started':True,'hp':5,'maxHp':5,'gold':11,'xp':13,'inventory':{'riverPerch':True},
               'story':{'firstNightWarningSeen':True,'westHerd':{'started':True,'trained':True,'home':['bracken','ripple','ember']}}}
         draft={'scene':'forest','x':995,'y':488,'face':'up'}
@@ -74,7 +79,11 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         expect(dialog.get_by_role('heading',name='Rootlurker')).to_be_visible()
         old=coords();page.keyboard.down('ArrowRight');page.wait_for_timeout(260);page.keyboard.up('ArrowRight')
         assert coords()==old
-        page.wait_for_function("document.querySelector('link[data-forest-skirmish-css]').sheet !== null")
+        first_answer=dialog.locator('.fsk-stone').first
+        expect(first_answer).to_be_in_viewport()
+        assert dialog.evaluate("el=>getComputedStyle(el).backgroundColor")=='rgb(16, 19, 15)'
+        assert first_answer.bounding_box()['height']>=44
+        assert not old_styles, old_styles
         art=dialog.locator('.fsk-art')
         caption=art.locator('figcaption')
         if ART_PROBE=='slow':
@@ -96,6 +105,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         page.evaluate('window.roamTestAdvance=17000')
         encounter(i)
         expect(dialog.get_by_role('heading',name='Lantern Thief')).to_be_visible()
+        assert dialog.evaluate("el=>getComputedStyle(el).backgroundColor")=='rgb(16, 19, 15)'
+        assert page.locator('style[data-forest-skirmish-css]').count()==1
+        assert not old_styles, old_styles
         if ART_PROBE=='missing':
             expect(art).to_have_attribute('data-paint','missing',timeout=12000)
             expect(caption).to_be_visible()
