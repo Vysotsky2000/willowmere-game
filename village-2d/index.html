@@ -2216,12 +2216,12 @@
           if(!story.outfitterQuest)return 'Talk to Torren. Ask if you can help repair something.';
           return story.outfitterStage?'Inspect the old armour on the right.':'Inspect the chipped swords on the left.';
         case 'forestCottage':
-          if(story.cottageShadeDefeated)return 'Speak to Ilya after defeating the Bellwraith.';
-          if(story.cottageBellTuned)return 'Examine the blue handbell again and fight the Bellwraith.';
-          if(story.cottageMirrorHeard)return 'Examine the blue handbell near the door.';
-          if(story.cottageClockSet)return 'Lift the cloth on the covered mirror.';
-          if(story.cottageJournalRead)return 'Examine the stopped clock and repair it.';
-          return 'Read Ilya’s journal on the workbench.';
+          if(story.cottageShadeDefeated)return 'Talk to Ilya Thorn.';
+          if(story.cottageBellTuned)return 'Ring the blue handbell again.';
+          if(story.cottageMirrorHeard)return 'Examine the blue handbell by the door.';
+          if(story.cottageClockSet)return 'Lift the mirror cloth.';
+          if(story.cottageJournalRead)return 'Examine the stopped clock.';
+          return 'Read the journal on the workbench.';
         case 'alchemistWorkshop':return 'Enter the workshop and measure the extract at the bench.';
         case 'gardenRoots':return active.enter?'At Garrick’s garden wall, choose “Enter beneath the garden.” Inside, tap the copper ring by the carved root marks.':'Revisit the Alchemist’s Workshop and inspect the bench to recover the sketch.';
         default:return active.detail||'Open the village map for directions.';

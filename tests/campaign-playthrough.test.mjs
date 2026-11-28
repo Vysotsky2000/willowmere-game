@@ -42,6 +42,17 @@ test('The tavern’s map matches its indoor objective before and after the Rat K
  }
 });
 
+test('The Bellkeeper’s map matches its indoor instruction, including resumed boss and Ilya steps',()=>{
+ const room=page('forest-cottage');
+ const scope={};
+ vm.runInNewContext(segment(room,'function objective(','const atmosphere=')+'\nthis.next=objective;',scope);
+ const flags=['cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated'];
+ for(let n=0;n<=flags.length;n++){
+  const story={healerRescued:true,tavernQuestComplete:true,libraryQuestComplete:true,outfitterQuestComplete:true,...Object.fromEntries(flags.slice(0,n).map(f=>[f,true]))};
+  assert.equal(guidance({story}),scope.next(story)[1]);
+ }
+});
+
 test('Fresh campaign advances through real reward and room handlers, with actionable next clues',()=>{
  const fresh={level:1,hp:4,maxHp:4,weapon:0,gold:12,winCount:0,roamWins:0,story:{},inventory:{}};
  let s=structuredClone(fresh),text='';
@@ -154,7 +165,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  repair.trial('shelf');assert.equal(bench.place,'shelf');
  bench.onComplete();assert.match(text,/Bellkeeper’s Cottage/);
 
- next('forestCottage',/Read Ilya’s journal/);
+ next('forestCottage',/Read the journal on the workbench/);
  let clock;
  const bell=scene('forest-cottage','function skill(which,','function battle(){',{
   art:{},keys:new Set(),route:[],joystick:null,Math:Object.assign(Object.create(Math),{random:()=>.9}),save:t=>{s=t;return true;},
@@ -166,10 +177,10 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bell.journal();next('forestCottage',/stopped clock/);
  bell.clock();
  for(let catches=1;catches<=3;catches++)assert(clock.onProgress({catches,careful:catches-1,missed:false}));
- assert(clock.onTurnKey({mathBonus:5}).success);next('forestCottage',/covered mirror/);
- bell.mirror();next('forestCottage',/handbell near the door/);
- bell.handbell();choices[0].act();next('forestCottage',/fight the Bellwraith/);
- run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Speak to Ilya/);
+ assert(clock.onTurnKey({mathBonus:5}).success);next('forestCottage',/mirror cloth/);
+ bell.mirror();next('forestCottage',/handbell by the door/);
+ bell.handbell();choices[0].act();next('forestCottage',/Ring the blue handbell again/);
+ run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Talk to Ilya Thorn/);
  bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
  assert.deepEqual(Array.from(choices,c=>c.label),['Find the Workshop','Ask about the forest']);
 
