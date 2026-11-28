@@ -1,8 +1,11 @@
 /* The bank view owns its taps and clock; the world route still owns bridge depth and landing. */
 (function(root){
   'use strict';
+  const timingKey='willowmere-swim-untimed-v1';
+  let untimedPreference=false;
+  try{untimedPreference=root.localStorage.getItem(timingKey)==='1';}catch(_){}
   function open({onFinish,onCancel,throughArch=false,rank=0}){
-    const model=root.WillowmereSurfaceCrossing.create();
+    const model=root.WillowmereSurfaceCrossing.create({untimed:untimedPreference});
     const panel=document.createElement('dialog');
     panel.className='wm-surface-crossing';
     panel.setAttribute('aria-label','Swim downstream');
@@ -39,6 +42,11 @@
       }else if(s.choices.length){
         for(const n of s.choices){const b=document.createElement('button');b.type='button';b.dataset.swimAnswer=n;b.textContent=n;choices.append(b);}
       }
+    }
+    function clearFeedback(){
+      $('.wm-swim-feedback').textContent='';
+      animation?.cancel();
+      pulseAt=Number.NEGATIVE_INFINITY;
     }
     function updateClock(s){
       const value=s.phase==='cross'?(s.untimed?'Untimed':Math.ceil(s.remaining/1000)+' s'):'';
@@ -110,8 +118,19 @@
       if(b.hasAttribute('data-swim-exit')){
         if(model.view().phase!=='landed')close(false);return;
       }
-      if(b.hasAttribute('data-swim-untimed')){model.changeTiming(!model.view().untimed);paint();}
-      if(b.hasAttribute('data-swim-retry')){model.retry();paint();choices.querySelector('button')?.focus();}
+      if(b.hasAttribute('data-swim-untimed')){
+        const next=!model.view().untimed;
+        if(model.changeTiming(next)){
+          untimedPreference=next;
+          try{root.localStorage.setItem(timingKey,next?'1':'0');}catch(_){}
+          paint();
+          // Repainting choice buttons must not lose keyboard focus.
+          if(e.detail===0)timing.focus();
+        }
+      }
+      if(b.hasAttribute('data-swim-retry')&&model.retry()){
+        clearFeedback();paint();choices.querySelector('button')?.focus();
+      }
       if(b.dataset.swimAnswer!==undefined){
         const restoreFocus=e.detail===0;
         react(model.submit(Number(b.dataset.swimAnswer)));
