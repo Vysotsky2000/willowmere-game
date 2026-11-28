@@ -7,9 +7,11 @@
 
   const preferenceKey = 'willowmere-overworld-music-enabled-v1';
   const positionKey = 'willowmere-overworld-music-position-v1';
-  const audio = new Audio('/assets/willowmere-overworld-theme.mp3');
+  const theme = '/assets/willowmere-overworld-theme.mp3';
+  const audio = new Audio();
   audio.loop = true;
-  audio.preload = 'metadata';
+  // Do not compete with the map for bandwidth before playback can begin.
+  audio.preload = 'none';
   audio.setAttribute('playsinline', '');
 
   function read(storage, key) {
@@ -23,6 +25,7 @@
   let pending = false;
   let scene = '';
   let userGestureSeen = false;
+  let sourceAssigned = false, metadataReady = false;
   const previousPosition = Number(read(sessionStorage, positionKey));
 
   audio.addEventListener('loadedmetadata', () => {
@@ -30,6 +33,7 @@
         Number.isFinite(audio.duration) && audio.duration > 0) {
       audio.currentTime = Math.min(previousPosition, Math.max(0, audio.duration - 0.25));
     }
+    metadataReady = true;
   }, { once: true });
 
   function isScareVisible() {
@@ -68,6 +72,7 @@
     pending = true;
     updateVolume();
     try {
+      if (!sourceAssigned) { audio.src = theme; sourceAssigned = true; }
       await audio.play();
     } catch {
       // Android and iOS may require a tap after returning from an interior.
@@ -110,7 +115,7 @@
   }
 
   function rememberPosition() {
-    if (Number.isFinite(audio.currentTime)) write(sessionStorage, positionKey, audio.currentTime);
+    if (metadataReady && Number.isFinite(audio.currentTime)) write(sessionStorage, positionKey, audio.currentTime);
   }
   window.addEventListener('pagehide', () => {
     rememberPosition();
