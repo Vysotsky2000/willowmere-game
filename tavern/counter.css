@@ -70,3 +70,14 @@
 .mc-flying{position:absolute;pointer-events:none;transform-origin:0 0;z-index:3}.mc-flying .mc-art{border-radius:50%;display:block}
 
 #mara-counter button.mc-primary:disabled{opacity:.55;cursor:default}
+
+/* Keep both trade actions above the fold without shrinking touch targets.
+   Other scenes retain their original portrait size. */
+@media (max-height: 730px) and (max-width: 450px) {
+  #mara-counter:has(.mc-trade) .mc-scene{height:clamp(120px,24dvh,170px)}
+  #mara-counter:has(.mc-trade) .mc-caption{bottom:8px}
+  #mara-counter .mc-trade{padding-top:12px}
+  #mara-counter .mc-trade .mc-rule{margin-bottom:9px}
+  #mara-counter .mc-trade .mc-tray{margin-top:9px}
+  #mara-counter .mc-trade .mc-instruction{margin-bottom:9px}
+}

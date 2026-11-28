@@ -43,6 +43,16 @@ async def run():
         async def state():
             return await p.evaluate('WillowmereProfiles.readSlot(1)')
 
+        async def trade_fits():
+            main = p.locator('.mc-main')
+            assert await main.evaluate('(el)=>el.scrollTop') == 0
+            region = await main.bounding_box()
+            for name in ('confirm','menu','add-0','add-1','add-2'):
+                btn = await do(name).bounding_box()
+                assert min(btn['width'],btn['height'])>=44,(name,btn)
+                assert btn['y']>=region['y'] and btn['y']+btn['height']<=region['y']+region['height']+.5,(name,btn,region)
+
+
         async def talk():
             await p.locator('#interact').tap()
             await bt('Mara’s counter').tap()
@@ -59,6 +69,7 @@ async def run():
             assert await p.evaluate('WillowmereBattleMusic.status().battle') == 'mara-counter'
             await do('tab-Sell').tap()
             await do('sell-riverPerch').tap()
+            await trade_fits()
             before=await state()
             assert await do('confirm').is_disabled()
             await do('confirm').evaluate('(b)=>b.click()')
@@ -66,6 +77,7 @@ async def run():
             await do('add-0').tap()
             assert await do('confirm').is_enabled()
             await do('remove-0').tap()
+            await trade_fits()
             assert await do('confirm').is_disabled()
             if shot:=os.getenv('MARA_TRAY_SHOT'):
                 await p.screenshot(path=f'{shot}-{width}.png')
@@ -84,6 +96,7 @@ async def run():
             await do('tab-Cook').wait_for()
             assert (await state())['hp'] == 5
             await do('cook-perch').tap()
+            await trade_fits()
             assert 'You paid 1 gold. Dinner cost 7 silver. Take your change.' in await p.locator('.mc-trade h2').inner_text()
             await many('add-1', 2)
             await many('add-0', 10, 25)
