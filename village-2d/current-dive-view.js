@@ -61,10 +61,12 @@
    panel.style.setProperty('--depth-v',(v.depth/100).toFixed(4));
    panel.dataset.glint=String(v.canTakeClapper||(!v.reachedBed&&v.depth>58));
    plotAir(v);
-   const line=({practice:'Try one kick.',descent:v.depth>=49?'Dive to the glint.':'Kick past the roots.',bed:v.canTakeClapper?'The clapper glints.':v.loot.clapper?'Clapper in hand. Rise!':'You reached the steps.',ascent:'Kick toward the light.',drowned:'Out of breath. Back on the bank.',surfaced:'You broke the surface.'})[phase];
+   const hasFind=v.loot.clapper||v.loot.clam;
+   const bedLine=v.canTakeClapper?'Lift the clapper.':v.canTakeClam?'Take a clam, or swim up.':hasFind?'Swim up with your finds.':'You reached the steps. Swim up.';
+   const line=({practice:'Try one kick.',descent:v.depth>=49?'Dive to the glint.':'Kick past the roots.',bed:bedLine,ascent:hasFind?'Answer to swim up with your finds.':'Kick toward the light.',drowned:'Out of breath. Back on the bank.',surfaced:'You broke the surface.'})[phase];
    if(line&&heading.textContent!==line)heading.textContent=line;
    surface.hidden=!['practice','descent','bed','ascent'].includes(phase);
-   surface.textContent=phase==='ascent'?'Back to bank':'Surface now';
+   surface.textContent=phase==='ascent'?(hasFind?'Quit & lose finds':'Leave dive'):phase==='bed'?'Swim up':'Surface now';
    if(force||newPhase||stamp!==v.question?.serial){
     stamp=v.question?.serial;
     question.textContent=v.question?.text||'';question.hidden=!v.question;
@@ -145,7 +147,7 @@
    if(d.diveSurface!==undefined){
     response(run.view().phase==='ascent'?run.leave():run.ascend(),keyboard);
    }else if(d.diveAnswer!==undefined){response(run.answer(+d.diveAnswer),keyboard);}
-   else if(d.diveTake){if(run.collect(d.diveTake)){render(true);surface.focus();}}
+   else if(d.diveTake){if(run.collect(d.diveTake)){render(true);(extra.querySelector('button')||surface).focus();}}
    else if(d.diveRetry){if(run.retry()){quiet=false;feedback.textContent='';render(true);answers.firstElementChild?.focus();}}
    else if(d.diveLeave){detach('left');}
    else if(d.diveMarker){detach('marker');}

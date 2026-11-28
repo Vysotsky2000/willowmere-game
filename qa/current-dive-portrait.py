@@ -68,7 +68,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             for _ in range(4 if fast else 5):answer(delay=0 if fast else 3950)
             phase('bed')
         def rise(fast=True):
-            tap('Surface now',panel);phase('ascent')
+            tap('Swim up',panel);phase('ascent')
             for _ in range(2 if fast else 3):answer(delay=0 if fast else 3950)
             phase('surfaced');expect(panel).to_be_hidden(timeout=5000)
         page.goto(base+'/village-2d/',wait_until='domcontentloaded')
@@ -99,14 +99,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         answer(False);expect(panel.get_by_text('The current pulls you back.')).to_be_visible()
         page.clock.fast_forward(40000);phase('drowned')
         tap('Try again',panel);phase('descent');bed();tap('Lift the clapper',panel)
-        tap('Surface now',panel);tap('Back to bank',panel)
+        expect(panel.get_by_text('Take a clam, or swim up.',exact=True)).to_be_visible()
+        expect(panel.get_by_role('button',name='Gather a river clam')).to_be_focused()
+        tap('Swim up',panel);phase('ascent')
+        expect(panel.get_by_text('Answer to swim up with your finds.',exact=True)).to_be_visible()
+        tap('Quit & lose finds',panel)
         expect(panel).to_be_hidden()
         assert key()['story']['thirdStepRecovery']=='looking'
         assert key()['gold']==11 and key()['hp']==4
         open_dive();answer();answer();expect(panel.get_by_text('Glide!',exact=True)).to_be_visible()
         answer();answer();phase('bed');shot('bed')
+        expect(panel.locator('.wm-dive-beat')).to_have_text('Lift the clapper.')
         tap('Lift the clapper',panel);tap('Gather a river clam',panel)
-        tap('Surface now',panel);phase('ascent');shot('ascent');answer();answer();phase('surfaced');shot('surface')
+        expect(panel.get_by_text('Swim up with your finds.',exact=True)).to_be_visible()
+        expect(panel.get_by_role('button',name='Swim up')).to_be_focused()
+        tap('Swim up',panel);phase('ascent');shot('ascent');answer();answer();phase('surfaced');shot('surface')
         expect(panel).to_be_hidden(timeout=5000)
         assert key()['story']['thirdStepRecovery']=='found'
         expect(page.get_by_role('button',name='Hang up the clapper')).to_be_visible()

@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as frames_dir, ThreadingHTTPServer(('127.0.0.
         panel.locator(f'[data-dive-answer="{answer}"]').tap()
     for _ in range(4):stroke()
     expect(panel).to_have_attribute('data-phase','bed');page.wait_for_timeout(1300)
-    press('Lift the clapper');page.wait_for_timeout(900);press('Surface now')
+    press('Lift the clapper');page.wait_for_timeout(900);press('Swim up')
     stroke();stroke()
     expect(panel).to_have_attribute('data-phase','surfaced')
     finish=page.get_by_role('button',name='Hang up the clapper')
