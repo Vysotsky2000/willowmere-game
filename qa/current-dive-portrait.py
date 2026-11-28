@@ -25,7 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     b=pw.chromium.launch(**opts)
     base=os.getenv('WM_CURRENT_DIVE_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
     for w,h in ((393,852),(320,680)):
-        context=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True)
+        context=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,reduced_motion='reduce' if w==320 else 'no-preference')
         page=context.new_page();page.clock.install();errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
         seed={'started':True,'hp':4,'maxHp':8,'gold':11,'silver':5,'copper':5,'xp':5,'inventory':{'riverPerch':True},'skills':{'Swim':4},
@@ -34,6 +34,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
               'villagePosition':{'x':1301,'y':574,'face':'up'}}
         page.add_init_script(f"""if(!sessionStorage.diveQaSeed){{sessionStorage.diveQaSeed=1;localStorage.setItem('willowmere-selected-character-v1','1');localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});}}
           Object.defineProperty(document,'hidden',{{get:()=>window.__diveHidden===true}});
+          window.siltPaints=0;const clear=CanvasRenderingContext2D.prototype.clearRect;
+          CanvasRenderingContext2D.prototype.clearRect=function(...a){{if(this.canvas.matches('.wm-dive-silt'))window.siltPaints++;return clear.apply(this,a);}};
           window.setDiveHidden=value=>{{window.__diveHidden=value;document.dispatchEvent(new Event('visibilitychange'));}};""")
         panel=page.get_by_role('dialog',name='Under the river')
         key=lambda:page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
@@ -76,6 +78,18 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         expect(cave).to_have_count(0)
         open_dive(skip=False);phase('practice');shot('practice')
         expect(panel).to_have_attribute('data-breath','36')
+        page.clock.run_for(100)
+        initial=page.evaluate('siltPaints')
+        assert initial>0, initial
+        page.clock.run_for(600)
+        later=page.evaluate('siltPaints')-initial
+        if w==320:
+            assert later==0, ('reduced motion repainted unchanged silt',later)
+            page.set_viewport_size({'width':320,'height':682})
+            page.clock.run_for(90)
+            assert page.evaluate('siltPaints')>initial
+        else:
+            assert 9<=later<=22, ('animated particles should advance at about 30fps',later)
         page.clock.fast_forward(40000);expect(panel).to_have_attribute('data-breath','36')
         expect(panel.get_by_text('Deep water · optional',exact=True)).to_have_count(0)
         tap('Ferryman’s marker',panel);tap('Look for the clapper')

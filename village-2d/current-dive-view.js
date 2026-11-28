@@ -15,6 +15,7 @@
   const surface=$('[data-dive-surface]'),dust=$('.wm-dive-silt'),ink=dust.getContext('2d'),hero=$('.wm-dive-hero');
   const still=!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let frame,last=null,ending,closed=false,current='init',stamp=-1,lastAir=-1,time=0,burst=0,pulse='',anim,audioCtx,quiet=false;
+  let lastPaint=-Infinity, lastPaintPhase='',paintW=0,paintH=0,lastGlow='',lastBubbles=-1,lastAirState='';
   for(let i=0;i<6;i++)air.append(document.createElement('i'));
   function button(where,name,text,value){
    const b=document.createElement('button');b.type='button';b.dataset[name]=value;b.textContent=text;where.append(b);return b;
@@ -32,13 +33,17 @@
   function pageGone(){detach('pagehide');}
   function plotAir(v){
    const level=v.air/v.maxAir, bubbles=Math.ceil(level*6);
-   panel.style.setProperty('--air-v',level.toFixed(3));
+   const glow=level.toFixed(3);
+   if(lastGlow!==glow){lastGlow=glow;panel.style.setProperty('--air-v',glow);}
    const seconds=Math.ceil(v.air/1000);
    if(lastAir!==seconds){lastAir=seconds;panel.dataset.breath=seconds;}
-   const label=bubbles?bubbles+' of 6 breaths':'Out of breath';
-   if(air.getAttribute('aria-label')!==label)air.setAttribute('aria-label',label);
-   for(let i=0;i<6;i++)air.children[i].classList.toggle('empty',i>=bubbles);
-   panel.dataset.air=level<.25?'low':'ok';
+   if(lastBubbles!==bubbles){
+    lastBubbles=bubbles;
+    air.setAttribute('aria-label',bubbles?bubbles+' of 6 breaths':'Out of breath');
+    for(let i=0;i<6;i++)air.children[i].classList.toggle('empty',i>=bubbles);
+   }
+   const airState=level<.25?'low':'ok';
+   if(lastAirState!==airState){lastAirState=airState;panel.dataset.air=airState;}
    if(level<.25&&!quiet&&['descent','bed','ascent'].includes(v.phase)){quiet=true;waterSound(true);}
   }
   function waterSound(low){
@@ -107,7 +112,14 @@
    if(!ink)return;
    const w=dust.clientWidth,h=dust.clientHeight;if(!w||!h)return;
    const d=Math.min(1.5,root.devicePixelRatio||1);
-   if(dust.width!==Math.round(w*d)||dust.height!==Math.round(h*d)){dust.width=Math.round(w*d);dust.height=Math.round(h*d);}
+   const pixelW=Math.round(w*d),pixelH=Math.round(h*d);
+   const resized=pixelW!==paintW||pixelH!==paintH;
+   const phaseChanged=lastPaintPhase!==v.phase;
+   // Particle paint is independent of the full-speed input and breath clock.
+   // In reduced motion, the field is a still image between phases or resizes.
+   if(!resized&&!phaseChanged&&(still||time+2<lastPaint+1000/30))return;
+   lastPaint=time;lastPaintPhase=v.phase;paintW=pixelW;paintH=pixelH;
+   if(dust.width!==pixelW||dust.height!==pixelH){dust.width=pixelW;dust.height=pixelH;}
    ink.setTransform(d,0,0,d,0,0);ink.clearRect(0,0,w,h);
    const t=still?.41:time*.00034, fast=v.phase==='ascent'?1.8:1;
    const wave=still?0:Math.max(0,1-(time-burst)/740);
