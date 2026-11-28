@@ -5,13 +5,13 @@
 #moth-hearth [hidden]{display:none!important}
 .mh-room{max-width:min(610px,max(360px,72dvh));height:100%;margin:auto;display:flex;flex-direction:column;isolation:isolate;background:#211817;box-shadow:0 0 70px #000}
 .mh-stage{position:relative;flex:0 0 clamp(200px,min(150vw,68dvh),720px);min-height:200px;overflow:hidden;background:#251a19}
-.mh-paint,.mh-embers,.mh-cat,.mh-head,.mh-touch,.mh-targets{position:absolute}
+.mh-paint,.mh-embers,.mh-cat,.mh-head,.mh-touch{position:absolute}
 .mh-paint{left:0;right:0;top:var(--set-top,0);height:auto;aspect-ratio:2/3;background:center / 100% 100% url('./moth-hearth.svg')}
 .mh-embers{inset:0;background:radial-gradient(ellipse at 9% 33%,#ffab3b52,transparent 31%);mix-blend-mode:screen;pointer-events:none;animation:mh-ember 3.3s ease-in-out infinite alternate}
 @keyframes mh-ember{0%,77%{opacity:.16}38%,100%{opacity:.52}60%{opacity:.26}}
 .mh-cat{inset:0;width:100%;height:100%;pointer-events:none}
 .mh-head{inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:max(19px,env(safe-area-inset-top)) 19px 44px;background:linear-gradient(#130e10d9,transparent);pointer-events:none}
-.mh-head small,.mh-trail small,.mh-find-dialog>small,.mh-trail,.mh-foot{font:600 11px/1.25 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.mh-head small,.mh-find-dialog>small,.mh-foot{font:600 11px/1.25 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .mh-head small{color:#ead3a5;text-shadow:0 2px 4px #211}.mh-head h1{margin:4px 0 0;color:#fff1d3;font:normal clamp(29px,8vw,42px)/1.03 Georgia,serif;text-shadow:0 2px 9px #140c08}
 .mh-tools{display:flex;gap:5px;align-items:center;pointer-events:auto}
 #moth-hearth button,.mh-find-dialog button{color:#f7e6c9;touch-action:manipulation;cursor:pointer}
@@ -19,9 +19,6 @@
 .mh-tools button,.mh-foot button{min-height:44px;background:#211717bb;border:1px solid #a281578a;border-radius:6px;padding:6px 11px;font:600 12px/1.15 system-ui,sans-serif}
 .mh-tools [data-action="leave"]{min-width:44px;font:24px Georgia,serif}
 .mh-touch{inset:52% 12% 4%;border:0!important;box-shadow:none!important;background:transparent!important}
-.mh-targets{left:0;width:100%;height:50px}
-.mh-targets button{position:absolute;left:16.4%;transform:translate(-50%,-50%);display:grid;place-items:center;width:54px;height:51px;border:1px solid #e3c589;border-radius:48% 48% 45% 45%;box-shadow:0 3px 10px #25140ee6,inset 0 0 0 3px #7d6749;background:linear-gradient(155deg,#534230,#201e1b);font:600 25px/1 Georgia,serif}
-.mh-targets button:nth-child(2){left:48.2%}.mh-targets button:nth-child(3){left:82.4%}
 .mh-panel{position:relative;padding:3px 16px max(10px,env(safe-area-inset-bottom));background:linear-gradient(150deg,#362722,#211b19 55%,#181718);border-top:1px solid #a47b4a85;flex:1 1 auto;max-height:none;overflow:auto}
 .mh-caption{min-height:52px;display:flex;align-items:center;justify-content:center;padding:7px 0 4px}
 .mh-bubble{position:relative;width:fit-content;max-width:100%;margin:0;padding:7px 14px;color:#f7e9ce;font:italic 16px/1.19 Georgia,serif;background:#493b30;border:1px solid #a7875b99;border-radius:9px;text-align:center}
@@ -32,12 +29,6 @@
 .mh-actions svg{width:22px;height:22px;flex:none;color:#dfb984}.mh-actions button:disabled{opacity:.64;cursor:default}
 .mh-actions small,.mh-awards small{display:block;color:#d9c09a;font:500 11px/1.4 system-ui,sans-serif}
 .mh-foot{display:flex;justify-content:center}.mh-foot button{background:transparent;border:0;color:#dfc5a0!important;text-decoration:underline;text-decoration-color:#a0805c;text-underline-offset:4px}
-.mh-trail{margin:0}.mh-trail>small,.mh-panel .mh-trail{color:#e1c49a}
-.mh-trail[hidden]{display:none}
-.mh-prints{display:flex;justify-content:space-around;padding:4px 12px 0}
-.mh-prints span{display:flex;align-items:center;gap:5px;font:600 28px/1.3 Georgia,serif;color:#f5dbac;animation:mh-hop .43s both;animation-delay:calc(var(--hop)*.2s)}
-.mh-prints svg{width:17px;height:17px;transform:rotate(-14deg);color:#b79870}
-@keyframes mh-hop{from{opacity:.05;transform:translate(-7px,6px)}60%{opacity:1;transform:translateY(-3px)}to{opacity:1;transform:none}}
 .mh-awards:not(:empty){display:flex;justify-content:center;gap:5px;flex-wrap:wrap;align-items:center;margin:0 auto 8px;color:#ebd4a2;font:600 13px/1.22 system-ui,sans-serif}
 .mh-awards button{min-height:43px;padding:0 10px 0 0;overflow:hidden;min-width:160px;background:#423427;border-color:#a38652}
 .mh-awards button img{width:45px;height:45px;object-fit:cover}.mh-awards button span{display:flex;flex-direction:column-reverse}
@@ -48,4 +39,34 @@
 .mh-find-dialog h2{font:normal 27px Georgia,serif;margin:6px 0}.mh-find-dialog p{font:17px/1.4 Georgia,serif}
 .mh-find-dialog button{min-height:44px;border:1px solid #a18762;border-radius:5px;background:#44372b;padding:8px 15px}
 @media(max-height:600px){.mh-head{padding:8px 12px 17px}.mh-actions button{min-height:44px}.mh-caption{min-height:37px}.mh-panel{padding-bottom:4px}.mh-room{max-width:470px}}
-@media(prefers-reduced-motion:reduce){.mh-embers,.mh-prints span{animation:none}}
+@media(prefers-reduced-motion:reduce){.mh-embers{animation:none}}
+
+/* The rug fills the play area. The strand passes behind the entire painted cat. */
+.mh-playing .mh-stage{flex:1 1 auto}
+.mh-playing .mh-paint{inset:0;height:100%;aspect-ratio:auto;background-size:cover;background-position:50% 62%}
+.mh-playing .mh-cat{z-index:1}
+.mh-playing .mh-head{z-index:3}
+.mh-playing .mh-panel{flex:0 0 auto;padding:0 8px max(5px,env(safe-area-inset-bottom));background:#231a16}
+.mh-playing .mh-caption,.mh-playing .mh-actions{display:none}
+.mh-playing .mh-foot button{min-height:44px}
+.mh-yarn-game{position:absolute;inset:0;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.mh-play-note{position:absolute;z-index:2;left:19px;top:max(81px,calc(env(safe-area-inset-top) + 62px));margin:0;color:#ffefd1;font:italic clamp(16px,4.3vw,20px)/1.25 Georgia,serif;text-shadow:0 1px 3px #1d0e09,0 1px 8px #170d07}
+.mh-wools{position:absolute;inset:0;pointer-events:none}
+#moth-hearth .mh-wool{position:absolute;pointer-events:auto;top:73%;left:18%;width:24%;max-width:110px;aspect-ratio:1;border:0;border-radius:50%;padding:0;display:grid;place-items:center;isolation:isolate;background:transparent;box-shadow:none;transform:translate(-50%,-50%)}
+#moth-hearth .mh-wool:nth-child(2){left:50%;--dye:hue-rotate(35deg) saturate(.67) brightness(1.08);--delay:-1.6s}
+#moth-hearth .mh-wool:nth-child(3){left:82%;--dye:hue-rotate(158deg) saturate(.49) brightness(.93);--delay:-2.8s}
+.mh-wool::before{content:"";position:absolute;inset:70% 10% 5%;border-radius:50%;background:radial-gradient(ellipse,#24110bd4,transparent 72%);transform:translateX(var(--roll-x,0px))}
+.mh-wool::after{content:"";position:absolute;inset:0;z-index:-1;background:url('./moth-wool.svg') center / contain no-repeat;filter:var(--dye,saturate(.73));transform:translate(var(--roll-x,0px),var(--hop-y,0px)) rotate(var(--turn,0deg))}
+.mh-wool::before{z-index:-2}
+.mh-wool span{color:#fff5d9;font:700 clamp(30px,9vw,47px)/1 Georgia,serif;letter-spacing:-.035em;text-shadow:0 2px 2px #24170e,0 0 5px #32190d,1px 0 #35190d,-1px 0 #35190d;transform:translate(var(--roll-x,0px),var(--hop-y,0px))}
+@keyframes mh-wool-drift{from{translate:-2px 1px}to{translate:2px -2px}}
+.mh-wool{animation:mh-wool-drift 2.7s var(--delay,-.4s) ease-in-out infinite alternate}
+.mh-yarn-game:not([data-phase="idle"]) .mh-wool{animation-play-state:paused}
+#moth-hearth .mh-knot{position:absolute;z-index:0;left:50%;top:89%;min-width:37%;min-height:56px;padding:9px 20px 10px 32px;border:1px solid #765832;border-radius:20% 5px 6px 17% / 48% 5px 6px 48%;transform:translate(-50%,-50%) rotate(-3deg);background:repeating-linear-gradient(2deg,#85704c0e 0 1px,transparent 2px 4px),linear-gradient(150deg,#ead2a1,#d4ae76 68%,#b48c58);box-shadow:inset 0 1px 1px #fff1c9,1px 4px 6px #2e170f91;color:#332316;font:bold clamp(25px,7.7vw,40px)/1 Georgia,serif;white-space:nowrap;touch-action:none;cursor:grab}
+.mh-knot i{position:absolute;top:44%;left:10px;width:8px;height:8px;background:#633c25;border:2px solid #a17f53;border-radius:50%;box-shadow:inset 1px 2px 2px #463623,0 1px #f3daa2}
+#moth-hearth .mh-knot[aria-pressed="true"]{cursor:grabbing;box-shadow:inset 0 1px 1px #fff1c9,1px 5px 8px #211008ab,0 0 0 2px #ead09c}
+.mh-count{position:absolute;bottom:2%;width:100%;text-align:center;color:#f2ddba;text-shadow:0 1px 4px #1b0d08;font:600 12px/1.2 system-ui,sans-serif;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.mh-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.mh-wool{animation:none}}
+.mh-playing .mh-head h1,.mh-tools button{white-space:nowrap}
+@media(max-width:360px){.mh-playing .mh-head{padding-inline:14px;gap:5px}.mh-playing .mh-head h1{font-size:26px}.mh-playing .mh-tools button{padding-inline:8px}.mh-play-note{left:14px;top:76px}}

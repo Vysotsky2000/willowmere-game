@@ -2,13 +2,6 @@
 (() => {
   'use strict';
   const gifts=['mothHearthBell','mothMoonButton','mothHearthDrawing'];
-  const hidingPlaces=['Wicker basket','Stool legs','Sewing basket'];
-  const paths=[
-    {steps:[4,8,12],choices:[16,14,20],answer:16},
-    {steps:[15,12,9],choices:[3,12,6],answer:6},
-    {steps:[3,6,12],choices:[18,24,15],answer:24}
-  ];
-  const paw='<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><ellipse cx="6" cy="13" rx="3" ry="4" transform="rotate(-22 6 13)"/><ellipse cx="12" cy="7" rx="3" ry="4.5"/><ellipse cx="20" cy="7" rx="3" ry="4.5"/><ellipse cx="26" cy="13" rx="3" ry="4" transform="rotate(22 26 13)"/><path d="M6 24q0-4 6-10 4-4 8 0t6 10q0 5-6 3-4-2-8 0-6 2-6-3"/></g></svg>';
   const symbols={
     scratch:'<path d="M6 19c-2-3-3-7-1-8s3 4 4 4V6q0-3 2-2l1 8 1-9q2-2 3 1v8l2-7q2-1 2 2l-1 8c0 5-4 7-8 7z"/>',
     thread:'<path d="M2 17c6 8 11-16 17-12 5 4-6 12-10 9-3-2 1-8 5-7 6 1 3 12 9 11"/>',
@@ -35,20 +28,20 @@
         <header class="mh-head"><div><small>Healer’s Cottage</small><h1 id="mh-title">Moth</h1></div>
           <div class="mh-tools"><button type="button" data-action="sound"></button><button data-action="leave" type="button" aria-label="Return to the cottage">×</button></div>
         </header>
-        <div class="mh-targets" hidden></div>
+
       </div>
       <div class="mh-panel"><div class="mh-caption"><p class="mh-bubble" aria-live="polite" aria-atomic="true"></p></div>
-        <div class="mh-trail" hidden></div><div class="mh-awards" role="status"></div>
+        <div class="mh-awards" role="status"></div>
         <div class="mh-actions"></div><div class="mh-foot"></div>
       </div>
     </div>`;
     const $=s=>dialog.querySelector(s), stage=$('.mh-stage'), cat=$('.mh-cat'), touch=$('.mh-touch');
-    const title=$('#mh-title'),bubble=$('.mh-bubble'),targets=$('.mh-targets'),trail=$('.mh-trail');
+    const title=$('#mh-title'),bubble=$('.mh-bubble');
     const actions=$('.mh-actions'),foot=$('.mh-foot'),awards=$('.mh-awards');
     document.body.append(dialog);dialog.showModal();
-    const art=paint.mount(stage,cat,targets,reduced);
+    const art=paint.mount(stage,cat,reduced);
     let asleep=!!(read().inventory?.mothHearthDrawing||read().story.mothKeepsakesReturned)&&Math.random()<.5;
-    let pose=asleep?'sleep':'sit',mode='visit',busy=false,round=0,scratches=0,run=0,timers=[];
+    let pose=asleep?'sleep':'sit',busy=false,hunt=null,scratches=0,run=0,timers=[];
     let visibleGift=null;
     function later(fn,ms){
       const token=run;
@@ -56,7 +49,7 @@
     }
     function clearBeats(){run++;timers.forEach(clearTimeout);timers=[];}
     function say(text){bubble.textContent=text;}
-    function act(p,m='',place){pose=p;art.act(p,m,place);touch.setAttribute('aria-label',p==='sleep'?'Touch Moth’s ear':'Touch Moth');}
+    function act(p,m=''){pose=p;art.act(p,m);touch.setAttribute('aria-label',p==='sleep'?'Touch Moth’s ear':'Touch Moth');}
     function button(parent,id,label,{glyph='',note='',disabled=false}={}){
       const b=document.createElement('button');b.type='button';b.dataset.action=id;b.disabled=disabled;
       if(glyph)b.innerHTML=icon(glyph);
@@ -74,8 +67,8 @@
       say('Your pack couldn’t be saved. Try again.');return false;
     }
     function home(){
-      mode='visit';busy=false;round=0;
-      title.textContent='Moth';targets.hidden=true;trail.hidden=true;touch.hidden=false;
+      closeHunt();busy=false;
+      title.textContent='Moth';touch.hidden=false;
       actions.replaceChildren();foot.replaceChildren();
       button(actions,'scratch','Scratch his chin',{glyph:'scratch'});
       button(actions,'thread','Play with thread',{glyph:'thread'});
@@ -147,7 +140,7 @@
       later(()=>{reveal(earn(gifts[0]));busy=false;},1160);
     }
     function collar(){
-      mode='collar';resetAwards();actions.replaceChildren();foot.replaceChildren();act('sit');touch.hidden=true;
+      resetAwards();actions.replaceChildren();foot.replaceChildren();act('sit');touch.hidden=true;
       const state=salvage.stage(read().story);
       if(state==='offer'){say('My bell used to hang here.');button(actions,'accept','Look for the ribbon and bell');}
       else if(state==='collect'){const missing=salvage.missing(read().story);
@@ -155,41 +148,25 @@
       else if(state==='ready'){say('That’s my bell.');button(actions,'return','Give back his ribbon and bell');}
       button(foot,'back','Back to Moth');
     }
-    function showRound(){
-      clearBeats();busy=true;mode='hunt';touch.hidden=true;title.textContent='Thread Hunt';
-      actions.replaceChildren();foot.replaceChildren();button(foot,'back','Put down the thread');
-      targets.replaceChildren();targets.hidden=false;trail.hidden=false;trail.replaceChildren();
-      const path=paths[round];
-      const name=document.createElement('small');name.textContent='Trail '+(round+1)+' of '+paths.length;trail.append(name);
-      const prints=document.createElement('div');prints.className='mh-prints';prints.setAttribute('aria-label','Pattern '+path.steps.join(', '));trail.append(prints);
-      for(const [i,n] of [...path.steps,'?'].entries()){
-        const step=document.createElement('span');step.innerHTML=paw;step.append(String(n));step.style.setProperty('--hop',i);prints.append(step);
-      }
-      path.choices.forEach((n,i)=>{
-        const b=button(targets,'pick',String(n));b.dataset.place=i;
-        b.setAttribute('aria-label',hidingPlaces[i]+', '+n);
-      });
-      say('Where will the thread come out?');act('bat','hunt',paint.places[(round+1)%3]);paint.sound('thread');
-      later(()=>{busy=false;},760);
+    function closeHunt(){
+      if(!hunt)return;
+      art.setHunt(null);hunt.close();hunt=null;
+      dialog.classList.remove('mh-playing');
     }
-    function pick(i){
-      const path=paths[round];if(mode!=='hunt'||busy||!path)return;
-      clearBeats();busy=true;say('');
-      const correct=path.choices[i]===path.answer;
-      if(!correct){
-        act('sit','look');later(()=>{say('Look at the pawprints again.');busy=false;},390);return;
-      }
-      const reward=round===paths.length-1?earn(gifts[1],true):null;
-      targets.hidden=true;act('track','pounce',paint.places[i]);paint.sound('thread');
-      later(()=>paint.sound('paw'),635);
-      later(()=>{
-        if(++round<paths.length){showRound();return;}
-        act('bat','settle');paint.sound('purr');
-        later(()=>{home();act('bat');say('Caught it.');reveal(reward);},440);
-      },1250);
+    function startHunt(){
+      clearBeats();resetAwards();asleep=false;touch.hidden=true;
+      say('');title.textContent='Thread Hunt';
+      actions.replaceChildren();foot.replaceChildren();button(foot,'back','Put down the thread');
+      dialog.classList.add('mh-playing');
+      hunt=window.WillowmereThreadHunt.start({
+        stage,cat,reduced,sound:paint.sound,
+        onWin:()=>earn(gifts[1],true),
+        onFinish(reward){home();act('bat');paint.sound('purr');say('Caught it.');reveal(reward);}
+      });
+      art.setHunt(hunt);
     }
     function leave(){
-      clearBeats();art.close();dialog.close();dialog.remove();active=false;onLeave();
+      clearBeats();closeHunt();art.close();dialog.close();dialog.remove();active=false;onLeave();
     }
     dialog.addEventListener('cancel',e=>{if(e.target===dialog){e.preventDefault();leave();}});
     dialog.addEventListener('click',e=>{
@@ -201,14 +178,13 @@
       if(id==='inspect'){inspect();return;}
       if(busy)return;
       if(b===touch){react(asleep?'ear':'scratch');return;}
-      if(id==='pick'){pick(+b.dataset.place);return;}
       if(id==='collar'){collar();return;}
       if(id==='accept'){if(commit(s=>salvage.accept(s.story)))collar();return;}
       if(id==='return'){
         if(commit(s=>salvage.turnIn(s))){home();say('My old bell.');awards.textContent='Ribbon and bell returned · +'+salvage.rewardXP+' XP';}
         return;
       }
-      if(id==='thread'){resetAwards();asleep=false;round=0;showRound();return;}
+      if(id==='thread'){startHunt();return;}
       if(['scratch','quiet','fish'].includes(id))react(id);
     });
     setSoundLabel();home();act(pose);say(asleep?'Zzz…':'Mrrp.');touch.focus({preventScroll:true});

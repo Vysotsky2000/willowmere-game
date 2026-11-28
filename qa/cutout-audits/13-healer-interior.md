@@ -140,3 +140,4 @@ quests, art, assets, music, saves, or character dimensions were changed.
 - `healer/moth-poses.svg` contains nine isolated painted cat poses. Each pose retains its own alpha around the fur, paws, ears and tail.
 - `healer/moth-gifts.svg` holds the three small objects that appear on the rug.
 - `healer/moth-bell.svg`, `healer/moth-button.svg` and `healer/moth-drawing.svg` are framed still lifes for the Pack.
+- `healer/moth-wool.svg` isolates the wound ball and its loose fibers. The three answer balls share this cutout. Their contact shadows and numbers are separate from the wool.

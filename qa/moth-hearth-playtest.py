@@ -1,4 +1,4 @@
-"""Touch playtest at 393 × 852. Set MOTH_CHROME to use an installed Chromium."""
+"""Cottage touch playtest at 393 × 852 and 320 × 680. Set MOTH_CHROME to use an installed Chromium."""
 import asyncio
 import json
 import mimetypes
@@ -59,28 +59,83 @@ async def cure(page):
     assert "bell" in s["story"]["mothRiddlesSolved"] and "friend-of-moth" in s["badgeBook"]["earned"]
 
 
+def solution(text):
+    if "×" in text:
+        a, b = map(int, text.split("×"))
+        return a * b
+    a, b, c, _ = text.split(", ")
+    return int(c) + int(b) - int(a)
+
+
+async def drag(page, source, target, cancel=False):
+    session = await page.context.new_cdp_session(page)
+    async def center(locator):
+        box = await locator.bounding_box()
+        assert min(box["height"], box["width"]) >= 44
+        return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    x, y = await center(source)
+    async def touch(kind, points):
+        await session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+    try:
+        await touch("touchStart", [{"x": x, "y": y}])
+        end_x, end_y = await center(target)
+        for i in range(1, 9):
+            await touch("touchMove", [{"x": x+(end_x-x)*i/8, "y": y+(end_y-y)*i/8}])
+        final_x, final_y = await center(target)
+        assert max(abs(final_x-end_x), abs(final_y-end_y)) < .25, (
+            "Wool drifted after pickup", end_x, end_y, final_x, final_y, await source.get_attribute("aria-pressed"))
+        await touch("touchCancel" if cancel else "touchEnd", [])
+    finally:
+        await session.detach()
+
+
 async def hunt(page, wrong=True, first=True):
     await page.locator('[data-action="thread"]').tap()
-    for i, (steps, correct) in enumerate([([4, 8, 12], 16), ([15, 12, 9], 6), ([3, 6, 12], 24)]):
-        trail = page.locator(".mh-prints")
-        await page.locator(".mh-trail small").filter(has_text=f"Trail {i+1}").wait_for()
-        assert await trail.locator("span").all_text_contents() == [*map(str, steps), "?"]
-        await page.wait_for_timeout(950)
+    game = page.locator(".mh-yarn-game")
+    knot = game.locator(".mh-knot")
+    balls = game.locator(".mh-wool")
+    before = await state(page)
+    for i in range(3):
+        await game.locator(".mh-count").filter(has_text=f"{i+1} / 3").wait_for()
+        text = await knot.inner_text()
+        value = solution(text)
+        right = balls.filter(has_text=re.compile(f"^{value}$"))
         if i == 0 and wrong:
-            await page.locator(".mh-targets button").filter(has_text="14").tap()
-            await page.locator(".mh-bubble").filter(has_text="again").wait_for()
-            assert await trail.locator("span").all_text_contents() == ["4", "8", "12", "?"]
-        btn = page.locator(".mh-targets button").filter(has_text=str(correct))
-        rect = await btn.bounding_box()
-        assert rect["width"] >= 44 and rect["height"] >= 44
-        await btn.tap()
-        await page.locator(".mh-cat[data-motion=pounce]").wait_for()
+            values = list(map(int, await balls.all_text_contents()))
+            other = balls.nth(next(n for n,v in enumerate(values) if v != value))
+            await drag(page, knot, right, cancel=True)
+            assert await knot.get_attribute("aria-pressed") == "false"
+            await drag(page, knot, other)
+            await game.locator(".mh-announcement").filter(has_text="slipped").wait_for()
+            assert await knot.inner_text() == text and await state(page) == before
+        if i == 1:
+            await knot.tap()
+            assert await knot.get_attribute("aria-pressed") == "true"
+            await right.tap()
+        else:
+            await drag(page, knot, right)
     await page.locator('[data-action="thread"]').wait_for()
     assert await page.locator(".mh-badge").count() == int(first)
 
 
-async def prepare(browser, old):
-    ctx = await browser.new_context(viewport={"width":393, "height":852}, is_mobile=True, has_touch=True, device_scale_factor=1,
+async def interrupt_hunt(page):
+    before = await state(page)
+    await page.locator('[data-action="thread"]').tap()
+    await page.locator(".mh-knot").tap()
+    await page.locator('[data-action="back"]').tap()
+    await page.locator('[data-action="thread"]').tap()
+    text = await page.locator(".mh-knot").inner_text()
+    right = page.locator(".mh-wool").filter(has_text=re.compile(f"^{solution(text)}$"))
+    await drag(page, page.locator(".mh-knot"), right)
+    await page.locator('[data-action="leave"]').tap()
+    await enter(page)
+    await page.wait_for_timeout(850)
+    assert not await page.locator(".mh-yarn-game").count()
+    assert await state(page) == before
+
+
+async def prepare(browser, old, size=(393,852), reduced=False):
+    ctx = await browser.new_context(viewport={"width":size[0], "height":size[1]}, is_mobile=True, has_touch=True, device_scale_factor=2.625, reduced_motion="reduce" if reduced else "no-preference",
         user_agent="Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36")
     await ctx.route(ORIGIN+"/**", serve)
     page = await ctx.new_page()
@@ -103,11 +158,21 @@ async def prepare(browser, old):
         if(document.querySelector('#moth-hearth[open]'))window.effectStarts++;
         return start.apply(this,args);
       };""")
+    # A narrow draw for each column used to split the painted fur at fractional pixel boundaries.
+    await page.add_init_script("""window.poseBlits=0;window.slicedPoseBlits=0;
+      const draw=CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
+        if(this.canvas.className==='mh-cat' && im.src?.includes('moth-poses.svg')){
+          window.poseBlits++;
+          if(args[2]!==330 || args[3]!==330)window.slicedPoseBlits++;
+        }
+        return draw.call(this,im,...args);
+      };""")
     return ctx,page
 
 
-async def exercise(browser, old):
-    ctx,p = await prepare(browser, old)
+async def exercise(browser, old, size, reduced=False):
+    ctx,p = await prepare(browser, old, size, reduced)
     errors=[]
     p.on("pageerror", lambda e:errors.append(str(e)))
     await p.goto(ORIGIN+"/healer/")
@@ -115,6 +180,7 @@ async def exercise(browser, old):
         await cure(p)
     before=await state(p)
     await enter(p)
+    await interrupt_hunt(p)
     await p.locator('[data-action="scratch"]').tap()
     await p.locator('.mh-cat[data-pose="chin"]').wait_for()
     await p.get_by_role('button',name='Keepsake found. Inspect Hearth bell').tap()
@@ -138,14 +204,15 @@ async def exercise(browser, old):
     await p.locator('[data-action="sound"]').tap()
     assert not await p.evaluate("WillowmereBattleMusic.status().enabled")
     await p.locator('[data-action="leave"]').tap()
+    assert await p.evaluate("poseBlits>0 && slicedPoseBlits===0")
     await p.reload()
     await p.locator('.wmi-open').tap()
     await p.get_by_role("button",name="Finds",exact=True).tap()
-    for title in ["Hearth bell","Moon-shaped button","Hearth drawing"]:
-        card=p.locator("details").filter(has=p.locator("strong").filter(has_text=title))
-        await card.locator("summary").tap()
-        assert await card.locator("p").is_visible()
-        await card.locator("summary").tap()
+    for gift,title in zip(GIFTS, ["Hearth bell","Moon-shaped button","Hearth drawing"]):
+        await p.locator(f'[data-wc-id="{gift}"]').tap()
+        assert await p.get_by_role("heading", name=title, exact=True).is_visible()
+        assert await p.locator(".wc-detail p").is_visible()
+        await p.locator("[data-wc-back]").tap()
     await p.get_by_role("button",name="Close inventory").tap()
     # A reload starts at the cottage door; walk back to the cat.
     await p.keyboard.down("ArrowUp")
@@ -168,9 +235,16 @@ async def exercise(browser, old):
     await p.locator('[data-sheet-action="show-badge-book"]').tap()
     assert await p.locator('[data-badge-id="thread-hunter"].earned').is_visible()
     assert await p.locator('[data-badge-id="friend-of-moth"].earned').is_visible()
-    assert await p.locator('[data-badge-action="riddle-start"]').first.is_visible()
+    await p.locator('[data-badge-action="riddle-start"]').first.tap()
+    for i in range(2):
+        answer = p.locator(".badge-riddle-answers button").filter(
+            has_text=re.compile(r"^(A bell|Whiskers|A candle|A comb|Footprints)$"))
+        await answer.tap()
+        if i == 0:
+            await p.locator('[data-badge-action="riddle-next"]').tap()
+    assert await p.locator('[data-badge-id="riddlekeeper"].earned').is_visible()
     assert not errors, errors
-    print(("Old cured" if old else "Newly cured")+" passed, including reload and replay.",flush=True)
+    print(f"{size}, reduced motion={reduced}, old save={old}: cure state, input, rewards, sound and replay passed.",flush=True)
     await ctx.close()
 
 
@@ -178,8 +252,8 @@ async def main():
     async with async_playwright() as pw:
         browser=await pw.chromium.launch(executable_path=os.getenv("MOTH_CHROME"))
         try:
-            await exercise(browser,False)
-            await exercise(browser,True)
+            await asyncio.gather(exercise(browser,False,(393,852)),exercise(browser,True,(320,680)),
+                                 exercise(browser,True,(393,852),reduced=True))
         finally:
             await browser.close()
 
