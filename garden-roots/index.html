@@ -81,6 +81,9 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function disableMotion(){route=[];ringWalk=false;pressed.clear();joystick.reset();}
  function close(){
   shade.hidden=true;actions.replaceChildren();rootButtons.replaceChildren();
+  // Restore the button before giving back focus; the next frame will
+  // refresh its label and position after the panel closes.
+  interact.hidden=false;
   (near?.id==='roots'?interact:$('leave')).focus({preventScroll:true});
  }
  function panel(title,line,buttons,{wallView=false,math=false,paper=false}={}){
@@ -238,8 +241,13 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   let best=null,dist=110;for(const item of items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
   near=best;
   const markOnScreen=ringY>112&&ringY<h-58&&ringX>=22&&ringX<=w-22;
-  interact.hidden=!near&&(markOnScreen||ringWalk);
-  if(!interact.hidden)interact.textContent=near?.id==='exit'?'Return to Garrick':near?.id==='roots'?(completed?'Read the Old Mill mark':'Inspect the root marks'):'Walk to the root wall';
+  // The ring's painted hit area has no visible label. Keep the matching
+  // action reachable as a button even before walking up to the wall.
+  interact.hidden=!shade.hidden||(!near&&ringWalk);
+  if(!interact.hidden){
+    const action=near?.id==='exit'?'Return to Garrick':completed?'Read the Old Mill mark':'Inspect the copper ring';
+    if(interact.textContent!==action)interact.textContent=action;
+  }
   wallTarget.hidden=!shade.hidden||!markOnScreen;
   if(!wallTarget.hidden){
     wallTarget.style.left=ringX+'px';wallTarget.style.top=ringY+'px';
