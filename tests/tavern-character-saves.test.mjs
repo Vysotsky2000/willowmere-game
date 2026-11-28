@@ -157,10 +157,8 @@ assert(healer.includes('paintWoodAndFixtures(g);') && healer.includes('paintWood
   'the cottage wall should be opaque before and after the hero is painted');
 assert(statSync(new URL('../dist/healer/healer-wall-boards-v1.webp', import.meta.url)).size > 5000,
   'the timber wall illustration must be included in the deployed house');
-assert(statSync(new URL('../dist/assets/dice-tray-painted-v1.webp', import.meta.url)).size > 10000,
-  'painted dice tray art should be bundled for mobile and not replaced by a vector placeholder');
-assert(skillChallenge.includes('function decorateDice(mask,quick=false)') && skillChallenge.includes('displayBonus(mask,accuracy,speed)'),
-  'the painted d20 stage and speed bonus breakdown must be available for skill checks');
+assert(source('dist/assets/skill-oak-table.svg') === source('assets/skill-oak-table.svg'));
+assert.equal(skillChallenge, source('skill-challenge.js'), 'both shared entries must present the same throw');
 
 // Village garden errands are staged per-character and use the same saved
 // story and inventory as the tavern, healer and combat.

@@ -16,7 +16,7 @@ function fixture(overrides={}){
   let panel=null,check=null,saves=0;
   const context={
     campaign,readProgress:()=>state,saveProgress:s=>{state=s;saves++;},closeSheet:()=>{},
-    questPanel:(...args)=>{panel=args;},
+    questPanel:(...args)=>{panel=args;},enterTavern:()=>{panel='entered tavern';},
     window:{WillowmereSkillChallenge:{open:c=>{check=c;}}},
     skillBonus:()=>3,statNumber:(n,fallback=0)=>Number.isFinite(Number(n))?Math.floor(Number(n)):fallback
   };
@@ -67,13 +67,15 @@ test('the tavern names the actual next step and does not offer unavailable lockp
   assert.deepEqual(Array.from(f.panel()[3],choice=>choice.action),['door-force-tavern','close']);
   assert.equal(f.panel()[3][0].primary,true);
   f.api.finishBoardedDoorCheck('tavern','force',{success:false});
+  f.api.inspectBoardedDoor('tavern');
   assert.deepEqual(Array.from(f.panel()[3],choice=>choice.action),['door-force-tavern','close']);
   assert.equal(f.state().story.tavernDoorOpen,false);
   f.state().inventory.lockpickTools=true;
   f.api.inspectBoardedDoor('tavern');
   assert.match(f.panel()[1],/Pick the lock or break the planks to reach Mara/);
   f.api.finishBoardedDoorCheck('tavern','force',{success:false});
-  assert.equal(f.panel()[3][1].action,'door-pick-tavern');
+  f.api.inspectBoardedDoor('tavern');
+  assert.equal(f.panel()[3][0].action,'door-pick-tavern');
 });
 
 test('the shop can be unlocked after the House of Books is completed',()=>{
@@ -93,7 +95,9 @@ test('each successful door challenge opens only that entrance and awards XP once
   assert.equal(f.state().story.shopDoorOpen,undefined);
   assert.equal(f.api.doorIsOpen(f.state(),'shop'),false);
   assert.equal(f.state().xp,2);
-  assert.match(f.panel()[3][0].action,/enter-unsealed-tavern/);
+  assert.equal(f.panel(),null);
+  f.api.inspectBoardedDoor('tavern');
+  assert.equal(f.panel(),'entered tavern');
   f.api.finishBoardedDoorCheck('tavern','pick',{success:true});
   assert.equal(f.state().xp,2,'repeating a successful check must not farm XP');
   f.api.finishBoardedDoorCheck('shop','force',{success:true});
@@ -111,7 +115,9 @@ test('failed checks preserve closed doors and player progress',()=>{
   assert.equal(f.api.doorIsOpen(f.state(),'shop'),false);
   assert.equal(f.saves(),0);
   assert.equal(f.state().xp,0);
-  assert.match(f.panel()[3][0].label,/Try again/);
+  assert.equal(f.panel(),null);
+  f.api.inspectBoardedDoor('shop');
+  assert.equal(f.panel()[3][0].action,'door-pick-shop');
 });
 
 test('old saves with started tavern or outfitter quests are never re-locked',()=>{

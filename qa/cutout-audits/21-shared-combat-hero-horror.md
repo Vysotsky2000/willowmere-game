@@ -76,3 +76,5 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 - `assets/dressing-room/tester-sword.svg`
 - `assets/dressing-room/duke-needle.svg`
 - `assets/dressing-room/shortbow.svg`
+
+- `assets/skill-oak-table.svg` is a complete candlelit oak-table painting behind the independent rotating die. Only wood texture is sampled onto the numbered faces.

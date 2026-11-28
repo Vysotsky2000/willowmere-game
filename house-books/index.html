@@ -198,10 +198,10 @@ function archive(){
  const training=window.WillowmereTraining;
  function check(name,bonus){
   window.WillowmereSkillChallenge.openQuick({
-   title:name+' · The archive cabinet',description:'Answer one math question, then roll the die.',skillName:name,skillBonus:bonus,dc:10,
+   title:name+' · The archive cabinet',description:'Solve the pattern in the lock.',labels:['Lock opens','Still locked'],skillName:name,skillBonus:bonus,dc:10,
    onComplete:result=>{
     if(window.WillowmereProfiles.saveKey()!==key)return;
-    if(!result.success){dialogue('Still locked','You can try the lock again.',[{label:'Try again',primary:true,act:archive},{label:'Later'}]);return;}
+    if(!result.success)return;
     const t=read();if(!t.story.libraryCabinetOpen){t.story.libraryCabinetOpen=true;if(!save(t))return;}librarian();
    }
   });

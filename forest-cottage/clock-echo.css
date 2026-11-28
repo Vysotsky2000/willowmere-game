@@ -129,7 +129,7 @@
 }
 .clock-echo #echo-hint { margin: 4px 0 11px; color: #fff1da; font: 500 clamp(15px, 4vw, 19px)/1.4 Georgia, serif; }
 .echo-wind { display: grid; grid-template-columns: 48px 1fr 48px; gap: 8px; }
-.clock-echo .echo-wind button, .clock-echo .echo-key, .clock-echo .echo-next {
+.clock-echo .echo-wind button, .clock-echo .echo-key {
   min-height: 46px;
   border: 1px solid #9c875e;
   border-radius: 7px;
@@ -137,24 +137,10 @@
   box-shadow: inset 0 1px #c1ab7b29, 0 2px 3px #111811b8;
   font: 650 15px/1.2 system-ui, sans-serif;
 }
-.clock-echo .echo-wind .echo-seat, .clock-echo .echo-key, .clock-echo .echo-next { border-color: #c39e64; background: linear-gradient(145deg, #765c36, #4b3e2c); }
+.clock-echo .echo-wind .echo-seat, .clock-echo .echo-key { border-color: #c39e64; background: linear-gradient(145deg, #765c36, #4b3e2c); }
 .clock-echo .echo-back, .clock-echo .echo-forward { font-size: 21px; }
-.clock-echo .echo-key, .clock-echo .echo-next { width: 100%; }
+.clock-echo .echo-key { width: 100%; }
 .echo-skill { margin: 2px 0 9px; font: 600 13px/1.45 system-ui, sans-serif; color: #d6bc93; }
-.echo-result {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 63px;
-  padding: 4px 8px 4px 4px;
-  margin-bottom: 10px;
-  background: #0c1718ad;
-  border: 1px solid #66726988;
-  border-radius: 7px;
-}
-.echo-result img { width: 58px; height: 54px; flex: none; object-fit: contain; }
-.echo-result strong, .echo-result span { display: block; font: 650 14px/1.5 system-ui,sans-serif; }
-.echo-result span { color: #d2c8b5; font-size: 12px; font-weight: 400; }
 @media(max-width: 360px) {
   .echo-header { padding: 10px 12px; }
   .echo-header p { font-size: 9px; }

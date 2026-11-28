@@ -94,20 +94,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             finger('touchMove', z)
             finger('touchEnd')
             # No wait between lifting the dragging finger and the next real tap.
+            if catches==3: page.evaluate('window.qaClockRandom=Math.random; Math.random=()=>.95')
             page.touchscreen.tap(*center(clock.locator('.echo-seat')))
             page.wait_for_function(
-                '([key,n])=>JSON.parse(localStorage.getItem(key)).story.cottageClockEcho?.catches===n',
+                '([key,n])=>JSON.parse(localStorage.getItem(key)).story.cottageClockEcho?.catches===n || (n===3 && JSON.parse(localStorage.getItem(key)).story.cottageClockSet)',
                 arg=[KEY, catches], timeout=1500)
             previous = hour
         session.detach()
 
-        page.evaluate('window.qaClockRandom=Math.random; Math.random=()=>.95')
-        clock.get_by_role('button', name='Turn the winding key').tap()
         page.evaluate('Math.random=window.qaClockRandom; delete window.qaClockRandom')
         page.evaluate('''window.qaRoomClicks=0; document.addEventListener('click', e=>{
             if(!e.target.closest('.clock-echo')) window.qaRoomClicks++;
         })''')
-        clock.get_by_role('button', name='Go to the mirror').tap()
         expect(clock).to_have_count(0)
         mirror = page.get_by_role('button', name='Lift the mirror cloth')
         expect(mirror).to_be_visible()

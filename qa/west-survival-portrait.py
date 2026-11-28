@@ -47,7 +47,7 @@ def roll(page, value):
       Math.random = () => { Math.random = original; return (value - 0.5) / 20; };
     }''', value)
     page.keyboard.press('Enter')
-    expect(page.locator('.brush-card summary')).to_be_visible()
+    expect(page.locator('.wm-die-receipt summary')).to_be_visible()
 
 
 def check(browser, base, width, height, light, passage, x, center_y, start_y):
@@ -72,8 +72,6 @@ def check(browser, base, width, height, light, passage, x, center_y, start_y):
         page.screenshot(path=Path(out)/f"{width}-{light}-{passage}-{start_y}.png")
     roll(page, 1)
     edge = trail.get_attribute('data-feet')
-    page.locator('#leave').focus()
-    page.keyboard.press('Enter')
     page.wait_for_timeout(350)
     assert trail.get_attribute('data-feet') == edge and not page.locator('#sheet').is_visible()
     stick.release()
@@ -89,7 +87,6 @@ def check(browser, base, width, height, light, passage, x, center_y, start_y):
     expect(page.locator('.brush-answers')).to_be_visible()
     stick.release()
     roll(page, 20)
-    page.locator('#leave').tap()
     page.wait_for_function('''([y,dir]) => {
       const feet=document.querySelector('#trail').dataset.feet.split(',').map(Number);
       return (feet[1]-y)*dir>6;

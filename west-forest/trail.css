@@ -407,14 +407,3 @@ dialog p {
   font: 600 1.4rem Georgia, serif;
 }
 .brush-card .brush-hint:empty { display: none; }
-.brush-roll {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-  min-height: 80px;
-  font: 600 1.1rem Georgia, serif;
-}
-.brush-die { width: 74px; height: 74px; object-fit: contain; border-radius: 10px; }
-.brush-card details { color: #d4c4a6; font-size: .84rem; }
-.brush-card summary { cursor: pointer; padding: 12px; min-height: 44px; }

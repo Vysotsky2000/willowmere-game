@@ -1,7 +1,9 @@
 const otherTables = [[8, 6], [7, 9], [8, 8], [6, 7], [9, 8]];
 const attempts = new Map();
 
-export function showSurvival(passage, save, {show, panel, illustrate, resolve}) {
+export function showSurvival(passage, save, {show, panel, illustrate, resolve, close}) {
+  const check = window.WillowmereSkillChallenge;
+  check.preload();
   const count = attempts.get(passage.id) || 0;
   attempts.set(passage.id, count + 1);
   const [a, b] = count ? otherTables[(count - 1) % otherTables.length] : passage.factors;
@@ -38,23 +40,15 @@ export function showSurvival(passage, save, {show, panel, illustrate, resolve}) 
     const result = window.WillowmereSkillChallenge.quickRoll(misses, (performance.now() - start) / 1000, skill, 11);
     const saved = resolve(result.success);
     const message = result.success ? (saved ? passage.passed : 'The path could not be saved. Step back and try again.') : passage.failed;
-    const question = panel.querySelector('.brush-question');
-    question.innerHTML = '<div class="brush-roll"><img class="brush-die" src="/assets/carved-d20-roll.gif" alt="Rolling a d20">' +
-      '<strong role="status"></strong></div><details><summary>Roll details</summary><p></p></details>';
-    const details = question.querySelector('details');
-    details.hidden = true;
-    details.querySelector('p').textContent = 'Die ' + result.roll + ' · Survival ' + skill +
-      ' · Math +' + result.mathBonus + ' = ' + result.total + ' / DC 11';
-    const settle = () => {
-      if (!details.closest('dialog[open]')) return;
-      const die = question.querySelector('img');
-      die.src = '/assets/carved-d20-still.webp';
-      die.alt = '';
-      question.querySelector('strong').textContent = message;
-      details.hidden = false;
-      if (result.success && saved) document.getElementById('leave').textContent = passage.action;
-    };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) settle();
-    else setTimeout(settle, 900);
+    const sheet = panel.closest('dialog');
+    const leave = sheet.querySelector('#leave');
+    const hold = event => event.preventDefault();
+    leave.disabled = true;
+    sheet.addEventListener('cancel', hold);
+    check.present(panel.querySelector('.brush-card'), result, {skillName:'Survival', dc:11, outcome:message}, () => {
+      sheet.removeEventListener('cancel', hold);
+      leave.disabled = false;
+      close();
+    });
   };
 }

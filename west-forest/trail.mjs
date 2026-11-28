@@ -1,7 +1,7 @@
 import { makeRoamSchedule } from './roam-schedule.mjs?v=1';
 import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs?v=survival1';
 import { brushAt, allPassages, openedPassages, crossingEnd, drawHawthorn, hawthorn } from './brush.mjs';
-import { showSurvival } from './survival.mjs';
+import { showSurvival } from './survival.mjs?v=oak1';
 import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=survival1';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
@@ -716,7 +716,7 @@ function meetBrush(passage, dx, dy) {
   const approach = {x:dx, y:dy};
   const origin = {...hero};
   showSurvival(passage, read(), {
-    show, panel,
+    show, panel, close,
     illustrate(canvas) {
       const g = canvas.getContext('2d');
       const [x, y, w, h] = passage.view;

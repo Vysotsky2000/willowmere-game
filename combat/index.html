@@ -7,6 +7,7 @@
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
 <script src="/battle-music.js?v=score3"></script>
+<script src="/skill-challenge.js"></script>
 <script src="/healer/haunt-foes.js?v=2"></script>
 <script>
 // Keep the illustrated battle route visually separate from the old overworld
@@ -931,6 +932,7 @@ climb:["Climb",13,"The old stone tower wall has narrow handholds."]
 if(data[id])M.skillCheck(id,data[id][0],data[id][1],data[id][2]);
 };
 M.skillCheck=function(id,skill,dc,description){
+window.WillowmereSkillChallenge.preload();
 var roll=M.dice(20),bonus=M.skillBonus(skill),total=roll+bonus;
 M.pendingQuiz={kind:"skill",id:id,skill:skill,dc:dc,roll:roll,bonus:bonus,correct:total};
 M.open('<span class="badge">D20 SKILL CHECK</span><h2>'+M.esc(skill)+'</h2><p>'+M.esc(description)+'</p><div class="math-box"><div class="equation">'+roll+' '+(bonus<0?"− ":"+ ")+Math.abs(bonus)+' = ?</div><small>Dice: '+roll+' · Bonus: '+M.signed(bonus)+' · Difficulty: '+dc+'</small></div>'+M.answerButtons(total,"data-quiz-answer")+'<div id="quiz-status"></div>',true);
@@ -946,17 +948,22 @@ M.speak("Selene the alchemist","🧙‍♀️","Exactly twelve drops! Here is yo
 if(q.kind!=="skill")return;
 var s=M.s,passed=q.correct>=q.dc;
 if(!s.answeredSkills[q.id]){s.answeredSkills[q.id]=true;M.gainXP(1);}
-if(passed&&q.id==="cat"){M.foundCat();return;}
-var html='<span class="badge">'+M.esc(q.skill.toUpperCase())+' CHECK</span><h2>'+(passed?"Success!":"The check failed.")+'</h2><div class="math-box"><div class="equation">'+q.roll+' '+(q.bonus<0?"− ":"+ ")+Math.abs(q.bonus)+' = '+q.correct+'</div><small>Difficulty '+q.dc+'</small></div>';
-if(passed){
-if(!s.completed[q.id]){var coins=q.id==="river"?4:(q.id==="ride"?3:6),xp=q.id==="lock"?5:3;s.completed[q.id]=true;s.gold+=coins;M.gainXP(xp);html+='<p class="result">You found '+coins+' coins and earned '+xp+' XP!</p>';}
-else html+='<p class="result">Success! You have already collected this reward.</p>';
-html+=q.id==="lock"?M.options([{text:"Climb the inner stairs",action:"skill",value:"climb"},{text:"Return",action:"close",muted:true}]):M.options([{text:"Return to village",action:"close"}]);
-}else{
-html+='<p class="warning">'+(q.id==="cat"?"You lose the trail and startle a forest rat. Beat it to find Bramble.":"You can try again after you improve your skills.")+'</p>';
-html+=q.id==="cat"?M.options([{text:"Face the rat",action:"fight-cat"},{text:"Retreat",action:"close",muted:true}]):M.options([{text:"Return to village",action:"close"}]);
+if(passed && q.id!=="cat" && !s.completed[q.id]){
+  const coins=q.id==="river"?4:(q.id==="ride"?3:6), xp=q.id==="lock"?5:3;
+  s.completed[q.id]=true; s.gold+=coins; M.gainXP(xp);
 }
-M.save();M.hud();M.open(html,false);
+if(q.id!=="cat" || !passed){M.save();M.hud();}
+window.WillowmereSkillChallenge.present(M.$("dialog"),
+  {roll:q.roll,skillBonus:q.bonus,total:q.correct,success:passed},
+  {skillName:q.skill,dc:q.dc},()=>{
+    M.close();
+    if(q.id==="cat"){
+      if(passed){M.foundCat();return;}
+      M.speak("Forest trail","🐾","A rat bursts from the tracks.",[{text:"Face the rat",action:"fight-cat"},{text:"Retreat",action:"close",muted:true}]);
+    }else if(passed && q.id==="lock"){
+      M.speak("The old tower","🏰","A stairway winds up into the dark.",[{text:"Climb the inner stairs",action:"skill",value:"climb"},{text:"Return",action:"close",muted:true}]);
+    }
+  });
 };
 M.visit=function(spot){
 if(M.battle||M.levelling||!M.$("overlay").classList.contains("hidden"))return;

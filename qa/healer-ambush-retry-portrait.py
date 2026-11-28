@@ -42,32 +42,27 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         def roll(test_random):
             button("Try the lock").tap()
             panel = page.locator(".wm-check-overlay")
+            page.evaluate("(n)=>{window.testRandom=Math.random;Math.random=()=>n}",test_random)
             for q in panel.locator("[data-q]").all():
                 a,b = map(int,re.findall(r"\d+",q.inner_text()))
                 q.tap()
                 panel.get_by_role("button",name=f"Answer {a*b}",exact=True).tap()
-            page.evaluate("(n)=>{window.testRandom=Math.random;Math.random=()=>n}",test_random)
-            panel.locator(".wm-roll-btn").tap()
             page.evaluate("()=>{Math.random=window.testRandom;delete window.testRandom}")
-            panel.locator(".wm-continue").tap()
-        def result(title,action,total):
-            sheet = page.locator("#sheet-content")
-            expect(sheet.get_by_role("heading",name=title,exact=True)).to_be_visible()
-            next_action = button(action)
-            details = sheet.locator("details")
-            expect(next_action).to_be_in_viewport()
-            expect(details.locator("p").first).not_to_be_visible()
-            assert next_action.bounding_box()["y"] < details.bounding_box()["y"]
+        def result(title,total):
+            receipt = page.locator(".wm-die-receipt")
+            expect(receipt.locator("strong")).to_have_text(title)
+            details = receipt.locator("details")
+            expect(details.locator("p")).not_to_be_visible()
             if shots := os.getenv("WM_HEALER_SHOTS"):
                 page.screenshot(path=f"{shots}-{width}-{total}.png")
             details.locator("summary").tap()
-            expect(details.locator("p").first).to_contain_text(f"d20 {total}")
+            expect(details.locator("p")).to_contain_text(f"Die {total} ·")
             details.locator("summary").tap()
-            return next_action
+            return page.locator("#interact")
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         roll(0.001)
-        result("Still locked","Try the lock again",1).tap()
+        result("Still locked",1).tap()
         roll(0.001)
         page.wait_for_url("**/combat/?villageEncounter=rat&healerAmbush=1",timeout=35000)
         assert read()["story"]["healerLockFailures"]==2
@@ -97,7 +92,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
             page.screenshot(path=f"{shots}-{width}-retry.png")
         door.tap()
         roll(0.999)
-        result("Lock opened","Enter the healer’s house",20).tap()
+        result("Lock opens",20).tap()
         expect(page).to_have_url(re.compile(r"/healer/\?build="))
         assert read()["story"]["healerLockAmbush"]=="spent"
         assert read()["story"]["healerDoorOpen"]

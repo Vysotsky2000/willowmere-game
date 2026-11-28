@@ -623,13 +623,12 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    window.WillowmereSkillChallenge.open({title:label+' check',
      description:isStrength?'Pull the timber away from the barricade.':'Turn the lock with your picks. The mechanism resists.',
      skillName:label,skillBonus:base,dc:isStrength?10:11,onComplete:result=>{
-       if(!result.success){openDialog('Almost…','Your d20 and math bonus gave '+result.total+', but the '+label+' check needs '+(isStrength?10:11)+'. You can try again.',
-         [{label:'Try again',primary:true,act:()=>skillCheck(which)},{label:'Explore first',act:()=>{}}]);return;}
+       if(!result.success)return;
        const updated=read();
        if(isStrength){updated.story.healerBarricadeRemoved=true;save(updated);
          openDialog('The barricade gives way','With a splintering crack, you tear the wooden beams loose. Behind them sits a locked iron latch.',[{label:'Try the lock',primary:true,act:()=>skillCheck('lock')}]);
        }else{updated.story.healerInnerLockOpened=true;save(updated);
-         openDialog('The final lock opens','The last tumblers fall into place. A weak voice calls your name from inside the treatment room.',[{label:'Open the door',primary:true,act:talkHealer}]);}
+         toast('Alden calls from behind the door.');}
      }});
  }
  const bedside=window.WillowmereAldenBedside.create({

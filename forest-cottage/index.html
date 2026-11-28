@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="/indoor-geometry.js"></script>
 <script src="./cottage-geometry.js"></script>
 <script src="./cottage-movement.js"></script>
-<script src="./clock-echo.js?v=clock-math1"></script><script src="./bell-echoes.js?v=duel1"></script>
+<script src="./clock-echo.js?v=oak1"></script><script src="./bell-echoes.js?v=duel1"></script>
 <script src="./small-echoes.js?v=1"></script>
 <script src="./foreground-alpha.js?v=bell-table-contact1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
@@ -162,7 +162,7 @@ function skill(which,onSuccess,onFail){const s=read();
  skillName:'Spot',skillBonus:cottageSkillBonus(s,'WIS','Spot'),dc:11,onComplete:result=>{
  bellCheckOpen=false;
  if(result.success){onSuccess();return;}
- openDialog('The mechanism resists','Your roll reached '+result.total+'. The handbell needs 11. Nothing is lost; you can try again.',[{label:'Try again',primary:true,act:()=>skill(which,onSuccess,onFail)},{label:'Explore first'}],art.room);
+ interact.focus({preventScroll:true});
  },onCancel:()=>{bellCheckOpen=false;interact.focus({preventScroll:true});onFail?.();}});
 }
 function cottageSkillBonus(s,ability,name){

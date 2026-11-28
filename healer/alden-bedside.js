@@ -87,6 +87,7 @@
         [nextQuestion(), more, goodbye], detail);
     }
     function blanket(retry = false) {
+      window.WillowmereSkillChallenge.preload();
       show({...topics.bed, text: 'Three beds. Two have blankets. How many more blankets do I need?'}, [
         ...[2, 1, 3].map(n => ({label: n === 1 ? '1 blanket' : n + ' blankets', act: () => answer(n)})),
         {label: 'Back', act: questions, quiet: true}
@@ -103,9 +104,14 @@
         show({...topics.bed, text: 'My door stays open. We can try again in a moment.'}, [more, goodbye], 'Couldn’t save this answer.');
         return;
       }
-      const score = 'Diplomacy ' + result.total + '. Needed ' + trust.DC + '.';
-      if (result.status === 'failed') { later(score + ' Try again next level.'); return; }
-      show(topics.secret, [ask('figure'), more, goodbye], score + ' +3 XP');
+      const success = result.status === 'success';
+      window.WillowmereSkillChallenge.present(choices, {
+        roll:result.roll, skillBonus:result.bonus-2, mathBonus:2, total:result.total, success
+      }, {skillName:'Diplomacy', dc:trust.DC, labels:['Alden trusts you','Alden holds back']}, () => {
+        if (!panel.open || !sameProfile()) return;
+        if (success) show(topics.secret, [ask('figure'), more, goodbye], '+3 XP');
+        else later('Try again next level.');
+      });
     }
 
     return {hub, directions, get open() { return panel.open; }};

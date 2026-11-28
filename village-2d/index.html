@@ -181,7 +181,7 @@
   })();
   </script>
   <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=lazy-fallback1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
-  <script src="/skill-challenge.js?v=searchVisual1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge-picture1"></script><script src="/village-campaign.js?v=healerLock1"></script>
+  <script src="/skill-challenge.js?v=oak1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge-picture1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=2"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -832,31 +832,10 @@
     function finishSkillCheck(site,q,recorded){
       const saved=recorded||recordSkillResult(site,q);
       if(!saved)return;
-      const {s,progress,earnedXP,earnedGold}=saved,passed=q.success;
-      if(progress?.ambush==='pending'){resumeHealerAmbush();return;}
+      if(saved.progress?.ambush==='pending'){resumeHealerAmbush();return;}
       if(site.id==='healerDoor'){
-        const learned=progress?.failures<4?'The next try is easier.':'You can try again.';
-        openSheet('<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+(passed?'Lock opened':'Still locked')+'</h2>'+
-          '<p>'+(passed?'Go inside to find Alden.':learned)+'</p>'+
-          (passed?'<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>':
-            '<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>')+
-          '<details class="healer-roll-details"><summary>Roll details</summary><p>d20 '+q.roll+' · Skill '+q.skillBonus+' · Math +'+q.mathBonus+'</p>'+
-          '<p>Total '+q.total+' · Needed '+site.dc+'</p><p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'</p>'+
-          (earnedXP||earnedGold?'<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>':'')+'</details>'+
-          '<div class="skill-actions">'+(levelReady(s)?'<button data-sheet-action="level">🎲 Level up now</button>':'')+
-          '<button data-sheet-action="close">Continue exploring</button></div>');
-        return;
-      }
-      let html='<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+
-        (passed?'Skill check passed!':'The check failed')+'</h2><p>'+
-        q.roll+' (d20) '+(q.skillBonus<0?'− ':'+ ')+Math.abs(q.skillBonus)+
-        ' (skill) + '+q.mathBonus+' (math) = '+q.total+' against difficulty '+site.dc+'.</p>'+
-        '<p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'.</p>';
-      html+='<p>'+(passed?site.success:'You may try again later after improving your skill rank.')+'</p>';
-      if(earnedXP||earnedGold)html+='<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>';
-      if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Level up now</button>';
-      html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
-      openSheet(html);
+        toast(q.success?'Step inside to find Alden.':'Try the lock again.');
+      }else if(q.success)toast(site.success);
     }
     function letterScroll({name,text,margin}){
       return '<article class="letter-scroll"><span class="letter-scroll-rod top" aria-hidden="true"></span>'+
@@ -1162,8 +1141,8 @@
       const isPick=method==='pick';
       window.WillowmereSkillChallenge.open({
         title:door.name+' · '+(isPick?'Open Lock':'Strength'),
-        description:isPick?'Match three maths problems to steady your lockpicks, then roll your d20 to lift the iron lock and slide the boards free.':
-          'Match three maths problems, then roll your d20 Strength check to tear through the nailed planks and wrench the latch loose.',
+        description:isPick?'Match three maths problems to steady your lockpicks.':
+          'Match three maths problems to pull the planks free.',
         skillName:isPick?'Open Lock':'Strength',
         skillBonus:isPick?skillBonus(state,'Open Lock'):Math.floor((statNumber(state.stats.STR,10)-10)/2),
         dc:isPick?door.lockDC:door.forceDC,
@@ -1181,18 +1160,6 @@
         let gained=0;
         if(!s.completed[key]){s.completed[key]=true;gained=2;s.xp=Math.max(0,statNumber(s.xp))+gained;}
         saveProgress(s);
-        questPanel(door.name+' · The way is clear',
-          (method==='pick'?door.picked:door.forced)+(gained?' You gain '+gained+' XP.':''),
-          door.art,[{label:'Enter '+(id==='tavern'?'the tavern':'the outfitter'),action:'enter-unsealed-'+id,primary:true},
-            {label:'Return to the village',action:'close'}],{door:true});
-      }else{
-        questPanel(door.name+' · Still barred',
-          method==='pick'?'The last tumbler refuses to turn. The planks are still nailed tight. You can try again.':
-          'The timber groans but holds. You catch your breath; the barricade remains intact. You can try again.',
-          door.art,[{label:'Try again',action:'door-'+method+'-'+id,primary:true},
-            ...(method==='pick'||s.inventory.lockpickTools||s.testKit?
-              [{label:'Try the other method',action:'door-'+(method==='pick'?'force':'pick')+'-'+id}]:[]),
-            {label:'Leave',action:'close'}],{door:true});
       }
     }
     function enterHealer(){
@@ -1269,7 +1236,7 @@
     function attemptForestHollow(){
       closeSheet();
       window.WillowmereSkillChallenge.open({title:'The Listening Stones · Spot',
-        description:'Follow the moths through their multiplication pattern, then roll a d20 Spot check (DC 11) to uncover what the roots are guarding.',
+        description:'Follow the moths through their multiplication pattern.',
         skillName:'Spot',skillBonus:skillBonus(readProgress(),'Spot'),dc:11,
         onComplete:result=>{
           if(!result.success){
@@ -1329,7 +1296,7 @@
     function offerToForestCrow(){
       closeSheet();
       window.WillowmereSkillChallenge.open({title:'A trade with the dusk crow · Spot',
-        description:'Count the berries in equal groups, then roll a d20 Spot check (DC 10). The bird watches every movement.',
+        description:'Count the berries in equal groups. The crow watches.',
         skillName:'Spot',skillBonus:skillBonus(readProgress(),'Spot'),dc:10,
         onComplete:result=>{
           if(!result.success){toast('The crow snatches your berries. Its wings blot out the lantern!',3600);launchEncounter('crow');return;}

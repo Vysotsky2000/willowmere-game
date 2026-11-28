@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"assets/skill-oak-table.svg","role":"scene","usage":"Candlelit oak table beneath skill-check throws and material grain for the carved d20.","reason":"Complete opaque tabletop painting. The rotating die is isolated in a transparent canvas."},
     {"path":"alchemist-workshop/glass-door-v1.svg","role":"cutout","kind":"prop","usage":"Violet leaded-glass arch at the right workshop wall.","review":{"checkerboard":true,"noTerrain":true,"notes":"Textured stone, side jambs, glass and built-in threshold only; the opening and surrounds are transparent with no workshop floor."}},
     {"path":"alchemist-workshop/glass/scene-raster.json","role":"scene","usage":"Walkable violet glass workshop annex, used behind the hero.","reason":"Whole painterly cutaway with visible left doorway and a curved open floor. The scene stays behind the hero and walls and furniture use a traced floor boundary."},
     {"path":"alchemist-workshop/search-refuge-compact-v2.svg","role":"scene","usage":"Small hidden refuge with a bent stone passage and three story landmarks.","reason":"Whole opaque hand-painted cutaway, behind the hero only. Walking boundary follows the wall and furniture at their visible lower contact edges."},

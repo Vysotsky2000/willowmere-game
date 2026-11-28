@@ -128,9 +128,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             page.evaluate('roll=>{window.wmLibraryRandom=Math.random;Math.random=()=>roll}', roll)
             panel.get_by_role('button', name=str(a*b), exact=True).tap()
             page.evaluate('Math.random=window.wmLibraryRandom;delete window.wmLibraryRandom')
-            expect(panel.locator('.wm-check-outcome')).to_have_text(
-                'Skill check passed!' if outcome == 'pass' else 'The check failed')
-            panel.locator('.wm-continue').tap()
+            expect(page.locator('.wm-die-outcome')).to_have_text('Lock opens' if outcome=='pass' else 'Still locked')
 
         def fight(foe, victory_text):
             expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=' + foe))
@@ -290,7 +288,6 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         interact.tap()
         button('Pick the lock').tap()
         quick_check('fail')
-        button('Later').tap()
         objective(archive_hint, 'archive-after-fail')
         interact.tap()
         button('Pick the lock').tap()

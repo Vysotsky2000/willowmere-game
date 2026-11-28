@@ -80,20 +80,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 if folder and stage == 1:
                     page.wait_for_timeout(350)  # allow Android touch feedback to fade before capture
                     page.screenshot(path=Path(folder)/f'{w}.png')
+                if stage==2: page.evaluate('Math.random=()=>0')
                 choose(answer)
                 assert save()['story']['cottageClockEcho']['catches'] == stage+1
                 assert not save()['story'].get('cottageClockSet')
             expect(equation).to_be_hidden()
-            turn = clock.get_by_role('button', name='Turn the winding key')
-            page.evaluate('Math.random=()=>0')
-            turn.tap()
-            expect(clock.get_by_text('Lock held', exact=False)).to_be_visible()
+            expect(page.locator('.wm-die-outcome')).to_have_text('Still locked')
             assert save()['story']['cottageClockEcho'] == {'catches': 3, 'careful': 1, 'missed': False}
             page.evaluate('Math.random=()=>.95')
             clock.get_by_role('button', name='Turn the key again').tap()
-            expect(clock.get_by_role('heading', name='The clock breathes again')).to_be_visible()
+            expect(page.locator('.wm-die-outcome')).to_have_text('Clock wound')
             assert save()['story']['cottageClockSet'] and save()['xp'] == initial['xp']+3
-            clock.get_by_role('button', name='Go to the mirror').tap()
             expect(page.get_by_role('button', name='Lift the mirror cloth')).to_be_visible(timeout=8000)
             assert not errors, errors
             print(f'PASS {w}×{h}: equations before dial; visible taps; wrong answer and reload; key failure, retry, mirror route', flush=True)

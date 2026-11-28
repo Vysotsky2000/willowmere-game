@@ -20,6 +20,8 @@
 
   function open({progress, skillBonus = 0, dc = 10, onProgress, onTurnKey, onComplete, onClose}) {
     if (active) return false;
+    const check = root.WillowmereSkillChallenge;
+    check.preload();
     const origin = document.activeElement;
     let state = restore(progress);
     let hour = echoes[state.catches - 1]?.hour || 12;
@@ -62,11 +64,8 @@
           <button type="button" class="echo-seat">Set catch</button>
           <button type="button" class="echo-forward" aria-label="Turn hand ahead one hour">+</button>
         </div>
-        <div class="echo-result" hidden>
-          <img alt=""><div><strong class="echo-roll"></strong><span class="echo-calculation"></span></div>
-        </div>
         <div class="echo-key-row" hidden><div class="echo-skill"></div><button type="button" class="echo-key">Turn the winding key</button></div>
-        <button type="button" class="echo-next" hidden>Go to the mirror</button>
+
       </div>`;
     const get = selector => dialog.querySelector(selector);
     const dial = get('.echo-dial');
@@ -169,8 +168,6 @@
       get('.echo-key-art').hidden = false;
       dialog.dataset.winding = String(winding);
       get('.echo-key-row').hidden = !winding || result?.success === true;
-      get('.echo-next').hidden = !result?.success;
-      get('.echo-result').hidden = !result;
       get('.echo-key').textContent = result ? 'Turn the key again' : 'Turn the winding key';
       get('.echo-skill').textContent = 'Open Lock · DC ' + dc + '   ·   Echo +' + mathBonus();
       dial.tabIndex = winding ? -1 : 0;
@@ -188,13 +185,6 @@
           for (let n = 0; n < echo.knocks; n++) strokes.append(document.createElement('i'));
           trace.append(strokes);
         }
-      }
-      if (result) {
-        if (!get('.echo-result img').hasAttribute('src')) get('.echo-result img').src = '/assets/carved-d20-still.webp';
-        get('.echo-roll').textContent = result.total + ' against ' + dc + ' · ' + (result.success ? 'Clock wound' : 'Lock held');
-        const skill = result.skillBonus ?? skillBonus;
-        get('.echo-calculation').textContent = result.roll + ' on the die ' + (skill < 0 ? '− ' : '+ ') + Math.abs(skill) +
-          ' skill + ' + result.mathBonus + ' echo';
       }
       hint.textContent = guidance();
       updateHand();
@@ -234,7 +224,7 @@
       if (!record(next)) return;
       sound([[0, 740, .065, .15], [.032, 423, .035, .23]]);
       draw();
-      if (state.catches === 3) get('.echo-key').focus({preventScroll: true});
+      if (state.catches === 3) turnKey();
       else dial.focus({preventScroll: true});
     }
 
@@ -242,18 +232,18 @@
       if (turning || state.catches !== 3 || result?.success) return;
       turning = true;
       const roll = onTurnKey?.({mathBonus: mathBonus()});
-      if (!roll) { end(false); return; }
+      if (!roll) { turning = false; end(false); return; }
       result = roll;
-      turning = false;
-      if (!reduce) get('.echo-key-art').animate([{rotate: '0deg'}, {rotate: '32deg'}, {rotate: '0deg'}], {duration: 425});
-      if (result.success) sound([[0, 261, .063, .35], [.26, 207, .041, .37], [.62, 349, .032, .8]]);
-      else sound([[0, 171, .05, .18], [.09, 128, .021, .14]]);
-      draw();
-      (result.success ? get('.echo-next') : get('.echo-key')).focus({preventScroll: true});
+      check.present(get('.echo-face'), roll, {skillName:'Open Lock', dc, labels:['Clock wound','Still locked']}, () => {
+        turning = false;
+        if (roll.success) { end(true); return; }
+        draw();
+        get('.echo-key').focus({preventScroll:true});
+      });
     }
 
     function end(proceed) {
-      if (closed) return;
+      if (closed || turning) return;
       closed = true;
       stopEcho();
       dialog.close();
@@ -341,7 +331,6 @@
     activate('.echo-forward', () => setHour(hour % 12 + 1));
     activate('.echo-seat', seat);
     activate('.echo-key', turnKey);
-    activate('.echo-next', () => end(true));
     activate('.echo-replay', hear);
     dialog.addEventListener('keydown', event => {
       event.stopPropagation();
