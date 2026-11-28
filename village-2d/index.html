@@ -180,8 +180,8 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=25"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=lazy-fallback1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
-  <script src="/skill-challenge.js?v=oak1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge-picture1"></script><script src="/village-campaign.js?v=healerLock1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=grain1"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=lazy-fallback1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <script src="/skill-challenge.js?v=grain1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=trail-rider1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="/combat/legacy-encounters.js?v=revival1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=badge-picture1"></script><script src="/village-campaign.js?v=healerLock1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=2"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=mara1"></script><link rel="stylesheet" href="./river-fishing.css?v=bubbles1"><script src="./river-swim.js?v=arch2"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -209,7 +209,7 @@
   <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
   <script src="/horror/horror-audio.js?v=visibility2"></script>
   <script src="/horror/ambient-horror.js?v=visibility2"></script>
-  <script src="/horror/horror-hide.js?v=visibility2"></script>
+  <script src="/horror/horror-hide.js?v=grain1"></script>
   <script src="/horror/bridge-horror.js?v=visibility2"></script>
   <script src="/horror/scarecrow-haunting.js?v=straw1"></script>
   <script src="/battle-music.js?v=score3"></script>
@@ -745,7 +745,7 @@
       const familiarity=door?campaign.healerLockProgress(s).bonus:0;
       const token=door?{key:profiles.saveKey()}:null;
       if(token)healerLockCheck=token;
-      window.WillowmereSkillChallenge.open({title:site.skill+' check',description:site.desc+
+      window.WillowmereSkillChallenge.open({title:site.skill+' check',resultTarget:door?'[data-wm-door-roll]':undefined,description:site.desc+
         (familiarity?' Familiarity with this lock adds +'+familiarity+' to your roll.':''),
         skillName:site.skill,skillBonus:skillBonus(s,site.skill)+bellBonus+familiarity,dc:site.dc,
         onRolled:token?result=>{
@@ -832,10 +832,30 @@
     function finishSkillCheck(site,q,recorded){
       const saved=recorded||recordSkillResult(site,q);
       if(!saved)return;
-      if(saved.progress?.ambush==='pending'){resumeHealerAmbush();return;}
+      const {s,progress,earnedXP,earnedGold}=saved,passed=q.success;
+      if(progress?.ambush==='pending'){resumeHealerAmbush();return;}
       if(site.id==='healerDoor'){
-        toast(q.success?'Step inside to find Alden.':'Try the lock again.');
-      }else if(q.success)toast(site.success);
+        const learned=progress?.failures<4?'The lock won’t turn. The next try is easier.':'The lock still holds. You can try again.';
+        openSheet('<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+(passed?'Lock opened':'Still locked')+'</h2>'+
+          '<p>'+(passed?'Go inside to find Alden.':learned)+'</p>'+
+          (passed?'<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>':
+            '<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>')+
+          '<div data-wm-door-roll></div>'+
+          (earnedXP||earnedGold?'<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>':'')+
+          '<div class="skill-actions">'+(levelReady(s)?'<button data-sheet-action="level">🎲 Level up now</button>':'')+
+          '<button data-sheet-action="close">Continue exploring</button></div>');
+        return;
+      }
+      let html='<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+
+        (passed?'Skill check passed!':'The check failed')+'</h2><p>'+
+        q.roll+' (d20) '+(q.skillBonus<0?'− ':'+ ')+Math.abs(q.skillBonus)+
+        ' (skill) + '+q.mathBonus+' (math) = '+q.total+' against difficulty '+site.dc+'.</p>'+
+        '<p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'.</p>';
+      html+='<p>'+(passed?site.success:'You may try again later after improving your skill rank.')+'</p>';
+      if(earnedXP||earnedGold)html+='<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>';
+      if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Level up now</button>';
+      html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
+      openSheet(html);
     }
     function letterScroll({name,text,margin}){
       return '<article class="letter-scroll"><span class="letter-scroll-rod top" aria-hidden="true"></span>'+
@@ -1140,7 +1160,7 @@
       closeSheet();
       const isPick=method==='pick';
       window.WillowmereSkillChallenge.open({
-        title:door.name+' · '+(isPick?'Open Lock':'Strength'),
+        title:door.name+' · '+(isPick?'Open Lock':'Strength'),resultTarget:'[data-wm-door-roll]',
         description:isPick?'Match three maths problems to steady your lockpicks.':
           'Match three maths problems to pull the planks free.',
         skillName:isPick?'Open Lock':'Strength',
@@ -1160,6 +1180,18 @@
         let gained=0;
         if(!s.completed[key]){s.completed[key]=true;gained=2;s.xp=Math.max(0,statNumber(s.xp))+gained;}
         saveProgress(s);
+        questPanel(door.name+' · The way is clear',
+          (method==='pick'?door.picked:door.forced)+(gained?' You gain '+gained+' XP.':''),
+          door.art,[{label:'Enter '+(id==='tavern'?'the tavern':'the outfitter'),action:'enter-unsealed-'+id,primary:true},
+            {label:'Return to the village',action:'close'}],{door:true,roll:true,immediate:true});
+      }else{
+        questPanel(door.name+' · Still barred',
+          method==='pick'?'The lock holds. Try again.':
+          'The boards hold. Try again.',
+          door.art,[{label:'Try again',action:'door-'+method+'-'+id,primary:true},
+            ...(method==='pick'||s.inventory.lockpickTools||s.testKit?
+              [{label:'Try the other method',action:'door-'+(method==='pick'?'force':'pick')+'-'+id}]:[]),
+            {label:'Leave',action:'close'}],{door:true,roll:true,immediate:true});
       }
     }
     function enterHealer(){
@@ -1208,14 +1240,14 @@
       const controls=(choices||[{label:'Continue exploring',action:'close'}]).map(c=>
         '<button '+(c.primary?'class="primary" ':'')+'data-sheet-action="'+escapeText(c.action)+'">'+escapeText(c.label)+'</button>').join('');
       openSheet('<div class="rune">✦</div><h2>'+escapeText(name)+'</h2><img class="'+(opts.door?'boarded-door-art':'quest-art')+'" src="'+art+'" alt="'+(opts.door?'Painted barricaded door with the warning KEEP OUT':'Painted portrait of '+escapeText(name))+'" width="440" height="185">'+
-        '<p class="quest-speech" aria-live="polite"></p><div class="skill-actions">'+controls+'<button type="button" data-story-language hidden></button></div>');
+        '<p class="quest-speech" aria-live="polite"></p>'+(opts.roll?'<div data-wm-door-roll></div>':'')+'<div class="skill-actions">'+controls+'<button type="button" data-story-language hidden></button></div>');
       const p=sheetContent.querySelector('.quest-speech'),language=globalThis.WillowmereStoryLanguage;
       if(language?.get(line)){
         p.textContent=line;
         language.bind(sheetContent.querySelector('[data-story-language]'),[p]);
         return;
       }
-      if(matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
+      if(opts.immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
       let n=0;questTypingTimer=setInterval(()=>{n=Math.min(n+2,line.length);p.textContent=line.slice(0,n);
         if(n===line.length)clearInterval(questTypingTimer);},28);
     }

@@ -28,29 +28,46 @@ const WillowmereDie = (() => {
       ctx.drawImage(table, 195+(number*23)%370, 163+(number*13)%91, 123,77, 0,0,160,140);
       ctx.fillStyle = 'rgba(158,103,61,.31)'; ctx.fillRect(0,0,160,140);
     }
-    for (let i=0; i<24; i++) {
-      const y=(number*37+i*13)%148;
-      ctx.beginPath(); ctx.moveTo(0,y); ctx.bezierCurveTo(62,y-16,81,y+12,160,y-7);
-      ctx.strokeStyle=i%3?'#2e1a122a':'#ffd19a32'; ctx.lineWidth=.75+i%2; ctx.stroke();
+    // Continuous, uneven fibres, fissures and a darker bed cut into each face.
+    let seed = (number*11939+173) >>> 0;
+    const rnd = () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    const finish = ctx.createLinearGradient(0,0,138,140);
+    finish.addColorStop(0,'#dca27139'); finish.addColorStop(.44,'#ab6b2f11'); finish.addColorStop(1,'#29110a67');
+    ctx.fillStyle=finish; ctx.fillRect(0,0,160,140);
+    for(let i=0;i<110;i++){
+      const y=rnd()*158-6, offset=(rnd()-.5)*14, x=rnd()*60-17, end=x+40+rnd()*104;
+      ctx.beginPath(); ctx.moveTo(x,y);
+      ctx.bezierCurveTo(x+25,y-10+offset,x+53,y+6-offset,end,y-4);
+      ctx.strokeStyle=i%5===0?'#e5b6854d':i%3===0?'#3b1e14a0':'#45271954';
+      ctx.lineWidth=.18+rnd()*(i%8===0?1.9:.68); ctx.stroke();
+    }
+    for(let i=0;i<95;i++){
+      const x=rnd()*160,y=rnd()*140;
+      ctx.fillStyle=i%4?'#29170d67':'#e6b77d65';
+      ctx.fillRect(x,y,.45+rnd()*2.3,.3+rnd()*.46);
     }
     ctx.lineJoin='round';
     triangle(ctx,[0,140],[160,140],[80,0]);
-    ctx.strokeStyle='#694325'; ctx.lineWidth=9; ctx.stroke();
-    ctx.strokeStyle='#dca673'; ctx.lineWidth=3; ctx.stroke();
+    ctx.strokeStyle='#442510'; ctx.lineWidth=9; ctx.stroke();
+    ctx.strokeStyle='#b88659'; ctx.lineWidth=3.6; ctx.stroke();
     triangle(ctx,[5,136],[154,136],[80,7]);
-    ctx.strokeStyle='#e2b18366'; ctx.lineWidth=1.4; ctx.stroke();
-    // End grain shows through where years of throws have chipped the corners.
+    ctx.strokeStyle='#ebc49678'; ctx.lineWidth=1.3; ctx.stroke();
     for(const [x,y] of [[80,3],[4,137],[156,137]]){
       const direction=x===80?1:-1;
-      triangle(ctx,[x-5,y],[x+4,y+direction*3],[x+2,y+direction*(8+number%5)]);
-      ctx.fillStyle='#bb9062'; ctx.fill();
+      triangle(ctx,[x-3,y],[x+4,y+direction*3],[x+1,y+direction*(6+number%5)]);
+      ctx.fillStyle='#c69768'; ctx.fill();
     }
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='bold 73px Georgia, serif';
     const label=String(number);
-    ctx.strokeStyle='#eabe8b'; ctx.lineWidth=4; ctx.strokeText(label,80,97);
-    ctx.strokeStyle='#23130e'; ctx.lineWidth=3; ctx.strokeText(label,80,94);
-    ctx.fillStyle='#f6dcb1'; ctx.fillText(label,80,96);
-    if(number===6 || number===9){ctx.fillRect(69,120,22,2);}
+    ctx.lineWidth=4.6; ctx.strokeStyle='#311a11'; ctx.strokeText(label,79.5,94.4);
+    ctx.lineWidth=2.8; ctx.strokeStyle='#f0bd83'; ctx.strokeText(label,80.3,97.8);
+    const groove=ctx.createLinearGradient(0,69,0,117);
+    groove.addColorStop(0,'#22130d'); groove.addColorStop(.36,'#422618'); groove.addColorStop(1,'#714d2e');
+    ctx.fillStyle=groove; ctx.fillText(label,80,96);
+    if(number===6 || number===9){
+      ctx.fillStyle='#30190e';ctx.fillRect(69,119,22,2);
+      ctx.fillStyle='#e5b480';ctx.fillRect(69,121,22,1.1);
+    }
     return tile;
   }
   let lastRelease;
@@ -161,7 +178,9 @@ const WillowmereDie = (() => {
   function showReceipt(canvas,result,config) {
     receipt?.remove();
     const el=document.createElement('aside');
-    el.className='wm-die-receipt'; el.setAttribute('popover','manual');
+    const inset=config.resultTarget ? document.querySelector(config.resultTarget) : null;
+    el.className='wm-die-receipt'+(inset?' wm-die-inset':'');
+    if(!inset)el.setAttribute('popover','manual');
     const thumb=document.createElement('canvas'); thumb.width=200; thumb.height=154;
     thumb.getContext('2d').drawImage(canvas,169*2,39*2,142*2,129*2,0,0,200,154);
     thumb.setAttribute('role','img'); thumb.setAttribute('aria-label','Die showing '+result.roll);
@@ -176,9 +195,10 @@ const WillowmereDie = (() => {
       (result.accuracyBonus==null?'':' · Accuracy +'+result.accuracyBonus+' · Speed +'+result.speedBonus);
     details.append(summary,math); text.append(outcome,details); el.append(thumb,text);
     // A native modal makes body siblings inert, even those in the top layer.
-    (Array.from(document.querySelectorAll('dialog[open]')).at(-1)||document.body).append(el);
-    if(el.showPopover) el.showPopover(); else el.removeAttribute('popover');
+    (inset||Array.from(document.querySelectorAll('dialog[open]')).at(-1)||document.body).append(el);
+    if(!inset&&el.showPopover)el.showPopover();else el.removeAttribute('popover');
     receipt=el;
+    if(inset)return;
     let timer;
     function expire(){clearTimeout(timer); if(!details.open) timer=setTimeout(()=>{el.remove();if(receipt===el)receipt=null;},6500);}
     details.addEventListener('toggle',expire); el.addEventListener('focusin',()=>clearTimeout(timer));
@@ -248,6 +268,9 @@ const css=`
 .wm-die-throw canvas{display:block;width:100%;max-width:480px;height:auto;aspect-ratio:400/183;background:#432a1c url('/assets/skill-oak-table.svg') center/cover;border-radius:9px;box-shadow:0 2px 12px #070403a8}
 .wm-die-receipt{position:fixed;inset:max(12px,env(safe-area-inset-top)) 0 auto;margin:0 auto;z-index:2147483646;box-sizing:border-box;width:max-content;max-width:calc(100vw - 20px);padding:0 13px 0 0;border:1px solid #ad8053;border-radius:10px;color:#f1debe;background:#211b17;box-shadow:0 4px 16px #08060499;pointer-events:none;text-align:left;overflow:hidden;font:14px/1.3 Georgia,serif}
 .wm-die-receipt:not([popover]),.wm-die-receipt:popover-open{display:flex;align-items:center;gap:10px}
+.wm-die-inset{position:static;inset:auto;width:100%;max-width:none;min-height:82px;box-shadow:none;margin:9px auto 12px}
+.wm-die-inset strong{font-size:13px!important}
+.wm-story-actions button{min-height:44px;width:100%;padding:8px 13px;border:1px solid #c1a46a;border-radius:9px;background:#735735;color:#f8e5c3;font:700 16px Georgia,serif;cursor:pointer}
 .wm-die-receipt canvas{flex:none;width:106px;height:82px;object-fit:cover}.wm-die-receipt strong{display:block;color:#ffdfae;font:bold 18px/1.15 Georgia,serif;margin:8px 0 0}
 .wm-die-receipt details{font:12px/1.4 system-ui,sans-serif;text-align:left}.wm-die-receipt summary{display:list-item;cursor:pointer;pointer-events:auto;min-height:40px;padding:10px 0 4px;color:#e2c8a1;width:fit-content}.wm-die-receipt details p{margin:0 0 8px;color:#e9d9c1;max-width:225px}
 @media(max-width:370px){.wm-check-panel{padding:12px}.wm-check-panel h2{font-size:20px}.wm-match-board{column-gap:15%}.wm-match-prompt,.wm-match-answer{min-height:55px;font-size:19px}}
@@ -257,7 +280,14 @@ let active=null;
 function styleOnce(){if(document.querySelector('#wm-check-style'))return;const el=document.createElement('style');el.id='wm-check-style';el.textContent=css;document.head.append(el);}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function questions(){let pairs=[],used=new Set();while(pairs.length<3){const a=3+Math.floor(Math.random()*7),b=3+Math.floor(Math.random()*7),v=a*b;if(used.has(v))continue;used.add(v);pairs.push({text:a+' × '+b,value:v});}return pairs;}
+function questions(){
+ const products=new Map();
+ for(let a=4;a<=9;a++)for(let b=5;b<=9;b++){
+   const value=a*b;
+   if(!products.has(value))products.set(value,{text:a+' × '+b,value});
+ }
+ return shuffle([...products.values()]).slice(0,3);
+}
 function bonusFor(mistakes,seconds){const accuracy=Math.max(0,3-mistakes),speed=seconds<=12?2:seconds<=25?1:0;return {accuracy,speed,total:accuracy+speed};}
 function prepare(){styleOnce(); WillowmereDie.preload();}
 function present(host,result,config,complete){styleOnce(); WillowmereDie.present(host,result,config,complete);}
@@ -280,16 +310,35 @@ function open(config){if(active && !active.close())return;prepare();const pairs=
  on(document,'pointermove',e=>{if(!dragging||e.pointerId!==dragging.id)return;const b=board.getBoundingClientRect();drawLines({x:e.clientX-b.left,y:e.clientY-b.top});});
  on(document,'pointerup',e=>{if(!dragging||e.pointerId!==dragging.id)return;dragging=null;const element=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-a]');if(element&&mask.contains(element))connect(Number(element.dataset.a));else drawLines();});
  on(document,'pointercancel',()=>{dragging=null;drawLines();});on(window,'resize',()=>drawLines());
- const tick=setInterval(()=>{if(!done&&!closed){const secs=(performance.now()-started)/1000;timer.textContent=secs.toFixed(1)+'s · speed +'+bonusFor(0,secs).speed;}},150);
+ const tick=setInterval(()=>{if(!done&&!closed){const secs=(performance.now()-started)/1000;timer.textContent=secs.toFixed(1)+'s · speed +'+(config.quickRules?(secs<=8?2:secs<=16?1:0):bonusFor(0,secs).speed);}},150);
  function completeMatching(){
    done=true; clearInterval(tick);
    const seconds=(performance.now()-started)/1000, b=bonusFor(mistakes,seconds);
-   const roll=1+Math.floor(Math.random()*20), skill=Number(config.skillBonus)||0, total=roll+skill+b.total;
-   const result={roll,skillBonus:skill,mathBonus:b.total,accuracyBonus:b.accuracy,speedBonus:b.speed,
-     mistakes,elapsedSeconds:seconds,total,success:total>=Number(config.dc)};
+   const skill=Number(config.skillBonus)||0;
+   const roll=config.quickRules?null:1+Math.floor(Math.random()*20);
+   const total=roll+skill+b.total;
+   const result=config.quickRules?quickRoll(mistakes,seconds,skill,config.dc):
+     {roll,skillBonus:skill,mathBonus:b.total,accuracyBonus:b.accuracy,speedBonus:b.speed,
+      mistakes,elapsedSeconds:seconds,total,success:total>=Number(config.dc)};
    mask.querySelector('.wm-check-close').disabled=true;
    config.onRolled?.(result);
    present(mask.querySelector('.wm-check-table'),result,config,()=>{
+     if(config.storyResult){
+       const message=config.storyResult(result);
+       const panel=mask.firstElementChild;
+       panel.setAttribute('aria-label',message.title);
+       const title=document.createElement('h2');title.textContent=message.title;
+       const note=document.createElement('p');note.textContent=message.text;
+       const slot=document.createElement('div');slot.dataset.wmHideRoll='';
+       const actions=document.createElement('div');actions.className='wm-story-actions';
+       const next=document.createElement('button');next.type='button';next.textContent=message.action||'Continue';
+       actions.append(next);panel.replaceChildren(title,note,slot,actions);
+       function go(){if(closed)return;done=false;close();config.onComplete?.(result);}
+       on(next,'click',go);
+       on(document,'keydown',e=>{if(e.key==='Escape')go();});
+       next.focus({preventScroll:true});
+       return;
+     }
      done=false; close(); config.onComplete?.(result);
    });
  }

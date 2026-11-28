@@ -51,6 +51,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         def result(title,total):
             receipt = page.locator(".wm-die-receipt")
             expect(receipt.locator("strong")).to_have_text(title)
+            expect(page.locator("[data-wm-door-roll]")).to_contain_text("Roll details")
             details = receipt.locator("details")
             expect(details.locator("p")).not_to_be_visible()
             if shots := os.getenv("WM_HEALER_SHOTS"):
@@ -58,7 +59,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
             details.locator("summary").tap()
             expect(details.locator("p")).to_contain_text(f"Die {total} ·")
             details.locator("summary").tap()
-            return page.locator("#interact")
+            return button("Enter the healer’s house" if title=="Lock opens" else "Try the lock again")
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         roll(0.001)

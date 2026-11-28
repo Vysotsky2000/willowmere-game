@@ -107,7 +107,9 @@ def play(browser, base, width, height, scene, reduced, face):
     if scene=='lock':
         assert bool(saved['story'].get('healerDoorOpen'))==success
         assert saved['xp']==(13 if success else 8) and saved['story'].get('healerLockFailures',0)==(0 if success else 1)
-        expect(page.locator('#sheet-shade')).to_be_hidden()
+        expect(page.locator('#sheet-shade')).to_be_visible()
+        expect(page.locator('[data-wm-door-roll] canvas')).to_be_visible()
+        expect(page.get_by_role('button',name='Enter the healer’s house' if success else 'Try the lock again',exact=True)).to_be_visible()
     if scene=='search':
         assert bool(saved['inventory'].get('clayPonyWhistle'))==success and saved['xp']==7
         if success: expect(page.get_by_text('Collectible found',exact=True)).to_be_visible()

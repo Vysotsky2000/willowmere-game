@@ -95,7 +95,7 @@ test('each successful door challenge opens only that entrance and awards XP once
   assert.equal(f.state().story.shopDoorOpen,undefined);
   assert.equal(f.api.doorIsOpen(f.state(),'shop'),false);
   assert.equal(f.state().xp,2);
-  assert.equal(f.panel(),null);
+  assert.equal(f.panel()[3][0].action,'enter-unsealed-tavern');
   f.api.inspectBoardedDoor('tavern');
   assert.equal(f.panel(),'entered tavern');
   f.api.finishBoardedDoorCheck('tavern','pick',{success:true});
@@ -115,7 +115,7 @@ test('failed checks preserve closed doors and player progress',()=>{
   assert.equal(f.api.doorIsOpen(f.state(),'shop'),false);
   assert.equal(f.saves(),0);
   assert.equal(f.state().xp,0);
-  assert.equal(f.panel(),null);
+  assert.equal(f.panel()[3][0].action,'door-force-shop');
   f.api.inspectBoardedDoor('shop');
   assert.equal(f.panel()[3][0].action,'door-pick-shop');
 });
