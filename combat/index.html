@@ -707,6 +707,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
    view.hidden=false;
    if(document.activeElement===document.body)retry.focus({preventScroll:true});
  }
+ document.addEventListener('willowmere:combat-entry-failed',show);
  const timer=setTimeout(show,7000);
  const observer=new MutationObserver(()=>{
    if(!root.classList.contains('encounter-ready'))return;
@@ -748,7 +749,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1"></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/crow-nest.js?v=clarity1"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=ready1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=1"></script><script src="/combat/rat-pack-view.js?v=ready1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -2088,12 +2089,51 @@ if(villageEncounter){
   finally{M.illustratedVillageTransition=false;}
   if(!M.levelling)returnToIllustratedVillage();
  };
- if(M.s.pendingLevel&&!healerAmbush)M.maybeLevel();
- else {
+ if(M.s.pendingLevel&&!healerAmbush){
+  M.maybeLevel();
+  document.documentElement.classList.add('encounter-ready');
+ }else {
   var fromHealer=false,fromTavern=false,fromLibrary=false,fromCottage=false;try{fromHealer=sessionStorage.getItem('willowmere-healer-combat')==='1';fromTavern=sessionStorage.getItem('willowmere-tavern-combat')==='1';fromLibrary=sessionStorage.getItem('willowmere-library-combat')==='1';fromCottage=sessionStorage.getItem('willowmere-cottage-combat')==='1';}catch(e){}
-  M.startBattle(villageEncounter,healerAmbush?'healer-ambush':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam',packSize);
+  var source=healerAmbush?'healer-ambush':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam';
+  var begin=function(){
+   M.startBattle(villageEncounter,source,packSize);
+   document.documentElement.classList.add('encounter-ready');
+  };
+  const clarity=window.WillowmereClarity;
+  const token=villageEncounter==='crow'&&source==='roam'&&!M.s.testKit&&clarity?.ticket(M.KEY,location.search,sessionStorage);
+  const charge=token&&clarity.status(M.s);
+  if(token&&(charge.primed||charge.active===token)){
+   // Load the optional help before startBattle spends the earned charge.
+   const nest=document.createElement('script');
+   let failed=false;
+   function fail(){
+    if(failed)return;
+    failed=true;
+    clearTimeout(deadline);
+    nest.remove();
+    // A reload can fail after this same fight already claimed the
+    // charge. Re-prime it before offering Retry or Return.
+    if(window.WillowmereProfiles.saveKey()===M.KEY){
+     const latest=M.load(), saved=clarity.status(latest);
+     if(saved.active===token){
+      latest.clarityPotion={...saved,active:'',primed:true};
+      M.s=latest;M.save();
+     }
+    }
+    document.dispatchEvent(new Event('willowmere:combat-entry-failed'));
+   }
+   const deadline=setTimeout(fail,7000);
+   nest.onload=()=>{
+    if(failed)return;
+    clearTimeout(deadline);
+    if(typeof window.WillowmereCrowNest!=='function'){fail();return;}
+    begin();
+   };
+   nest.onerror=fail;
+   nest.src='/crow-nest.js?v=clarity1';
+   document.head.append(nest);
+  }else begin();
  }
- document.documentElement.classList.add('encounter-ready');
 }else if(villageLevel){
  M.maybeLevel();
  if(!M.levelling)returnToIllustratedVillage();

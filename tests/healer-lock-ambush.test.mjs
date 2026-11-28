@@ -64,5 +64,6 @@ test('Both combat resolutions settle before saving, with no ordinary outdoor far
   assert.ok(code.indexOf('settleHealerAmbush')<code.indexOf('M.save()'));
  }
  assert.match(combat,/if\(healerAmbush\)\{[\s\S]{0,290}x:438,y:563[\s\S]{0,160}healer-ambush/);
- assert.match(combat,/M\.startBattle\(villageEncounter,healerAmbush\?'healer-ambush':/);
+ assert.match(combat,/var source=healerAmbush\?'healer-ambush':/);
+ assert.match(combat,/M\.startBattle\(villageEncounter,source,packSize\)/);
 });

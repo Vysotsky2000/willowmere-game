@@ -28,7 +28,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     for width, height, level in ((393, 852, 6), (320, 680, 2)):
         ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=True, is_mobile=True)
         page = ctx.new_page()
-        errors = []
+        errors, nest_hits, held = [], [], []
+        net = {'mode': 'pass'}
+        def nest(route):
+            nest_hits.append(page.url)
+            if net['mode'] == 'fail': route.abort('failed')
+            elif net['mode'] == 'hold': held.append(route)
+            else: route.continue_()
+        ctx.route('**/crow-nest.js*', nest)
         page.on('pageerror', lambda error: errors.append(str(error)))
         state = dict(started=True, level=level, xp=30, hp=20, maxHp=20, gold=12, weapon=1,
                      story={'healerRescued': True, 'firstNightWarningSeen': True},
@@ -73,7 +80,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 page.locator(f'[data-combat-answer="{answer}"]').tap()
             raise AssertionError('Crow fight did not settle')
 
-        load('/village-2d/')
+        load('/combat/')
+        page.wait_for_url('**/village-2d/')
         battle('crow', 'earn-bottle')
         expect(page.locator('#cn-nest')).to_have_count(0)
         expect(page.locator('#monster')).to_be_visible()
@@ -92,11 +100,46 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         battle('rat', 'different-foe')
         expect(page.locator('#cn-nest')).to_have_count(0)
         assert stored()['primed'] is True
-        battle('crow', 'use-bottle')
+        assert not nest_hits, nest_hits
+        net['mode'] = 'fail'
+        page.evaluate("([origin,stamp])=>sessionStorage.setItem(origin,JSON.stringify(stamp))",
+                      [ORIGIN, [KEY, 'crow', 'use-bottle', True]])
+        load('/combat/?villageEncounter=crow&adventure=use-bottle')
+        expect(page.locator('#combat-entry-help')).to_be_visible()
+        expect(page.locator('[data-combat-answer]')).to_have_count(0)
+        assert stored()['primed'] is True and stored()['active']==''
+        net['mode'] = 'hold'
+        with page.expect_request('**/crow-nest.js*', timeout=5000):
+            page.locator('#combat-entry-retry').tap()
+        page.wait_for_load_state('domcontentloaded')
+        for _ in range(40):
+            if held: break
+            page.wait_for_timeout(25)
+        expect(page.locator('#cn-nest')).to_have_count(0)
+        expect(page.locator('[data-combat-answer]')).to_have_count(0)
+        assert stored()['primed'] is True
+        assert len(held)==1, held
+        held.pop().continue_()
+        net['mode'] = 'pass'
         expect(page.locator('#cn-nest')).to_be_visible()
         assert stored()['primed'] is False and stored()['active']=='use-bottle'
+        net['mode']='fail'
         page.reload(wait_until='domcontentloaded')
+        expect(page.locator('#combat-entry-help')).to_be_visible()
+        expect(page.locator('[data-combat-answer]')).to_have_count(0)
+        assert stored()['primed'] is True and stored()['active']==''
+        net['mode']='pass'
+        token = 'use-bottle'
+        if os.getenv('WM_CLARITY_TEST_RETURN') == '1':
+            page.locator('#combat-entry-return').tap()
+            page.wait_for_url('**/village-2d/')
+            assert stored()['primed'] is True and stored()['active']==''
+            token = 'use-bottle-again'
+            battle('crow', token)
+        else:
+            page.locator('#combat-entry-retry').tap()
         expect(page.locator('#cn-nest')).to_be_visible()
+        assert stored()['primed'] is False and stored()['active']==token
         solve(True, True)
         expect(page.get_by_text('Found: Clarity Potion', exact=True)).to_have_count(0)
         assert stored()['active']==''
@@ -104,6 +147,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         battle('crow', 'next-without-bottle')
         expect(page.locator('#cn-nest')).to_have_count(0)
         assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).gold",KEY+'-slot-2')==77
+        assert len(nest_hits)==4,nest_hits
         assert not errors, errors
         print(f'PASS {width}: real crow arithmetic, drops/finding/drinking, next crow only, reload, isolated saves', flush=True)
         ctx.close()
