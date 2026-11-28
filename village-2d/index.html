@@ -2187,9 +2187,12 @@
       switch(active.id){
         case 'healer':{
           if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Tap Find battles. Your first outdoor win gives you lockpicks and the cottage map.';
-          const remaining=['sickbed','treatment table','dark corner'].filter((_,i)=>!(Number(story.healerShades)&(1<<i)));
-          if(remaining.length){const names=remaining.map(x=>'the '+x);const last=names.pop();return 'Inside, search '+(names.length?names.join(', ')+' and ':'')+last+'.';}
-          if(!story.healerCatFreed)return 'Return to Moth and drive out his last shade.';
+          // Match the order and visible landmarks of the cottage’s own guide.
+          const cleared=Number(story.healerShades)||0;
+          if(!(cleared&2))return 'Search the treatment table on the right.';
+          if(!(cleared&4))return 'Search the dark corner past the table.';
+          if(!(cleared&1))return 'Search the sickbed on the left.';
+          if(!story.healerCatFreed)return 'Speak to Moth in the middle.';
           if(!story.healerBarricadeRemoved)return 'At Alden’s door, use a Strength check to pull away the boards.';
           if(!story.healerInnerLockOpened)return 'Use your lockpicks on Alden’s inner door.';
           return 'Open the treatment-room door and speak to Alden.';

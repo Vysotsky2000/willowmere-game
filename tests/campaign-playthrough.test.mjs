@@ -21,6 +21,16 @@ const guideScope={};
 vm.runInNewContext(segment(village,'    function showStableQuestAfterMill(','    function showVillageMap(')+'\nthis.hint=mapQuestHint;',guideScope);
 const guidance=s=>guideScope.hint(s,campaign.describe(s).houses.find(x=>x.current));
 
+test('The opened healer’s map matches the cottage prompt from every resumed shade state',()=>{
+ const room=page('healer');
+ const scope={};
+ vm.runInNewContext(segment(room,' const guideGoals=',' function healerObjective(')+'\nthis.next=nextGuide;',scope);
+ for(let mask=0;mask<8;mask++){
+  const story={healerDoorOpen:true,healerShades:mask};
+  assert.equal(guidance({story}),scope.next(story,mask).hint);
+ }
+});
+
 test('Fresh campaign advances through real reward and room handlers, with actionable next clues',()=>{
  const fresh={level:1,hp:4,maxHp:4,weapon:0,gold:12,winCount:0,roamWins:0,story:{},inventory:{}};
  let s=structuredClone(fresh),text='';
@@ -67,13 +77,13 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(campaign.healerLockProgress(s).ambush,'spent');
  campaign.healerLockResult(s,true);
  assert(campaign.canEnter(s,'healer'));
- next('healer',/sickbed.*treatment table.*dark corner/);
+ next('healer',/^Search the treatment table on the right\.$/);
  run('moonshade','healer','healer-monster','shade-bed');
- assert.doesNotMatch(guidance(s),/sickbed/);
+ next('healer',/^Search the treatment table on the right\.$/);
  run('moonshade','healer','healer-monster','shade-table');
- next('healer',/search the dark corner/);
+ next('healer',/^Search the dark corner past the table\.$/);
  run('moonshade','healer','healer-monster','shade-corner');
- next('healer',/Return to Moth/);
+ next('healer',/^Speak to Moth in the middle\.$/);
  run('shadecat','healer','healer-monster','shadecat');
  next('healer',/Strength check/);
  const visits=[];
