@@ -9,7 +9,7 @@ const require=createRequire(import.meta.url);
 const {loadImage,createCanvas}=require('@napi-rs/canvas');
 const read=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const seed=()=>({story:{gardenRootsComplete:true},inventory:{millRootToken:true},xp:11,gold:17,hp:3});
-test('Matching replenishes three unique pairs in two four-strike phases; wrong is harmless and stale picks cannot score',()=>{
+test('Matching deals three fresh pairs in two four-strike phases; wrong is harmless and stale picks cannot score',()=>{
  const s=model.create(()=>.73);
  assert(s.begin());
  let first=s.snapshot(),a=first.equations[0].value,b=first.equations[1].value;
@@ -18,10 +18,12 @@ test('Matching replenishes three unique pairs in two four-strike phases; wrong i
  assert.equal(s.pick('product',a).kind,'select');
  assert.deepEqual(s.pick('equation',b),{kind:'wrong',attempt:[{side:'product',value:a},{side:'equation',value:b}]});
  assert.deepEqual(s.snapshot().equations,first.equations);assert.equal(s.snapshot().matched,0);
+ const seen=new Set();
  for(let phase=1;phase<=2;phase++){
   for(let hit=1;hit<=4;hit++){
    const t=s.snapshot(),p=t.equations.map(x=>x.value);assert.equal(new Set(p).size,3);
    assert.deepEqual([...t.products].sort(),p.sort());
+   for(const value of p){assert(!seen.has(value),'fresh board cannot give away the new pair');seen.add(value);}
    assert.equal(s.pick('product',p[0]).kind,'select');
    assert.equal(s.pick('equation',p[0]).kind,hit<4?'strike':phase===1?'phase':'victory');
    assert.equal(s.pick('equation',p[0]).kind,'ignore');

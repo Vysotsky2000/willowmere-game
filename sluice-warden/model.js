@@ -7,8 +7,8 @@
  'use strict';
  const HITS=4,PHASES=2,authentic=new WeakSet();
  const deck=[
-  [[3,4],[3,5],[4,4],[3,7],[4,6],[5,5],[3,9],[4,7],[5,6],[6,6]],
-  [[5,7],[6,7],[6,8],[7,7],[6,9],[7,8],[7,9],[8,8],[8,9],[9,9]]
+  [[3,4],[3,5],[4,4],[3,7],[4,6],[5,5],[3,9],[4,7],[5,6],[6,6],[4,8],[5,9]],
+  [[5,7],[6,7],[6,8],[7,7],[6,9],[7,8],[7,9],[8,8],[8,9],[9,9],[6,11],[7,11]]
  ];
  function canEnter(s){
   return !!(s?.story?.sluiceWardenDefeated||(s?.story?.gardenRootsComplete&&s?.inventory?.millRootToken));
@@ -19,11 +19,14 @@
  }
  function create(rng=Math.random){
   let s={phase:1,hits:0,matched:0,done:false,ready:false,selected:null,equations:[],products:[]},queue=[];
-  function fill(){
-   queue=mix(deck[s.phase-1].map(([a,b])=>({a,b,value:a*b})),rng);
+  function deal(){
    s.equations=queue.splice(0,3);s.products=mix(s.equations.map(x=>x.value),rng);
   }
-  function begin(){if(s.ready||s.done)return false;fill();s.ready=true;return true;}
+  function begin(){
+   if(s.ready||s.done)return false;
+   queue=mix(deck[s.phase-1].map(([a,b])=>({a,b,value:a*b})),rng);
+   deal();s.ready=true;return true;
+  }
   function snapshot(){return {...s,selected:s.selected?{...s.selected}:null,equations:s.equations.map(x=>({...x})),products:[...s.products]};}
   function pick(side,value){
    if(!s.ready||s.done||!['equation','product'].includes(side)||
@@ -41,9 +44,9 @@
     s.phase++;s.hits=0;
     return {kind:'phase'};
    }
-   const next=queue.shift();
-   s.equations=s.equations.map(e=>e.value===value?next:e);
-   s.products=mix(s.products.map(v=>v===value?next.value:v),rng);
+   // New equations and answers arrive together. Adding just one of each
+   // gave their match away without requiring a calculation.
+   deal();
    return {kind:'strike'};
   }
   function clear(){s.selected=null;}

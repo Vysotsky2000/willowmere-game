@@ -77,8 +77,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         expect(page.locator('#match-table button.wrong')).to_have_count(0)
         button(wrong_equation).tap()
         def finish():
+            seen=set()
             for phase in (1,2):
                 for hit in range(4):
+                    answers=set(map(int,nums.all_text_contents()))
+                    assert len(answers)==3 and answers.isdisjoint(seen), (answers,seen)
+                    seen.update(answers)
                     equation = eqs.first.inner_text()
                     answer = str(product(equation))
                     if hit%2:
