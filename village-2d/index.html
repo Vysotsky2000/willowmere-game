@@ -2130,6 +2130,13 @@
     }
     function villageArrivalHint(state,position){
       const movement='Tap the path or drag the thumbstick to walk.';
+      if(state.story?.healerRescued){
+        // Repeat just the destination from the map. Once a road is in
+        // progress, its navigation and resume messages take precedence.
+        const next=campaign.chapters.find(chapter=>!state.story[chapter.complete]);
+        return next&&campaign.chapterReady(state,next.id)?
+          'Next: '+next.name+'. Open Village Map.':movement;
+      }
       if(!pacing.isEarly(state)||campaign.canEnter(state,'healer'))return movement;
       if(state.inventory?.lockpickTools){
         const [x,y]=healerDoorCheck.entry;

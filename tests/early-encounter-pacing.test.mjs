@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import pacing from '../village-2d/encounter-pacing.js';
+import campaign from '../village-campaign.js';
 const village=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
 
@@ -93,13 +94,13 @@ test('Starter approach reaches the normal first roll while cottage steps and pav
 
 test('The arrival note names the actual map button before the first win and the door afterward',()=>{
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
- const campaign={canEnter:(s,id)=>id==='healer'&&Boolean(s.story?.healerDoorOpen)};
  const scope={pacing,campaign,healerDoorCheck:{entry:[438,563]}};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
  assert.equal(scope.hint({story:{},inventory:{}}),'Tap Village Map, then Find battles to get lockpicks.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
- for(const state of [{testKit:true},{story:{healerDoorOpen:true}},{story:{healerRescued:true}}])
+ for(const state of [{testKit:true},{story:{healerDoorOpen:true}}])
   assert.equal(scope.hint(state),'Tap the path or drag the thumbstick to walk.');
+ assert.equal(scope.hint({story:{healerRescued:true}}),'Next: Lantern Tavern. Open Village Map.');
  const back={inventory:{lockpickTools:true},story:{healerLockAmbush:'spent'}};
  assert.equal(scope.hint(back,{x:438,y:563}),'Tap Inspect to try the lock again.');
  assert.equal(scope.hint(back,{x:787,y:544}),'Tap Village Map. Follow the road to the healer’s door.');
