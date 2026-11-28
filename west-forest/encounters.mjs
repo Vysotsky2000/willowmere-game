@@ -113,11 +113,13 @@ const startingBowls = [5, 2, 0];
 const reserve = 6;
 function feed(h, ui) {
   let bowls = [...startingBowls], scoop = 1;
+  const pours = [];
   const view = setup(h, ui, 'Bracken · Share the oats',
     '30 oats in all. Fill 3 bowls equally. Keep 6 in the sack.',
-    '<div class="game taming"><div id="oats" class="artline" aria-live="polite"></div><div class="kit" id="scoop"></div><div class="kit" id="bowls"></div><div class="kit"><button data-empty>Start over</button><button class="primary" data-offer>Offer oats</button></div></div>');
+    '<div class="game taming"><div id="oats" class="artline" aria-live="polite"></div><div class="kit" id="scoop"></div><div class="kit" id="bowls"></div><div class="kit"><button data-undo disabled>Undo scoop</button><button data-empty>Reset</button><button class="primary" data-offer>Offer oats</button></div></div>');
   const left = () => 30 - bowls.reduce((a, b) => a + b, 0);
   const update = () => {
+    ui.panel.querySelector('[data-undo]').disabled = !pours.length;
     ui.panel.querySelector('#oats').textContent = left() + ' in the sack';
     ui.panel.querySelector('#scoop').innerHTML = [1, 3, 5].map(n =>
       '<button data-scoop="' + n + '" aria-pressed="' + (n === scoop) + '"' + (n === scoop ? ' class="primary"' : '') + '>+' + n + '</button>').join('');
@@ -132,17 +134,25 @@ function feed(h, ui) {
     if (!b) return;
     if (b.hasAttribute('data-scoop')) scoop = Number(b.dataset.scoop);
     if (b.hasAttribute('data-bowl') && left() >= scoop) {
-      bowls[Number(b.dataset.bowl)] += scoop;
+      const bowl = Number(b.dataset.bowl);
+      pours.push([bowl, scoop]);
+      bowls[bowl] += scoop;
       view.report('Bracken sniffs the oats.', Math.min(2, (23 - left()) / 8));
     }
+    if (b.hasAttribute('data-undo') && pours.length) {
+      const [bowl, amount] = pours.pop();
+      bowls[bowl] -= amount;
+      view.report(amount + (amount === 1 ? ' oat' : ' oats') + ' back in the sack.', Math.min(2, (23 - left()) / 8));
+    }
     if (b.hasAttribute('data-empty')) {
+      pours.length = 0;
       bowls = [...startingBowls];
       view.report('The bowls are back as they were.', 0);
     }
     if (b.hasAttribute('data-offer')) {
       if (left() === reserve && bowls.every(n => n === bowls[0])) return view.finish();
-      view.report(left() !== reserve ? 'Take away the 6 you need to keep. Share what is left.' :
-        'Check all three bowls. Do they have the same number?', 0);
+      view.report(left() < reserve ? 'Too few in the sack. Undo a scoop.' :
+        left() > reserve ? 'Leave 6 in the sack.' : 'Make the bowls equal.', 0);
     }
     update();
   };
