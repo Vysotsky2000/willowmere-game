@@ -1,8 +1,9 @@
 import { progress } from './herd.mjs';
 
-export const perHorse = 6;
-export const spare = 2;
-export const choices = Object.freeze([18, 20, 24]);
+export const perHorse = 9;
+export const spare = 5;
+// 27 forgets the spare scoops; 42 adds five spare scoops to every horse.
+export const choices = Object.freeze([27, 42, 32]);
 export const reward = Object.freeze({ xp: 10, gold: 4 });
 const answer = 3 * perHorse + spare;
 

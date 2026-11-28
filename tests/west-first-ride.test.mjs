@@ -24,3 +24,8 @@ test('first feed ride requires the lesson and pays once, without changing the he
   assert.equal(resumed.gold, 9 + reward.gold);
   assert.deepEqual(resumed.story.westHerd, save.story.westHerd);
 });
+
+test('feed choices include the total, forgetting the spare, and adding spare for each horse', () => {
+  assert.deepEqual(new Set(choices), new Set([3 * perHorse + spare, 3 * perHorse, 3 * (perHorse + spare)]));
+  assert.ok(perHorse >= 7 && spare > 0);
+});

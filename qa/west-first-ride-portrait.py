@@ -66,14 +66,22 @@ def walk(browser, base, width, height, new_lesson):
     approach(page, 'Pack feed')
     expect(page.get_by_role('heading', name='Feed for the forest hut')).to_be_visible()
     expect(page.locator('#panel .stall')).to_have_count(3)
-    for answer in ('18', '20', '24'):
+    for answer in ('27', '42', '32'):
         box = button(page, answer).bounding_box()
         assert min(box['width'], box['height']) >= 44, box
     shot(page, width, 'packing')
-    button(page, '18').tap()
-    expect(page.get_by_text('Count all three horses, then add two.')).to_be_visible()
+    assert page.locator('#panel .stall strong').all_text_contents() == ['9', '9', '9']
+    expect(page.get_by_text('+5 spare scoops')).to_be_visible()
+    button(page, '27').tap()
+    expect(page.get_by_text('Don’t forget the spare scoops.')).to_be_visible()
     assert 'westRideDelivery' not in save()['story']
-    button(page, '20').tap()
+    button(page, '42').tap()
+    expect(page.get_by_text('Add the spare scoops only once.')).to_be_visible()
+    assert 'westRideDelivery' not in save()['story']
+    button(page, 'Back to trail').tap()
+    approach(page, 'Pack feed')
+    expect(page.locator('#panel .feedback')).to_be_empty()
+    button(page, '32').tap()
     expect(clue).to_have_text('Take the feed to the west forest.')
     packed = save()
     assert packed['story']['westRideDelivery'] == 'packed'
@@ -89,7 +97,16 @@ def walk(browser, base, width, height, new_lesson):
     expect(trail).to_have_attribute('data-mounted','true')
     expect(clue).to_have_text('Leave the feed at the forester’s hut.')
     shot(page, width, 'forest')
-    approach(page, 'Leave the feed')
+    # A genuine roaming encounter may interrupt auto-walk; retreat through its
+    # visible control so the trail resumes without changing the expected payout.
+    retreat = button(page, 'Retreat')
+    go.tap()
+    page.wait_for_function("""() => document.querySelector('#go').textContent === 'Leave the feed' ||
+        [...document.querySelectorAll('button')].some(b => b.textContent === 'Retreat' && b.getClientRects().length)""", timeout=45000)
+    if retreat.is_visible():
+        retreat.tap()
+    expect(go).to_have_text('Leave the feed', timeout=45000)
+    go.tap()
     expect(page.get_by_role('heading', name='First ride complete')).to_be_visible()
     expect(page.get_by_text('+10 XP · +4 coins')).to_be_visible()
     shot(page, width, 'completed')

@@ -7,7 +7,7 @@ import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from '.
 import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
 import { showStalls, meetHorse } from './encounters.mjs?v=scoop-undo1';
-import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs';
+import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
 import { watchSites } from './west-watch-rules.mjs';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs?v=roam1';
@@ -450,7 +450,7 @@ const ui = {
   }
 };
 function packRideFeed() {
-  show('<h2>Feed for the forest hut</h2><p>Pack feed for all three horses, plus two spare scoops.</p><div class="rack">' +
+  show('<h2>Feed for the forest hut</h2><div class="rack">' +
     herd.map(h => '<div class="stall"><img src="pony.svg" class="' + h.coat + '" alt="">' + h.name + '<strong class="artline">' + perHorse + '</strong> scoops</div>').join('') +
     '</div><p><strong>+' + spare + '</strong> spare scoops</p><h3>How many scoops go in the bag?</h3><div class="kit">' +
     choices.map(n => '<button type="button" data-feed="' + n + '">' + n + '</button>').join('') +
@@ -458,8 +458,16 @@ function packRideFeed() {
   panel.onclick = e => {
     const n = e.target.closest('[data-feed]')?.dataset.feed;
     if (n === undefined) return;
-    if (!record('pack-ride', Number(n))) {
-      panel.querySelector('.feedback').textContent = 'Count all three horses, then add two.';
+    const count = Number(n);
+    const base = herd.length * perHorse;
+    if (count !== base + spare) {
+      panel.querySelector('.feedback').textContent = count === base
+        ? 'Don’t forget the spare scoops.'
+        : 'Add the spare scoops only once.';
+      return;
+    }
+    if (!record('pack-ride', count)) {
+      panel.querySelector('.feedback').textContent = 'Couldn’t pack the feed. Try again.';
       return;
     }
     close();
