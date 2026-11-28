@@ -48,6 +48,17 @@ test('Practice completes into an earned moment without XP, rerolls, or a daily r
  assert.match(host.innerHTML,/Badge unlocked.*Sevens Scout/);
  press('dismiss-earned');assert.doesNotMatch(host.innerHTML,/Badge unlocked/);
  assert.equal(s.xp,11);
- assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=mill-medal1/);
- assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge4/);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=badge-picture1/);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge5/);
+});
+
+test('A dedicated earned medal shows the same actual picture in the reveal and earned row',()=>{
+ const s={story:{westHerd:{started:true,trained:true,home:['bracken','ripple','ember']},healerCatFreed:true}};
+ const {host,press}=show(s),picture=/class="badge-study badge-study-image" src="\/badges\/west-trail-rider\.svg"/g;
+ assert.equal([...host.innerHTML.matchAll(picture)].length,2);
+ assert.doesNotMatch(host.innerHTML,/background-position:0% 150%/);
+ assert.match(host.innerHTML,/<span aria-hidden="true" class="badge-study" style="background-position:50% 0%"><\/span>Friend of Moth/);
+ press('dismiss-earned');
+ assert.equal([...host.innerHTML.matchAll(picture)].length,1);
+ assert.equal(P.describe(s).nextReveal,null);
 });

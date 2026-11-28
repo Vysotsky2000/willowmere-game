@@ -9,6 +9,8 @@
  }
  function study(id){
   const at=P.catalog.findIndex(x=>x.id===id);
+  const picture=P.catalog[at]?.picture;
+  if(picture)return '<img class="badge-study badge-study-image" src="'+escape(picture)+'" alt="" width="44" height="44">';
   return '<span aria-hidden="true" class="badge-study" style="background-position:'+((at%3)*50)+'% '+(Math.floor(at/3)*50)+'%"></span>';
  }
  function pinnedMarkup(save){
