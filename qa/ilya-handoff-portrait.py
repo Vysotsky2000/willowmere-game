@@ -51,6 +51,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                     p.get_by_role('button',name='Walk there',exact=True).tap()
                     p.get_by_role('button',name='Talk to Ilya Thorn',exact=True).tap()
                     panel=p.get_by_role('dialog')
+                    expect(panel).to_contain_text('I’m Ilya Thorn again!')
                     expect(panel).to_contain_text('+12 XP')
                     expect(panel).to_contain_text('+8 gold')
                     panel.get_by_role('button',name='Find the Workshop',exact=True).tap()

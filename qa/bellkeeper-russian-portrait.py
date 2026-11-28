@@ -50,7 +50,29 @@ def play(browser, base, width, height):
     assert awarded['xp']==19 and awarded['story']['cottageJournalRead']
     expect(story).to_have_attribute('lang','ru')
     expect(story).to_contain_text('Turn the page')
+    beat=page.locator('.name-memory')
+    expect(beat.locator('[data-bubble=spirit]')).to_have_text('Give me your name.')
+    expect(beat.locator('[data-bubble=mara]')).to_have_text('Mara')
+    expect(beat).to_be_in_viewport()
+    assert button('Watch the shadow').bounding_box()['height'] >= 44
+    if folder:=os.getenv('WM_BELL_RU_SHOTS'):
+        page.screenshot(path=Path(folder)/f'{width}-name-ask.png')
+    button('Watch the shadow').tap()
+    expect(page.get_by_role('heading',name='Воспоминание на странице')).to_be_visible()
+    expect(beat.locator('[data-bubble=mara]')).to_have_text('…')
+    expect(beat.locator('[data-letters]')).to_have_text('MARA')
+    expect(story).to_have_text('Дух забирает её имя.')
+    if folder:=os.getenv('WM_BELL_RU_SHOTS'):
+        page.screenshot(path=Path(folder)/f'{width}-name-stolen.png')
+    button('Ring the bell').tap()
+    expect(beat.get_by_role('img',name='A ringing bell')).to_be_visible()
+    expect(beat.locator('[data-bubble=mara]')).to_have_text('Mara')
+    expect(beat.locator('[data-letters]')).to_have_count(0)
+    assert save() == awarded
+    button('Back to the journal').tap()
+    expect(beat.locator('[data-bubble=spirit]')).to_have_text('Give me your name.')
     button('Turn the page').tap()
+    expect(beat).to_have_count(0)
     expect(page.get_by_role('heading',name='Последнее предупреждение')).to_be_visible()
     expect(story).to_contain_text('Чтобы вернуть украденное имя')
     expect(story).to_have_attribute('lang','ru')

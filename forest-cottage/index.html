@@ -27,6 +27,35 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 .dialog.readable-prose .dialog-top{display:block}.dialog.readable-prose .portrait:not([hidden]){float:right;margin:0 0 8px 12px}.dialog.readable-prose .dialog-actions{clear:both}
 @media(max-width:420px){.dialog{padding:12px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}.dialog-actions{grid-template-columns:1fr}}
 #face-echo[hidden]{display:none}#face-echo{background:linear-gradient(145deg,#28454c,#152730);border-color:#8db6ba}
+
+/* An illustrated, skippable memory before the player meets the keeper. */
+.name-memory{height:clamp(140px,25dvh,222px);position:relative;isolation:isolate;overflow:hidden;margin:0 0 8px;
+ border:1px solid #a19576;border-radius:9px;background:#172730 url('/assets/forest-battle-clearing-v1.svg') center 59%/cover no-repeat}
+.name-memory:before{position:absolute;inset:0;content:"";background:linear-gradient(0deg,#0b151b66,transparent 75%);pointer-events:none}
+.name-memory img{position:absolute;object-fit:contain;filter:drop-shadow(0 5px 7px #080e12aa)}
+.name-memory .memory-mara{width:26%;height:59%;left:9%;bottom:7%;object-position:center bottom}
+.name-memory .memory-wisp{width:41%;height:67%;right:6%;bottom:13%;mix-blend-mode:screen}
+.name-memory [data-bubble],.mirror-name-gap{position:absolute;padding:5px 9px;border:1px solid #c4b89a;border-radius:9px;
+ color:#f9ebcc;background:#10222e;font:bold clamp(13px,4vw,16px)/1.15 Georgia,serif;white-space:nowrap;box-shadow:0 2px 6px #010d16}
+.name-memory [data-bubble]::after,.mirror-name-gap::after{content:"";position:absolute;left:25%;bottom:-5px;
+ width:7px;height:7px;background:inherit;border-bottom:1px solid #c4b89a;border-right:1px solid #c4b89a;transform:rotate(45deg)}
+.name-memory [data-bubble="spirit"]{right:6%;top:8%;background:#192834}
+.name-memory [data-bubble="mara"]{left:11%;top:19%}
+.name-memory[data-step="2"] .memory-wisp{opacity:.34}
+.name-memory [data-letters]{position:absolute;left:57%;top:39%;font:bold clamp(16px,5vw,23px)/1 Georgia,serif;
+ color:#ffe9af;letter-spacing:.09em;text-shadow:0 0 9px #dbc46e;transform:rotate(-7deg)}
+.name-memory [data-bell]{position:absolute;right:29%;top:22%;color:#f7d895;width:35px;height:35px;
+ filter:drop-shadow(0 0 10px #edc05b);background:#1b3036;border:1px solid #cab083;border-radius:50%;padding:4px}
+.name-memory [hidden],.mirror-name-gap[hidden]{display:none}
+.dialog:has(.name-memory) .dialog-top,.dialog:has(.name-memory) .dialog-copy{display:block;text-align:center}
+.dialog:has(.name-memory) #dialog-text{margin:4px 0 6px;min-height:0}
+.dialog:has(.name-memory) .dialog-actions{margin-top:8px}
+.dialog:has(.name-memory) .name-memory{grid-column:1/-1}
+.mirror-name-gap{left:49%;top:57%;z-index:3;color:#decfbc;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .name-memory[data-step="1"] [data-letters]{animation:name-stolen .68s ease-out both}
+ @keyframes name-stolen{from{transform:translate(-108%, -36%) rotate(0);opacity:.25}to{transform:rotate(-7deg);opacity:1}}
+}
 </style>
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" defer></script>
@@ -39,6 +68,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <figure class="mirror-view" aria-label="Ilya Thorn trapped inside the mirror">
  <div class="mirror-arch"><div class="mirror-glass"></div></div>
  <div class="mirror-shroud" aria-hidden="true"></div>
+ <span class="mirror-name-gap" aria-hidden="true" hidden>…</span>
 </figure><div class="dialog-copy"><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script>
@@ -55,7 +85,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="./small-echoes.js?v=1"></script>
 <script src="./foreground-alpha.js?v=bell-table-contact1"></script>
 <script src="/village-campaign.js?v=healerLock1"></script>
-<script src="/assets/story-language.js?v=ru4"></script>
+<script src="/assets/story-language.js?v=name-echo1"></script>
 <script>
 (()=>{'use strict';
 const W=1024,H=1536,key=window.WillowmereProfiles.saveKey(),profiles=window.WillowmereProfiles;
@@ -117,13 +147,14 @@ const smallEchoes=window.WillowmereSmallEchoes?.attach({
 });
 function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2800);}
 function persist(){const s=read();s.cottagePosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
-function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null,instant=false,variant=null){route=[];joystick?.reset();keys.clear();shade.hidden=false;
+function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null,instant=false,variant=null,extra=null){route=[];joystick?.reset();keys.clear();shade.hidden=false;
  portrait.hidden=!illustration;if(illustration){portrait.src=illustration;portrait.alt=heading+' · painted illustration';}
  title.textContent=heading;title.lang='en';speech.textContent='';speech.lang='en';actions.innerHTML='';clearInterval(dialogTimer);typing=true;fullLine=line;
  const language=globalThis.WillowmereStoryLanguage,canTranslate=!!language?.get(line);
  const dialog=shade.querySelector('.dialog');
  dialog.classList.toggle('mirror-reveal',variant==='mirror');
  dialog.classList.toggle('mirror-first-lift',variant==='mirror'&&heading==='A face in the dark glass');
+ dialog.querySelector('.mirror-name-gap').hidden=variant!=='mirror'||heading!=='A face in the dark glass';
  if(variant==='mirror'&&heading==='A face in the dark glass'){
   // Restart only the cloth animation, including on a return visit.
   const cloth=dialog.querySelector('.mirror-shroud');
@@ -139,6 +170,7 @@ function openDialog(heading,line,choices=[{label:'Continue'}],illustration=null,
   const toggle=document.createElement('button');toggle.type='button';toggle.dataset.storyLanguage='';
   language.bind(toggle,[title,speech]);actions.append(toggle);
  }
+ if(extra)actions.prepend(extra());
 }
 let echoSession=null;
 function closeDialog(){
@@ -169,9 +201,39 @@ function cottageSkillBonus(s,ability,name){
  const score=Number(s.stats?.[ability])||10,rank=Number(s.skills?.[name])||0;
  return Math.floor((score-10)/2)+rank+window.WillowmereInventory.skillBonus(s,name);
 }
+const nameMemoryBeats=Object.freeze([
+ {spirit:'Give me your name.',mara:'Mara'},
+ {line:'The spirit takes her name.',mara:'…',letters:'MARA',next:'Ring the bell'},
+ {line:'The bell rings. Her name comes back.',mara:'Mara',bell:true,next:'Back to the journal'}
+]);
+function makeNameMemory(step){
+ const beat=nameMemoryBeats[step];
+ const plate=document.createElement('figure');plate.className='name-memory';plate.dataset.step=String(step);
+ const mara=new Image();mara.src='/tavern/mara-sprite-v1.webp';mara.alt='';mara.className='memory-mara';
+ const wisp=new Image();wisp.src='/healer/floorboard-wisp-painterly-v2.svg';wisp.alt='';wisp.className='memory-wisp';
+ plate.append(mara,wisp);
+ function mark(name,value,text){
+  const span=document.createElement('span');span.dataset[name]=value;span.textContent=text;
+  plate.append(span);return span;
+ }
+ if(beat.spirit)mark('bubble','spirit',beat.spirit);
+ mark('bubble','mara',beat.mara);
+ if(beat.letters)mark('letters','stolen',beat.letters);
+ if(beat.bell){
+  const icon=mark('bell','ring','');icon.setAttribute('role','img');icon.setAttribute('aria-label','A ringing bell');
+  icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16h12l-2-3V9a4 4 0 0 0-8 0v4zM10 19a2 2 0 0 0 4 0M4 7l-2 3m18-3 2 3M12 3v2"/></svg>';
+ }
+ return plate;
+}
+function showNameMemory(step){
+ const beat=nameMemoryBeats[step];
+ const next=step===nameMemoryBeats.length-1?journal:()=>showNameMemory(step+1);
+ openDialog('A memory in the ink',beat.line,[{label:beat.next,primary:true,act:next},{label:'Close the journal'}],null,true,null,()=>makeNameMemory(step));
+ actions.querySelector('.primary')?.focus({preventScroll:true});
+}
 function journal(){const s=read();if(!s.story.cottageJournalRead){s.story.cottageJournalRead=true;s.xp=(Number(s.xp)||0)+2;save(s);}
  openDialog('Ilya’s journal · The last night','“The clock stopped at midnight, but the bells kept ringing. I put the winding key under the crooked gear.”',
- [{label:'Close the journal',primary:true},{label:'Turn the page',act:()=>openDialog('A final warning','“The mirror began to speak with my voice. If I disappear, listen for the bell that makes no sound.”\n\n“A stolen name can be returned only when the clock is wound, the cloth is lifted, and the blue handbell remembers its note. Whatever lives in the bell does not like to be named.”',[{label:'Close the journal'}],art.room)}],art.room);
+ [{label:'Watch the shadow',primary:true,act:()=>showNameMemory(1)},{label:'Close the journal'},{label:'Turn the page',act:()=>openDialog('A final warning','“The mirror began to speak with my voice. If I disappear, listen for the bell that makes no sound.”\n\n“A stolen name can be returned only when the clock is wound, the cloth is lifted, and the blue handbell remembers its note. Whatever lives in the bell does not like to be named.”',[{label:'Close the journal'}],art.room)}],null,true,null,()=>makeNameMemory(0));
 }
 function clockPassed(f){return !!(f.cottageClockSet||f.cottageMirrorHeard||f.cottageBellTuned||f.cottageShadeDefeated||f.cottageComplete);}
 function validEcho(p){
@@ -214,7 +276,7 @@ function mirror(){const s=read();if(s.story.cottageComplete||s.story.cottageShad
  if(!s.story.cottageClockSet){openDialog('The covered mirror','Three faint taps. The clock is still stopped.',[{label:'Step back'}],art.room);return;}
  if(!s.story.cottageMirrorHeard){s.story.cottageMirrorHeard=true;save(s);}
  const go={label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')};
- openDialog('A face in the dark glass','I’m Ilya Thorn. The blue bell stole my name.',[
+ openDialog('A face in the dark glass','The shadow in the blue bell took my name.',[
   go,{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','Not high. Not low. Listen to the blue handbell.',[go,{label:'Step away'}],null,true,'mirror')},
   {label:'Step away'}],null,true,'mirror');
 }
@@ -256,7 +318,7 @@ function showForestMemory(step=0){
 function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();return;}
  if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;
  const ring=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.bellkeeper);save(s);
- openDialog('Ilya Thorn · The Bell That Stole a Name','Take this bell to the Alchemist’s Workshop next.\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
+ openDialog('Ilya Thorn · The Bell That Stole a Name','I’m Ilya Thorn again! Take this bell to the Alchemist’s Workshop next.\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
  [{label:'Find the Workshop',primary:true,act:()=>leave(true)},{label:'Ask about the forest',immediate:true,act:showForestMemory}],art.keeper);return;}
  openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
  [...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),

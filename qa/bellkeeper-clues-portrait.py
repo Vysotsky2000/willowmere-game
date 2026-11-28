@@ -126,7 +126,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         ('cottageMirrorHeard','Examine the blue handbell by the door.'),
         ('cottageBellTuned','Ring the blue handbell again.'),
         ('cottageShadeDefeated','Talk to Ilya Thorn.'),
-        ('cottageComplete','Next: Visit the Alchemist’s Workshop.'),
+        ('cottageComplete','Take Ilya’s bell to the Workshop.'),
     ):
         story[flag] = True
         c, page = new_save(story)
@@ -137,7 +137,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         toast, hud = page.locator('#note'), page.locator('#hint')
         music, leave = page.locator('#battle-music-button'), page.locator('#leave')
         expect(toast).to_have_class('note show')
-        check(page, 'Next: Visit the Alchemist’s Workshop.')
+        check(page, 'Take Ilya’s bell to the Workshop.')
         expect(music).to_be_visible()
         a, t, m, z = (el.bounding_box() for el in (hud, toast, music, leave))
         assert a['y'] + a['height'] < t['y'], (width, a, t)

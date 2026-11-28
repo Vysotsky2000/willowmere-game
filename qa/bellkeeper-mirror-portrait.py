@@ -38,7 +38,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             expect(p.get_by_role('heading',name='A face in the dark glass')).to_be_visible()
             expect(p.locator('.mirror-view')).to_be_in_viewport()
             expect(p.locator('#portrait')).to_be_hidden()
-            expect(p.locator('#dialog-text')).to_have_text('I’m Ilya Thorn. The blue bell stole my name.')
+            expect(p.locator('.mirror-name-gap')).to_have_text('…')
+            expect(p.locator('.mirror-name-gap')).to_be_visible()
+            expect(p.locator('#dialog-text')).to_have_text('The shadow in the blue bell took my name.')
             assert p.locator('.mirror-glass').evaluate("el=>getComputedStyle(el).backgroundImage.includes('bellmaker-portrait-v1.svg')")
             dialog=p.locator('.dialog')
             assert dialog.evaluate('(el)=>el.scrollHeight===el.clientHeight')
@@ -48,7 +50,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             assert save()['story']['cottageMirrorHeard']
             assert save()['gold']==17 and save()['hp']==4 and save()['xp']==23
             btn('Читать по-русски').tap()
-            expect(p.locator('#dialog-text')).to_contain_text('Я Илья Торн.')
+            expect(p.locator('#dialog-text')).to_contain_text('Тень в синем колокольчике')
             btn('Read in English').tap()
             btn('What is the missing note?').tap()
             expect(p.get_by_role('heading',name='Ilya · The lost note')).to_be_visible()
