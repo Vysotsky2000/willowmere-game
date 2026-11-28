@@ -35,7 +35,13 @@
   crosses.splice(random()<.4?2:3,0,easy[0]);crosses.splice(8,0,easy[1]);
   return crosses.map(([a,b])=>{
    const answer=a-b;
-   return {a,b,answer,choices:shuffle([answer,answer+10,answer+(a%2===0?-1:1)],random)};
+   // On a crossing, a player might stop at the previous ten instead of
+   // taking away the rest. Never include a number bigger than the minuend:
+   // it makes one choice obviously impossible without doing the arithmetic.
+   const units=a%10;
+   const stoppedAtTen=units<b&&units>0;
+   const choices=stoppedAtTen?[answer,answer-1,a-units]:[answer,answer-1,answer+1];
+   return {a,b,answer,choices:shuffle(choices,random)};
   });
  }
  function clang(kind){

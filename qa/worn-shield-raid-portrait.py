@@ -50,6 +50,9 @@ def check(browser,base,width,height,bow=False):
         assert 10<=a<=99 and 1<=b<=9
         answer=a-b
         tiles=p.locator('.forge-choices button')
+        assert all(0 < int(option) < a for option in tiles.all_inner_texts()), 'all teeth choices must be plausible'
+        if 0 < a % 10 < b:
+            expect(p.locator(f'[data-teeth="{a-a%10}"]')).to_be_visible()
         tile=(tiles.filter(has_not_text=re.compile('^'+str(answer)+'$')).first if wrong else p.locator(f'[data-teeth="{answer}"]'))
         box=tile.bounding_box()
         assert box['height']>=43 and box['width']>=43 and box['y']+box['height']<=height,(answer,box)

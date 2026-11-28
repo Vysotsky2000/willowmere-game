@@ -37,6 +37,10 @@ test('forge cards offer unique choices and mostly cross tens, including each ope
    assert.ok(c.a>=10&&c.a<=99&&c.b>0&&c.b<=9);
    assert.equal(c.answer,c.a-c.b);assert.ok(c.choices.includes(c.answer));
    assert.equal(new Set(c.choices).size,3);
+   assert.ok(c.choices.every(choice=>Number.isInteger(choice)&&choice>0&&choice<c.a),
+    'all choices could come from taking teeth away');
+   if(c.a%10>0&&c.a%10<c.b)assert.ok(c.choices.includes(c.a-c.a%10),
+    'stopping at the tens boundary is a meaningful wrong answer');
   }
  }
 });
