@@ -247,9 +247,7 @@
     const villageMapButton=document.querySelector('#village-map');
     const campaign=window.WillowmereCampaign;
     const mapSource='./willowmere-overworld-lamps-v2.png';
-    const bridleSign=new Image();
-    bridleSign.src='/west-forest/bridle-sign.svg';
-    const boardingArt=new Image();boardingArt.src='/assets/boarded-door-planks-v1.svg';
+    let bridleSign,boardingArt;
     const hero={x:787,y:544,face:'down',pace:0};
     // Character positions are independent too. A recent battle/healer return
     // overrides this snapshot later in the boot sequence.
@@ -2051,6 +2049,12 @@
     // A patrol heads farther west/south on repeat trips, not around the plaza.
     const stableLane={x:137.6,y:500.8},bridlePost={x:122,y:494};
     function drawBridlePost(){
+      // Start the unchanged art just before the post can enter the camera.
+      if(!effectVisible(bridlePost.x,bridlePost.y-27,30,55))return;
+      if(!bridleSign){
+        bridleSign=new Image();
+        bridleSign.src='/west-forest/bridle-sign.svg';
+      }
       if(bridleSign.complete&&bridleSign.naturalWidth)ctx.drawImage(bridleSign,bridlePost.x-15,bridlePost.y-54,30,55);
     }
     function followStableLane(){
@@ -3438,10 +3442,20 @@
       sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
     let livedState=readProgress(),livedStory=livedState.story,readLivedStoryAt=0,firstNightWalk=0;
     resetEncounters(livedState,encounterResult);
+    function warmBoardingArt(state){
+      if(!boardingArt&&(!doorIsOpen(state,'tavern')||!doorIsOpen(state,'shop'))){
+        boardingArt=new Image();
+        boardingArt.src='/assets/boarded-door-planks-v1.svg';
+      }
+    }
+    // Keep early boards available as before. Returning heroes with both
+    // buildings open don't need to load the barricade image.
+    warmBoardingArt(livedState);
 
     function drawBoardedDoors(){
-      if(!boardingArt.complete||!boardingArt.naturalWidth)return;
       const state={...livedState,story:livedStory};
+      if(!boardingArt)warmBoardingArt(state);
+      if(!boardingArt?.complete||!boardingArt.naturalWidth)return;
       const doors=[
         {id:'tavern',x:573,y:230,w:51,h:47},
         {id:'shop',x:613,y:723,w:46,h:42}
