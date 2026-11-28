@@ -565,7 +565,64 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 
 </style>
 <link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1">
-<link rel="stylesheet" href="/combat/rat-pack.css?v=1">
+<!-- Keep the scoped pack overlay with the battle markup. -->
+<style id="rat-pack-style">
+/* Phone-first combat overlays for roaming road rats. Labels follow the same
+   foot positions the renderer uses; illustration and touch handling stay separate. */
+#rat-pack-field,#rat-pack-hud,#rat-pack-cue{display:none}
+.battle.is-rat-pack .battle-top{display:none}
+.battle.is-rat-pack #rat-pack-field{display:block;position:absolute;inset:0;z-index:5;pointer-events:none}
+.battle.is-rat-pack .battle-veil{background:linear-gradient(180deg,#061018e8,transparent 32%,transparent 70%,#071017d9 100%)!important}
+.battle.is-rat-pack #rat-pack-hud{position:absolute;display:flex;justify-content:space-between;align-items:flex-start;inset:max(16px,env(safe-area-inset-top)) max(16px,4%) auto;gap:12px;z-index:7;color:#fff1cf;text-shadow:0 2px 6px #080d12}
+.pack-heading h2{margin:0;font:700 clamp(23px,5.5vw,32px)/1.12 Georgia,serif;letter-spacing:.015em}
+.pack-heading p{margin:5px 0 0;font:650 13px/1.35 system-ui,sans-serif;color:#ddd8c5}
+.pack-heart{color:#ed9781}
+.pack-divider{margin:0 7px;color:#c7a97e}
+[data-rat-pace]{color:#f1dfbc;background:#101d25e8;border:1px solid #a48a60;border-radius:6px;padding:6px 11px;min-height:44px;touch-action:manipulation;font:650 12px/1.1 system-ui,sans-serif}
+[data-rat-pace][aria-pressed=true]{color:#d6eddd;border-color:#94b69e}
+.battle.is-rat-pack #rat-pack-cue{position:absolute;display:block;z-index:6;top:clamp(76px,14%,150px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:9px 14px 10px;color:#f9e8c8;border:1px solid #af9864ad;border-radius:5px;background:linear-gradient(135deg,#17252bee,#0b151dee);text-align:center;pointer-events:none;box-shadow:0 4px 14px #08101975}
+#rat-pack-tell{font:750 10px/1.35 system-ui,sans-serif;letter-spacing:.10em;text-transform:uppercase;color:#d7bd89}
+#rat-pack-hint{margin-top:3px;font:650 clamp(13px,3.5vw,16px)/1.35 Georgia,serif}
+.pack-rush-track{display:none;position:absolute;left:5px;right:5px;bottom:0;height:2px;background:#3a3830}
+.pack-rush-track i{display:block;height:100%;background:#edb46a;transform-origin:left}
+#rat-pack-cue[data-timed=true] .pack-rush-track{display:block}
+.pack-target{position:absolute;margin:0;padding:0;transform:translate(-50%,-100%);height:var(--tap-height);width:var(--tap-width);min-width:44px;min-height:44px;border:0;background:transparent;color:inherit;box-shadow:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:left .36s ease,top .36s ease,width .36s ease,height .36s ease}
+.pack-target[hidden]{display:none}
+.pack-target:disabled{cursor:default;opacity:1}
+.pack-tag{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);display:flex;align-items:baseline;gap:4px;white-space:nowrap;padding:3px 6px 5px;border:1px solid #8e958e;border-radius:4px;background:#0c171eef;box-shadow:0 2px 5px #050d11ad;color:#efe8db;font:700 clamp(11px,2.9vw,14px)/1.05 Georgia,serif;pointer-events:auto}
+.pack-tag small{font:750 9px/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#bcd4dc}
+.pack-target[data-lane=near] .pack-tag small{color:#f2d39c}
+.pack-target[aria-pressed=true] .pack-tag{background:#2b251aed;border-color:#ffde8d;color:#fff1c7;box-shadow:0 0 0 1px #302719,0 2px 8px #030b10}
+.pack-pips{position:absolute;left:6px;right:6px;bottom:1px;display:flex;gap:2px}
+.pack-pips i{height:2px;flex:1;background:#5c5d59}
+.pack-pips .full{background:#dfb487}
+.pack-target[data-charge=true]::before{content:'Rush';position:absolute;bottom:calc(100% - 4px);left:50%;transform:translateX(-50%);padding:2px 6px 3px;border-radius:3px;background:#391f16ed;color:#ffcf8b;box-shadow:0 0 0 1px #dc9f62;font:750 10px/1 system-ui,sans-serif;letter-spacing:.04em}
+.pack-target:focus-visible,[data-rat-pace]:focus-visible{outline:2px solid #fff1bf;outline-offset:3px}
+.battle.is-rat-pack .battle-message{top:28%!important;left:50%!important;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;background:#0a171ee8;border:1px solid #8c7d60;padding:5px 9px}
+.battle.is-rat-pack .combat-question{bottom:max(12px,env(safe-area-inset-bottom))!important;width:min(415px,calc(100% - 24px))!important;padding:0!important}
+.battle.is-rat-pack .combat-question .question-label{font:700 10px/1.1 system-ui,sans-serif!important;letter-spacing:.09em!important;border-radius:4px;padding:5px 8px!important}
+.battle.is-rat-pack .combat-question .question{margin:6px 0 9px!important;font:700 clamp(31px,4.6vh,48px)/1.05 Georgia,serif!important}
+.battle.is-rat-pack .combat-question .number-picks{gap:8px!important}
+.battle.is-rat-pack .combat-question .number-picks button{min-height:clamp(48px,7.2vh,66px)!important;padding:5px!important;font:700 clamp(25px,3.9vh,34px)/1.05 Georgia,serif!important;border:1px solid #b79b6e!important;border-radius:6px!important;background:linear-gradient(160deg,#273731ee,#101f26f5)!important}
+.battle.is-rat-pack .combat-question .number-picks button:disabled{opacity:.65}
+.battle.is-rat-pack .combat-question .number-picks button:not(:disabled):active{background:#405549!important}
+.battle.is-rat-pack .damage-pop{left:var(--pack-damage-x)!important;top:var(--pack-damage-y)!important}
+@media(prefers-reduced-motion:reduce){.pack-target{transition:none}}
+/* The existing score button stays connected to the game's audio controls. */
+body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:calc(max(16px,4%) + 96px)!important;transform:none!important;top:max(16px,env(safe-area-inset-top))!important;min-height:44px!important;padding:6px 9px!important;font:650 12px/1.1 system-ui,sans-serif!important;border-radius:6px!important}
+#rat-pack-hud [data-rat-pace]{width:88px;white-space:nowrap;padding-inline:4px}
+.pack-heading p{white-space:nowrap}
+.battle.is-rat-pack .battle-message{visibility:hidden}
+@media(max-width:359px){
+ .battle.is-rat-pack #rat-pack-hud{inset-inline:12px}
+ #rat-pack-hud [data-rat-pace]{width:77px;font-size:11px}
+ body:has(#battle.is-rat-pack) #battle-music-button{right:95px!important;font-size:11px!important}
+ .pack-heading h2{font-size:22px}
+ .pack-heading p{font-size:11px}
+ .pack-divider{margin:0 4px}
+}
+
+</style>
 </head>
 <body>
 <div class="app">
