@@ -1997,18 +1997,25 @@
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
+    function cueStoryDoor(door){
+      if(!door)return false;
+      updateNearby();
+      if(nearby!==door||interact.hidden)return false;
+      const prompt='Tap '+interact.textContent+'.';
+      arrivedStoryDoor={door,prompt};
+      message.textContent=prompt;
+      return true;
+    }
     function cancelWalk(reached=false){
       const door=reached&&destination?.campaignId?campaignBuilding(destination.campaignId):null;
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
       route=[];destination=null;clearPausedCampaignRoad();resumeStableButton.hidden=true;
-      if(door){
-        updateNearby();
-        if(nearby===door&&!interact.hidden){
-          const prompt='Tap '+interact.textContent+'.';
-          arrivedStoryDoor={door,prompt};
-          message.textContent=prompt;
-        }
+      if(cueStoryDoor(door)){
+        // A reload just after the road completes should keep the doorstep,
+        // rather than the position saved on the earlier five-second tick.
+        saveVillagePosition();
+        lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();
       }
     }
     function walkTo(point){
@@ -3841,12 +3848,18 @@
       if(!destination?.westStable)message.textContent=villageArrivalHint(arrivalState,hero);
       if(showStableResume)message.textContent='Road to West Stable paused.';
       else if(resumeHouse)message.textContent='Road to '+resumeHouse.name+' paused.';
-      else if(!destination?.westStable)toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
+      else if(!destination?.westStable){
+        // Do not override a paused route or early healer/lockpick directions.
+        const nextHouse=guide.houses.find(h=>h.current&&h.id!=='healer'&&(h.ready||h.enter));
+        const door=nextHouse&&campaignBuilding(nextHouse.id);
+        if(door&&Math.hypot(hero.x-door.entry[0],hero.y-door.entry[1])<18)cueStoryDoor(door);
+        toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':
         encounterResult==='defeat'?'You escape safely to the village square.':
         pacing.isEarly(arrivalState)&&!arrivalState.inventory?.lockpickTools?'The village square is safe. Battles are on the western lane.':'Welcome to Willowmere!');
+      }
       // Leaving a failed battle is not a win: keep the ambush pending for
       // the next door interaction, but don't send the player straight back.
       if(new URLSearchParams(location.search).get('battle-return')==='1'||!resumeHealerAmbush())requestAnimationFrame(frame);

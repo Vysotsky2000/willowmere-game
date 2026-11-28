@@ -111,6 +111,10 @@ def play(browser, base, width, height):
         raise AssertionError('Did not get to the Worn Shield')
     assert fights > 0
     expect(page.locator('#message')).to_have_text('Tap Inspect barred door.')
+    # Reload immediately, before the periodic position save can rescue a miss.
+    page.reload(wait_until='domcontentloaded',timeout=65000)
+    expect(page.locator('#message')).to_have_text('Tap Inspect barred door.',timeout=35000)
+    expect(resume).to_be_hidden()
     page.locator('#interact').tap()
     expect(button(page, 'Pick the iron lock · Open Lock')).to_be_visible()
     save=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',KEY)
