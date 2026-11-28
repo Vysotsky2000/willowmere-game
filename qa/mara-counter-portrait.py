@@ -75,8 +75,16 @@ async def run():
             await do('confirm').evaluate('(b)=>b.click()')
             assert (await state())==before
             await do('add-0').tap()
+            await do('add-0').tap()
             assert await do('confirm').is_enabled()
-            await do('remove-0').tap()
+            returned = do('remove-0')
+            await returned.focus()
+            await p.keyboard.press('Enter')
+            assert await returned.locator('b').inner_text() == '×1'
+            assert await returned.evaluate('b=>document.activeElement===b')
+            await p.keyboard.press('Enter')
+            assert await returned.count() == 0
+            assert await do('add-0').evaluate('b=>document.activeElement===b')
             await trade_fits()
             assert await do('confirm').is_disabled()
             if shot:=os.getenv('MARA_TRAY_SHOT'):

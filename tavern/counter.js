@@ -78,7 +78,27 @@
       const slot=get('.mc-counts');
       const hasCoins=counts.some(Boolean);
       get('[data-do="confirm"]').disabled=!hasCoins&&offer.target>0;
-      slot.innerHTML=hasCoins?money.map(([label,v,i],j)=>counts[j]?'<button aria-label="Return one '+label+'" data-do="remove-'+j+'">'+art(i)+'<b>×'+counts[j]+'</b></button>':'').join(''):'<span class="mc-empty">Empty tray</span>';
+      if(!hasCoins){
+        if(!slot.querySelector('.mc-empty'))slot.innerHTML='<span class="mc-empty">Empty tray</span>';
+        return;
+      }
+      slot.querySelector('.mc-empty')?.remove();
+      // Update each coin stack in place. Replacing the tray would drop
+      // keyboard focus on every subtraction, even while that stack remains.
+      for(const [j,[label,,i]] of money.entries()){
+        let coin=slot.querySelector('[data-do="remove-'+j+'"]');
+        if(!counts[j]){coin?.remove();continue;}
+        if(!coin){
+          coin=document.createElement('button');
+          coin.type='button';coin.dataset.do='remove-'+j;
+          coin.setAttribute('aria-label','Return one '+label);
+          coin.innerHTML=art(i)+'<b></b>';
+          const after=Array.from(slot.children).find(other=>Number(other.dataset.do.split('-')[1])>j);
+          slot.insertBefore(coin,after||null);
+        }
+        const total='×'+counts[j];
+        if(coin.lastElementChild.textContent!==total)coin.lastElementChild.textContent=total;
+      }
     }
     function prepared(id,animate){
       const r=L.recipes[id],visit=++watch;
@@ -148,9 +168,12 @@
         const start=b.querySelector('.mc-art').getBoundingClientRect();
         const next=Math.min(100,Math.max(0,counts[id]+(act==='add'?1:-1)));
         if(next===counts[id])return;
+        const restoreBank=act==='remove'&&next===0&&b===document.activeElement;
         counts[id]=next;drawCoins();
+        const destination=get('[data-do="'+(act==='add'?'remove':'add')+'-'+id+'"]');
+        if(restoreBank)destination.focus({preventScroll:true});
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-          const to=get('[data-do="'+(act==='add'?'remove':'add')+'-'+id+'"] .mc-art').getBoundingClientRect();
+          const to=destination.querySelector('.mc-art').getBoundingClientRect();
           const flight=document.createElement('span');
           flight.innerHTML=art(money[id][2]);flight.className='mc-flying';
           dialog.append(flight);
