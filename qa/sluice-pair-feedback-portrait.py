@@ -70,6 +70,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             assert strength.evaluate('el=>el.value') == 8
             assert read() == seed
             expect(page.locator('#match-table button.wrong')).to_have_count(0)
+            # Clearing feedback must not move a focused card to the end
+            # of its column or leave a keyboard player on the page body.
+            expect(second).to_be_focused()
+            page.keyboard.press('Enter')
+            expect(second).to_have_attribute('aria-pressed','true')
+            page.keyboard.press('Escape')
+            expect(second).to_have_attribute('aria-pressed','false')
+            expect(second).to_be_focused()
         # Retrying immediately does not wait on the visual cue's timer.
         button(wrong_equation).tap()
         button(wrong_product).tap()

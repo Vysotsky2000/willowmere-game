@@ -41,6 +41,7 @@
   const columns=[['equation',equations,s.equations.map(e=>[e.value,e.a+' × '+e.b])],['product',products,s.products.map(n=>[n,String(n)])]];
   for(const [side,column,items] of columns){
    const old=new Map(Array.from(column.children).map(n=>[Number(n.dataset.sluiceValue),n]));
+   const ordered=[];
    for(const [value,text] of items){
     let b=old.get(value);if(b)old.delete(value);
     else{
@@ -50,9 +51,15 @@
     }
     b.setAttribute('aria-pressed',String(s.selected?.side===side&&s.selected?.value===value));
     b.classList.toggle('wrong',wrong.some(card=>card.side===side&&card.value===value));
-    column.append(b);
+    ordered.push(b);
    }
    for(const b of old.values())b.remove();
+   // Wrong-answer feedback and Escape only update attributes. Do not
+   // detach the active card on those renders: the browser drops focus.
+   ordered.forEach((b,index)=>{
+    const at=column.children[index]||null;
+    if(at!==b)column.insertBefore(b,at);
+   });
   }
   if(focus){
    const column=focus.side==='product'?products:equations;
