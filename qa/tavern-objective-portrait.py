@@ -1,5 +1,7 @@
 """Check the real Last Candle touch flow on disposable post-battle saves."""
+import ast
 import json
+import operator
 import os
 import re
 from functools import partial
@@ -31,7 +33,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                                   is_mobile=True, has_touch=True, reduced_motion='reduce')
         page = ctx.new_page()
         page.set_default_timeout(12000)
-        seed = {'started': True, 'xp': 20, 'gold': 0, 'tavernPosition': {'x': 455, 'y': 335},
+        seed = {'started': True, 'className': 'Fighter', 'hp': 12, 'maxHp': 12, 'weapon': 1, 'xp': 20, 'gold': 0, 'tavernPosition': {'x': 455, 'y': 335},
                 'story': {'healerRescued': True, 'tavernDoorOpen': True, 'tavernVisited': True,
                           'tavernRatScoutsDefeated': True, 'tavernRatsCleared': True}}
         page.add_init_script(f'''if(!sessionStorage.wmTavernSeed){{
@@ -62,6 +64,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         def read():
             return page.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
 
+        def move_to(x, y):
+            page.evaluate("([x,y])=>sessionStorage.setItem('willowmere-tavern-return',JSON.stringify({x,y,at:Date.now()}))", [x,y])
+            page.reload(wait_until='domcontentloaded')
+        move_to(646,515)
+        expect(interact).to_have_text('Speak to Mara')
+        interact.tap()
+        expect(page.locator('#dialog-text')).to_contain_text('Help me keep it lit.')
+        button('I’ll search the tavern').tap()
+        move_to(455,335)
         objective('Search the cellar door at the back.')
         expect(interact).to_have_text('Search the cellar door')
         interact.tap()
@@ -73,6 +84,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             q.tap()
             panel.get_by_role('button', name=f'Answer {a*b}', exact=True).tap()
         page.evaluate('Math.random=window.wmMathRandom;delete window.wmMathRandom')
+        expect(page.locator('#dialog-text')).to_contain_text('Something is hunting the flame.')
         button('Follow the silver trail').tap()
         objective('Inspect the candle on the middle table.')
         assert read()['xp'] == 24 and read()['story']['tavernClueRead']
@@ -88,9 +100,33 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         expect(marker).not_to_be_visible()
         button('Not yet').tap()
 
-        # Stage only the existing Moon Shade win flag, then exercise Mara's real handoff.
-        page.evaluate("(key)=>{const s=JSON.parse(localStorage.getItem(key));sessionStorage.setItem('willowmere-tavern-return',JSON.stringify({x:646,y:515}));s.story.tavernShadeCleared=true;localStorage.setItem(key,JSON.stringify(s))}", KEY)
-        page.reload(wait_until='domcontentloaded')
+        interact.tap()
+        expect(page.locator('#dialog-text')).to_contain_text('The Shade reaches for the flame.')
+        button('Defend the last candle').tap()
+        expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=moonshade'))
+        win=button('Continue the adventure')
+        question=page.locator('#combat-question')
+        for _ in range(12):
+            enabled=question.locator('[data-combat-answer]:enabled')
+            expect(enabled.first.or_(win)).to_be_visible()
+            if win.is_visible():
+                break
+            expr=question.locator('.question').inner_text()
+            def solve(node):
+                if isinstance(node,ast.Constant) and type(node.value) is int: return node.value
+                assert isinstance(node,ast.BinOp), expr
+                return {ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.FloorDiv:operator.floordiv}[type(node.op)](solve(node.left),solve(node.right))
+            if expr.startswith('?'):
+                a,b=map(int,re.findall(r'\d+',expr)); value=b//a
+            else:
+                value=solve(ast.parse(expr.split('=')[0].strip().replace('×','*').replace('−','-').replace('÷','//'),mode='eval').body)
+            question.locator('[data-combat-answer="'+str(value)+'"]').tap()
+        expect(win).to_be_visible()
+        win.tap()
+        expect(page).to_have_url(re.compile(r'/tavern/'))
+        assert read()['story']['tavernShadeCleared']
+        xp,gold=read()['xp'],read()['gold']
+        move_to(646,515)
         objective('Speak to Mara.')
         expect(interact).to_have_text('Speak to Mara')
         interact.tap()
@@ -98,7 +134,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         button('Got it').tap()
         expect(hint).to_have_class('screen-reader-only')
         expect(marker).not_to_be_visible()
-        assert read()['xp'] == 38 and read()['gold'] == 12
+        assert read()['xp'] == xp+14 and read()['gold'] == gold+12
         ctx.close()
-        print(f'PASS {width}×{height}: real cellar Spot, candle encounter prompt, Mara handoff; persistent cues clear once done.')
+        print(f'PASS {width}×{height}: Mara introduction, real cellar Spot, Moon Shade victory, library handoff; persistent cues clear once done.')
     browser.close()
