@@ -9,12 +9,16 @@ test('the duel needs a unique bell pair for carrying, borrowing and meaningful p
  let seed=1942;
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  for(let i=0;i<3000;i++){
-  const {sign,goal,bells,accept}=next(i,rng);
+  const {sign,goal,bells,accept,result}=next(i,rng);
   assert.equal(new Set(bells).size,4);
   assert(bells.every(n=>Number.isInteger(n)&&n>0));
   const win=[];
   for(let a=0;a<4;a++)for(let b=0;b<4;b++){
-   if(a!==b&&(sign==='−'||a<b)&&accept(bells[a],bells[b]))win.push([bells[a],bells[b]]);
+   if(a===b)continue;
+   const x=bells[a],y=bells[b];
+   assert.equal(result(x,y),sign==='+'?x+y:sign==='−'?x-y:x*y);
+   assert.equal(accept(x,y),result(x,y)===goal);
+   if((sign==='−'||a<b)&&accept(x,y))win.push([x,y]);
   }
   assert.equal(win.length,1);
   const [[a,b]]=win;

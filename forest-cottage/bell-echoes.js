@@ -34,7 +34,7 @@
     for(let i=bells.length-1;i>0;i--){
       const j=pick(rng,0,i);[bells[i],bells[j]]=[bells[j],bells[i]];
     }
-    return {sign,goal,bells,accept:(x,y)=>x!==y&&calc(x,y)===goal};
+    return {sign,goal,bells,result:calc,accept:(x,y)=>x!==y&&calc(x,y)===goal};
   }
 
   function mount(host,{onClose}){
@@ -86,7 +86,8 @@
     function paintPick(second=null){
       const first=picked===null?'□':current.bells[picked];
       const right=second===null?'□':current.bells[second];
-      readout.textContent=first+' '+current.sign+' '+right+' = '+current.goal;
+      const total=second===null?current.goal:current.result(first,right);
+      readout.textContent=first+' '+current.sign+' '+right+' = '+total;
       for(const [i,b] of Array.from(bells.children).entries()){
         b.setAttribute('aria-pressed',String(i===picked||i===second));
       }
@@ -124,12 +125,18 @@
       const good=current.accept(current.bells[picked],current.bells[i]);
       if(good){hit++;ring(i,true);}else guard--;
       arena.dataset.pulse=good?'strike':'recoil';hud();
-      status.textContent=good?(hit===3?'The last ward shatters.':'A ward shatters!'):(guard?'Wrong note! Try again.':'Your guard breaks.');
+      const need='Need '+current.goal+'.';
+      const attempted=readout.textContent;
+      status.textContent=good?(hit===3?'The last ward shatters.':'A ward shatters!'):(guard?need:'Your guard breaks.');
       timer=setTimeout(()=>{
         if(!arena.isConnected)return;
         if(hit===3||guard===0){finish(hit===3);return;}
         if(good){round();bells.children[lastKey]?.focus({preventScroll:true});}
-        else{lock=false;picked=null;arena.dataset.pulse='';paintPick();}
+        else{
+          lock=false;picked=null;arena.dataset.pulse='';paintPick();
+          // Leave the true calculation visible while the player plans a retry.
+          status.textContent=attempted+'. '+need;
+        }
       },matchMedia('(prefers-reduced-motion: reduce)').matches?165:570);
     }
     reset();
