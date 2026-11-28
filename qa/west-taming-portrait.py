@@ -104,9 +104,17 @@ def walk(browser, base, width, height, _):
     tap('[data-offer]')
     expect(page.locator('.feedback')).to_contain_text('Leave 6')
     expect(page.locator('[data-undo]')).to_be_disabled()
-    tap('[data-scoop="5"]')
-    for _ in range(4):
-        tap('[data-bowl="0"]')
+    scoop = page.locator('[data-scoop="5"]')
+    scoop.focus()
+    page.keyboard.press('Enter')
+    expect(scoop).to_have_attribute('aria-pressed', 'true')
+    expect(scoop).to_be_focused()
+    bowl = page.locator('[data-bowl="0"]')
+    bowl.focus()
+    for _ in range(3):
+        page.keyboard.press('Enter')
+        expect(bowl).to_be_focused()
+    tap('[data-bowl="0"]')  # This pour leaves the chosen scoop too large.
     expect(page.get_by_text('3 in the sack', exact=True)).to_be_visible()
     tap('[data-offer]')
     expect(page.locator('.feedback')).to_have_text('Too few in the sack. Undo a scoop.')

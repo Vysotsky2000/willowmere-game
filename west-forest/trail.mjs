@@ -6,7 +6,7 @@ import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, res
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
-import { showStalls, meetHorse } from './encounters.mjs?v=scoop-undo1';
+import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
 import { watchSites } from './west-watch-rules.mjs';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';

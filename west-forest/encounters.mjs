@@ -118,15 +118,30 @@ function feed(h, ui) {
     '30 oats in all. Fill 3 bowls equally. Keep 6 in the sack.',
     '<div class="game taming"><div id="oats" class="artline" aria-live="polite"></div><div class="kit" id="scoop"></div><div class="kit" id="bowls"></div><div class="kit"><button data-undo disabled>Undo scoop</button><button data-empty>Reset</button><button class="primary" data-offer>Offer oats</button></div></div>');
   const left = () => 30 - bowls.reduce((a, b) => a + b, 0);
+  const scoopRack = ui.panel.querySelector('#scoop'), bowlRack = ui.panel.querySelector('#bowls');
+  scoopRack.innerHTML = [1, 3, 5].map(n =>
+    '<button data-scoop="' + n + '">+' + n + '</button>').join('');
+  bowlRack.innerHTML = bowls.map((_, i) =>
+    '<button class="feed-bowl" data-bowl="' + i + '"><span class="grains" aria-hidden="true"></span><span class="bowl-count"></span></button>').join('');
   const update = () => {
+    const remaining = left();
     ui.panel.querySelector('[data-undo]').disabled = !pours.length;
-    ui.panel.querySelector('#oats').textContent = left() + ' in the sack';
-    ui.panel.querySelector('#scoop').innerHTML = [1, 3, 5].map(n =>
-      '<button data-scoop="' + n + '" aria-pressed="' + (n === scoop) + '"' + (n === scoop ? ' class="primary"' : '') + '>+' + n + '</button>').join('');
-    ui.panel.querySelector('#bowls').innerHTML = bowls.map((n, i) =>
-      '<button class="feed-bowl" data-bowl="' + i + '" aria-label="Bowl ' + (i + 1) + ': ' + n + ' oats" ' +
-      (left() < scoop ? 'disabled' : '') + '><span class="grains" aria-hidden="true">' +
-      '<i></i>'.repeat(Math.min(n, 12)) + '</span><span class="bowl-count">' + n + '</span></button>').join('');
+    ui.panel.querySelector('#oats').textContent = remaining + ' in the sack';
+    // Keep the controls mounted: another Enter should pour into the
+    // same bowl instead of losing focus as soon as its count changes.
+    for (const button of scoopRack.children) {
+      const active = Number(button.dataset.scoop) === scoop;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('primary', active);
+    }
+    bowls.forEach((n, i) => {
+      const button = bowlRack.children[i], count = button.querySelector('.bowl-count');
+      button.disabled = remaining < scoop;
+      if (count.textContent === String(n)) return;
+      button.setAttribute('aria-label', 'Bowl ' + (i + 1) + ': ' + n + ' oats');
+      button.querySelector('.grains').innerHTML = '<i></i>'.repeat(Math.min(n, 12));
+      count.textContent = n;
+    });
   };
   update();
   ui.panel.onclick = e => {
