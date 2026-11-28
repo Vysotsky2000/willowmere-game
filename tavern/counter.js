@@ -76,7 +76,9 @@
     }
     function drawCoins(){
       const slot=get('.mc-counts');
-      slot.innerHTML=counts.some(Boolean)?money.map(([label,v,i],j)=>counts[j]?'<button aria-label="Return one '+label+'" data-do="remove-'+j+'">'+art(i)+'<b>×'+counts[j]+'</b></button>':'').join(''):'<span class="mc-empty">Empty tray</span>';
+      const hasCoins=counts.some(Boolean);
+      get('[data-do="confirm"]').disabled=!hasCoins&&offer.target>0;
+      slot.innerHTML=hasCoins?money.map(([label,v,i],j)=>counts[j]?'<button aria-label="Return one '+label+'" data-do="remove-'+j+'">'+art(i)+'<b>×'+counts[j]+'</b></button>':'').join(''):'<span class="mc-empty">Empty tray</span>';
     }
     function prepared(id,animate){
       const r=L.recipes[id],visit=++watch;
@@ -159,7 +161,7 @@
         }
         return;
       }
-      if(act==='confirm')void commit(offer,counts.reduce((sum,n,j)=>sum+n*money[j][1],0));
+      if(act==='confirm'&&!b.disabled)void commit(offer,counts.reduce((sum,n,j)=>sum+n*money[j][1],0));
     };
     dialog.classList.remove('mc-slapped');dialog.showModal();music?.start('mara-counter');menu();
   }

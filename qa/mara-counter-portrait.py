@@ -20,10 +20,14 @@ def server():
 
 async def run():
     http = server()
-    url = f'http://127.0.0.1:{http.server_port}'
+    url = os.getenv('MARA_BASE',f'http://127.0.0.1:{http.server_port}').rstrip('/')
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(executable_path=os.getenv('MARA_CHROME'), args=['--single-process', '--no-zygote'] if os.getenv('MARA_SINGLE_PROCESS') else [])
-        ctx = await browser.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=1, is_mobile=True, has_touch=True)
+        launch=dict(executable_path=os.getenv('MARA_CHROME'), args=['--single-process', '--no-zygote'] if os.getenv('MARA_SINGLE_PROCESS') else [])
+        if trust:=os.getenv('WM_TRUST_HOME'):
+            launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
+        browser = await pw.chromium.launch(**launch)
+        width=int(os.getenv('MARA_WIDTH','393'))
+        ctx = await browser.new_context(viewport={'width': width, 'height': 680 if width==320 else 852}, device_scale_factor=1, is_mobile=True, has_touch=True)
         p = await ctx.new_page()
         p.set_default_timeout(5500)
         errors = []
@@ -55,8 +59,16 @@ async def run():
             assert await p.evaluate('WillowmereBattleMusic.status().battle') == 'mara-counter'
             await do('tab-Sell').tap()
             await do('sell-riverPerch').tap()
+            before=await state()
+            assert await do('confirm').is_disabled()
+            await do('confirm').evaluate('(b)=>b.click()')
+            assert (await state())==before
             await do('add-0').tap()
+            assert await do('confirm').is_enabled()
             await do('remove-0').tap()
+            assert await do('confirm').is_disabled()
+            if shot:=os.getenv('MARA_TRAY_SHOT'):
+                await p.screenshot(path=f'{shot}-{width}.png')
             await many('add-1', 3)
             await do('confirm').tap()
             await p.get_by_text('Received 3 silver.').wait_for()
