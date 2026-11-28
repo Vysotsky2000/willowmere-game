@@ -21,7 +21,7 @@ async def play():
         async with async_playwright() as pw:
             headed = bool(os.getenv("FISH_HEADED"))
             browser = await pw.chromium.launch(executable_path=os.getenv("FISH_CHROME"), headless=not headed)
-            ctx = await browser.new_context(viewport={"width": 393, "height": 852}, is_mobile=True, has_touch=True)
+            ctx = await browser.new_context(viewport={"width": int(os.getenv("FISH_WIDTH","393")), "height": int(os.getenv("FISH_HEIGHT","852"))}, is_mobile=True, has_touch=True)
             page = await ctx.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -83,7 +83,8 @@ async def play():
                 assert box and min(box["width"], box["height"]) >= 48
                 await page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
 
-            for n in (6, 10, 15):
+            first = await scene.locator(".fish-bubble").evaluate_all("bs=>bs.map(b=>+b.value)")
+            for n in (value for value in first if value % 4):
                 await tap(n)
             await page.locator('[data-stage="escaped"]').wait_for(timeout=26000)
             assert await scene.locator(".fish-die").is_hidden()
@@ -97,7 +98,8 @@ async def play():
                 assert len(set(values)) == 6 and len(correct) == 3
                 await tap(correct[0])
                 if table == 4:
-                    await tap(10)
+                    assert min(correct) >= 12
+                    await tap(next(n for n in values if n % 4))
                     assert await scene.locator(".fish-bubble:disabled").count() == 2
                     assert await page.evaluate("fishWrites") == 0
                 await tap(correct[1])

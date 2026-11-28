@@ -22,28 +22,49 @@ test('The existing walkable Fish entry stays separate from Search and Test Kit',
  for(const point of search.sites)assert(Math.hypot(fishing.spot.x-point.x,fishing.spot.y-point.y)>fishing.spot.radius+point.r);
 });
 test('Every correct bubble is needed, in any order. Slips and stale taps cannot reset or advance a shoal',()=>{
- for(const order of [[8,12,20],[8,20,12],[12,8,20],[12,20,8],[20,12,8],[20,8,12]]){
-  const run=fishing.cast();
-  assert.equal(run.table,4);assert.deepEqual(run.bubbles.slice().sort((a,b)=>a-b),[6,8,10,12,15,20]);
+ const sample=fishing.cast(()=>.99),[a,b,c]=sample.bubbles.filter(n=>n%4===0),wrong=sample.bubbles.find(n=>n%4!==0);
+ for(const order of [[a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]]){
+  const run=fishing.cast(()=>.99);
+  assert.equal(run.table,4);assert.equal(new Set(run.bubbles).size,6);
   assert.equal(fishing.pop(run,0,order[0]),'pull');const progress=run.progress;
-  assert.equal(fishing.pop(run,0,6),'slip');assert(run.progress<progress);
-  assert(run.popped.has(order[0]));assert.equal(fishing.pop(run,0,6),'unavailable');
+  assert.equal(fishing.pop(run,0,wrong),'slip');assert(run.progress<progress);
+  assert(run.popped.has(order[0]));assert.equal(fishing.pop(run,0,wrong),'unavailable');
   assert.equal(fishing.pop(run,0,order[0]),'unavailable');
   assert.equal(fishing.pop(run,0,order[1]),'pull');assert.equal(run.wave,0);
   assert.equal(fishing.pop(run,0,order[2]),'wave');assert.equal(run.table,6);
-  assert.equal(fishing.pop(run,0,12),'unavailable');
+  assert.equal(fishing.pop(run,0,run.bubbles.find(n=>n%4===0)),'unavailable');
   for(const n of run.bubbles.filter(n=>n%6===0))fishing.pop(run,1,n);
   assert.equal(run.table,7);assert.equal(run.stage,'water');reel(run);
  }
 });
+test('Recasts give different arithmetic without shrinking the thinking window',()=>{
+ const openers=new Set(), harder=new Set();
+ let seed=12345;
+ const roll=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);
+ for(let i=0;i<72;i++){
+  const run=fishing.cast(roll);
+  for(const table of [4,6,7]){
+   assert.equal(run.table,table);
+   const numbers=run.bubbles.slice(),correct=numbers.filter(n=>n%table===0);
+   assert.equal(numbers.length,6);assert.equal(new Set(numbers).size,6);
+   assert.equal(correct.length,3);
+   for(const n of correct){const factor=n/table;assert(factor>=3&&factor<=9);}
+   if(table===4)openers.add(correct.sort((a,b)=>a-b).join('/'));
+   else correct.filter(n=>n/table>=8).forEach(n=>harder.add(n));
+   for(const n of correct)fishing.pop(run,run.wave,n);
+  }
+ }
+ assert(openers.size>15);
+ assert(harder.has(48)&&harder.has(54)&&harder.has(56)&&harder.has(63));
+});
 test('The first shoal gives thinking time, while an unattended or badly slipping line can escape',()=>{
  const run=fishing.cast(),start=run.progress;
  assert.equal(fishing.advance(run,20),'water');assert(run.progress<start);
- assert.equal(fishing.advance(run,0),'water');assert.equal(fishing.pop(run,0,8),'pull');
- assert.equal(fishing.advance(run,55),'escaped');assert.equal(fishing.pop(run,0,12),'unavailable');
+ assert.equal(fishing.advance(run,0),'water');assert.equal(fishing.pop(run,0,run.bubbles.find(n=>n%4===0)),'pull');
+ assert.equal(fishing.advance(run,55),'escaped');assert.equal(fishing.pop(run,0,run.bubbles.find(n=>n%4===0)),'unavailable');
  assert(!fishing.finishLanding(run));assert(!fishing.roll(run));assert(!fishing.land({},run));
  const slip=fishing.cast();fishing.advance(slip,41);
- assert.equal(fishing.pop(slip,0,10),'slip');assert.equal(slip.stage,'escaped');
+ assert.equal(fishing.pop(slip,0,slip.bubbles.find(n=>n%4!==0)),'slip');assert.equal(slip.stage,'escaped');
 });
 test('All twenty faces award the catch and occasional salmon only after landing, once per run',()=>{
  for(let die=1;die<=20;die++){

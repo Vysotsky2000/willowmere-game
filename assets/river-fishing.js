@@ -7,9 +7,11 @@
   'use strict';
   const spot=Object.freeze({x:1301,y:574,radius:25});
   const shoals=[
-    {table:4,good:[8,12,20],other:[6,10,15]},
-    {table:6,good:[18,24,30,36,42],other:[16,21,28,32,40]},
-    {table:7,good:[21,35,42,49,56,63],other:[27,36,45,48,54,64]}
+    // Keep the same readable 4 → 6 → 7 progression, but each cast should
+    // demand fresh arithmetic rather than repeat the three starter numbers.
+    {table:4,good:[12,16,20,24,28,32,36],other:[13,18,22,27,30,33,35,38]},
+    {table:6,good:[24,30,36,42,48,54],other:[27,33,39,45,51,55,56]},
+    {table:7,good:[28,35,42,49,56,63],other:[29,36,45,48,54,62,64]}
   ];
   const finds=Object.freeze({
     boot:Object.freeze({id:'boot',title:'A waterlogged boot!',label:'Waterlogged boot',item:'riverBoot'}),
