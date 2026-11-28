@@ -1996,10 +1996,20 @@
     function toast(text,duration=2600){note.textContent=text;note.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>note.classList.remove('show'),duration);}
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
-    function cancelWalk(){
+    let arrivedStoryDoor=null;
+    function cancelWalk(reached=false){
+      const door=reached&&destination?.campaignId?campaignBuilding(destination.campaignId):null;
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
       route=[];destination=null;clearPausedCampaignRoad();resumeStableButton.hidden=true;
+      if(door){
+        updateNearby();
+        if(nearby===door&&!interact.hidden){
+          const prompt='Tap '+interact.textContent+'.';
+          arrivedStoryDoor={door,prompt};
+          message.textContent=prompt;
+        }
+      }
     }
     function walkTo(point){
       if(destination?.ratTracks||!resumeStableButton.hidden)cancelWalk();
@@ -3600,7 +3610,7 @@
       else if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         const step=Math.min(d,(mounted?235:150)*dt);
-        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk();}
+        if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk(true);}
         else {
           const target={x:hero.x+vx/d*step,y:hero.y+vy/d*step};
           if(lineFree(hero,target)){hero.x=target.x;hero.y=target.y;}
@@ -3681,7 +3691,13 @@
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&now-lastPositionSave>5000&&Math.hypot(hero.x-lastSavedX,hero.y-lastSavedY)>7){
         saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=now;
       }
-      if(now-lastNearbyUpdate>180){updateNearby();lastNearbyUpdate=now;}
+      if(now-lastNearbyUpdate>180){
+        updateNearby();lastNearbyUpdate=now;
+        if(arrivedStoryDoor&&nearby!==arrivedStoryDoor.door){
+          if(message.textContent===arrivedStoryDoor.prompt)message.textContent=villageArrivalHint(readProgress(),hero);
+          arrivedStoryDoor=null;
+        }
+      }
       // Diagnostics are for QA, not physics or animation. Avoid hundreds of
       // unnecessary DOM writes and nearest-road searches every second.
       if(now-lastDiagnosticsUpdate>240){

@@ -110,6 +110,7 @@ def play(browser, base, width, height):
     else:
         raise AssertionError('Did not get to the Worn Shield')
     assert fights > 0
+    expect(page.locator('#message')).to_have_text('Tap Inspect barred door.')
     page.locator('#interact').tap()
     expect(button(page, 'Pick the iron lock · Open Lock')).to_be_visible()
     save=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',KEY)
