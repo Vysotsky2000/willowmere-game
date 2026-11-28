@@ -35,7 +35,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         page.set_default_timeout(12000)
         seed = {'started': True, 'className': 'Fighter', 'hp': 12, 'maxHp': 12, 'weapon': 1, 'xp': 20, 'gold': 0, 'tavernPosition': {'x': 455, 'y': 335},
                 'story': {'healerRescued': True, 'tavernDoorOpen': True, 'tavernVisited': True,
-                          'tavernRatScoutsDefeated': True, 'tavernRatsCleared': True}}
+                          'tavernRatScoutsDefeated': False, 'tavernRatsCleared': False}}
         page.add_init_script(f'''if(!sessionStorage.wmTavernSeed){{
             sessionStorage.wmTavernSeed=1;
             localStorage.setItem('willowmere-selected-character-v1','1');
@@ -72,6 +72,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         interact.tap()
         expect(page.locator('#dialog-text')).to_contain_text('Help me keep it lit.')
         button('I’ll search the tavern').tap()
+        objective('Search the cellar door at the back.')
+        # The first visit guides you without needing the rat-win flags.
+        assert not read()['story']['tavernRatScoutsDefeated']
+        assert not read()['story']['tavernRatsCleared']
+        page.evaluate("(key)=>{const s=JSON.parse(localStorage.getItem(key));s.story.tavernRatScoutsDefeated=true;s.story.tavernRatsCleared=true;localStorage.setItem(key,JSON.stringify(s))}", KEY)
         move_to(455,335)
         objective('Search the cellar door at the back.')
         expect(interact).to_have_text('Search the cellar door')

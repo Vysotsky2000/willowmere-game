@@ -221,7 +221,7 @@ function tavernObjective(story){
  if(story.tavernClueRead)return {hint:'Inspect the candle on the middle table.',target:'candle',visible:true};
  if(story.tavernRatsCleared)return {hint:'Search the cellar door at the back.',target:'cellar',visible:true};
  if(story.tavernRatScoutsDefeated)return {hint:'Search the sacks at the bottom right.',target:'pantry',visible:true};
- return {hint:'Search the cellar door at the back.',target:null,visible:true};
+ return {hint:'Search the cellar door at the back.',target:'cellar',visible:true};
 }
 function render(now){requestAnimationFrame(render);if(document.hidden||!ready||document.querySelector("#mara-counter").open)return;if(innerWidth<700&&now-lastPaint<32)return;lastPaint=now;
  const dt=Math.min(.06,(now-last)/1000||0);last=now;
