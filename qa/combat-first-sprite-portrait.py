@@ -31,6 +31,16 @@ TRACE = """if(location.pathname==='/combat/'){
  const painted=new WeakMap(), proto=CanvasRenderingContext2D.prototype;
  const draw=proto.drawImage, clear=proto.clearRect;
  window.combatFrames=[];
+ const watch=new MutationObserver(()=>{
+   const q=document.querySelector('#combat-question');
+   const named=document.querySelector('#rat-pack-field .pack-target:not([hidden])');
+   if(window.MQ?.battle?.pack&&q?.querySelector('[data-combat-answer]')&&named&&!q.inert){
+      window.packReadyMs=performance.now()-MQ.battle.questionAt;
+      watch.disconnect();
+   }
+ });
+ watch.observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['inert']});
+
  proto.clearRect=function(...args){
    if(this.canvas.id==='battle-canvas' && window.MQ?.battle){
      combatFrames.push({t:Math.round(performance.now()),enemy:[],name:document.querySelector('#enemy-name').textContent});
@@ -191,9 +201,13 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
         named = page.locator('#rat-pack-hud' if case=='pack' else '#enemy-name')
         await expect(named).to_be_visible()
         if case in ('crow', 'hound', 'shelf'):
-            # The rival atlas and any ordinary Moon Shade are drawable before
-            # inspecting the held true figure. A wrong draw cannot hide behind a slow atlas.
-            await page.wait_for_function('MQ.BattleArt.images.foes.complete && (!MQ.BattleArt.images.moonshade || MQ.BattleArt.images.moonshade.complete)')
+            if baseline:
+                # Only the older implementation requests and draws the wrong atlas.
+                await page.wait_for_function('MQ.BattleArt.images.foes.complete && (!MQ.BattleArt.images.moonshade || MQ.BattleArt.images.moonshade.complete)')
+            else:
+                # Dedicated paintings no longer queue a competing 512 KiB atlas.
+                assert await page.evaluate('!MQ.BattleArt.images.foes')
+                assert not any(ATLAS in url for url in requests),requests
             await page.wait_for_timeout(180)
         before = await frames()
         rendered = {src for f in before for src in f['enemy']}
@@ -203,7 +217,10 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
             assert not rendered, (tag,rendered)
         assert before[0]['name'], (tag,before[0])
         if case == 'pack':
-            await page.wait_for_function("!document.querySelector('#combat-question').inert && !document.querySelector('#rat-pack-field').inert",timeout=3500)
+            await page.wait_for_function("window.packReadyMs != null",timeout=3000)
+            ready=await page.evaluate('packReadyMs')
+            print(f'{tag}: controls ready {ready:.0f} ms after the question was generated',flush=True)
+            if not os.getenv('WM_MEASURE_BASELINE'): assert ready<400,ready
             await expect(page.locator('[data-rat-target]:visible')).to_have_count(2)
         if mode != 'fast':
             await page.screenshot(path=out / (tag+'-waiting.png'))

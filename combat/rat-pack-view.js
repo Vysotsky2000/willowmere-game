@@ -12,7 +12,7 @@
   const heroRects = [[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
   const quiet = root.matchMedia('(prefers-reduced-motion: reduce)');
   const buttons = new Map();
-  let current, ui, ratImage, archer, bow, lastCue, textReadyAt;
+  let current, ui, ratImage, archer, bow, lastCue;
 
   function getUI(M) {
     if (ui) return ui;
@@ -27,16 +27,9 @@
     return ui;
   }
 
-  function showField(loading) {
-    ui.field.inert = ui.question.inert = loading;
-    ui.field.style.visibility = loading ? 'hidden' : '';
-    ui.field.setAttribute('aria-busy', String(loading));
-  }
-
   function mount(M, pack) {
     current = pack;
-    textReadyAt = performance.now() + 1200;
-    showField(true);
+    // Positions, names and math are ready independently of the portrait.
     lastCue = null;
     buttons.clear();
     ui.field.replaceChildren();
@@ -89,10 +82,6 @@
       const feedback = document.getElementById('battle-message');
       if (feedback.classList.contains('is-visible') && feedback.textContent !== 'Tap a rat to aim.') hint = feedback.textContent;
     }
-    if (ui.field.inert) {
-      tell = 'Road rats';
-      hint = 'Loading rats…';
-    }
     const key = [tell, hint, pack.chargeId, active, timed].join('|');
     if (key !== lastCue) {
       ui.tell.textContent = tell;
@@ -110,7 +99,7 @@
     getUI(M);
     ui.stage.classList.toggle('is-rat-pack', !!pack);
     ui.hud.hidden = ui.field.hidden = ui.cue.hidden = !pack;
-    if (!pack) { current = null; showField(false); return; }
+    if (!pack) { current = null; return; }
     if (current !== pack) mount(M, pack);
     const live = pack.members.filter(rat => rat.hp > 0).length;
     ui.hp.textContent = M.s.hp + ' / ' + M.s.maxHp + ' HP';
@@ -277,9 +266,6 @@
     }
     if (!heroDrawn) paintHero();
     if (pack.bow && anim === 'attack') arrow(c, hx + heroW * .26, hy - heroW * .94, tx, ty, travel, scale);
-    // Prefer the first painted frame. A failed or stalled request still leaves
-    // the named targets and math playable, and late art can appear in place.
-    if (ui.field.inert && (image || B.images.foes?.complete || now >= textReadyAt)) showField(false);
     cue(b, now, b.busy || M.battleDone);
   }
   function drawSoloBow(M, B, x, floor, width, targetX, targetY, progress) {
