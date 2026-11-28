@@ -35,6 +35,9 @@ def answer(page, op):
     q = page.locator('#combat-question .question')
     expect(q).to_contain_text(op, timeout=18000)
     value = calculation(q.inner_text(), op)
+    if op == '×':
+        choices = page.locator('#combat-question [data-combat-answer]').all_text_contents()
+        assert sorted(map(int, choices)) == [value - 6, value, value + 6], choices
     button = page.locator(f'[data-combat-answer="{value}"]')
     box = button.bounding_box()
     assert box and box['x'] >= 0 and box['width'] >= 44 and box['height'] >= 44

@@ -794,8 +794,8 @@ var vals=[correct],offsets=M.shuffled([-9,-7,-6,-5,-4,-3,-2,2,3,4,5,6,7,9]);
 offsets.forEach(function(d){if(vals.length<3&&correct+d>=0&&!vals.includes(correct+d))vals.push(correct+d);});
 return M.shuffled(vals);
 };
-M.answerButtons=function(correct,attr){
-return '<div class="number-picks">'+M.numberChoices(correct).map(function(n){return '<button '+attr+'="'+n+'">'+n+'</button>';}).join("")+'</div>';
+M.answerButtons=function(correct,attr,choices){
+return '<div class="number-picks">'+(choices||M.numberChoices(correct)).map(function(n){return '<button '+attr+'="'+n+'">'+n+'</button>';}).join("")+'</div>';
 };
 M.gainXP=function(amount){M.s.xp+=amount;M.save();M.hud();};
 M.intro=function(){
@@ -1168,7 +1168,12 @@ if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
 }else if(window.WillowmereLegacyEncounters?.applies(M.battle.id,M.battle.source,M.s.testKit)==='mice'){
  window.WillowmereLegacyEncounters.mountRats(M,panel,exercise);
 }else{
- panel.insertAdjacentHTML("beforeend",M.answerButtons(answer,"data-combat-answer"));
+ // In repeat road-rat fights, every choice is a sixes fact, so the
+ // player has to pick the right rung rather than spot the only multiple.
+ const sixes = M.battle.id === 'rat' && M.battle.source === 'roam' &&
+   !M.s.testKit && M.s.roamWins > 0 && exercise.kind === 'Multiplication';
+ const choices = sixes ? M.shuffled([answer - 6, answer, answer + 6]) : undefined;
+ panel.insertAdjacentHTML("beforeend",M.answerButtons(answer,"data-combat-answer",choices));
 }
 // Start the clock only once the new question is visible. No visible countdown.
 M.battle.questionAt=performance.now();
