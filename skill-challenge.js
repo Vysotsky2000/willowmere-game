@@ -228,7 +228,7 @@ const WillowmereDie = (() => {
         stage.remove(); host.classList.remove('wm-throw-host');
         complete();
       }
-      showReceipt(canvas,result,config);
+      if(!config.witnessResult)showReceipt(canvas,result,config);
     }
     function background(){if(document.hidden)land();}
     function tumble(now){
@@ -274,6 +274,21 @@ const css=`
 .wm-die-receipt canvas{flex:none;width:106px;height:82px;object-fit:cover}.wm-die-receipt strong{display:block;color:#ffdfae;font:bold 18px/1.15 Georgia,serif;margin:8px 0 0}
 .wm-die-receipt details{font:12px/1.4 system-ui,sans-serif;text-align:left}.wm-die-receipt summary{display:list-item;cursor:pointer;pointer-events:auto;min-height:40px;padding:10px 0 4px;color:#e2c8a1;width:fit-content}.wm-die-receipt details p{margin:0 0 8px;color:#e9d9c1;max-width:225px}
 @media(max-width:370px){.wm-check-panel{padding:12px}.wm-check-panel h2{font-size:20px}.wm-match-board{column-gap:15%}.wm-match-prompt,.wm-match-answer{min-height:55px;font-size:19px}}
+/* The Night Witness keeps its original large, illustrated result. */
+.wm-witness-outcome{background:#030910ee}
+.wm-witness-panel .wm-witness-speed{margin:-6px 0 12px;color:#d1b57d;text-align:center;font:12px/1.5 system-ui,sans-serif}
+.wm-witness-dice{text-align:center}
+.wm-witness-art{width:min(350px,100%);aspect-ratio:4/3;margin:4px auto 13px;border:1px solid #b08a59;border-radius:13px;overflow:hidden;background:#000;box-shadow:0 14px 30px #000b,inset 0 0 0 2px #130e0d}
+.wm-witness-art img{display:block;width:100%;height:100%;object-fit:contain}
+.wm-witness-rolled{font:600 15px/1.7 system-ui,sans-serif;color:#f2d19c}
+.wm-witness-bonus{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px auto}
+.wm-witness-bonus span{padding:5px 10px;color:#f9dda8;border:1px solid #a0824e;border-radius:999px;background:#18282bdc;font:600 12px system-ui,sans-serif}
+.wm-witness-line{font:700 23px Georgia,serif;color:#cbe4cb}
+.wm-witness-line.fail{color:#eec8ae}
+.wm-witness-detail{margin-top:5px;color:#c2cfcd;font:12px/1.5 system-ui,sans-serif}
+.wm-witness-dice button{display:block;margin:15px auto 3px;padding:12px 21px;min-height:49px;border-radius:11px;border:1px solid #ecd191;color:#fff0c9;background:linear-gradient(150deg,#877044,#3a4b47);font:bold 14px system-ui,sans-serif;cursor:pointer}
+.wm-witness-dice button:focus-visible,.wm-witness-panel .wm-check-close:focus-visible{outline:3px solid #f4cd79;outline-offset:2px}
+@media(max-height:730px){.wm-witness-art{height:min(29dvh,210px);aspect-ratio:auto}.wm-witness-panel .wm-witness-speed{margin-bottom:8px}}
 @media(prefers-reduced-motion:reduce){.wm-match-answer.wrong{animation:none}}`;
 const tabletop='<div class="wm-check-table" aria-hidden="true"></div>';
 let active=null;
@@ -291,7 +306,7 @@ function questions(){
 function bonusFor(mistakes,seconds){const accuracy=Math.max(0,3-mistakes),speed=seconds<=12?2:seconds<=25?1:0;return {accuracy,speed,total:accuracy+speed};}
 function prepare(){styleOnce(); WillowmereDie.preload();}
 function present(host,result,config,complete){styleOnce(); WillowmereDie.present(host,result,config,complete);}
-function open(config){if(active && !active.close())return;prepare();const pairs=questions(),answers=shuffle(pairs.map(p=>p.value));const answerIdx=answers.map(v=>pairs.findIndex(p=>p.value===v));const mask=document.createElement('div');mask.className='wm-check-overlay';mask.setAttribute('role','presentation');
+function open(config){if(active && !active.close())return;prepare();if(config.witnessResult){const art=new Image();art.src='/assets/carved-d20-still.webp';}const pairs=questions(),answers=shuffle(pairs.map(p=>p.value));const answerIdx=answers.map(v=>pairs.findIndex(p=>p.value===v));const mask=document.createElement('div');mask.className='wm-check-overlay';mask.setAttribute('role','presentation');
  mask.innerHTML='<section class="wm-check-panel" role="dialog" aria-modal="true" aria-label="'+esc(config.title||'Skill check')+'"><button class="wm-check-close" aria-label="Cancel check">×</button><h2>✦ '+esc(config.title||config.skillName+' check')+'</h2><p>'+esc(config.description||'Match the three problems.')+'</p><div class="wm-check-meta"><span>Skill '+(config.skillBonus>=0?'+':'')+(config.skillBonus||0)+' · DC '+config.dc+'</span><span class="wm-check-timer">Ready?</span></div>'+tabletop+'<div class="wm-match-step"><div class="wm-match-guidance">Connect each question to its answer. Drag or tap.</div><div class="wm-match-board"><svg class="wm-match-lines" aria-hidden="true"></svg><div class="wm-match-col wm-questions">'+pairs.map((p,i)=>'<button class="wm-match-prompt" data-q="'+i+'" aria-label="Question '+(i+1)+': '+esc(p.text)+'">'+esc(p.text)+'</button>').join('')+'</div><div class="wm-match-col wm-answers">'+answers.map((n,i)=>'<button class="wm-match-answer" data-a="'+i+'" aria-label="Answer '+n+'">'+n+'</button>').join('')+'</div></div><div class="wm-match-bar"><span></span></div><div class="wm-match-guidance wm-match-status" role="status">3 pairs remaining</div></div></section>';
  document.body.append(mask);const qs=[...mask.querySelectorAll('[data-q]')],as=[...mask.querySelectorAll('[data-a]')],svg=mask.querySelector('svg'),board=mask.querySelector('.wm-match-board'),timer=mask.querySelector('.wm-check-timer'),status=mask.querySelector('.wm-match-status');let matched=new Set(),mistakes=0,selected=-1,dragging=null,started=performance.now(),done=false,closed=false;
  const cleanup=[];function on(node,event,fn){node.addEventListener(event,fn);cleanup.push(()=>node.removeEventListener(event,fn));}
@@ -323,6 +338,30 @@ function open(config){if(active && !active.close())return;prepare();const pairs=
    mask.querySelector('.wm-check-close').disabled=true;
    config.onRolled?.(result);
    present(mask.querySelector('.wm-check-table'),result,config,()=>{
+     if(config.witnessResult){
+       const panel=mask.firstElementChild;
+       mask.classList.add('wm-witness-outcome');panel.classList.add('wm-witness-panel');
+       const {roll,skillBonus,mathBonus,accuracyBonus,speedBonus,total,success}=result;
+       panel.querySelector('h2+p').textContent='Count its distant footsteps, then take your chance with the dice. Keep perfectly still if your hiding place holds.';
+       timer.textContent='Math bonus +'+mathBonus;
+       const view=document.createElement('div');view.className='wm-witness-dice';
+       view.innerHTML='<div class="wm-witness-speed">Finish in 8s: speed +2 · 16s: +1 · Accuracy up to +2</div>'+
+        '<div class="wm-witness-art"><img src="/assets/carved-d20-still.webp" alt="Deeply carved bronze die with violet runes"></div>'+
+        '<div class="wm-witness-rolled">D20 · '+roll+' rolled</div>'+
+        '<div class="wm-witness-bonus"><span>Accuracy +'+accuracyBonus+'</span><span>Speed +'+speedBonus+'</span></div>'+
+        '<div class="wm-witness-line'+(success?'':' fail')+'" role="status">'+
+          (success?'You slip into hiding. Stay still.':'A twig snaps. It heard you!')+'</div>'+
+        '<div class="wm-witness-detail">'+roll+' (die) '+(skillBonus<0?'− ':'+ ')+Math.abs(skillBonus)+' (Hide) + '+mathBonus+
+          ' (math) = '+total+' vs DC '+Number(config.dc)+'</div><button type="button">Continue</button>';
+       panel.querySelector('.wm-check-table').remove();panel.querySelector('.wm-match-step').replaceWith(view);
+       const next=view.querySelector('button'),dismiss=panel.querySelector('.wm-check-close');
+       function go(){if(closed)return;done=false;close();config.onComplete?.(result);}
+       dismiss.disabled=false;dismiss.setAttribute('aria-label','Close result');
+       on(next,'click',go);on(dismiss,'click',go);
+       on(document,'keydown',e=>{if(e.key==='Escape')go();});
+       next.focus({preventScroll:true});
+       return;
+     }
      if(config.storyResult){
        const message=config.storyResult(result);
        const panel=mask.firstElementChild;
