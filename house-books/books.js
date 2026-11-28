@@ -3,8 +3,8 @@
 'use strict';
 
 const beats=[
- {rows:2,marks:3,scraps:[4,6,8]},
- {rows:3,marks:4,scraps:[12,9,15]}
+ {rows:4,marks:6,scraps:[18,24,30]},
+ {rows:5,marks:7,scraps:[35,28,42]}
 ];
 const chronicleArt='./chronicle-table-v1.svg';
 const chainedArt='./chained-spread-v1.svg';
@@ -57,7 +57,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
 
  function chronicle(){
   open('Find the torn page',
-   '<p class="book-instruction">Count the marks. Pick a scrap.</p>'+
+   '<p class="book-instruction">Multiply rows by marks. Pick a scrap.</p>'+
    '<div class="book-stage chronicle-stage"><img src="'+chronicleArt+'" alt="">'+
    '<div class="ink-groups" role="img"></div><div class="scrap-slot" aria-hidden="true"></div></div>'+
    '<p class="book-feedback" role="status"></p><div class="scraps" aria-label="Page scraps"></div>');
@@ -87,7 +87,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
    if(count!==beat.rows*beat.marks){
     groups.classList.add('recount');
     scrap.classList.add('wrong');
-    feedback.textContent='Try again. Count each row.';
+    feedback.textContent='Try again. Each row is the same size.';
     return;
    }
    const xp=step===0?0:recordPage();

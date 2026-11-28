@@ -20,10 +20,10 @@
 .ink-groups,.scrap-slot {
  position:absolute; top:18%; bottom:25%; display:grid; justify-items:center; align-content:center; gap:5px;
 }
-.ink-groups { left:14%; width:33%; }
-.ink-row { display:flex; justify-content:center; padding:4px; gap:clamp(3px,1.45vw,10px); border-radius:5px; }
+.ink-groups { left:14%; width:33%; gap:3px; }
+.ink-row { display:flex; justify-content:center; padding:2px; gap:clamp(2.5px,1.05vw,6px); border-radius:5px; }
 .ink-row i {
- width:clamp(10px,3vw,17px); height:clamp(10px,3vw,17px);
+ width:clamp(7px,2.5vw,13px); height:clamp(7px,2.5vw,13px);
  border-radius:48% 54% 44% 59%; transform:rotate(-20deg);
  background:radial-gradient(at 35% 40%,#613c27 20%,#3e291f 67%,#9b6640 95%);
  box-shadow:0 1px 2px #613b25aa;
