@@ -285,9 +285,9 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const bedsideVisit=current.story.healerRescued&&(wake||history.state?.aldenBedside===key);
  if(wake&&bedsideVisit)history.replaceState({...history.state,aldenBedside:key},'');
  const hero={x:bedsideVisit?330:returned?.x||560,y:bedsideVisit?415:returned?.y||1160,face:'up'};
- const shades=[{id:'shade-bed',bit:1,x:343,y:418,name:'the sickbed',foe:'moonshade',hint:'The blanket bulges as if someone is breathing beneath it.'},
-   {id:'shade-table',bit:2,x:685,y:740,name:'the treatment table',foe:'moonshade',hint:'The shadows below the table seem deeper than the room allows.'},
-   {id:'shade-corner',bit:4,x:918,y:848,name:'the dark corner',foe:'moonshade',hint:'Two pale points blink in a corner where no lamp reaches.'}];
+ const shades=[{id:'shade-bed',bit:1,x:343,y:418,name:'the sickbed',title:'The sickbed moves',foe:'moonshade',hint:'Something stirs under the blanket.'},
+   {id:'shade-table',bit:2,x:685,y:740,name:'the treatment table',title:'Under the table',foe:'moonshade',hint:'The shadow rises off the floor.'},
+   {id:'shade-corner',bit:4,x:918,y:848,name:'the dark corner',title:'In the dark corner',foe:'moonshade',hint:'Two pale eyes blink.'}];
  const healer={id:'healer',x:bedsideVisit?444:786,y:bedsideVisit?385:319,name:'The barred treatment room'};
  const cat={id:'cat',x:553,y:894,name:'Alden’s cat'};
  const journal={id:'journal',x:542,y:307,name:'The healer’s journal'};
@@ -576,8 +576,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  }
  document.querySelector('#leave').onclick=leave;
  function examineShade(shade){
-   const reveal=()=>openDialog('Something beneath '+shade.name,shade.hint+' As you lean closer, a towering Moon Shade unfolds from the darkness. It is coming for you.',
-     [{label:'Stand and fight',primary:true,act:()=>encounter(shade)},{label:'Back away',act:()=>{}}],window.WillowmereMoonScare.image);
+   const reveal=()=>openDialog(shade.title,shade.hint,
+     [{label:'Fight the shade',primary:true,immediate:true,act:()=>encounter(shade)},{label:'Back away',immediate:true}],window.WillowmereMoonScare.image);
    const s=read();if(!s.story.healerScareSeen){s.story.healerScareSeen=true;save(s);route=[];joystick?.reset();keys.clear();window.WillowmereMoonScare.play({omen:'Something is breathing underneath.'}).then(reveal);}
    else reveal();
  }
