@@ -134,6 +134,11 @@ test('Hero gives the same short current step as Village Map before the collectio
  state.story.libraryQuestComplete=true;
  assert.match(show(),/Worn Shield.*use a Strength check on the planks/);
  state.story.shopDoorOpen=true;
+ assert.match(show(),/Worn Shield.*Face the raiders/);
+ state.story.forgeRescue='ropes';
+ assert.match(show(),/Worn Shield.*Untie Torren’s ropes/);
+ state.story.forgeRescue='free';
+ state.story.forgeVoices=7;
  assert.match(show(),/Worn Shield.*Talk to Torren/);
  state.story.outfitterQuest='active';
  assert.match(show(),/Worn Shield.*Inspect the chipped swords on the left/);

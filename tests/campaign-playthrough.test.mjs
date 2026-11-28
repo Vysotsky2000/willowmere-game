@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
+import forge from '../shop/forge-raid.js';
 import training from '../assets/hero-training.js';
 import loot from '../assets/willowmere-loot.js';
 import pacing from '../village-2d/encounter-pacing.js';
@@ -153,7 +154,9 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(s.inventory.libraryRootMap,true);
 
  next('shop',/pick the lock/);s.story.shopDoorOpen=true;
- next('shop',/Talk to Torren/);
+ next('shop',/^Face the raiders\.$/);
+ assert(forge.transition(s,'raid','ropes'));next('shop',/^Untie Torren’s ropes\.$/);
+ assert(forge.transition(s,'ropes','free'));next('shop',/^Talk to Torren\.$/);
  const shop=scene('shop',' function acceptQuest(){',' function questHint(){');
  shop.acceptQuest();next('shop',/chipped swords on the left/);
  let bench;
