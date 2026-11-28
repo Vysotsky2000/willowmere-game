@@ -107,6 +107,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
 
         interact.tap()
         expect(page.locator('#dialog-text')).to_contain_text('The Shade reaches for the flame.')
+        art = page.locator('.candle-scene #portrait')
+        expect(art).to_be_visible()
+        page.wait_for_function("document.querySelector('.candle-scene #portrait')?.naturalWidth===760")
+        assert art.bounding_box()['width'] >= width - 64
+        expect(button('Defend the last candle')).to_be_in_viewport()
+        expect(button('Not yet')).to_be_in_viewport()
+        if shots := os.getenv('WM_TAVERN_CANDLE_SHOTS'):
+            page.screenshot(path=f'{shots}-{width}.png')
         button('Defend the last candle').tap()
         expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=moonshade'))
         win=button('Continue the adventure')

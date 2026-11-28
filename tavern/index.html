@@ -19,6 +19,7 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 #dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#020914d0;backdrop-filter:blur(4px)}
 .dialog{width:min(530px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(150deg,#1b323b,#0b1b27);border:1px solid #bca173;outline:2px solid #111922;border-radius:15px;padding:15px;box-shadow:0 22px 60px #000d}
 .dialog-top{display:flex;gap:13px;align-items:flex-start}.portrait{width:105px;height:120px;flex:none;object-fit:cover;object-position:50% 25%;background:#111b25;border:1px solid #9c7c52;border-radius:9px;box-shadow:0 5px 14px #0008}.portrait[hidden]{display:none}
+.dialog-top.candle-scene{display:grid;gap:9px}.candle-scene .portrait{display:block;width:100%;height:auto;aspect-ratio:760/507;object-fit:contain}.dialog .candle-scene h2{margin-bottom:4px}
 .dialog h2{font-size:20px;margin:2px 0 9px;color:#f4dfb7}.dialog p{font:14px/1.6 system-ui,sans-serif;color:#e2dbcc;margin:0;white-space:pre-line;min-height:0}.dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:16px}.dialog-actions button{flex:1;min-width:100px}.dialog-actions .primary{background:linear-gradient(145deg,#775b30,#343e3d)}
 @media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 #hint.tavern-next{position:fixed!important;top:calc(62px + env(safe-area-inset-top));left:12px;width:max-content;max-width:min(330px,calc(100% - 24px));height:auto;clip:auto;margin:0;padding:8px 10px;z-index:2;background:#10202aed;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;font:700 13px system-ui,sans-serif;pointer-events:none}
@@ -63,7 +64,7 @@ let foreground=[];
 const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
 const maraArt=new Image();maraArt.src='./mara-sprite-v1.webp';
 const ratAtlas=new Image();ratAtlas.src='/assets/asset-bfaaf01d04c7676e.webp';
-const maraPortrait='./mara-portrait-v1.webp',moonShadePortrait='/healer/moon-shade-v1.webp';
+const maraPortrait='./mara-portrait-v1.webp',lastCandleArt='./last-candle-scene-v1.svg';
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
  s.story={tavernVisited:false,tavernRatScoutsDefeated:false,tavernRatsCleared:false,tavernClueRead:false,tavernShadeCleared:false,tavernQuestComplete:false,...(s.story||{})};return s;};
 // Visiting the interior URL directly must not bypass its nailed-shut entrance.
@@ -118,7 +119,9 @@ function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(not
 function persistPosition(){const s=read();s.tavernPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
 function openDialog(heading,line,choices,art){
  route=[];joystick?.reset();keys.clear();shade.hidden=false;portrait.hidden=!art;
- if(art){portrait.src=art;portrait.alt=heading+' · illustrated portrait';portrait.style.objectPosition=art.includes('duke-gnaw')?'17% 25%':'50% 25%';}
+ const candleScene=art===lastCandleArt;
+ portrait.parentElement.classList.toggle('candle-scene',candleScene);
+ if(art){portrait.src=art;portrait.alt=candleScene?'The Moon Shade reaches over the table to snuff the last candle.':heading+' · illustrated portrait';portrait.style.objectPosition=art.includes('duke-gnaw')?'17% 25%':'50% 25%';}
  title.textContent=heading;speech.textContent='';actions.innerHTML='';clearInterval(dialogTimer);fullLine=line;typing=true;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
  else{let i=0;dialogTimer=setInterval(()=>{i=Math.min(line.length,i+1);speech.textContent=line.slice(0,i);if(i===line.length){clearInterval(dialogTimer);typing=false;}},25);}
@@ -178,7 +181,7 @@ function candle(){const s=read();
  if(s.story.tavernShadeCleared){openDialog('The last candle','The flame is steady. Go speak to Mara.',[{label:'Return to Mara',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
  if(!s.story.tavernClueRead){openDialog('The last candle','The flame bends away. Check the cellar door first.',[{label:'Look for a clue',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
  openDialog('A Moon Shade in the flame','The Shade reaches for the flame. “One light too many.”',
-  [{label:'Defend the last candle',primary:true,act:()=>battle('moonshade','tavern-shade')},{label:'Not yet',act:()=>{}}],moonShadePortrait);
+  [{label:'Defend the last candle',primary:true,immediate:true,act:()=>battle('moonshade','tavern-shade')},{label:'Not yet',immediate:true,act:()=>{}}],lastCandleArt);
 }
 function battle(foe,origin){if(fighting)return;fighting=true;persistPosition();
  try{sessionStorage.setItem('willowmere-tavern-combat','1');sessionStorage.setItem('willowmere-tavern-foe',origin);sessionStorage.setItem('willowmere-tavern-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}

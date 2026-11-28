@@ -6,6 +6,7 @@ Review date: 2026-11-07. Images in this location were checked for the correct **
 
 - `tavern/tavern-interior-v1.webp` — full walkable top-down room (scene)
 - `tavern/tavern-battle-v1.webp` — complete combat backdrop (scene)
+- `tavern/last-candle-scene-v1.svg` — complete opaque story illustration (scene), not a foreground layer; phone portrait modal keeps the 760 × 507 painted frame uncropped and actions below it.
 - `tavern/mara-portrait-v1.webp` — portrait with intentional room background (scene)
 - `tavern/boarded-tavern-door-v1.svg` — door close-up (scene)
 - `concept-art/tavern-basement-v1.png` — complete basement environment concept (scene; never a foreground cutout)
