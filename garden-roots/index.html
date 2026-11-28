@@ -48,7 +48,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/village-campaign.js?v=healerLock1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
-<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=root-cistern1"></script><script src="./root-wall.js?v=1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
+<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=five-marks1"></script><script src="./root-wall.js?v=five-marks1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
 <script>
 (()=>{'use strict';
  const profiles=window.WillowmereProfiles,key=profiles.saveKey(),campaign=window.WillowmereCampaign;
@@ -161,7 +161,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  }
  function pour(n){
   const s=read(),result=quest.answer(s,n);
-  if(result==='incorrect'){inspectRoots('Leave out the two wet marks. Try again.');return;}
+  if(result==='incorrect'){inspectRoots('Leave out the three wet marks. Try again.');return;}
   if(result!=='solved'){inspectRoots();return;}
   if(!store(s)){inspectRoots('Could not save. Try your number again.');return;}
   completed=true;hasRubbing=true;guideMill=canGuideToMill(s);openedAt=performance.now();waterSound(220);showStone();
@@ -229,7 +229,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const elapsed=openedAt===null||reducedMotion.matches?Infinity:Math.max(0,now-openedAt);
   const {groups,perGroup,wetMarks}=quest.puzzle,missing=groups*perGroup-wetMarks.length;
   const watered=completed?Math.min(missing,Math.floor(elapsed/74)):0;
-  const lift=completed?Math.max(0,Math.min(1,(elapsed-630)/820)):0;
+  const lift=completed?Math.max(0,Math.min(1,(elapsed-Math.max(630,missing*74))/820)):0;
   wall.paint(g,mask,watered,lift);
   const ringX=(512-camera.x)*zoom+w/2,ringY=((completed?411:369)-camera.y)*zoom+h/2;
   const row=hero.face==='up'?2:hero.face==='down'?0:1;
@@ -252,7 +252,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(hint.textContent!==hintText)hint.textContent=hintText;
   if(ringWalk&&near?.id==='roots'){inspectRoots();}
   if(!shade.hidden&&!detail.hidden){
-    const zoom=completed?Math.max(0,Math.min(1,(elapsed-700)/950)):0;
+    const zoom=completed?Math.max(0,Math.min(1,(elapsed-Math.max(700,missing*74+70))/950)):0;
     const stamp=[mask,watered,lift,zoom,wall.reliefReady,wallCanvas.clientWidth,wallCanvas.clientHeight].join(',');
     if(stamp!==detailStamp){
       wall.detail(wallCanvas,mask,watered,lift,zoom*zoom*(3-2*zoom));detailStamp=stamp;

@@ -21,13 +21,13 @@ test('Only the recovered Workshop sketch opens chapter seven; older garden erran
  assert.equal(campaign.describe(save).next,'gardenRoots');
  assert(campaign.canEnter(save,'gardenRoots'));
  const old=structuredClone(save);
- assert.equal(quest.answer(save,10),'covered');assert.deepEqual(save,old);
+ assert.equal(quest.answer(save,17),'covered');assert.deepEqual(save,old);
  for(const i of [2,0,3,1])assert(quest.brush(save,i));
  const brushed=structuredClone(save);
- for(const wrong of [8,12]){assert.equal(quest.answer(save,wrong),'incorrect');assert.deepEqual(save,brushed);}
- assert.equal(quest.answer(save,10),'solved');
+ for(const wrong of [14,20]){assert.equal(quest.answer(save,wrong),'incorrect');assert.deepEqual(save,brushed);}
+ assert.equal(quest.answer(save,17),'solved');
  assert.deepEqual(save,{...old,story:{...old.story,gardenRootsComplete:true},inventory:{...old.inventory,millRootToken:true}});
- assert.equal(quest.answer(save,10),'complete');assert.equal(campaign.describe(save).next,null);
+ assert.equal(quest.answer(save,17),'complete');assert.equal(campaign.describe(save).next,null);
  assert.match(quest.clue,/Old Mill.+stairs under the waterwheel/);
  assert.equal(campaign.chapters.length,7);
 });
@@ -71,7 +71,7 @@ test('A brushed knot survives serialization and can only reveal its own marks on
  assert(quest.brush(save,2));const resumed=JSON.parse(JSON.stringify(save));
  assert.equal(quest.brushed(resumed),4);
  for(const invalid of [2,-1,4,1.5,'2'])assert.equal(quest.brush(resumed,invalid),false);
- assert.equal(quest.answer(resumed,10),'covered');assert.deepEqual(resumed,save);
+ assert.equal(quest.answer(resumed,17),'covered');assert.deepEqual(resumed,save);
  assert.equal(quest.copyMissingRubbing(resumed),false);
  for(const invalid of [-1,16,'15',null])assert.equal(quest.brushed({story:{gardenRootsBrushed:invalid}}),0);
 });
@@ -80,7 +80,7 @@ test('Completed legacy saves can copy a missing rubbing once when they revisit t
  const save={story:{gardenRootsComplete:true},inventory:{villagerFlower:true},gold:12,xp:4};
  const before=structuredClone(save);
  assert(campaign.canEnter(save,'gardenRoots'));
- assert.equal(quest.brush(save,0),false);assert.equal(quest.answer(save,10),'complete');
+ assert.equal(quest.brush(save,0),false);assert.equal(quest.answer(save,17),'complete');
  assert(quest.copyMissingRubbing(save));assert.equal(quest.copyMissingRubbing(save),false);
  assert.deepEqual(save,{...before,inventory:{...before.inventory,millRootToken:true}});
 });

@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const puzzle=Object.freeze({
-    groups:4, perGroup:3, wetMarks:Object.freeze([0,7]), choices:Object.freeze([8,10,12])
+    groups:4, perGroup:5, wetMarks:Object.freeze([0,12,18]), choices:Object.freeze([17,20,14])
   });
   const allRoots=(1<<puzzle.groups)-1;
   const clue='Optional: Find the Old Mill on Village Map. Look for stairs under the waterwheel.';

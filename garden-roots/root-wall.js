@@ -18,9 +18,10 @@
     const levels=Array.from({length:puzzle.perGroup+2},(_,i)=>i-1);
     const drySlots=roots.map((_,index)=>Array.from({length:puzzle.perGroup},(_,i)=>i)
       .filter(i=>!puzzle.wetMarks.includes(index*puzzle.perGroup+i)));
+    const tileW=164,tileH=140,cx=tileW/2,cy=tileH/2;
     const knots=roots.map((root,index)=>levels.map(level=>{
-      const tile=document.createElement('canvas');tile.width=154;tile.height=90;
-      const g=tile.getContext('2d');g.translate(77,45);
+      const tile=document.createElement('canvas');tile.width=tileW;tile.height=tileH;
+      const g=tile.getContext('2d');g.translate(cx,cy);
       if(level===-1){
         g.shadowColor='#f0c87e';g.shadowBlur=10;
         g.beginPath();g.ellipse(0,1,29,30,0,0,Math.PI*2);g.fillStyle='#927650';g.fill();
@@ -31,7 +32,7 @@
       }
       g.rotate(root.angle);
       for(let i=0;i<puzzle.perGroup;i++){
-        const x=(i-(puzzle.perGroup-1)/2)*33;
+        const x=(i-(puzzle.perGroup-1)/2)*29;
         const slot=drySlots[index].indexOf(i);
         const wet=slot<0||slot<level;
         g.save();g.translate(x,0);g.rotate(.18);g.scale(1.06,1.08);
@@ -72,7 +73,7 @@
             g.lineWidth=added?6:3;g.stroke(paths[i]);
             if(added){g.strokeStyle='rgba(177,205,182,.55)';g.lineWidth=1.4;g.stroke(paths[i]);}
           }
-          g.drawImage(knots[i][uncovered?1+added:0],root.x-77,root.y-45);
+          g.drawImage(knots[i][uncovered?1+added:0],root.x-cx,root.y-cy);
         });
         if(opening>0){
           g.save();g.clip(panel);

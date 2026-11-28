@@ -170,27 +170,28 @@ def chapter(page, base):
     expect(page.locator('#root-buttons button')).to_have_count(2)
     for name in ('upper left', 'lower right'):
         button(page, 'Brush the ' + name + ' knot').tap()
-    expect(page.locator('#root-equation')).to_have_text('4 × 3 − 2 = ?')
+    expect(page.locator('#root-equation')).to_have_text('4 × 5 − 3 = ?')
+    expect(page.get_by_role('img', name='4 roots with 5 marks each. 3 marks are wet.')).to_be_visible()
     expect(page.locator('#mill-rubbing')).not_to_be_visible()
     expect(page.get_by_text('How many dry marks need a drop?')).to_be_visible()
-    for n in (8, 10, 12):
+    for n in (14, 17, 20):
         b = button(page, f'{n} drops').bounding_box()
         assert b['width'] >= 44 and b['height'] >= 44
     shot(page, 'choice')
     before = story_items(page)
-    button(page, '12 drops').tap()
-    expect(page.get_by_text('Leave out the two wet marks. Try again.')).to_be_visible()
+    button(page, '20 drops').tap()
+    expect(page.get_by_text('Leave out the three wet marks. Try again.')).to_be_visible()
     assert story_items(page) == before
     button(page, 'Step back').tap()
     expect(hint).to_have_text('Tap the ring to add water.')
     page.reload()
     room_marks(page)
     expect(page.locator('#root-equation')).to_be_visible()
-    button(page, '8 drops').tap()
-    button(page, '10 drops').tap()
+    button(page, '14 drops').tap()
+    button(page, '17 drops').tap()
     expect(page.get_by_role('heading', name='The stone lifts')).to_be_visible()
     expect(page.get_by_role('img', name=re.compile('raised stone reveals'))).to_be_visible()
-    page.wait_for_timeout(1850)  # Allow the stone and its camera to settle.
+    page.wait_for_timeout(2300)  # Allow the stone and its camera to settle.
     shot(page, 'stone-lifted')
     solved = story_items(page)
     assert solved == {**original, 'story': {**original['story'], 'gardenRootsComplete': True},
