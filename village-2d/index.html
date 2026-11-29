@@ -2095,7 +2095,14 @@
     function followStableLane(){
       if(encounter.pending||riverSwim.isActive())return;
       const planned=exactRoadRoute(hero,stableLane,true);
-      if(!planned){toast('Reach the cobbled road, then follow the stable sign.');return;}
+      if(!planned){
+        const hint=sheetShade.hidden?null:sheetContent.querySelector('#west-stable-road-status');
+        if(hint){
+          hint.textContent='Close the map and walk to a cobbled road. Then try again.';
+          hint.scrollIntoView({block:'nearest'});
+        }else toast('Reach the cobbled road, then follow the stable sign.');
+        return;
+      }
       closeSheet();clearPausedCampaignRoad();resumeStableButton.hidden=true;
       route=planned.points;destination={...planned.end,westStable:true};
       message.textContent='Follow the horseshoe sign to West Stable.';
@@ -2293,7 +2300,8 @@
       const missingRubbing=!active&&!state.inventory?.millRootToken&&!state.story?.sluiceWardenDefeated;
       const guideToStable=!active&&showStableQuestAfterMill(state);
       const deliverNell=state.inventory?.villagerFlower&&state.story?.villagerFlowerAsked&&!state.story?.villagerFlowerDone;
-      const stableButton='<button type="button" class="primary" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>';
+      const stableStatus='<p id="west-stable-road-status" class="campaign-walk-hint" role="status"></p>';
+      const stableButton='<button type="button" class="primary" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus;
       const millButton='<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill'+(guide.sisterLead&&!state.story?.sluiceWardenDefeated?'':' · Optional')+'</button>';
       const objective=active?'Next: '+active.number+'. '+active.name:guide.sisterLead?'Find your sister':'Village quests complete';
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong>'+
@@ -2313,7 +2321,7 @@
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
         (guideToStable?'<div class="skill-actions">'+millButton+'</div>':
-          '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>')+
+          '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>'+stableStatus)+
         '<details class="woodland-options"><summary>Woodland travel</summary><div class="skill-actions">'+
         (canRide?'<button data-sheet-action="woodland-mount">'+(mounted?'Dismount':'Mount Bracken')+'</button>':'')+
         '<button data-sheet-action="woodland-light">'+(forestLight==='daylight'?'Explore woods at night':'Explore woods by daylight')+'</button></div></details>'+
