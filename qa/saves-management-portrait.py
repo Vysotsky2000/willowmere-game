@@ -74,8 +74,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         if folder:=os.getenv('WM_SAVES_SHOTS'):
             p.screenshot(path=Path(folder)/f'{w}-confirm.png')
         before=value(old_key)
+        p.keyboard.press('Escape')
+        expect(title).to_be_visible()
+        assert value(old_key)==before
+        expect(ctl('Delete save in slot 4')).to_be_focused()
+        expect(ctl('Delete save in slot 4')).to_be_in_viewport()
+        ctl('Delete save in slot 4').tap()
         ctl('Keep save').tap()
         assert value(old_key)==before
+        expect(ctl('Delete save in slot 4')).to_be_focused()
+        expect(ctl('Delete save in slot 4')).to_be_in_viewport()
         expect(card(5)).to_be_visible()
         ctl('Delete save in slot 4').tap()
         ctl('Permanently delete').tap()

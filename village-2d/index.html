@@ -606,6 +606,11 @@
       openSheet(html);
       if(mustChoose){sheetShade.dataset.required='character';sheetClose.hidden=true;}
     }
+    function cancelDeleteSave(){
+      const slot=pendingDelete?.slot;
+      openCharacters();
+      if(slot!=null)sheetContent.querySelector('[data-sheet-action="ask-delete-save"][data-slot="'+slot+'"]')?.focus();
+    }
     function confirmDeleteSave(slot){
       if(!profiles.listSlots().includes(slot)||!profiles.occupied(slot))return;
       pendingDelete={slot,key:profiles.saveKey(slot)};
@@ -1064,7 +1069,7 @@
         }else toast('This slot is occupied or the browser could not save it.');
       }
       if(action==='ask-delete-save'){confirmDeleteSave(Number(button.dataset.slot));return;}
-      if(action==='keep-save'){openCharacters();return;}
+      if(action==='keep-save'){cancelDeleteSave();return;}
       if(action==='confirm-delete-save'){
         if(!pendingDelete)return;
         const {slot,key}=pendingDelete;
@@ -3360,7 +3365,11 @@
     joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)cancelWalk();});
     const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
     addEventListener('keydown',e=>{
-      if(e.key==='Escape'&&!sheetShade.hidden){e.preventDefault();closeSheet();return;}
+      if(e.key==='Escape'&&!sheetShade.hidden){
+        e.preventDefault();
+        if(pendingDelete)cancelDeleteSave();else closeSheet();
+        return;
+      }
       if(!horrorVeil.hidden&&keyMap[e.key]){e.preventDefault();return;}
       if(keyMap[e.key]&&!sheetShade.hidden){e.preventDefault();return;}
       if(keyMap[e.key]){e.preventDefault();keyDirs.add(keyMap[e.key]);cancelWalk();}
