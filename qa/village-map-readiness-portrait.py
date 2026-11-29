@@ -35,7 +35,7 @@ async def exercise(browser, base, returned):
     }}""")
     if returned:
         await page.goto(base + '/alchemist-workshop/')
-        await expect(page.locator('#hint')).to_contain_text('Find Garrick’s garden.')
+        await expect(page.locator('#hint')).to_have_text('Next: Find Garrick’s garden on the Village Map.')
 
     campaign_seen, campaign_release = asyncio.Event(), asyncio.Event()
     artwork_seen, artwork_release = asyncio.Event(), asyncio.Event()

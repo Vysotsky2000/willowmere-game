@@ -8,7 +8,7 @@ button{min-height:45px;padding:9px 14px;border:1px solid #b69a72;border-radius:1
 button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{background:#755c3a}
 #scene{display:block;width:100vw;height:100dvh;touch-action:none}
 .heading{position:fixed;z-index:2;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:flex;align-items:flex-start;justify-content:flex-end;gap:8px;pointer-events:none}
-.heading button{pointer-events:auto}.screen-reader-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.heading button{pointer-events:auto}#retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%)}#retry-painting[hidden]{display:none}.screen-reader-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .bottom{position:fixed;left:0;right:0;bottom:calc(11px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 11px;pointer-events:none}
 .actions{display:flex;flex-direction:column;gap:8px;pointer-events:auto}.actions button{min-width:78px}.workshop-door-pin{position:fixed;z-index:5;transform:translate(-50%,-105%);padding:5px 8px;background:#0d191bf3;border:1px solid #c8a36e;border-radius:8px;font:700 12px system-ui,sans-serif;color:#ffe8af;pointer-events:none;white-space:nowrap}#search-alchemist{border-color:#bba47e;background:linear-gradient(149deg,#334339,#1e292d)}#interact{background:linear-gradient(145deg,#806033,#263b39);box-shadow:0 0 17px #d5a34d43}
 #interact[hidden],#find-garden[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;top:calc(120px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
@@ -35,6 +35,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <canvas id="scene" aria-label="Walk in the alchemist’s workshop with the joystick, arrow keys, or by tapping the floor."></canvas>
 <div id="hint" class="workshop-hint" role="status">Loading the workshop…</div>
 <div class="heading"><button id="leave">↶ Village</button></div>
+<button id="retry-painting" type="button" hidden>Retry workshop</button>
 <div id="note" class="note" role="status"></div><div id="door-pin" class="workshop-door-pin" aria-hidden="true" hidden></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="glass-guide" hidden>Walk to the glass room</button><button id="find-garden" hidden>Find the garden</button><button id="search-alchemist" hidden>Search for the alchemist</button><button id="interact" hidden>Inspect</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-top"><img class="portrait" src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div id="vial-chart" role="img" hidden></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
@@ -248,9 +249,19 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(!pin.hidden){pin.style.left=px+'px';pin.style.top=py+'px';pin.textContent=chosenDoor==='attic'?'Attic door':'Cellar door';}
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
  }
+ const retryPainting=$('retry-painting');
+ function loadPainting(){
+  retryPainting.hidden=true;
+  hint.textContent='Loading the workshop…';
+  window.WillowmereSceneRaster.load(map,'./scene-raster.json',{cacheArtwork:true});
+ }
+ retryPainting.onclick=loadPainting;
  map.onload=()=>{layers=foreground.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(frame);};
- map.onerror=()=>{hint.textContent='The workshop painting could not load.';};
- window.WillowmereSceneRaster.load(map,'./scene-raster.json',{cacheArtwork:true});
+ map.onerror=()=>{
+  hint.textContent='The workshop didn’t load. Try again or return to the village.';
+  retryPainting.hidden=false;
+ };
+ loadPainting();
  document.addEventListener('visibilitychange',()=>{if(document.hidden){disableMotion();persist();}last=performance.now();});
  addEventListener('pagehide',persist);
 })();
