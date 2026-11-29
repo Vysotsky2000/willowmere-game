@@ -68,6 +68,11 @@ def check(browser, base, width, height, variant):
       localStorage.setItem('willowmere-selected-character-v1','1');
       localStorage.setItem('{KEY}',{json.dumps(json.dumps(state))});
     }}""")
+    painting = '**/village-2d/willowmere-overworld-lamps-v2.png*'
+    held = []
+    early_tap = variant == 'new' and width == 320
+    if early_tap:
+        page.route(painting, lambda route: held.append(route))
     page.goto(base + '/village-2d/', wait_until='domcontentloaded', timeout=65000)
     page.locator('#village-map').tap(timeout=45000)
     objective = page.get_by_label('Current objective')
@@ -96,6 +101,13 @@ def check(browser, base, width, height, variant):
         arrival = button(page, 'Enter West Stable')
         for _ in range(8):
             stable.tap()
+            if early_tap:
+                assert held and page.locator('#world').get_attribute('data-ready-ms') is None
+                expect(page.locator('#message')).to_have_text('Follow the horseshoe sign to West Stable.')
+                for request in held:
+                    request.continue_()
+                page.unroute(painting)
+                early_tap = False
             outcome = page.wait_for_function('''()=>location.pathname==='/combat/'?'battle':
               (document.querySelector('#interact')?.getAttribute('aria-label')==='Enter West Stable'&&
                document.querySelector('#world')?.dataset.route==='0'?'stable':false)''', timeout=40000).json_value()

@@ -3830,7 +3830,6 @@
       canvas.dataset.imagePrepMs=String(diagnostics.imagePrepMs);
       canvas.dataset.geometryMs=String(diagnostics.geometryMs);
       canvas.dataset.readyMs=String(diagnostics.readyMs);
-      if(!free(hero.x,hero.y)){const p=nearest(hero,150);if(p){hero.x=p.x;hero.y=p.y;camera={...hero};}}
       // The extensive route regression suite is useful for development but
       // used to run 25+ synchronous A* searches on EVERY visit and battle
       // return, freezing the browser before its first rendered frame. Run it
@@ -3916,6 +3915,11 @@
     retryMap.addEventListener('click',retryMapLoad);
     img.src=mapSource;
     // Layout, campaign, and road graph are ready; the painting can still load.
+    // Fix old saved positions before any Map button can plan a road from them.
+    if(!free(hero.x,hero.y)){
+      const p=nearest(hero,150);
+      if(p){hero.x=p.x;hero.y=p.y;camera={...hero};diagnostics.heroX=hero.x;diagnostics.heroY=hero.y;}
+    }
     villageMapButton.onclick=()=>{stopHorrorPreview(false);showVillageMap();};
     villageMapButton.textContent="⌖ Village Map";
     villageMapButton.disabled=false;
