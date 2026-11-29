@@ -24,9 +24,12 @@ test('only healer indoor framing is reduced; true-alpha foreground remains align
   assert.match(overworld,/49\.6/,'the outdoor hero size remains unchanged');
 });
 
-test('healer script remains valid and a missing scene still shows a visible error',()=>{
+test('healer script remains valid and a failed scene has a visible retry',()=>{
   for(const match of source.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
     if(match[1].trim())new vm.Script(match[1]);
   }
-  assert.match(source,/map\.onerror=\(\)=>\{[^}]*toast\(/);
+  assert.match(source,/<button id="retry-painting" type="button" hidden>Retry cottage<\/button>/);
+  assert.match(source,/map\.onerror=\(\)=>\{[^}]*hint\.textContent=[^;]+;[^}]*retryPainting\.hidden=false/);
+  assert.match(source,/retryPainting\.onclick=loadPainting;\s*loadPainting\(\)/);
+  assert.match(source,/if\(paintingAttempt\)url\.searchParams\.set\('retry'/);
 });

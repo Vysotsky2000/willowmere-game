@@ -21,6 +21,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 .objective-strip{position:fixed;top:calc(62px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;gap:6px;pointer-events:none}
 #healer-guide{flex:none;pointer-events:auto;background:linear-gradient(145deg,#6b5330,#30291e);padding-inline:9px}
 #healer-guide[hidden]{display:none}
+#retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#retry-painting[hidden]{display:none}
 #hint{max-width:330px;min-width:0;margin:0;padding:8px 10px;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;background:#10202aed;font:700 13px system-ui,sans-serif;pointer-events:none}
 .bottom{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:7px;padding:0 11px;pointer-events:none}
 .actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}.actions button{min-width:67px}
@@ -163,6 +165,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <canvas id="scene" aria-label="Overhead exploration of the healer's cottage. Move with the circular joystick, arrow keys, or tap a floor position."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <div class="objective-strip"><p id="hint" role="status" aria-live="polite">Loading the darkened house…</p><button id="healer-guide" hidden>Guide me</button></div>
+<button id="retry-painting" type="button" hidden>Retry cottage</button>
 <div class="note" id="note" role="status"></div>
 <div class="bottom">
   <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
@@ -274,7 +277,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const haunting=window.WillowmereHealerHaunting,reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
  let hauntStart=null;
  const shadowedMothPortrait='./moth-possessed-portrait-v1.webp';
- const map=new Image();map.src='./healer-house-v1.webp';
+ const map=new Image();
  const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
  const moonShadeArt=new Image();moonShadeArt.src='./moon-shade-v1.webp';
  const catArt=new Image();catArt.src='./shadecat-v1.webp';
@@ -906,7 +909,22 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(wake&&bedsideVisit)toast('You wake in Alden’s bed. He’s here beside you.');
    else if(read().story.healerShades===0)toast('The floorboards creak. Something hides beneath the furniture.');
  };
- map.onerror=()=>{hint.textContent='The house illustration failed to load. Refresh to try again.';toast('The cottage illustration failed to load. Refresh to retry.');};
+ const retryPainting=document.querySelector('#retry-painting');
+ let paintingAttempt=0;
+ function loadPainting(){
+   retryPainting.hidden=true;
+   hint.textContent='Loading the darkened house…';
+   const url=new URL('./healer-house-v1.webp',location.href);
+   if(paintingAttempt)url.searchParams.set('retry',Date.now()+'-'+paintingAttempt);
+   paintingAttempt++;
+   map.src=url.href;
+ }
+ map.onerror=()=>{
+   hint.textContent='The cottage could not load. Try again or return to the village.';
+   retryPainting.hidden=false;
+ };
+ retryPainting.onclick=loadPainting;
+ loadPainting();
 })();
 </script>
 </body>
