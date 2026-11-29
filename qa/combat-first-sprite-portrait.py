@@ -246,10 +246,14 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
                 assert match,question
                 return int(match[1])
             seen=[]
-            for _ in range(3):
+            for turn in range(3):
                 await page.wait_for_function("!MQ.battle.busy")
-                await expect(page.get_by_text(f'{table} times table',exact=True)).to_be_visible()
                 current=await page.locator('#combat-question .question').inner_text()
+                if case=='pack' and turn==1:
+                    assert re.fullmatch(r'\d{2} [−+] \d{2} = \?', current), (tag, current)
+                    await answer(page)
+                    continue
+                await expect(page.get_by_text(f'{table} times table',exact=True)).to_be_visible()
                 multiplier=factor(current)
                 assert 6<=multiplier<=9 and multiplier not in seen,(case,seen,current)
                 seen.append(multiplier)
@@ -259,9 +263,18 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
                         await expect(page.locator('#cn-total')).to_contain_text('Clarity')
                     else:
                         await expect(page.locator('#cn-src')).to_have_count(0)
-                        await expect(page.locator('[data-combat-answer]:visible')).to_have_count(3)
+                        choices = await page.locator('[data-combat-answer]:visible').all_text_contents()
+                        options = {int(value) for value in choices}
+                        assert len(choices) == len(options) == 3 and multiplier in options, (tag, choices)
+                        assert all(value >= 3 and abs(value - multiplier) <= 2 for value in options), (tag, choices)
                 if len(seen)==1:await page.screenshot(path=out/(tag+'-table.png'))
-                if len(seen)<3:await answer(page)
+                if turn<2:
+                    await answer(page)
+                    if case=='pack' and mode=='slow' and turn==0:
+                        # Verify both sprites while the rivals are still alive.
+                        # The first hit above was accepted without their atlas.
+                        release.set()
+                        await page.wait_for_function("combatFrames.some(f=>f.enemy.filter(s=>s==='cropped road rat').length===2)")
         exercise = await answer(page)
         if mode == 'slow':
             release.set()

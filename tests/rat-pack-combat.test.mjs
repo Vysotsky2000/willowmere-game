@@ -15,12 +15,14 @@ function harness({bow = false, hp = 4, size = 3, id = 'rat', source = 'roam', te
   const incorrect = {dataset: {combatAnswer: '13'}, disabled: false};
   const document = {hidden: false, addEventListener(name, fn) { listeners.set(name, fn); }};
   const counts = {victories: 0, defeats: 0};
+  const seenChoices = [];
   const M = {
     s: {weapon: 0, armor: 0, hp, maxHp: hp, feats: [], xp: 0, testKit},
     WEAPONS: [{damage: 1}], ARMOR: [{guard: 0}], accessoryGuard: () => 0,
     close() {}, hearts() {}, hud() {}, save() {}, esc: s => s, frac: n => n,
     equippedWeaponName: () => bow ? 'Field shortbow' : 'Wooden sword',
-    answerButtons: () => '', dice: () => 2,
+    answerButtons(correct, attr, choices) { seenChoices.push(choices); return ''; },
+    shuffled: values => values.slice().reverse(), dice: () => 2,
     gainXP(amount) { this.s.xp += amount; },
     wait() { return new Promise(resolve => waits.push(resolve)); },
     $(id) {
@@ -40,7 +42,7 @@ function harness({bow = false, hp = 4, size = 3, id = 'rat', source = 'roam', te
   M.defeat = () => { M.battleDone = true; counts.defeats++; };
   M.startBattle(id, source, size);
   return {
-    M, counts, incorrect,
+    M, counts, incorrect, seenChoices,
     async settle() { while (waits.length) { waits.shift()(); await new Promise(setImmediate); } },
     advance(ms) { now += ms; },
     show(visible) { document.hidden = !visible; listeners.get('visibilitychange')(); }
@@ -224,5 +226,18 @@ test('Hound and cottage Bellwraith use real carrying and borrowing across every 
       assert.equal(sub.answer,c-d);
       assert(a%10+b%10>=10&&c%10<d%10&&c>d);
     }
+  }
+});
+
+
+test('Ordinary Dusk Crow distractors are near the missing factor and not obvious throwaways',()=>{
+  const {M,seenChoices}=harness({id:'crow'});
+  for(let i=0;i<12;i++){
+    const answer=M.battle.answer, choices=Array.from(seenChoices.at(-1) || []);
+    assert.equal(choices.length,3);
+    assert.equal(new Set(choices).size,3);
+    assert(choices.includes(answer));
+    assert(choices.every(value=>value>=3&&Math.abs(value-answer)<=2));
+    M.combatQuestion();
   }
 });

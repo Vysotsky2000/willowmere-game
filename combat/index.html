@@ -1262,7 +1262,13 @@ if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
  // player has to pick the right rung rather than spot the only multiple.
  const sixes = M.battle.id === 'rat' && M.battle.source === 'roam' &&
    !M.s.testKit && M.s.roamWins > 0 && exercise.kind === 'Multiplication';
- const choices = sixes ? M.shuffled([answer - 6, answer, answer + 6]) : undefined;
+ let choices = sixes ? M.shuffled([answer - 6, answer, answer + 6]) : undefined;
+ if(M.battle.id === 'crow' && exercise.kind === 'Missing factor'){
+  // The number buttons are guesses at the number of bundles, not products.
+  // Keep the alternatives close enough that the player has to use the fact.
+  const nearby=M.shuffled([-2,-1,1,2].map(offset=>answer+offset).filter(n=>n>=3));
+  choices=M.shuffled([answer,...nearby.slice(0,2)]);
+ }
  panel.insertAdjacentHTML("beforeend",M.answerButtons(answer,"data-combat-answer",choices));
 }
 // Start the clock only once the new question is visible. No visible countdown.
