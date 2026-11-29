@@ -15,12 +15,16 @@
  let ready=false,layers=[],route=[],act=null,objective=0,dawnAt=-Infinity,prev=performance.now(),timer=0,dialogReturn=null,ending=false;
  const boyKeys={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]};
  const clear=()=>{route=[];keys.clear();stick.reset();};
- function notify(msg,ms=5000){clearTimeout(timer);tip.hidden=false;tip.textContent=msg;timer=setTimeout(()=>tip.hidden=true,ms);}
- function startedHint(){const at=M.stage(read());return ['Look for the moonwhite flower beside the bed.','Head to the hearth.','Return to the bedside candle.','Look at the window.','The letter is in your Bag and Willowmere Letters.'][at];}
+ function showObjective(){
+  clearTimeout(timer);
+  tip.textContent=['Look for the flower beside the bed.','Count the embers in the hearth on the right.',
+   'Set the candle beside the bed.','Watch the window on the back wall.','Dawn letter collected. Find it in your Bag.'][objective];
+ }
+ function notify(msg,ms=5000){clearTimeout(timer);tip.textContent=msg;timer=setTimeout(showObjective,ms);}
  function persistOutcome(id,input){
   const result=M.step(read(),id,input);if(result.status!=='ok')return result.status;
   if(!write(result.save))return 'blocked';
-  objective=M.stage(result.save);return 'ok';
+  objective=M.stage(result.save);showObjective();return 'ok';
  }
  function button(label,onClick,primary=false){
   const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=onClick;if(primary)b.className='primary';return b;
@@ -44,7 +48,7 @@
   const task=act,result=persistOutcome(task.id,answer.value);
   if(result==='retry'){$('#feedback').textContent='Not quite. Count again.';answer.select();return;}
   if(result!=='ok')return;
-  panel(task.heading,task.after,[['Continue',()=>{finishDialog();notify(startedHint());},true]]);
+  panel(task.heading,task.after,[['Continue',finishDialog,true]]);
  });
  function begin(){
   if(!ready||uiBlocked())return;
@@ -52,7 +56,7 @@
   if(!task||Math.hypot(hero.x-task.x,hero.y-task.y)>120)return;
   if(task.id==='flower'){
    if(persistOutcome(task.id)!=='ok')return;
-   panel(task.heading,task.line,[['Try the hearth',()=>{finishDialog();notify(startedHint());},true]]);
+   panel(task.heading,task.line,[['Try the hearth',finishDialog,true]]);
   }else if(task.answer!==undefined)panel(task.heading,task.line,[['Step back',finishDialog]],task);
   else{
    if(persistOutcome(task.id)!=='ok')return;
@@ -182,7 +186,7 @@
   requestAnimationFrame(frame);
  }
  objective=M.stage(read());
- map.onload=()=>{bake();ready=true;notify(startedHint(),9000);};
+ map.onload=()=>{bake();ready=true;showObjective();};
  mother.onload=()=>{if(ready)bake();};
  map.onerror=()=>{tip.hidden=false;tip.textContent='The cottage painting could not load. Refresh to retry.';};
  window.WillowmereSceneRaster.load(map,'./scene-raster.json?v=1');

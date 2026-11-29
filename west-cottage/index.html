@@ -8,7 +8,7 @@ button{cursor:pointer;touch-action:manipulation;color:#f8ead0;padding:8px 13px;b
 #top,#bottom{position:fixed;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:0 10px;gap:8px;pointer-events:none}#top>* ,#bottom>*{pointer-events:auto}
 #top{top:calc(8px + env(safe-area-inset-top))}#bottom{bottom:calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
 body:has(#top>.wm-room-controls) #battle-music-button{top:calc(61px + env(safe-area-inset-top))!important;right:10px;left:auto!important;transform:none!important}
-body:has(#top>.wm-room-controls) #tip{top:calc(114px + env(safe-area-inset-top))}
+body:has(#top>.wm-room-controls) #tip{left:10px;transform:none;max-width:calc(100% - 124px);text-align:left}
 h1{font:600 15px Georgia,serif;letter-spacing:.06em;margin:0;padding:10px 11px;border-radius:8px;background:#101719eb}.tools{display:grid;justify-items:end;gap:8px}#character{display:none}#action,.primary{background:#615035;border-color:#dbb77e}
 #tip{position:fixed;top:calc(61px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:88%;margin:0;padding:8px 13px;color:#f5e6ce;background:#181d20ef;border:1px solid #b6926285;border-radius:10px;font-size:13px;text-align:center;pointer-events:none}
 dialog{border:1px solid #bc9766;border-radius:15px;background:#1b2426;color:inherit;width:min(357px,calc(100vw - 24px));max-height:85dvh;padding:20px;box-shadow:0 20px 90px #000c}dialog::backdrop{background:#070d14cb}
@@ -28,5 +28,5 @@ dialog{border:1px solid #bc9766;border-radius:15px;background:#1b2426;color:inhe
 <dialog id="dialog" aria-labelledby="heading"><h2 id="heading"></h2><p id="words"></p><button type="button" id="story-language" hidden></button><div id="vision" hidden></div><form id="question" hidden><label for="answer">Your answer</label><input id="answer" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="3"><p id="feedback" role="status" aria-live="polite"></p><button class="primary" type="submit">Check answer</button></form><div id="buttons"></div></dialog>
 <script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/indoor-geometry.js"></script><script src="/indoor-joystick.js"></script>
 <script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
-<script src="/scene-raster.js"></script><script src="./model.js?v=nell-firewood1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/story-language.js?v=ru1"></script><script src="./room.js?v=boot-contact1"></script>
+<script src="/scene-raster.js"></script><script src="./model.js?v=nell-firewood1"></script><script src="/assets/river-supper.js?v=1"></script><script src="/assets/story-language.js?v=ru1"></script><script src="./room.js?v=dawn-objective1"></script>
 </body></html>
