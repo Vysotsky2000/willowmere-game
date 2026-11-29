@@ -12,9 +12,13 @@ const motionOK = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const resultPhase = phase => phase === 'drift-result' || phase === 'bell-result';
 
 export function mount(root, {read, write, valid, exit, entryKey}) {
-  const book = journal(read());
-  const targetPrint = prints.find(name => !book.prints.includes(name));
-  const visit = book.prints.length;
+  let targetPrint, visit;
+  function planBrood() {
+    const book = journal(read());
+    targetPrint = prints.find(name => !book.prints.includes(name));
+    visit = book.prints.length;
+  }
+  planBrood();
   let room = 'reach', phase = 'arrival', leg = 0, lift = 0;
   let current, ring, load, scoop = 1, outcome = '', air = maxAir;
   let saving = false, airLine = false, resumePhase = '', retrySave = '', note = '';
@@ -53,6 +57,9 @@ export function mount(root, {read, write, valid, exit, entryKey}) {
   }
 
   function enter(which) {
+    // A new trip from the Reach uses the next brood, even without surfacing.
+    // Keep the current target while showing its completed result.
+    if (which === 'reach') planBrood();
     room = which;
     phase = 'arrival';
     outcome = '';
@@ -165,7 +172,7 @@ export function mount(root, {read, write, valid, exit, entryKey}) {
         targetPrint ? 'See shell print' : 'Visit the nursery', true)];
     }
     return [targetPrint ? 'The newts left a ' + targetPrint.toLowerCase() + ' print in a shell.' : 'The newts drift back to the nursery.',
-      gallery() + (journal(read()).prints.length < prints.length ? '<p class="rg-return-hint">Another brood will leave a different print.</p>' : '') +
+      gallery() + (journal(read()).prints.length < prints.length ? '<p class="rg-return-hint">Back to the Reach for another print.</p>' : '') +
       button('reach', 'Back to Reedglass Reach', true)];
   }
 

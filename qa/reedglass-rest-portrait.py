@@ -70,33 +70,46 @@ def play(browser, base, w, h):
             if leg==0:rest('caught the lantern',label)
             tap(label)
         assert state()['story']['reedglassCave']['lineTied'] is True
-        stage('arrival');tap('Load shell baskets');stage('load')
-        for lift, (baskets, each) in enumerate([(3,3),(2,7)]):
-            tap('3 shells')
-            for i in range(baskets):
-                for _ in range(each//3):room.locator(f'[data-act="basket-{i}"]').tap()
-            if each%3:
-                tap('1 shell')
-                for i in range(baskets):room.locator(f'[data-act="basket-{i}"]').tap()
-            tap('Lift bell');stage('bell-result')
-            label = 'Lift the bell higher' if lift==0 else 'See shell print'
-            rest('hatchling swims out' if lift==0 else 'brood swims free',label)
-            expect(room.locator('.rg-proof')).to_be_visible()
-            tap(label)
-        stage('complete')
-        expect(room.get_by_text('Shell prints · 1/3',exact=True)).to_be_visible()
-        expect(room.get_by_text('Ripple',exact=True)).to_be_visible()
+        def nursery(loads, take_breaks=False):
+            stage('arrival');tap('Load shell baskets');stage('load')
+            for lift, (total, baskets) in enumerate(loads):
+                expect(room.locator('#rg-loose')).to_have_text(f'{total} loose',timeout=3000)
+                each = total//baskets
+                tap('3 shells')
+                for i in range(baskets):
+                    for _ in range(each//3):room.locator(f'[data-act="basket-{i}"]').tap()
+                if each%3:
+                    tap('1 shell')
+                    for i in range(baskets):
+                        for _ in range(each%3):room.locator(f'[data-act="basket-{i}"]').tap()
+                tap('Lift bell');stage('bell-result')
+                label = 'Lift the bell higher' if lift==0 else 'See shell print'
+                if take_breaks:rest('hatchling swims out' if lift==0 else 'brood swims free',label)
+                expect(room.locator('.rg-proof')).to_be_visible()
+                tap(label)
+            stage('complete')
+
+        def check_prints(names):
+            expect(room.get_by_text(f'Shell prints · {len(names)}/3',exact=True)).to_be_visible()
+            for name in names:expect(room.get_by_text(name,exact=True)).to_be_visible()
+            assert state()['story']['reedglassCave']=={'lineTied':True,'prints':dict.fromkeys(names,True)}
+
+        nursery([(11,3),(14,2)],take_breaks=True)
+        check_prints(['Ripple'])
+        for loads,names in [([(13,3),(17,4)],['Ripple','Spiral']), ([(14,3),(19,4)],['Ripple','Spiral','Star'])]:
+            tap('Back to Reedglass Reach')
+            check_prints(names[:-1])
+            tap('Enter Bell Nursery');nursery(loads)
+            check_prints(names)
         earned = state()
-        assert earned['story']['reedglassCave']=={'lineTied':True,'prints':{'Ripple':True}}
         assert (earned['gold'],earned['xp'],earned['inventory'])==(19,11,seed['inventory'])
         tap('↑ Surface');expect(cave).to_be_focused()
         page.reload(wait_until='domcontentloaded',timeout=65000)
         cave.tap(timeout=45000);stage('arrival')
         expect(room.get_by_role('button',name='Enter Bell Nursery',exact=True)).to_be_visible()
-        expect(room.get_by_text('Ripple',exact=True)).to_be_visible()
-        assert state()['story']['reedglassCave']==earned['story']['reedglassCave']
+        check_prints(['Ripple','Spiral','Star'])
         assert not errors,errors
-        print(f'PASS {w}×{h}: rest preserves puzzle and success/miss results, full nursery, one print and reload.',flush=True)
+        print(f'PASS {w}×{h}: rest preserves puzzle and success/miss results, three distinct prints without surfacing and after reload.',flush=True)
 
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host,sync_playwright() as pw:

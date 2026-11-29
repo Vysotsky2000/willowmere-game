@@ -49,7 +49,7 @@ window.WillowmereReedglass = {
           css.dataset.reedglassStyle = '';
           document.head.append(css);
         }
-        const {mount} = await import('./room.js?v=rest-result1');
+        const {mount} = await import('./room.js?v=next-brood1');
         if (valid()) mount(root, {read, write, valid, exit, entryKey});
         else exit();
       } catch {
