@@ -6,9 +6,6 @@
 <meta name="theme-color" content="#16251f">
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
-<script src="/battle-music.js?v=score3"></script>
-<script src="/skill-challenge.js?v=grain1"></script>
-<script src="/healer/haunt-foes.js?v=2"></script>
 <script>
 // Keep the illustrated battle route visually separate from the old overworld
 // while its lightweight combat code and images initialize.
@@ -719,6 +716,10 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
  },{once:true});
 })();
 </script>
+<!-- Paint and arm battle recovery before waiting on network scripts. -->
+<script src="/battle-music.js?v=score3"></script>
+<script src="/skill-challenge.js?v=grain1"></script>
+<script src="/healer/haunt-foes.js?v=2"></script>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <!-- Keep level training styles local so battle startup waits on no training stylesheet. -->
 <style id="level-training-style">
