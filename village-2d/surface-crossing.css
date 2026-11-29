@@ -15,6 +15,7 @@
 [data-swim-choices]{display:flex;gap:7px}
 .wm-surface-crossing button{min-height:46px;cursor:pointer;border:1px solid #a8895e;border-radius:9px;color:#fae4b8;background:#2a433e;padding:6px 9px;font:700 14px system-ui,sans-serif}
 [data-swim-choices] button{flex:1;font-size:21px;background:#775b34}
+.wm-surface-crossing button:focus-visible{outline:2px solid #ffe4a6;outline-offset:2px}
 .wm-surface-crossing [data-swim-untimed]{margin-top:7px}
 .wm-swim-feedback{display:block;min-height:20px;margin-top:4px;color:#edd39a}
 @media(prefers-reduced-motion:reduce){.wm-swim-bank,.wm-swim-hero,.wm-swim-wake{transition:none}}

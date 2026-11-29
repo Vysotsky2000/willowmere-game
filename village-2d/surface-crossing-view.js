@@ -55,7 +55,7 @@
     function react(result){
       paint();
       if(!result)return;
-      $('.wm-swim-feedback').textContent=model.view().phase==='landed'?'':({practice:'Good stroke!',strong:'Strong stroke',steady:'Keep going',dip:'You dip under.', 'practice-miss':'Try that stroke again.'})[result]??'';
+      $('.wm-swim-feedback').textContent=['landed','returned'].includes(model.view().phase)?'':({practice:'Good stroke!',strong:'Strong stroke',steady:'Keep going',dip:'You dip under.', 'practice-miss':'Try that stroke again.'})[result]??'';
       pulseAt=performance.now();pulse=result;
       const avatar=$('.wm-swim-hero');
       if(!still&&avatar.animate&&model.view().phase!=='landed'){
@@ -108,7 +108,14 @@
     function step(now){
       if(ended)return;
       if(last&&!document.hidden){
-        const event=model.tick(now-last);if(event)react(event);else updateClock(model.view());
+        const event=model.tick(now-last);
+        if(event){
+          // A timeout replaces the answers without a click. Keep keyboard
+          // focus in the same answer slot, or give it to Try again at the bank.
+          const index=Array.prototype.indexOf.call(choices.children,document.activeElement);
+          react(event);
+          if(index>=0)(choices.children[index]||choices.firstElementChild)?.focus({preventScroll:true});
+        }else updateClock(model.view());
       }
       if(!document.hidden)paintWater(now);
       last=now;frame=requestAnimationFrame(step);

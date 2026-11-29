@@ -44,6 +44,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         page.add_init_script("""Object.defineProperty(document,'hidden',{get:()=>window.__swimHidden===true});
           window.setSwimHidden=value=>{window.__swimHidden=value;document.dispatchEvent(new Event('visibilitychange'));};""")
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('response',lambda r:os._exit(49) if r.status==429 else None)
         seed={'started':True,'story':{'riverDiveLearned':True,'firstNightWarningSeen':True},'inventory':{'riverPerch':True},'hp':4,'maxHp':4,
               'gold':11,'xp':6,'horrorQuiet':True,'villagePosition':{'x':1270,'y':591,'face':'up'}}
         page.add_init_script(f"""if(!sessionStorage.wmSwimSeed){{sessionStorage.wmSwimSeed=1;
@@ -101,11 +102,21 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         page.clock.run_for(90)
         page.clock.fast_forward(2400)
         assert int(clock.inner_text().split()[0]) < int(before.split()[0])
-        for _ in range(3):
+        panel.locator('[data-swim-answer]').first.focus()
+        page.keyboard.press('Tab')
+        expect(panel.locator('[data-swim-answer]').nth(1)).to_be_focused()
+        for _ in range(2):
             page.clock.fast_forward(16000)
+            expect(panel.locator('[data-swim-answer]').nth(1)).to_be_focused()
+        page.clock.fast_forward(16000)
         expect(panel).to_have_attribute('data-phase','returned')
+        expect(panel.get_by_role('button',name='Try again')).to_be_focused()
+        expect(panel.locator('.wm-swim-feedback')).to_be_empty()
+        shot('keyboard-retry')
         assert save()['gold']==11 and save()['xp']==6 and save()['hp']==4
-        panel.get_by_role('button',name='Try again').tap()
+        page.keyboard.press('Enter')
+        expect(panel).to_have_attribute('data-phase','cross')
+        expect(panel.locator('[data-swim-answer]').first).to_be_focused()
         for i in range(5):
             question=panel.locator('[data-swim-prompt]').inner_text()
             if i==3: assert '−' in question
@@ -143,5 +154,5 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         assert save()['story']['riverDiveLearned']
         assert not errors,errors
         ctx.close()
-        print(f'PASS {width}: practice, hidden clock, timing, slower and faster crossings, safe retries, one reward, actual Fish and Dive.')
+        print(f'PASS {width}: practice, hidden clock, timeout keyboard focus, timing, slower and faster crossings, safe retries, one reward, actual Fish and Dive.')
     browser.close()
