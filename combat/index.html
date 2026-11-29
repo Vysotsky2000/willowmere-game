@@ -1467,20 +1467,20 @@ if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
  var blocked=shield==='blocked'||M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4;
  M.animateBattle(blocked?"hero-block":"hero-dodge");
  M.popDamage(blocked?"BLOCK!":"DODGE!","hero");
- M.fightMessage(shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!");
+ M.fightMessage(shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!",shield==='blocked'?2200:undefined);
  await M.wait(450);if(M.battle!==b||M.battleDone)return;
  M.combatQuestion();return;
 }
-if(shield==='expired')M.fightMessage("Time ran out. The strike lands.");
-if(shield==='wrong')M.fightMessage("The shield falters. The strike lands.");
 M.animateBattle("hero-hit");
 var damage=M.incomingDamage(b.enemy.attack);
 M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
+if(shield==='expired')M.fightMessage("Time ran out. You took "+M.frac(damage)+" damage.",2200);
+if(shield==='wrong')M.fightMessage("Block missed. You took "+M.frac(damage)+" damage.",2200);
 M.popDamage("−"+M.frac(damage),"hero");
 await M.wait(280);if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
 if(M.s.hp<=0){M.defeat();return;}
-M.fightMessage("Stay focused. Choose the correct answer to attack.");
+if(shield===null)M.fightMessage("Stay focused. Choose the correct answer to attack.");
 M.combatQuestion();
 };
 M.victory=function(){

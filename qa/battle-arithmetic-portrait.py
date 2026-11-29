@@ -54,10 +54,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     for w, h in ((393, 852), (320, 680)):
         with browser.new_context(viewport=dict(width=w, height=h), is_mobile=True, has_touch=True,
                                  reduced_motion='reduce') as context:
-            for enemy in ('rat', 'hound', 'bellwraith'):
+            for enemy in ((os.environ['WM_BATTLE_ARITH_ENEMY'],) if os.getenv('WM_BATTLE_ARITH_ENEMY') else ('rat', 'hound', 'bellwraith')):
                 page = context.new_page()
                 errors = []
                 page.on('pageerror', lambda exc: errors.append(str(exc)))
+                page.on('response', lambda r: os._exit(49) if r.status==429 else None)
                 bell = enemy == 'bellwraith'
                 story = {'firstBattleLootClaimed': True, 'firstNightWarningSeen': True, 'healerRescued': bell,
                          'tavernQuestComplete': bell, 'libraryQuestComplete': bell, 'outfitterQuestComplete': bell,
@@ -108,10 +109,20 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                             expect(shield).to_be_visible(timeout=15000)
                             expect(shield.locator('[data-shield-clock]')).to_have_text('No time limit')
                             value=calculation(shield.locator('.legacy-shield-frame p').inner_text(),'−')
-                            shield.locator(f'[data-shield-value="{value}"]').tap()
-                            expect(page.locator('#battle-message')).to_contain_text('Shield holds!')
-                            assert page.evaluate("window.MQ.s.hp")==before
+                            if turn==0:
+                                shield.locator(f'[data-shield-value="{value}"]').tap()
+                                assert page.evaluate("window.MQ.s.hp")==before
+                            else:
+                                shield.locator(f'[data-shield-value]:not([data-shield-value="{value}"])').first.tap()
                         page.wait_for_function("t=>window.MQ.battle.questionAt>t",arg=prior)
+                        if turn in (0,3):
+                            outcome=page.locator('#battle-message')
+                            expect(outcome).to_have_class(re.compile(r'\bis-visible\b'))
+                            expect(outcome).to_contain_text('Shield holds!' if turn==0 else 'Block missed.')
+                            after=page.evaluate("window.MQ.s.hp")
+                            assert after==before if turn==0 else after<before
+                            page.wait_for_timeout(700)
+                            expect(outcome).to_have_class(re.compile(r'\bis-visible\b'))
                     answer(page,'+')
                     expect(page.get_by_role('heading',name='Well fought!')).to_be_visible()
                     assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).story.cottageShadeDefeated",KEY)
