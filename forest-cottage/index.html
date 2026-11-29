@@ -120,7 +120,8 @@ const objectiveStops={
  handbell:{x:176,y:1298},keeper:{x:717,y:751}
 };
 function objective(story){
- if(story.cottageComplete)return [null,story.alchemistWorkshopComplete?'Ilya is safe.':'Take Ilya’s bell to the Workshop.'];
+ if(story.cottageComplete)return [null,story.alchemistWorkshopComplete?'Ilya is safe.':
+  story.sisterCompass?'Find your sister’s sketch at the Workshop.':'Take Ilya’s bell to the Workshop.'];
  if(story.cottageShadeDefeated)return ['keeper','Talk to Ilya Thorn.'];
  if(story.cottageBellTuned)return ['handbell','Ring the blue handbell again.'];
  if(story.cottageMirrorHeard)return ['handbell','Examine the blue handbell by the door.'];
@@ -323,9 +324,13 @@ function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();
   : 'I’m Ilya Thorn again! Take this bell to the Alchemist’s Workshop next.')
    +'\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
  [{label:'Find the Workshop',primary:true,act:()=>leave(true)},{label:'Ask about the forest',immediate:true,act:showForestMemory}],art.keeper);return;}
- openDialog('Ilya Thorn','“Welcome back, young traveler. If ever you hear bells from a tree with no branches, remember: the forest is listening. I have not forgotten what you did for me.”',
- [...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
- {label:'Tell me about the old forest',primary:true,immediate:true,act:showForestMemory},{label:'Goodbye'}],art.keeper);
+ const goWorkshop=!s.story.alchemistWorkshopComplete;
+ const line=goWorkshop?(s.story.sisterCompass?'Your sister left a sketch at the Workshop.':'Take my bell to the Workshop.'):
+  '“Hear bells in a bare tree? The forest is listening.”';
+ openDialog('Ilya Thorn',line,[
+ ...(goWorkshop?[{label:'Find the Workshop',primary:true,act:()=>leave(true)}]:[]),
+ ...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
+ {label:'Tell me about the old forest',primary:!goWorkshop,immediate:true,act:showForestMemory},{label:'Goodbye'}],art.keeper);
 }
 function battle(){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-cottage-combat','1');sessionStorage.setItem('willowmere-cottage-foe','bellwraith');sessionStorage.setItem('willowmere-cottage-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
  document.body.style.transition='filter .22s';document.body.style.filter='brightness(.22)';setTimeout(()=>location.assign('/combat/?villageEncounter=bellwraith'),240);}
