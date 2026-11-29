@@ -3,6 +3,8 @@
   'use strict';
   const campaign = typeof module === 'object' && module.exports
     ? require('../village-campaign.js') : root.WillowmereCampaign;
+  const raid = typeof module === 'object' && module.exports
+    ? require('../shop/forge-raid.js') : root.WornShieldRaid;
 
   const libraryRoom = '/house-books/library-interior-v1.webp';
   const paintings = {
@@ -117,6 +119,11 @@
       case 'shop': {
         if (!campaign.canEnter(save, 'shop')) return goal('Open the barred door at the Worn Shield.', 'shieldDoor',
           'I need to open the Worn Shield', 'Look for boards across the shop door. You can pull them off with Strength.');
+        const phase = raid.phase(save);
+        if (phase === 'raid') return goal('Face the raiders at the Worn Shield.', 'torren',
+          'I need to face the raiders', 'The raiders have Torren. Go inside and face them.');
+        if (phase === 'ropes') return goal('Untie Torren by the forge.', 'torren',
+          'I need to untie Torren', 'Walk up to the forge and untie his ropes.');
         if (!story.outfitterQuest) return goal('Ask Torren what needs fixing.', 'torren',
           'I need to find Torren', 'He stands between the sword rack and the old armour. Ask him about repairs.');
         const bench = story.outfitterBench;

@@ -52,6 +52,12 @@ STAGES = {
                               "Worn Shield", "I need to open the Worn Shield",
                               "Look for boards across the shop door. You can pull them off with Strength.",
                               "shelf|cabinet|librarian|bellkeeper"),
+    "raid": Stage({"tavernQuestComplete": True, "libraryQuestComplete": True, "shopDoorOpen": True},
+                  "Worn Shield", "Face the raiders", "I need to face the raiders",
+                  "The raiders have Torren. Go inside and face them.", "buckles|armour|Bellkeeper"),
+    "ropes": Stage({"tavernQuestComplete": True, "libraryQuestComplete": True, "shopDoorOpen": True,
+                    "forgeRescue": "ropes"}, "Worn Shield", "Untie Torren", "I need to untie Torren",
+                   "Walk up to the forge and untie his ropes.", "buckles|armour|Bellkeeper"),
     "clock": Stage({"tavernQuestComplete": True, "libraryQuestComplete": True, "outfitterQuestComplete": True,
                     "cottageVisited": True, "cottageJournalRead": True}, "Bellkeeper", "clock",
                    "I need to fix the stopped clock",
@@ -346,8 +352,11 @@ def main():
     options = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
-        base = f"http://127.0.0.1:{host.server_port}"
-        browser = pw.chromium.launch(executable_path=os.getenv("WM_CHROME"))
+        base = os.getenv("WM_ALDEN_URL", f"http://127.0.0.1:{host.server_port}").rstrip("/")
+        launch = dict(executable_path=os.getenv("WM_CHROME"))
+        if trust := os.getenv("WM_TRUST_HOME"):
+            launch.update(proxy={"server": os.environ["HTTPS_PROXY"]}, env={**os.environ, "HOME": trust})
+        browser = pw.chromium.launch(**launch)
         for width, height in ((393, 852), (320, 680)):
             if options.width and options.width != width:
                 continue

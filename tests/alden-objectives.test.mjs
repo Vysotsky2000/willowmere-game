@@ -49,7 +49,9 @@ test('Alden follows the saved chapter and the next unfinished interaction in eac
     ['libraryCabinetOpen', 'House of Books', /Face the Librarian/],
     ['libraryWraithDefeated', 'House of Books', /Visit the House/],
     ['libraryQuestComplete', 'Worn Shield', /barred door/],
-    ['shopDoorOpen', 'Worn Shield', /Torren/],
+    ['shopDoorOpen', 'Worn Shield', /Face the raiders/],
+    ['forgeRescue', 'Worn Shield', /Untie Torren/],
+    ['forgeRescue:free', 'Worn Shield', /Ask Torren/],
     ['outfitterQuest', 'Worn Shield', /chipped swords/],
     ['outfitterStage', 'Worn Shield', /armour/],
     ['outfitterQuestComplete', 'Bellkeeper’s Cottage', /journal/],
@@ -62,7 +64,8 @@ test('Alden follows the saved chapter and the next unfinished interaction in eac
     ['alchemistWorkshopComplete', 'Alchemist’s Workshop', /survey sketch/]
   ];
   for (const [flag, place, words] of transitions) {
-    save.story[flag] = true;
+    if (flag.startsWith('forgeRescue')) save.story.forgeRescue = flag.includes(':free') ? 'free' : 'ropes';
+    else save.story[flag] = true;
     expectNext(place, words);
   }
 
@@ -80,7 +83,7 @@ test('old saves with grandfathered access and an unfinished earlier chapter keep
   assert.match(alden.objective({story: {healerRescued: true, tavernClueRead: true}}).text, /candle.*table/);
   assert.match(alden.objective({story: {healerRescued: true, libraryPageRead: true}}).text, /Find Mara/);
   assert.match(alden.objective({story: {healerRescued: true, tavernQuestComplete: true,
-    libraryQuestComplete: true, outfitterQuest: 'active', outfitterStage: 1}}).text, /armour/);
+    libraryQuestComplete: true, forgeRescue: 'free', outfitterQuest: 'active', outfitterStage: 1}}).text, /armour/);
 });
 
 test('the first choice and reply show the current landmark without revealing a later library step', () => {
@@ -127,7 +130,7 @@ test('old saves follow the real door and the earliest unfinished chapter on Vill
 
 test('a finished bench or clock puzzle gives its handoff instead of repeating work', () => {
   const story = {healerRescued: true, tavernQuestComplete: true, libraryQuestComplete: true,
-    outfitterQuest: 'active', outfitterBench: {place: 'racks', size: 2, groups: 3}};
+    forgeRescue: 'free', outfitterQuest: 'active', outfitterBench: {place: 'racks', size: 2, groups: 3}};
   const read = () => alden.objective({story});
   assert.match(read().intent, /return the buckles/);
   story.outfitterStage = 1;
