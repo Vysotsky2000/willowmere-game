@@ -9,6 +9,7 @@ const sprite = (name, cls, style = '') =>
   '<img class="' + cls + '" src="' + art + name + '.svg" alt="" draggable="false" style="' + style + '">';
 const percent = n => (100 * n / lastKnot) + '%';
 const motionOK = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const resultPhase = phase => phase === 'drift-result' || phase === 'bell-result';
 
 export function mount(root, {read, write, valid, exit, entryKey}) {
   const book = journal(read());
@@ -64,7 +65,9 @@ export function mount(root, {read, write, valid, exit, entryKey}) {
   }
 
   function airPocket(voluntary) {
-    resumePhase = room === 'reach' ? 'drift' : 'load';
+    // A voluntary break during feedback must return to that result, not
+    // replay a solved lantern current or a bell lift that already saved.
+    resumePhase = voluntary && resultPhase(phase) ? phase : room === 'reach' ? 'drift' : 'load';
     phase = 'rest';
     note = voluntary ? 'The silver ceiling holds a pocket of fresh air.' : 'Your last bubble carried you up to the air pocket.';
     air = maxAir;
@@ -132,7 +135,10 @@ export function mount(root, {read, write, valid, exit, entryKey}) {
   }
 
   function beat() {
-    if (phase === 'rest') return [note, button('resume', 'Try ' + (room === 'reach' ? 'lantern' : 'baskets'), true)];
+    if (phase === 'rest') {
+      const resume = resultPhase(resumePhase) ? 'Back to result' : 'Try ' + (room === 'reach' ? 'lantern' : 'baskets');
+      return [note, button('resume', resume, true)];
+    }
     if (phase === 'arrival' && room === 'reach') {
       const tied = journal(read()).lineTied;
       return [tied ? 'Your lantern line leads through the arch to the Bell Nursery.' : 'A lantern glints inside the black arch.',
@@ -318,6 +324,11 @@ export function mount(root, {read, write, valid, exit, entryKey}) {
     if (action === 'rest') { airPocket(true); return; }
     if (action === 'resume' && phase === 'rest') {
       phase = resumePhase;
+      resumePhase = '';
+      if (resultPhase(phase)) {
+        render(outcome === (phase === 'drift-result' ? 'catch' : 'lifted') ? 'advance' : 'again');
+        return;
+      }
       outcome = '';
       render(phase === 'drift' ? 'ring' : 'basket-0');
       if (phase === 'drift') showDrift();
