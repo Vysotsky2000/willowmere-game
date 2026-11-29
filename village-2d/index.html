@@ -733,7 +733,21 @@
       try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
       // Separate from a roaming launch: no walking counter, starter loot, or Swim cancel.
       const key=profiles.saveKey();
-      setTimeout(()=>{if(profiles.saveKey()===key)location.assign('/combat/?villageEncounter='+campaign.HEALER_AMBUSH_FOE+'&healerAmbush=1');},600);
+      setTimeout(()=>{
+        if(changingCharacter||profiles.saveKey()!==key)return;
+        // If navigation never leaves this document, let the same save retry.
+        // Keep the ambush pending; only combat can settle it.
+        const recover=()=>{
+          encounterRecoveryTimer=0;
+          if(changingCharacter||profiles.saveKey()!==key||!encounter.pending)return;
+          encounter.pending=false;
+          document.body.classList.remove('encountering');
+          toast('The fight didn’t open. Tap Inspect to try again.',4200);
+        };
+        encounterRecoveryTimer=setTimeout(recover,8000);
+        try{location.assign('/combat/?villageEncounter='+campaign.HEALER_AMBUSH_FOE+'&healerAmbush=1');}
+        catch(e){clearTimeout(encounterRecoveryTimer);recover();}
+      },600);
       return true;
     }
     function startSkillCheck(site){
@@ -3879,7 +3893,8 @@
       }
       // Leaving a failed battle is not a win: keep the ambush pending for
       // the next door interaction, but don't send the player straight back.
-      if(new URLSearchParams(location.search).get('battle-return')==='1'||!resumeHealerAmbush())requestAnimationFrame(frame);
+      if(new URLSearchParams(location.search).get('battle-return')!=='1')resumeHealerAmbush();
+      requestAnimationFrame(frame);
     };
     const retryMap=document.querySelector('#retry-map');
     let mapAttempt=0;

@@ -31,9 +31,9 @@ test('Actual village Lock handler saves at dice press, guards duplicate callback
  const a=hero(),b=hero(),calls=[],jobs=[],assignments=[],panels=[];
  let key='a';
  const ctx={
-  encounter:{pending:false},searchCheck:null,closeSheet(){},hero:{x:440,y:568},saveVillagePosition(){},keepPlace(){},route:[],destination:null,pressed:new Set(),keyDirs:new Set(),joystick:null,
+  encounter:{pending:false},encounterRecoveryTimer:0,changingCharacter:false,searchCheck:null,closeSheet(){},hero:{x:440,y:568},saveVillagePosition(){},keepPlace(){},route:[],destination:null,pressed:new Set(),keyDirs:new Set(),joystick:null,
   profiles:{saveKey:()=>key},readProgress:()=>structuredClone(key==='a'?a:b),saveProgress:s=>Object.assign(key==='a'?a:b,s),
-  document:{body:{classList:{add(){}}}},sessionStorage:{removeItem(){}},setTimeout:fn=>jobs.push(fn),location:{assign:s=>assignments.push(s)},toast(){},campaign,
+  document:{body:{classList:{add(){},remove(){}}}},sessionStorage:{removeItem(){}},setTimeout:fn=>jobs.push(fn),location:{assign:s=>assignments.push(s)},toast(){},campaign,
   window:{addEventListener(){},WillowmereSkillChallenge:{open:q=>calls.push(q)}},skillBonus:()=>0,statNumber:Number,openSheet:s=>panels.push(s),levelReady:()=>false,
   site:{id:'healerDoor',skill:'Open Lock',dc:10,xp:5,gold:0,desc:'Lock',success:'Opened'}
  };
@@ -53,6 +53,8 @@ test('Actual village Lock handler saves at dice press, guards duplicate callback
  calls[3].onCancel();calls[3].onComplete(no);assert.equal(jobs.length,1);jobs[0]();
  assert.deepEqual(assignments,['/combat/?villageEncounter=rat&healerAmbush=1']);
  assert.equal(ctx.hero.x,438);assert.equal(ctx.hero.y,563);assert.equal(a.xp,1);
+ assert.equal(jobs.length,2);jobs[1]();assert.equal(ctx.encounter.pending,false);
+ assert.equal(a.story.healerLockAmbush,'pending');
 });
 test('Both combat resolutions settle before saving, with no ordinary outdoor farming and a door return',()=>{
  for(const method of ['victory','defeat']){
