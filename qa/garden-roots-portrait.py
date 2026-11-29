@@ -69,6 +69,7 @@ def at_door(page, xy):
 def road_arrival(page, xy):
     return page.wait_for_function("""([x,y])=>{
         if(location.pathname==='/combat/')return 'encounter';
+        if(document.body.classList.contains('encountering'))return false;
         const w=document.querySelector('#world')?.dataset,h=w?.hero?.split(',').map(Number);
         return h&&w.route==='0'&&Math.hypot(h[0]-x,h[1]-y)<25?'arrived':false;
     }""", arg=xy, timeout=55000).json_value()
@@ -319,21 +320,19 @@ def flowers(page, base):
     button(page, 'Visit the flower bed · Optional').tap()
     expect(button(page, 'Pick a whole flower for Nell')).to_have_count(0)
     expect(page.locator('.garden-words')).to_have_text('Take Nell’s flower to West Cottage.')
-    button(page, 'Follow road to West Cottage').tap()
-    if road_arrival(page, [201, 429]) == 'encounter':
+    # Close the garden and check that the map can resume this optional errand.
+    button(page, 'Leave the garden').tap()
+    objective = map_open(page)
+    expect(objective).not_to_contain_text('Nell')
+    button(page, 'Take flower to Nell · Optional').tap()
+    for _ in range(6):
+        if road_arrival(page, [201, 429]) == 'arrived':
+            break
         finish_beetle(page)
-        # From a roaming interruption use the nearest known road, then tap
-        # the visible cottage (normal zoom and touch input).
         map_open(page)
-        page.locator('[data-map-row="healer"]').tap()
-        page.locator('[data-sheet-action="village-map-follow-healer"]').first.tap()
-        at_door(page, [438, 563])
-        for _ in range(6):
-            page.locator('#zoomout').tap()
-        page.wait_for_timeout(600)
-        tap_point(page, '#world', 201, 397)
-        page.wait_for_function("""()=>{const h=document.querySelector('#world').dataset.hero.split(',').map(Number);
-                                  return Math.hypot(h[0]-201,h[1]-429)<62}""", timeout=40000)
+        button(page, 'Take flower to Nell · Optional').tap()
+    else:
+        raise AssertionError('Nell’s road did not reach her cottage')
     before_payment = story_items(page)
     page.locator('#interact').tap()
     button(page, 'Keep the flower').tap()
@@ -346,6 +345,9 @@ def flowers(page, base):
     assert not earned['inventory']['villagerFlower'] and earned['inventory']['gardenPetal']
     assert not earned['story'].get('lastMorningStage') and not earned['inventory'].get('lastMorningLetter')
     button(page, 'Go back into the night').tap()
+    map_open(page)
+    expect(button(page, 'Take flower to Nell · Optional')).to_have_count(0)
+    button(page, 'Back to the village').tap()
     page.locator('#interact').tap()
     expect(button(page, 'Give her the flower')).to_have_count(0)
     button(page, 'Enter West Cottage').tap()

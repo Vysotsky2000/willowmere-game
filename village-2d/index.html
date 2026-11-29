@@ -1013,7 +1013,7 @@
         const s=readProgress();
         if(!s.story.villagerFlowerAsked||s.story.villagerFlowerDone||!s.inventory.villagerFlower)return;
         const planned=planVillageMapRoute('flowerVillager');
-        if(!planned){toast('Find the cobbled road beside the garden.');return;}
+        if(!planned){toast('Walk to the cobbled road, then try again.');return;}
         closeSheet();route=planned;destination=planned.at(-1);message.textContent='Following the road to West Cottage…';
       }
       if(action==='garden-enter-roots')enterGardenRoots();
@@ -2273,6 +2273,7 @@
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
       const missingRubbing=!active&&!state.inventory?.millRootToken&&!state.story?.sluiceWardenDefeated;
       const guideToStable=!active&&showStableQuestAfterMill(state);
+      const deliverNell=state.inventory?.villagerFlower&&state.story?.villagerFlowerAsked&&!state.story?.villagerFlowerDone;
       const stableButton='<button type="button" class="primary" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>';
       const millButton='<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill'+(guide.sisterLead&&!state.story?.sluiceWardenDefeated?'':' · Optional')+'</button>';
       const objective=active?'Next: '+active.number+'. '+active.name:guide.sisterLead?'Find your sister':'Village quests complete';
@@ -2289,6 +2290,7 @@
         (hunt||tracks?'<g data-western-hunt aria-hidden="true" transform="translate('+huntPin.x+' '+huntPin.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
+        (deliverNell?'<div class="skill-actions"><button type="button" data-sheet-action="garden-follow-nell">Take flower to Nell · Optional</button></div>':'')+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
         (guideToStable?'<div class="skill-actions">'+millButton+'</div>':
