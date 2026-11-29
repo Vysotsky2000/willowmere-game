@@ -155,7 +155,8 @@ export const places = {
 };
 export function roadCrossing(map, x, y, dx) {
   if (map === 'stable' && x <= 10 && Math.abs(y - 354) <= 12 && dx < 0) return 'gate';
-  if (map === 'forest' && x >= 1524 && Math.abs(y - 484) <= 16 && dx > 0) return 'home';
+  // The return opening widens north of the lane; use its actual walkable apron.
+  if (map === 'forest' && x >= 1524 && dx > 0 && feetFree(map, x, y)) return 'home';
   return null;
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

@@ -2,7 +2,7 @@ import { makeRoamSchedule } from './roam-schedule.mjs?v=1';
 import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs?v=survival1';
 import { brushAt, allPassages, openedPassages, crossingEnd, drawHawthorn, hawthorn } from './brush.mjs';
 import { showSurvival } from './survival.mjs?v=oak1';
-import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=survival1';
+import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=return-apron1';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
@@ -476,14 +476,14 @@ function packRideFeed() {
     notice('Feed packed. Ride to the forester’s hut.');
   };
 }
-function act(id) {
+function act(id, crossedRoad = false) {
   if (!id) return;
   if (id === 'horse') {
     const horse = nearbyHorse();
     if (horse) { selected = null; meetHorse(horse, ui); }
     return;
   }
-  if (!nearby(places[id])) {
+  if (!crossedRoad && !nearby(places[id])) {
     navigate(id);
     return;
   }
@@ -825,7 +825,8 @@ function move(dt) {
   }
   const crossing = roadCrossing(scene, hero.x, hero.y, hero.x - old.x);
   if (crossing) {
-    act(crossing);
+    // Walking through a valid road opening also works off its centre marker.
+    act(crossing, true);
     return false;
   }
   if (!trailHistory.length || distance(hero, trailHistory[0]) > 4) {

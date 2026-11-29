@@ -120,6 +120,11 @@ test('the clear lower yard connects to the road while both southern fences stop 
 test('only outward travel on the road crosses between yard and forest', () => {
   assert.equal(roadCrossing('stable', 8, 354, -1), 'gate');
   assert.equal(roadCrossing('forest', 1526, 485, 1), 'home');
+  // The painted apron opens north of the lane’s centre line.
+  for (let y = 420; y <= 530; y++) {
+    assert.equal(roadCrossing('forest', 1524, y, 1), feetFree('forest', 1524, y) ? 'home' : null, 'outward at y=' + y);
+    assert.equal(roadCrossing('forest', 1524, y, -1), null);
+  }
   assert.equal(roadCrossing('stable', 8, 354, 1), null);
   assert.equal(roadCrossing('forest', 1526, 440, 1), null);
   assert.equal(roadCrossing('stable', 41, 354, -1), null);
