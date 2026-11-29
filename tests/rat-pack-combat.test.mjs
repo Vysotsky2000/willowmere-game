@@ -241,3 +241,27 @@ test('Ordinary Dusk Crow distractors are near the missing factor and not obvious
     M.combatQuestion();
   }
 });
+
+test('Switching off a rat rush timer pauses its budget until the player switches it back on', async () => {
+  const h = harness({size: 2}), {M} = h, pack = M.battle.pack;
+  M.answerCombat(M.battle.answer);
+  await h.settle();
+  M.aimRat('runner');
+  assert.equal(pack.chargeId, 'runner');
+  h.advance(1800);
+  M.setRatUntimed(true);
+  h.advance(4000);
+  h.show(false);
+  h.advance(12000);
+  h.show(true);
+  h.advance(5000);
+  M.setRatUntimed(false);
+  assert.equal(packs.remaining(pack, 23800), packs.WINDOW_MS - 1800);
+  assert.equal(packs.elapsed(pack, 23800), 10800, 'pace must not change response speed accounting');
+  assert.match(packs.hint(pack, 23800), /stop Runner/);
+  h.advance(3200);
+  M.answerCombat(M.battle.answer);
+  await h.settle();
+  assert.equal(pack.members[1].hp, 1, 'correct answer still interrupts the rush');
+  assert.equal(packs.remaining(pack, 27000), packs.WINDOW_MS, 'the next round gets its own budget');
+});

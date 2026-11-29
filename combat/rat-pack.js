@@ -20,7 +20,7 @@
     return {
       members, targetId: 'biter', attackerId: null, chargeId: null,
       bow: !!bow, untimed: !!untimed, round: 0, practice: true, message: '',
-      visibleAt: null, elapsed: 0
+      visibleAt: null, elapsed: 0, untimedSince: null, untimedElapsed: 0
     };
   }
 
@@ -58,6 +58,8 @@
     pack.attackerId = null;
     pack.message = '';
     pack.elapsed = 0;
+    pack.untimedElapsed = 0;
+    pack.untimedSince = pack.untimed ? 0 : null;
     pack.visibleAt = hidden ? null : now;
   }
 
@@ -74,8 +76,20 @@
     }
   }
 
+  function setUntimed(pack, untimed, now) {
+    if (pack.untimed === untimed) return;
+    const visibleElapsed = elapsed(pack, now);
+    if (untimed) pack.untimedSince = visibleElapsed;
+    else {
+      pack.untimedElapsed += visibleElapsed - (pack.untimedSince ?? 0);
+      pack.untimedSince = null;
+    }
+    pack.untimed = untimed;
+  }
+
   function remaining(pack, now) {
-    return pack.untimed || pack.practice ? WINDOW_MS : Math.max(0, WINDOW_MS - elapsed(pack, now));
+    return pack.untimed || pack.practice ? WINDOW_MS :
+      Math.max(0, WINDOW_MS - (elapsed(pack, now) - pack.untimedElapsed));
   }
 
   function inReach(pack, rat) {
@@ -114,5 +128,5 @@
     return attacker;
   }
 
-  return Object.freeze({WINDOW_MS, create, beginRound, target, totalHp, aim, elapsed, visibility, remaining, hint, correctAction, hit, counter});
+  return Object.freeze({WINDOW_MS, create, beginRound, target, totalHp, aim, elapsed, visibility, setUntimed, remaining, hint, correctAction, hit, counter});
 });
