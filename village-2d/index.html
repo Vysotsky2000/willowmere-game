@@ -1596,9 +1596,12 @@
       const access=campaign.healerLock(s);
       if(access==='open'){enterHealer();return;}
       if(access==='tools'){
+        const canHunt=pacing.isEarly(s);
         openSheet('<div class="rune">◇</div><h2>The healer’s door is locked</h2><p>Win one outdoor battle to find lockpicks.</p>'+
-          '<div class="skill-actions"><button class="primary" data-sheet-action="show-village-map">Open Village Map</button>'+
-          '<button data-sheet-action="close">Step away</button></div>');
+          '<div class="skill-actions">'+(canHunt?'<button class="primary" data-sheet-action="find-battles">Find battles · Western lane</button>':'')+
+          '<button '+(canHunt?'':'class="primary" ')+'data-sheet-action="show-village-map">Open Village Map</button>'+
+          '<button data-sheet-action="close">Step away</button></div>'+
+          (canHunt?'<p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>':''));
         return;
       }
       if(resumeHealerAmbush(s))return;

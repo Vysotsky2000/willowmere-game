@@ -41,12 +41,13 @@ def exercise(browser, base, size, legacy=False):
             expect(page.get_by_role('heading', name='The healer’s door is locked')).to_be_visible()
             if os.getenv('WM_HEALER_SHOTS'):
                 page.screenshot(path=Path(os.environ['WM_HEALER_SHOTS'])/f'{size[0]}-locked-door.png')
-            button('Open Village Map').tap()
+            expect(button('Open Village Map')).to_be_visible()
+            hunt = page.locator('#sheet-content').get_by_role('button', name='Find battles · Western lane')
         else:
             button('Create and play').first.tap()
             expect(page.locator('#message')).to_have_text('Tap Village Map, then Find battles to get lockpicks.')
             page.locator('#village-map').tap()
-        hunt = objective.get_by_role('button', name='Find battles · Western lane')
+            hunt = objective.get_by_role('button', name='Find battles · Western lane')
         expect(hunt).to_be_visible()
         hunt.tap()
         page.wait_for_url('**/combat/**', timeout=30000)
