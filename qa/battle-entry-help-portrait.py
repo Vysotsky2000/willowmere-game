@@ -30,24 +30,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             s = dict(started=True, level=6, xp=72, hp=5, gold=14, horrorQuiet=True,
                      story={'healerRescued': True, 'firstNightWarningSeen': True},
                      villagePosition={'x': 13, 'y': 781, 'face': 'left'})
+            if action == 'ambush-return':
+                s.update(level=1, xp=0, story={'healerLockAmbush':'pending', 'healerLockFailures':2},
+                         inventory={'lockpickTools':True, 'healerCottageMap':True},
+                         villagePosition={'x':438, 'y':563, 'face':'up'})
             page.add_init_script(f"""Math.random=()=>.13;if(!sessionStorage.wmEntrySeed){{
                 sessionStorage.wmEntrySeed='1';
                 localStorage.setItem('willowmere-selected-character-v1','1');
                 localStorage.setItem('{SAVE}',{json.dumps(json.dumps(s))});
             }}""")
-            page.goto(base+'/village-2d/',wait_until='domcontentloaded')
-            page.wait_for_function("document.querySelector('#world').dataset.hero")
-            page.wait_for_timeout(500)
+            if action != 'ambush-return':
+                page.goto(base+'/village-2d/',wait_until='domcontentloaded')
+                page.wait_for_function("document.querySelector('#world').dataset.hero")
+                page.wait_for_timeout(500)
             page.route('**/profile-saves.js*', lambda route: route.abort() if '/combat/' in route.request.frame.url else route.continue_())
             combat = base+'/combat/?villageEncounter=crow'
             if action == 'ambush-return':
-                page.evaluate("""key=>{
-                    const state=JSON.parse(localStorage.getItem(key));
-                    state.story={healerLockAmbush:'pending',healerLockFailures:2};
-                    state.inventory={lockpickTools:true};
-                    state.villagePosition={x:438,y:563,face:'up'};
-                    localStorage.setItem(key,JSON.stringify(state));
-                }""", SAVE)
                 combat=base+'/combat/?villageEncounter=rat&healerAmbush=1'
             if action == 'retry':
                 # Travel in the actual map and capture its pending message.
@@ -81,6 +79,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 if action=='ambush-return':
                     assert 'battle-return=1' in page.url
                     assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).story.healerLockAmbush",SAVE)=='pending'
+                    expect(page.locator('#message')).to_have_text('Tap Inspect to face the Forest Rat.', timeout=3500)
+                    expect(page.locator('#interact')).to_be_visible()
+                    expect(page.locator('#interact')).to_have_text('Inspect')
+                    page.locator('#interact').tap()
+                    page.wait_for_url('**/combat/?villageEncounter=rat&healerAmbush=1')
+                    expect(page.locator('#combat-question .question')).to_be_visible(timeout=20000)
             assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).gold",SAVE)==14
             print(f'PASS {width} {action}: pending message or missing-script screen, usable next action, save intact',flush=True)
             ctx.close()

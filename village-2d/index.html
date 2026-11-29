@@ -2175,8 +2175,10 @@
       if(!pacing.isEarly(state)||campaign.canEnter(state,'healer'))return movement;
       if(state.inventory?.lockpickTools){
         const [x,y]=healerDoorCheck.entry;
-        if(state.story?.healerLockAmbush==='spent'&&position&&Math.hypot(position.x-x,position.y-y)<18){
-          return 'Tap Inspect to try the lock again.';
+        if(position&&Math.hypot(position.x-x,position.y-y)<18){
+          const ambush=campaign.healerLockProgress(state).ambush;
+          if(ambush==='pending')return 'Tap Inspect to face the Forest Rat.';
+          if(ambush==='spent')return 'Tap Inspect to try the lock again.';
         }
         return 'Tap Village Map. Follow the road to the healer’s door.';
       }
