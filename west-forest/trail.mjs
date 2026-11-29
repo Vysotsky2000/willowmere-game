@@ -323,6 +323,8 @@ function targetId() {
   const main = active()[0];
   if (nearbyHorse()) return 'horse';
   if (main && nearby(places[main])) return main;
+  // At the threshold, offer the door even if the herd quest points elsewhere.
+  if (scene === 'stable' && nearby(places.doorway)) return 'doorway';
   if (places.hayBale && nearby(balePlace)) return 'hayBale';
   if (!main) return Object.keys(places).find(id => places[id].map === scene && nearby(places[id])) || null;
   return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
