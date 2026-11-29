@@ -19,6 +19,8 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 .top{position:fixed;top:calc(9px + env(safe-area-inset-top));left:9px;right:9px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;pointer-events:none}.top button{grid-row:1;justify-self:end;pointer-events:auto}
 .objective{grid-row:2;grid-column:1;justify-self:start;max-width:min(235px,72vw);margin:0;padding:7px 10px;border:1px solid #9e885f;border-radius:9px;background:#132128eb;color:#f3ddad;font:650 12px/1.35 system-ui,sans-serif;box-shadow:0 4px 10px #0007}
 .top #leave{grid-column:2}
+#retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%);min-height:45px}
+#retry-painting[hidden]{display:none}
 .top .walk-guide{grid-column:2;grid-row:2;align-self:start;min-height:45px;background:linear-gradient(145deg,#594a32,#232c2c);border-color:#a79064}.walk-guide[hidden]{display:none}
 .note{grid-column:1/-1}.top:not(:has(.walk-guide:not([hidden]))) .objective{grid-column:1/-1}
 .bottom{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 10px;pointer-events:none}.actions{pointer-events:auto;display:flex;flex-direction:column;gap:9px}.actions button{min-width:90px}#interact{background:linear-gradient(145deg,#806236,#31352f);border-color:#e3c48f;box-shadow:0 0 20px #edbc5742}
@@ -62,6 +64,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 </head>
 <body>
 <canvas id="scene" aria-label="Explore the Bellkeeper's Cottage. Drag the joystick, use arrow keys, or tap the floor to walk."></canvas>
+<button id="retry-painting" type="button" hidden>Retry cottage</button>
 <div class="top"><p id="hint" class="objective" role="status" aria-live="polite">Entering the cottage…</p><button id="leave">↶ Village</button><button id="walk-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Walk there</button><button id="workshop-guide" class="walk-guide" aria-describedby="hint" type="button" hidden>Find the Workshop</button><div id="note" class="note" role="status"></div></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="face-small-echo" type="button" hidden>Fight small echo</button><button id="face-echo" type="button" hidden>Face a bell echo</button><button id="character">✦ Hero</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Painted story illustration" hidden>
@@ -94,7 +97,7 @@ const guide=document.querySelector('#walk-guide'),workshopGuide=document.querySe
 const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
 const echoButton=document.querySelector('#face-echo');
 const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v1.svg',wraith:'./bellwraith-v1.svg'};
-const map=new Image();map.src=art.room;const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
+const map=new Image();const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
  s.story={cottageVisited:false,cottageJournalRead:false,cottageClockSet:false,cottageMirrorHeard:false,cottageBellTuned:false,cottageShadeDefeated:false,cottageComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
 // This is earned after the outfitter's repair quest. Existing cottage saves
@@ -406,8 +409,23 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||w
  if(hint.textContent!==nextHint)hint.textContent=nextHint;
  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.cottageComplete);
 }
-map.onload=()=>{foreground=fore.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(!s.story.cottageVisited){s.story.cottageVisited=true;save(s);openDialog('The cottage among the pines','Read the journal on the workbench. In the dark, a voice whispers, “Remember my name.”',[{label:'Search the workshop',primary:true}],art.room);}else if(s.story.cottageShadeDefeated&&!s.story.cottageComplete){toast('The mirror has opened. Speak to the bellmaker.');}else toast('The Bellkeeper’s Cottage · Tap the floor or use WALK.');};
-map.onerror=()=>{hint.textContent='The cottage painting could not load. Refresh to retry.';toast('The cottage painting failed to load. Refresh to retry.');};
+map.onload=()=>{foreground=fore.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(!s.story.cottageVisited){s.story.cottageVisited=true;save(s);openDialog('The cottage among the pines','Read the journal on the workbench. In the dark, a voice whispers, “Remember my name.”',[{label:'Search the workshop',primary:true}],map.src);}else if(s.story.cottageShadeDefeated&&!s.story.cottageComplete){toast('The mirror has opened. Speak to the bellmaker.');}else toast('The Bellkeeper’s Cottage · Tap the floor or use WALK.');};
+const retryPainting=document.querySelector('#retry-painting');
+let paintingAttempt=0;
+function loadPainting(){
+ retryPainting.hidden=true;
+ hint.textContent='Entering the cottage…';
+ const url=new URL(art.room,location.href);
+ if(paintingAttempt)url.searchParams.set('retry',Date.now()+'-'+paintingAttempt);
+ paintingAttempt++;
+ map.src=url.href;
+}
+map.onerror=()=>{
+ hint.textContent='Try again or return to the village.';
+ retryPainting.hidden=false;
+};
+retryPainting.onclick=loadPainting;
+loadPainting();
 })();
 </script>
 </body>
