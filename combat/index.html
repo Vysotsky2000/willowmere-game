@@ -718,7 +718,6 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 </script>
 <!-- Paint and arm battle recovery before waiting on network scripts. -->
 <script src="/battle-music.js?v=score3"></script>
-<script src="/skill-challenge.js?v=grain1"></script>
 <script src="/healer/haunt-foes.js?v=2"></script>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
 <!-- Keep level training styles local so battle startup waits on no training stylesheet. -->
@@ -1015,8 +1014,29 @@ climb:["Climb",13,"The old stone tower wall has narrow handholds."]
 };
 if(data[id])M.skillCheck(id,data[id][0],data[id][1],data[id][2]);
 };
+// The old skill dialog alone needs the wooden d20 renderer; ordinary battles
+// and level training can begin even if that separate resource is slow.
+var legacyDiceLoad=null;
+function legacyDice(){
+ const ready=window.WillowmereSkillChallenge;
+ if(ready?.present)return Promise.resolve(ready);
+ if(!legacyDiceLoad)legacyDiceLoad=new Promise(resolve=>{
+  const script=document.createElement('script');
+  const finish=()=>{
+   script.onload=null;script.onerror=null;
+   script.remove();
+   legacyDiceLoad=null;
+   const dice=window.WillowmereSkillChallenge;
+   resolve(dice?.present?dice:null);
+  };
+  script.onload=finish;script.onerror=finish;
+  script.src='/skill-challenge.js?v=grain1';
+  document.head.append(script);
+ });
+ return legacyDiceLoad;
+}
 M.skillCheck=function(id,skill,dc,description){
-window.WillowmereSkillChallenge.preload();
+legacyDice().then(dice=>dice?.preload());
 var roll=M.dice(20),bonus=M.skillBonus(skill),total=roll+bonus;
 M.pendingQuiz={kind:"skill",id:id,skill:skill,dc:dc,roll:roll,bonus:bonus,correct:total};
 M.open('<span class="badge">D20 SKILL CHECK</span><h2>'+M.esc(skill)+'</h2><p>'+M.esc(description)+'</p><div class="math-box"><div class="equation">'+roll+' '+(bonus<0?"− ":"+ ")+Math.abs(bonus)+' = ?</div><small>Dice: '+roll+' · Bonus: '+M.signed(bonus)+' · Difficulty: '+dc+'</small></div>'+M.answerButtons(total,"data-quiz-answer")+'<div id="quiz-status"></div>',true);
@@ -1024,6 +1044,23 @@ M.open('<span class="badge">D20 SKILL CHECK</span><h2>'+M.esc(skill)+'</h2><p>'+
 M.answerQuiz=function(value){
 var q=M.pendingQuiz;if(!q)return;
 if(Number(value)!==q.correct){M.$("quiz-status").innerHTML='<p class="warning">Try the calculation again. The dice do not change.</p>';return;}
+if(q.kind==="skill"&&!window.WillowmereSkillChallenge?.present){
+ const status=M.$("quiz-status");
+ if(!status||q.waitingForDice)return;
+ q.waitingForDice=true;
+ status.textContent='Loading the dice…';
+ const slow=setTimeout(()=>{
+  if(M.pendingQuiz===q&&status.isConnected)status.textContent='Still loading the dice. You can close this check.';
+ },7000);
+ legacyDice().then(dice=>{
+  clearTimeout(slow);
+  q.waitingForDice=false;
+  if(M.pendingQuiz!==q||!status.isConnected)return;
+  if(dice)M.answerQuiz(value);
+  else status.textContent='Dice didn’t load. Tap your answer to retry.';
+ });
+ return;
+}
 M.pendingQuiz=null;
 if(q.kind==="potion"){
 M.s.quest="tonic";M.gainXP(2);M.save();M.hud();
