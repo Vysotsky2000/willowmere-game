@@ -22,6 +22,15 @@ def check(browser,base,width,height,bow=False):
     s['shopOwned']={'patched-boots':True}
     if bow:s['shopOwned']['shortbow']=True;s['shopEquip']={'weapon':'shortbow'}
     p.add_init_script(f"""if(!sessionStorage.raidSeed){{sessionStorage.raidSeed=1;localStorage.setItem('willowmere-selected-character-v1','1');localStorage.setItem('{KEY}',{json.dumps(json.dumps(s))});}}""")
+    p.add_init_script("""if(location.pathname==='/shop/'){
+      const observe=new MutationObserver(()=>{
+        const guide=document.querySelector('#repair-guide'), objective=document.querySelector('#objective');
+        if(!guide || !objective)return;
+        if(!guide.textContent.trim())window.emptyGuideHidden=objective.hidden;
+        observe.disconnect();
+      });
+      observe.observe(document,{subtree:true,childList:true});
+    }""")
     p.goto(base+'/village-2d/',wait_until='domcontentloaded')
     expect(p.locator('#world')).to_have_attribute('data-hero','602,803',timeout=45000)
     p.locator('#interact').tap()
@@ -39,7 +48,9 @@ def check(browser,base,width,height,bow=False):
         if d:=os.getenv('WM_WORN_RAID_SHOTS'):p.screenshot(path=Path(d)/f'{width}-{tag}.png')
     shot('taunt')
     def enter():
-        guide.tap();expect(p).to_have_url(re.compile(r'/combat/\?villageEncounter=forge-raiders'))
+        expect(guide).to_have_text('Face the raiders')
+        assert p.evaluate('window.emptyGuideHidden') is True, 'blank raid action exposed before setup'
+        guide.tap();expect(p).to_have_url(re.compile(r'/combat/\?villageEncounter=forge-raiders'),timeout=25000)
         stage=p.locator('.forge-fight');expect(stage).to_be_visible(timeout=30000)
         p.wait_for_function("Array.from(document.querySelectorAll('.forge-fight img')).every(i=>i.naturalWidth>0)",timeout=20000)
         return stage
