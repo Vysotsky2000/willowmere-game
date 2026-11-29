@@ -11,20 +11,20 @@
   }
   function mount({scene,closeButton,valid,read,write}){
     scene.innerHTML='<canvas class="fish-surface" aria-hidden="true"></canvas>'+
-      '<h2 class="fish-heading" id="fish-rule" aria-live="polite"></h2>'+
+      '<h2 class="fish-heading" id="fish-rule" aria-live="polite"></h2><p class="fish-slip" role="status"></p>'+
       '<div class="fish-field" role="group" aria-labelledby="fish-rule"></div>'+
       '<img class="fish-net" src="./fishing-landing-net.svg" alt="" hidden>'+
       '<div class="fish-prize" hidden></div><canvas class="fish-die" width="320" height="320" hidden aria-hidden="true"></canvas>'+
       '<div class="fish-footer" hidden><p class="fish-detail" role="status"></p><button class="fish-action" type="button"></button></div>';
     const get=selector=>scene.querySelector(selector);
     const water=root.WillowmereFishingWater.surface(get('.fish-surface'));
-    const heading=get('.fish-heading'),field=get('.fish-field'),net=get('.fish-net'),prize=get('.fish-prize');
+    const heading=get('.fish-heading'),field=get('.fish-field'),net=get('.fish-net'),prize=get('.fish-prize'),slip=get('.fish-slip');
     const die=get('.fish-die'),dieContext=die.getContext('2d');
     const footer=get('.fish-footer'),detail=get('.fish-detail'),action=get('.fish-action');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const dialog=scene.closest('[role="dialog"]'),oldTitle=dialog.getAttribute('aria-label'),oldClose=closeButton.getAttribute('aria-label');
     dialog.setAttribute('aria-label','Fishing');closeButton.setAttribute('aria-label','Put down the rod');
-    let run,frameId,previous=null,time=0,smoothed=0,tug=0,landing=0,rollTime=0;
+    let run,frameId,previous=null,time=0,smoothed=0,tug=0,landing=0,rollTime=0,slipTimer;
     let bob={x:.56,y:.49},landingFrom=bob,load=null,rolling=false,saveFailed=false;
     function layout(){
       const slots=scene.clientHeight<540?wideSlots:tallSlots;
@@ -34,7 +34,11 @@
         b.style.setProperty('--y',y+'%');
       });
     }
+    function clearSlip(){
+      clearTimeout(slipTimer);slip.textContent='';
+    }
     function wave(){
+      clearSlip();
       heading.textContent='Pop multiples of '+run.table+'.';
       const buttons=run.bubbles.map((n,i)=>{
         const b=document.createElement('button');
@@ -48,6 +52,7 @@
       field.replaceChildren(...buttons);layout();
     }
     function note(title,line,button){
+      clearSlip();
       heading.textContent=title;detail.textContent=line;action.textContent=button;
       footer.hidden=false;
     }
@@ -77,8 +82,11 @@
       else if(result==='wave')wave();
       else if(result==='landing'){
         scene.dataset.stage='landing';landingFrom=bob;net.hidden=false;
-        field.replaceChildren();heading.textContent='';
-      }
+        field.replaceChildren();clearSlip();heading.textContent='';
+      }else if(result==='slip'){
+        clearTimeout(slipTimer);slip.textContent='Not a multiple of '+run.table+'.';
+        slipTimer=setTimeout(clearSlip,1700);
+      }else if(result==='pull')clearSlip();
       if(event.detail===0&&field.firstElementChild)field.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }
     function netPosition(t){
@@ -155,7 +163,7 @@
     const observer=new ResizeObserver(layout);observer.observe(scene);
     cast();
     return {destroy(){
-      cancelAnimationFrame(frameId);document.removeEventListener('visibilitychange',visibility);
+      clearSlip();cancelAnimationFrame(frameId);document.removeEventListener('visibilitychange',visibility);
       observer.disconnect();water.destroy();field.removeEventListener('click',pop);action.removeEventListener('click',retry);
       dialog.setAttribute('aria-label',oldTitle);closeButton.setAttribute('aria-label',oldClose);
     }};

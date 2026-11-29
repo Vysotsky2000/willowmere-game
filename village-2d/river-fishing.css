@@ -29,6 +29,11 @@
   content:"";display:block;margin:11px auto 0;width:64px;height:1px;
   background:linear-gradient(90deg,transparent,#e3c79e,transparent)
 }
+.sheet .fish-slip{
+  position:absolute;z-index:4;top:max(15%,89px);left:0;width:100%;
+  margin:0;text-align:center;pointer-events:none;color:#f8dfb7;
+  font:600 16px/1.25 system-ui,sans-serif;text-shadow:0 1px 4px #07141b,0 0 9px #07141b
+}
 .sheet button.fish-bubble{
   position:absolute;left:var(--x);top:var(--y);width:clamp(55px,17vw,73px);height:clamp(55px,17vw,73px);
   min-height:0;padding:0;border:0;border-radius:49% 51% 51% 48%;background:transparent;
