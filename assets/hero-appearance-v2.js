@@ -18,7 +18,12 @@
   const armour=Number(s?.armor)||0;return armour>=3?'old':armour>=2?'mail':armour>=1?'leather':'cloth';
  }
  // Begin the saved outfit while the scenery loads, not the two unworn versions.
- loadOutfit(outfit(state()));
+ // The regular combat scene has its own atlas. Rat bow animations still
+ // benefit from waking the existing walking atlas before the first shot.
+ const deferWalkArt=typeof document!=='undefined'&&document.currentScript?.hasAttribute('data-defer-walking-art')&&
+  document.documentElement.classList.contains('encounter-route')&&
+  new URLSearchParams(location.search).get('villageEncounter')!=='rat';
+ if(!deferWalkArt)loadOutfit(outfit(state()));
  function atlas(s,fallback){const i=loadOutfit(outfit(s||state()));return i&&i.complete&&i.naturalWidth?i:typeof fallback==='function'?fallback():fallback;}
  // Anchors measured on the painted poses in a 150-unit square, relative to
  // the top-left of each frame. The caller mirrors this space for left travel.
@@ -28,14 +33,18 @@
  // anchored to each painted walking pose in the same 150-unit frame space.
  const bowHandX=[[104,104,103,103],[86,84,86,85],[53,51,54,52]];
  let fieldBow;
- const fittings=new Image();
- fittings.decoding='async';
- fittings.src='/assets/hero-fittings-v1.svg';
+ let fittings;
+ function loadFittings(){
+  if(!fittings){fittings=new Image();fittings.decoding='async';fittings.src='/assets/hero-fittings-v1.svg';}
+  return fittings;
+ }
+ if(!deferWalkArt)loadFittings();
  // Each 128px atlas cell has a centered, aspect-preserving cutout.
  function fitting(ctx,column,row,x,y,w,h){
   ctx.drawImage(fittings,column*128,row*128,128,128,x-w/2,y,w,h);
  }
  function paintedGear(ctx,s,gear,row,frame,height){
+  loadFittings();
   if(!fittings.complete||!fittings.naturalWidth)return;
   ctx.save();
   ctx.scale(height/150,height/150);
