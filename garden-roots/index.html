@@ -14,6 +14,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 #interact[hidden],#find-mill[hidden],#dialog-shade[hidden]{display:none}.note{position:fixed;z-index:4;top:88px;left:50%;transform:translateX(-50%);max-width:82%;padding:10px 14px;text-align:center;border:1px solid #a48658;border-radius:10px;background:#081722ec;color:#e8d9c2;font:13px/1.45 system-ui,sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.note.show{opacity:1}
 #dialog-shade{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:14px;background:#020814da;backdrop-filter:blur(4px)}
 .dialog{width:min(540px,100%);max-height:92dvh;overflow-y:auto;padding:15px;border:1px solid #bfa577;border-radius:15px;background:linear-gradient(155deg,#1e3036,#0b1722);box-shadow:0 24px 58px #000d}
+#retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%)}
+#retry-painting[hidden]{display:none}
 #hint{position:fixed;left:10px;padding:7px 9px;border:1px solid #ae986a;border-radius:8px;font:650 13px/1.4 system-ui,sans-serif;pointer-events:none}
 /* The reward is a readable paper copy, not a second puzzle. */
 
@@ -30,6 +32,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <button type="button" id="wall-target" aria-label="Touch the copper ring" hidden></button>
 <div id="hint" role="status">Loading beneath the stone wall…</div>
 <div class="heading"><button id="leave">↶ Village</button></div>
+<button id="retry-painting" type="button" hidden>Retry garden</button>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="find-mill" hidden>Find the Old Mill</button><button id="interact" hidden>Inspect</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><h2 id="dialog-title" tabindex="-1"></h2>
@@ -270,8 +273,18 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
  }
  map.onload=()=>{wall=wallArt.create(map,quest.puzzle);layers=foreground.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(frame);};
- map.onerror=()=>{hint.textContent='The roots painting could not load.';};
- window.WillowmereSceneRaster.load(map,'./scene-raster.json');
+ const retryPainting=$('retry-painting');
+ function loadPainting(){
+  retryPainting.hidden=true;
+  hint.textContent='Loading beneath the stone wall…';
+  window.WillowmereSceneRaster.load(map,'./scene-raster.json');
+ }
+ map.onerror=()=>{
+  hint.textContent='Try again or return to the village.';
+  retryPainting.hidden=false;
+ };
+ retryPainting.onclick=loadPainting;
+ loadPainting();
  document.addEventListener('visibilitychange',()=>{if(document.hidden){disableMotion();persist();}last=performance.now();});
  addEventListener('pagehide',persist);
 })();
