@@ -362,7 +362,18 @@ function walkToObjective(id){
 guide.onclick=()=>walkToObjective(objective(read().story)[0]);
 joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
-addEventListener('keydown',e=>{if(bellCheckOpen||smallEchoes?.isOpen()||window.WillowmereClockEcho?.isOpen())return;if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}if(!shade.hidden)return;const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}});
+addEventListener('keydown',e=>{
+ if(e.defaultPrevented||bellCheckOpen||smallEchoes?.isOpen()||window.WillowmereClockEcho?.isOpen()||
+    document.querySelector('.wmi-veil:not([hidden])'))return;
+ if(e.key==='Escape'){if(!shade.hidden)closeDialog();else leave();return;}
+ if(!shade.hidden)return;
+ const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}
+ // A focused control owns Enter and Space, even when a room prop is nearby.
+ if((e.key==='Enter'||e.key===' ')&&near){
+  if(e.target instanceof Element&&e.target.closest('button,a[href],input,select,textarea,summary,[contenteditable="true"]'))return;
+  e.preventDefault();interactHere();
+ }
+});
 addEventListener('keyup',e=>{if(keyMap[e.key])keys.delete(keyMap[e.key]);});
 function release(){joystick?.reset();keys.clear();}addEventListener('blur',release);document.addEventListener('visibilitychange',()=>{release();if(document.hidden)persist();last=performance.now();});
 let pointer=null;const worldPoint=(x,y)=>({x:(x-innerWidth/2)/zoom+cam.x,y:(y-innerHeight/2)/zoom+cam.y});
