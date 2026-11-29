@@ -2,6 +2,7 @@
 
 CHROMIUM=/path/to/chromium python qa/combat-first-sprite-portrait.py /tmp/willowmere-sprites
 Use --root and --baseline with an unmodified checkout to reproduce the old draw sequence.
+--check-tables exercises the ordinary crow fight and the separate Clarity Potion route.
 """
 import argparse
 import asyncio
@@ -118,18 +119,20 @@ async def answer(page):
     return text
 
 
-async def sample(browser, host, out, width, case, mode, baseline, check_tables=False):
-    tag = f'{width}-{case}-{mode}'
+async def sample(browser, host, out, width, case, mode, baseline, check_tables=False, clarity=False):
+    tag = f'{width}-{case}-{mode}' + ('-clarity' if clarity else '')
     expected = EXPECTED[case]
     ctx = await browser.new_context(viewport={'width': width, 'height': 680 if width == 320 else 852},
                                     has_touch=True, is_mobile=True, device_scale_factor=1, user_agent=ANDROID)
     page = await ctx.new_page()
     page.set_default_timeout(14000)
-    errors, requests, library_art = [], [], []
+    errors, requests, library_art, nest_requests = [], [], [], []
     def record_library_art(req):
         path = urlparse(req.url).path
         if path in (ART['shelf'], ART['book']) and urlparse(req.frame.url).path == '/combat/':
             library_art.append(path)
+        if path == '/crow-nest.js':
+            nest_requests.append(path)
     page.on('request', record_library_art)
     page.on('pageerror', lambda error: errors.append(str(error)))
     release, intercepted = asyncio.Event(), asyncio.Event()
@@ -151,6 +154,8 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
     # and rendering use the game as shipped. No combat URLs or debug controls.
     roll = {'crow': .57, 'hound': .97, 'slime': .01, 'pack': .25, 'shelf': 0, 'book': 0}[case]
     state = hero(case)
+    if clarity:
+        state['clarityPotion'] = {'bottle': True}
     await page.add_init_script(f"""if(location.pathname==='/village-2d/'){{
       if(!localStorage.getItem('{SAVE}')){{localStorage.setItem('{SAVE}',{json.dumps(json.dumps(state))});
         localStorage.setItem('willowmere-selected-character-v1','1');}}
@@ -161,6 +166,12 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
     try:
         await page.goto(host+'/village-2d/', wait_until='domcontentloaded')
         await expect(page.locator('#village-map')).to_be_enabled(timeout=35000)
+        if clarity:
+            await page.get_by_role('button', name='Open hero collection and equipment').tap()
+            await page.get_by_role('button', name='Finds', exact=True).tap()
+            await page.get_by_role('button', name='Drink', exact=True).tap()
+            await expect(page.get_by_text('Ready for your next Dusk Crow fight.', exact=True)).to_be_visible()
+            await page.get_by_role('button', name='Close inventory').tap()
         if case in ('shelf','book'):
             await page.locator('#interact').tap()
             await page.wait_for_url('**/house-books/')
@@ -242,8 +253,13 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
                 multiplier=factor(current)
                 assert 6<=multiplier<=9 and multiplier not in seen,(case,seen,current)
                 seen.append(multiplier)
-                if case=='crow' and len(seen)==1:
-                    await expect(page.locator('#cn-src')).to_contain_text('Bundle of 4')
+                if case=='crow' and len(seen)==1 and not baseline:
+                    if clarity:
+                        await expect(page.locator('#cn-src')).to_contain_text('Bundle of 4')
+                        await expect(page.locator('#cn-total')).to_contain_text('Clarity')
+                    else:
+                        await expect(page.locator('#cn-src')).to_have_count(0)
+                        await expect(page.locator('[data-combat-answer]:visible')).to_have_count(3)
                 if len(seen)==1:await page.screenshot(path=out/(tag+'-table.png'))
                 if len(seen)<3:await answer(page)
         exercise = await answer(page)
@@ -262,6 +278,8 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
             if mode=='failed':
                 assert not any(f['enemy'] for f in after), tag
         assert not errors, errors
+        if case=='crow' and not baseline:
+            assert nest_requests == (['/crow-nest.js'] if clarity else []), (tag, nest_requests)
         if case in ('shelf','book') and not baseline:
             assert library_art == [ART[case]], library_art
         first = next((f for f in after if expected in f['enemy']), None)
@@ -300,11 +318,14 @@ async def main(args, base):
             launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
         browser = await pw.chromium.launch(**launch)
         sem = asyncio.Semaphore(2)
-        async def job(width, case, mode):
+        async def job(width, case, mode, clarity=False):
             async with sem:
-                await sample(browser, base, args.out, width, case, mode, args.baseline, args.check_tables)
+                await sample(browser, base, args.out, width, case, mode, args.baseline, args.check_tables, clarity)
         try:
-            await asyncio.gather(*(job(w,c,m) for c in args.cases for m in args.modes for w in args.widths))
+            jobs = [job(w,c,m) for c in args.cases for m in args.modes for w in args.widths]
+            if args.check_tables and not args.baseline and 'crow' in args.cases:
+                jobs.extend(job(w,'crow',m,clarity=True) for m in args.modes for w in args.widths)
+            await asyncio.gather(*jobs)
         finally:
             await browser.close()
 
