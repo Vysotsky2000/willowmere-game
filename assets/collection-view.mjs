@@ -65,6 +65,9 @@ export function togglePin(s, kind, id, inventory, archive, progress) {
 
 const pictures = {lockpickTools:'/healer/lockpicks-discovery-v1.webp', riverPerch:'/village-2d/fishing-river-perch-v1.svg'};
 export function art(item) {
+  if (item.kind==='find' && item.picture?.startsWith('/assets/pocket-finds/')) {
+    return '<img class="wc-art" alt="" loading="lazy" src="'+escape(item.picture)+'">';
+  }
   const plates = [
     ['wc-medal',3,item.kind==='badge' ? medals.indexOf(item.id) : -1],
     ['wc-relic',3,relics.indexOf(item.id)],

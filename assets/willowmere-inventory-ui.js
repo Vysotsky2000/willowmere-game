@@ -13,7 +13,7 @@
   const dressingButton='<button type="button" data-wmi-tab="dressing">Dressing Room</button>';
   const inVillage=!!document.querySelector('#village-map');
   async function loadCabinet(){
-    const [view]=await Promise.all([import('./collection-view.mjs'),
+    const [view]=await Promise.all([import('./collection-view.mjs?v=road-finds1'),
       window.WillowmereLetters || import('../village-2d/letters.js'),
       window.WillowmereBadgeProgress || import('../badges/progress.js?v=trail-rider1')]);
     cabinet=view;
