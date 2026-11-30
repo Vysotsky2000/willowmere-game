@@ -58,6 +58,48 @@ test('existing heroes resume from clue bits and keep independently earned garden
  assert.equal(chase.rescue(testHero),true);assert.deepEqual([testHero.xp,testHero.gold],[11,10]);
 });
 
+test('a completed hero can resume a private replay at each of the five fights and earn no second reward',()=>{
+ const real=fresh();
+ Object.assign(real.story,{alchemistChase:{beat:'done',step:0},alchemistSearch:{started:true,clues:1023,rescued:true},
+  alchemistWorkshopComplete:true,alchemistBenchMeasured:true,gardenRootsComplete:true,sisterCompass:true});
+ Object.assign(real.inventory,{gardenSurveySketch:true,millRootToken:true});
+ real.shopEquip={shield:'wooden-shield'};
+ real.alchemistWorkshopPosition={x:323,y:612,face:'right'};
+ const original=JSON.stringify(real);
+ let draft=chase.createReplay(real);
+ assert.equal(draft.alchemistWorkshopPosition,undefined);
+ assert.deepEqual(draft.shopEquip,real.shopEquip);
+ assert.notEqual(draft.shopEquip,real.shopEquip);assert.notEqual(draft.inventory,real.inventory);
+ assert(chase.solve(draft,'glass'));
+ for(const beat of ['catch1','catch2','attic','cellar','refuge']){
+  const parked=JSON.stringify(draft);
+  draft=JSON.parse(parked);
+  assert(chase.canResumeReplay(real,draft));assert.deepEqual(chase.status(draft),{beat,step:0});
+  if(beat==='refuge'){
+   assert(chase.advanceStep(draft,beat,1));draft=JSON.parse(JSON.stringify(draft));
+   assert(!chase.solve(draft,beat));assert(chase.advanceStep(draft,beat,2));
+  }
+  assert(chase.solve(draft,beat));assert(!chase.solve(draft,beat));
+ }
+ assert(chase.rescue(draft));draft=JSON.parse(JSON.stringify(draft));
+ assert(chase.canResumeReplay(real,draft));assert.equal(chase.status(draft).beat,'sketch');
+ assert(!chase.rescue(draft));assert(chase.dismissSketch(draft));assert(!chase.canResumeReplay(real,draft));
+ assert.deepEqual([draft.xp,draft.gold],[real.xp,real.gold]);
+ assert.equal(JSON.stringify(real),original);
+});
+test('replay eligibility preserves old bench and rescued profiles and ignores missing or invalid drafts',()=>{
+ const young=fresh(),benchOnly=fresh(),oldRescue=fresh();
+ benchOnly.story.alchemistWorkshopComplete=true;oldRescue.story.alchemistSearch={rescued:true};
+ assert.equal(chase.createReplay(young),null);
+ for(const owner of [benchOnly,oldRescue]){
+  const draft=chase.createReplay(owner);assert(chase.canResumeReplay(owner,draft));
+  assert.equal(chase.status(draft).beat,'glass');assert(!chase.canResumeReplay(young,draft));
+  for(const stale of [null,owner,{}, {testKit:true,story:{alchemistChase:{beat:'missing'}}}])
+   assert(!chase.canResumeReplay(owner,stale));
+ }
+ assert.equal(chase.status(benchOnly).beat,'glass');assert.equal(chase.status(oldRescue).beat,'done');
+});
+
 test('door and walk points match clear floor in all workshop layouts',()=>{
  for(const room of Object.values(scenes)){
   const nav=movement.create(room.layout);

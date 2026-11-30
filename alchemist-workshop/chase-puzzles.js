@@ -12,26 +12,6 @@
       {kind:'wind', title:'Wind in the loose chain', math:'7 × 9 − 18', answer:45, hint:'Seven coils of nine links. Eighteen are wound.', result:'The chain pulls clear.'}
     ]
   };
-  // During the pursuit he is defending himself. These choices react to
-  // attacks; the original hands-on workshop puzzles come after the rescue.
-  const attacks = {
-    catch1: [{kind:'fight',pattern:'venom',title:'Parry the blue vial',math:'72 − 28',choices:[34,44,54],answer:44,
-      taunt:'Stay back!', hint:'Miss! Subtract the drops he spilled.',result:'You shatter his vial.'}],
-    catch2: [{kind:'fight',pattern:'twins',title:'Block both vials',math:'38 + 26',choices:[54,74,64],answer:64,
-      taunt:'Get away!',hint:'One got through. Add both hits.',result:'Both vials break against your guard.'}],
-    attic: [{kind:'fight',pattern:'embers',title:'Dodge the ember volley',math:'7 × 8',choices:[54,56,63],answer:56,
-      taunt:'You won’t get me!',hint:'The embers catch your sleeve. Count 7 groups of 8.',result:'You slip past the volley.'}],
-    cellar: [{kind:'fight',pattern:'frost',title:'Break the frost blast',math:'92 − 35',choices:[47,57,67],answer:57,
-      taunt:'Back, monster!',hint:'The ice drives you back. Subtract the frost you blocked.',result:'You break through the ice.'}],
-    refuge: [
-      {kind:'fight-pair',pattern:'twins',title:'Match two guards to block 85',math:'□ + □ = 85',choices:[28,37,48,53],answer:85,
-        taunt:'Keep back!',hint:'Match his attack with two guards.',result:'Both blasts break.'},
-      {kind:'fight',pattern:'frost',title:'Find the gap in the ice',math:'96 ÷ 8',choices:[16,12,10],answer:12,
-        taunt:'Don’t come closer!',hint:'Ice closes the gap. Divide 96 by 8.',result:'You dash through the gap.'},
-      {kind:'fight-digits',pattern:'embers',title:'Stop the last volley',math:'7 × 9 − 18',answer:45,
-        taunt:'Stay away!',hint:'The last volley hits. Multiply first, then subtract 18.',result:'He can’t get past your guard.'}
-    ]
-  };
   const art = name => '/alchemist-workshop/chase-' + name + '.svg';
   const make = (tag, cls, text) => {
     const el = document.createElement(tag);
@@ -60,11 +40,200 @@
     unit.append(slide,prop('grate','ac-posts'));
     return unit;
   }
+  // Combat uses the two actors in the room. Only arithmetic and touch targets live in the HUD.
+  const attacks = {
+    catch1: [{pattern:'venom',input:'parry',title:'Deflect the leaking vial.',math:'72 − 28',sourceLabels:['72','−28'],
+      choices:[34,44,54],answer:44,taunt:'Stay back!',miss:'The vial grazes you.',win:'Vial deflected.'}],
+    catch2: [{pattern:'twins',input:'combine',title:'Deflect with tens and ones.',math:'38 + 26',sourceLabels:['38','26'],
+      choices:[50,60,70,2,4,6],answer:64,taunt:'Get away!',miss:'One vial gets through.',win:'Both vials break.'}],
+    attic: [{pattern:'embers',input:'target',title:'Tap the burst to dodge.',math:'7 × 8 embers',sourceLabels:['7 × 8'],
+      choices:[54,56,63],answer:56,taunt:'You won’t get me!',miss:'Sparks catch your sleeve.',win:'You slip past the embers.'}],
+    cellar: [{pattern:'frost',input:'target',title:'Step through the ice.',math:'84 shards ÷ 6 waves',sourceLabels:['84 ÷ 6'],
+      choices:[12,16,14],answer:14,taunt:'Back, monster!',miss:'Ice shuts the path.',win:'You clear the ice.'}],
+    refuge: [
+      {pattern:'twins',input:'pair',title:'Split the blast in two.',math:'□ + □ = 85',sourceLabels:['85'],
+        choices:[28,37,48,53],answer:85,taunt:'Keep back!',miss:'The blast hits you.',win:'Both blasts break.'},
+      {pattern:'frost',input:'target',title:'Find the path through the ice.',math:'96 shards ÷ 8 waves',sourceLabels:['96 ÷ 8'],
+        choices:[16,12,10],answer:12,taunt:'Don’t come closer!',miss:'Frost seals the gap.',win:'You dash through.'},
+      {pattern:'embers',input:'digits',title:'Stop the last volley.',math:'7 × 9 − 18',sourceLabels:['7 × 9','−18'],
+        choices:[],answer:45,taunt:'Stay away!',miss:'Embers slip past.',win:'The last volley breaks.'}
+    ]
+  };
+  let fight = null;
+  let worldButtons = [];
+  function combatState(){
+    if (!fight) return null;
+    const {action,beat,step,phase,stamp,choice,lane,shield,pausedAt} = fight;
+    return {beat,step,phase,choice,lane,shield,elapsed:(pausedAt ?? performance.now())-stamp,
+      pattern:action.pattern,input:action.input,sourceLabels:action.sourceLabels,choices:action.choices,taunt:action.taunt};
+  }
+  function positionTargets(points){
+    if (!worldButtons.length) return;
+    const arriving=fight.phase==='incoming' && combatState().elapsed<720;
+    worldButtons.forEach((key,i)=>{
+      const p=points?.[i];
+      key.hidden=arriving || !p || !Number.isFinite(p.x) || !Number.isFinite(p.y);
+      if (!key.hidden){
+        key.style.left=Math.round(p.x)+'px';
+        key.style.top=Math.round(p.y)+'px';
+      }
+    });
+  }
+  function startFight(beat,hooks){
+    if (!Object.hasOwn(attacks,beat)) return false;
+    const series=attacks[beat], hud=make('section','ac-combat');
+    hud.id='ac-combat';
+    hud.setAttribute('role','group');
+    hud.setAttribute('aria-labelledby','ac-order');
+    hud.dataset.beat=beat;
+    hud.dataset.defense=hooks.shield?'shield':'resist';
+    if(hooks.shield?.id) hud.dataset.shield=hooks.shield.id;
+    const strip=make('div','ac-strip'), heading=make('div','ac-order'), formula=make('div','ac-formula');
+    const choices=make('div','ac-responses'), feedback=make('div','ac-feedback'), air=make('div','ac-air');
+    heading.id='ac-order';
+    feedback.setAttribute('role','status');
+    feedback.setAttribute('aria-live','polite');
+    strip.append(heading,formula,choices,feedback);
+    hud.append(air,strip);
+    document.body.append(hud);
+    current=hud;
+    let step=Number.isInteger(hooks.step)?Math.max(0,Math.min(series.length-1,hooks.step)):0;
+    let timer=0, due=0, pending=null, locked=false;
+
+    // Suspend the same clock used by the windup, projectile and answer commit when the page is hidden.
+    function cancelTimer(){clearTimeout(timer);pending=null;}
+    function schedule(delay,fn){
+      cancelTimer();
+      pending=fn;
+      due=(fight.pausedAt ?? performance.now())+delay;
+      if (!document.hidden) timer=setTimeout(()=>{pending=null;fn();},Math.max(0,delay));
+    }
+    function visibility(){
+      if (!fight) return;
+      const now=performance.now();
+      if (document.hidden){fight.pausedAt=now;clearTimeout(timer);}
+      else if (fight.pausedAt!=null){
+        const lost=now-fight.pausedAt;
+        fight.stamp+=lost;fight.pausedAt=null;
+        if (pending) schedule(Math.max(0,due+lost-now),pending);
+      }
+    }
+    document.addEventListener('visibilitychange',visibility);
+    function close(){
+      cancelTimer();document.removeEventListener('visibilitychange',visibility);
+      worldButtons=[];current=null;fight=null;hud.remove();
+    }
+    function phase(value){
+      fight.phase=value;fight.stamp=fight.pausedAt ?? performance.now();
+      hud.dataset.phase=value;
+    }
+    function round(){
+      const t=series[step];
+      let picked=[], digits='';
+      locked=false;
+      worldButtons=[];
+      fight={beat,step,action:t,choice:null,lane:null,shield:!!hooks.shield,pausedAt:document.hidden?performance.now():null};
+      phase('incoming');
+      hud.dataset.input=t.input;
+      hud.dataset.pattern=t.pattern;
+      hud.dataset.step=String(step);
+      heading.textContent=t.title;
+      heading.tabIndex=-1;heading.focus({preventScroll:true});
+      formula.textContent=t.math;
+      feedback.textContent='';
+      choices.replaceChildren();air.replaceChildren();
+      function clearPicks(){
+        picked=[];digits='';
+        for(const el of hud.querySelectorAll('[data-value]'))el.removeAttribute('aria-pressed');
+        formula.textContent=t.math;
+      }
+      function resolve(total){
+        const ok=total===t.answer, last=step+1===series.length;
+        const blocked=!!hooks.shield && t.input!=='target';
+        if(ok && (last ? hooks.saveWin?.(blocked) : hooks.onStep?.(step+1,blocked))===false){
+          clearPicks();locked=false;feedback.textContent='Couldn’t save. Try again.';return;
+        }
+        phase(ok?'blocked':'hit');
+        feedback.dataset.ok=String(ok);
+        const guard=ok && blocked && hooks.runeReady?.();
+        const splash=!ok && hooks.onSplash?.(step);
+        feedback.textContent=ok ? (guard?'Runes lit. The next splash is weaker.':t.win) : t.miss+' '+(splash || 'Try again.');
+        document.dispatchEvent(new CustomEvent('willowmere-chase-impact',{detail:{beat,step,correct:ok}}));
+        if(!ok){
+          clearPicks();locked=false;
+          schedule(660,()=>{fight.choice=null;fight.lane=null;phase('incoming');});
+          return;
+        }
+        schedule(880,()=>{
+          if(!last){step++;round();return;}
+          if(hooks.onSuccess?.()===false){round();feedback.textContent='Couldn’t save. Try again.';return;}
+          close();
+        });
+      }
+      function submit(total,lane=null){
+        if(locked)return;
+        locked=true;
+        cancelTimer();
+        function accepted(){
+          if(fight.phase==='hit')phase('incoming');
+          fight.choice=total;fight.lane=lane;
+          const wait=870-combatState().elapsed;
+          if(wait>0)schedule(wait,()=>resolve(total));else resolve(total);
+        }
+        const stagger=fight.phase==='hit'?230-combatState().elapsed:0;
+        if(stagger>0)schedule(stagger,accepted);else accepted();
+      }
+      function enterDigit(n){
+        if(locked)return;
+        digits+=String(n);
+        formula.textContent=t.math+' = '+digits.padEnd(2,'_');
+        feedback.textContent='';
+        if(digits.length===2) submit(Number(digits));
+      }
+      if(t.input==='digits'){
+        for(const n of [1,2,3,4,5,6,7,8,9,0]){
+          const key=button('ac-number',String(n),()=>enterDigit(n));key.dataset.digit=String(n);choices.append(key);
+        }
+        hud.onkeydown=e=>{
+          if(/^\d$/.test(e.key) && !e.repeat){e.preventDefault();enterDigit(+e.key);}
+        };
+        return;
+      }
+      hud.onkeydown=null;
+      const keys=t.choices.map((n,i)=>{
+        const key=button(t.input==='target'?'ac-world-number':'ac-number',String(n),()=>{
+          if(locked)return;
+          if(t.input==='pair' || t.input==='combine'){
+            if(picked.includes(n))picked=picked.filter(value=>value!==n);
+            else if(t.input==='combine'){picked=picked.filter(value=>(value<10)!==(n<10));picked.push(n);}
+            else picked.push(n);
+            for(const el of keys) el.setAttribute('aria-pressed',String(picked.includes(+el.dataset.value)));
+            feedback.textContent='';
+            if(t.input==='pair')formula.textContent=(picked[0]??'□')+' + '+(picked[1]??'□')+' = 85';
+            else {
+              const tens=picked.find(value=>value>=10),ones=picked.find(value=>value<10);
+              formula.textContent=t.math+' = '+(tens===undefined?'□':tens/10)+(ones??'□');
+            }
+            if(picked.length===2)submit(picked[0]+picked[1]);
+          } else {
+            key.setAttribute('aria-pressed','true');submit(n,i);
+          }
+        });
+        key.setAttribute('aria-label',String(n));key.dataset.value=String(n);
+        if(t.input==='target'){key.hidden=true;air.append(key);}else choices.append(key);
+        return key;
+      });
+      if(t.input==='target')worldButtons=keys;
+      if(t.input==='combine')formula.textContent=t.math+' = □□';
+    }
+    round();return true;
+  }
   let current = null;
   function open(beat, hooks = {}) {
-    const mode = hooks.workshopHelp ? repairs : attacks;
-    if (current || !Object.hasOwn(mode, beat)) return false;
-    const series = mode[beat], origin = document.activeElement;
+    if (current) return false;
+    if (!hooks.workshopHelp) return startFight(beat,hooks);
+    if (!Object.hasOwn(repairs,beat)) return false;
+    const series = repairs[beat], origin = document.activeElement;
     let step = Number.isInteger(hooks.step) ? Math.min(Math.max(0, hooks.step), series.length - 1) : 0;
     let timer = 0, locked = false;
     const modal = make('dialog', 'ac-action');
@@ -85,10 +254,7 @@
 
     function render() {
       const t = series[step];
-      const battle = !!t.pattern;
       modal.dataset.kind = t.kind;
-      modal.dataset.phase = 'incoming';
-      modal.classList.toggle('ac-fight', battle);
       modal.dataset.step = String(step);
       modal.classList.remove('ac-solved');
       modal.replaceChildren();
@@ -108,58 +274,23 @@
       frame.append(back,heading,readout,stage,controls,feedback);
       modal.append(frame);
 
-      const impact = correct => {
-        if (hooks.workshopHelp) return;
-        modal.dataset.phase = correct ? 'blocked' : 'hit';
-        document.dispatchEvent(new CustomEvent('willowmere-chase-impact',{detail:{beat,step,correct}}));
-      };
-      if (battle){
-        stage.classList.add('ac-battle-stage');
-        stage.dataset.pattern = t.pattern;
-        stage.dataset.defense = hooks.shield ? 'shield' : 'resist';
-        stage.setAttribute('role','img');
-        stage.setAttribute('aria-label','The alchemist launches an attack across the room.');
-        const attacker = make('canvas','ac-attacker'), player = make('canvas','ac-player');
-        for (const canvas of [attacker,player]) {canvas.width=160;canvas.height=160;}
-        window.WillowmereChaseActors.paintAlchemist(attacker.getContext('2d'),
-          {x:85,y:152,height:140,pose:'scared',flip:true});
-        const atlas = new Image();
-        atlas.onload = () => window.WillowmereAppearance?.draw(player.getContext('2d'),
-          {x:73,y:151,face:'right',row:1,frame:1,height:136,fallback:atlas,grounded:true});
-        atlas.src='/assets/hero-walk-painterly-v1.webp';
-        const missiles = make('span','ac-missiles');
-        const count = t.pattern === 'venom' ? 1 : t.pattern === 'twins' ? 2 : 3;
-        for (let n=0;n<count;n++) missiles.append(prop('flask','ac-missile'));
-        stage.append(player,attacker,missiles);
-        if(hooks.shield){
-          const shield=make('img','ac-shield');
-          shield.src=hooks.shield.picture;shield.alt=hooks.shield.name;shield.draggable=false;
-          stage.append(shield);
-        }
-        stage.append(make('span','ac-impact'),make('span','ac-taunt',t.taunt));
-      }
       function miss(el, text = t.hint) {
         feedback.dataset.ok = 'false';
         feedback.textContent = text;
         el.animate?.([{translate:'0'},{translate:'-4px'},{translate:'4px'},{translate:'0'}],{duration:180});
-        const splash = battle && hooks.onSplash?.(step);
-        if (splash) feedback.textContent = text + " " + splash;
-        impact(false);
       }
       function succeed() {
         if (locked) return;
         const final = step + 1 === series.length;
-        const rune = battle && hooks.runeReady?.();
         if (!final && hooks.onStep?.(step + 1) === false) {
-          feedback.textContent='Couldn’t save. Tap again.';
+          miss(controls,'Couldn’t save. Tap again.');
           return;
         }
         locked = true;
         back.disabled = true;
         feedback.dataset.ok = 'true';
-        feedback.textContent = rune ? 'Runes lit. The next splash is weaker.' : t.result;
+        feedback.textContent = t.result;
         modal.classList.add('ac-solved');
-        impact(true);
         const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 320 : 860;
         timer = setTimeout(() => {
           if (current !== modal) return;
@@ -185,9 +316,7 @@
         key.classList.add('ac-hit');
         succeed();
       }
-      if (t.kind === 'fight') {
-        options(ordinary);
-      } else if (t.kind === 'deflect') {
+      if (t.kind === 'deflect') {
         controls.classList.add('ac-flasks');
         stage.hidden = true;
         options(ordinary);
@@ -218,19 +347,18 @@
           if (n === t.answer) pressure.textContent = '35 bar';
           ordinary(n,key);
         });
-      } else if (t.kind === 'weights' || t.kind === 'fight-pair') {
-        if (!battle) stage.append(gate());
+      } else if (t.kind === 'weights') {
+        stage.append(gate());
         const chosen = [];
         options((n,key) => {
           const ix = chosen.indexOf(n);
           if (ix >= 0) chosen.splice(ix,1); else chosen.push(n);
           for (const el of controls.children) el.setAttribute('aria-pressed',String(chosen.includes(+el.dataset.value)));
-          readout.textContent = (chosen[0] ?? '□') + ' + ' + (chosen[1] ?? '□') + (battle ? ' = 85' : ' = 85 kg');
+          readout.textContent = (chosen[0] ?? '□') + ' + ' + (chosen[1] ?? '□') + ' = 85 kg';
           if (chosen.length < 2) { feedback.textContent = ''; return; }
           const total = chosen[0] + chosen[1];
           if (total === t.answer) { succeed(); return; }
-          miss(key,battle ? total + ' isn’t 85. Your guard breaks.' :
-            total + ' kg. ' + (total < t.answer ? 'Too light.' : 'Too heavy.'));
+          miss(key,total + ' kg. ' + (total < t.answer ? 'Too light.' : 'Too heavy.'));
           chosen.length = 0;
           for (const el of controls.children) el.setAttribute('aria-pressed','false');
           readout.textContent = t.math;
@@ -253,10 +381,10 @@
         setMark(0);
         controls.classList.add('ac-water-dial');
         controls.append(less,glass,more,pour);
-      } else if (t.kind === 'wind' || t.kind === 'fight-digits') {
-        if (!battle) stage.append(gate());
+      } else if (t.kind === 'wind') {
+        stage.append(gate());
         const entry = make('output','ac-entry','– –');
-        entry.setAttribute('aria-label',battle ? 'Hits to stop' : 'Number of links');
+        entry.setAttribute('aria-label','Number of links');
         stage.append(entry);
         let digits = '';
         function enter(n) {
@@ -282,5 +410,5 @@
     modal.querySelector('h2').focus({preventScroll:true});
     return true;
   }
-  window.WillowmereChasePuzzles = {open,get active() { return current !== null; }};
+  window.WillowmereChasePuzzles = {open,positionTargets,get combat() {return combatState();},get active() { return current !== null; }};
 })();

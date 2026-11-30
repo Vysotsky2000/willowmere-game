@@ -13,6 +13,7 @@ button:focus-visible,#scene:focus-visible{outline:2px solid #ffe6a3;outline-offs
 .bottom{position:fixed;inset:auto 10px max(10px,env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;gap:4px;pointer-events:none}
 .bottom .wm-joystick{min-width:94px;min-height:94px;width:94px;height:94px}
 .actions{display:grid;justify-items:end;gap:6px;max-width:58vw;pointer-events:auto}
+#go-glass{background:linear-gradient(140deg,#5b4c66,#292633);border-color:#bca2bb;color:#fff4db;font-size:15px}
 #interact{background:linear-gradient(140deg,#78603a,#2e3126);color:#fff2cb;box-shadow:0 4px 12px #07090786;font-size:15px}
 #trail{position:fixed;transform:translate(-50%,0);min-height:44px;padding:12px 6px;border:0;background:transparent;color:#ffe9bb;text-shadow:0 1px 3px #000;font:600 12px Georgia,serif}
 #trail span{display:inline-block;white-space:nowrap;padding:4px 8px;border:1px solid #af9267a6;border-radius:20px;background:#1a1c16e8;box-shadow:0 2px 6px #0008}
@@ -30,3 +31,6 @@ button:focus-visible,#scene:focus-visible{outline:2px solid #ffe6a3;outline-offs
 .vial-unit{display:grid;justify-items:center;gap:4px;font:650 15px Georgia,serif}
 .vial-unit i{width:25px;height:45px;padding:6px 3px 4px;display:grid;align-content:space-evenly;justify-items:end;border:1px solid #d5cca2;border-top:4px solid #ab8a52;border-radius:3px 3px 8px 8px;background:linear-gradient(90deg,#39655e,#abba91 30%,#477968 65%,#354e4a)}
 .vial-tick{width:9px;height:1px;background:#f9e5a9}
+
+.in-potion-fight .bottom,.in-potion-fight #trail{visibility:hidden;pointer-events:none}
+.in-potion-fight .location{background:linear-gradient(90deg,#101510b8,transparent)}

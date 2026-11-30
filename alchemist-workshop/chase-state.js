@@ -9,6 +9,24 @@
     const step = stored.beat === 'refuge' && Number.isInteger(stored.step) ? Math.min(2, Math.max(0, stored.step)) : 0;
     return {beat:stored.beat, step};
   }
+  function canReplay(save){
+    return !!(save?.story?.alchemistWorkshopComplete || save?.story?.alchemistSearch?.rescued);
+  }
+  function createReplay(save){
+    if (!canReplay(save)) return null;
+    // Saves are plain JSON. Gear, inventory and all unrelated quest data must
+    // be independent even when an existing object is passed by a caller.
+    const draft = structuredClone(save);
+    draft.story.alchemistChase = {beat:'glass',step:0};
+    draft.story.alchemistSearch = {started:false,clues:0,rescued:false};
+    delete draft.alchemistWorkshopPosition;
+    delete draft.potionGuard;
+    draft.testKit = true;
+    return draft;
+  }
+  function canResumeReplay(save,draft){
+    return canReplay(save) && draft?.testKit === true && beats.includes(draft.story?.alchemistChase?.beat) && status(draft).beat !== 'done';
+  }
   function put(save, beat, step = 0){
     (save.story ||= {}).alchemistChase = {beat,step};
     return true;
@@ -53,7 +71,7 @@
     return true;
   }
   function dismissSketch(save){return status(save).beat === 'sketch' && put(save,'done');}
-  const api = Object.freeze({status,solve,advanceStep,rescue,recoverSketch,dismissSketch,roomOpen});
+  const api = Object.freeze({status,solve,advanceStep,rescue,recoverSketch,dismissSketch,roomOpen,canReplay,createReplay,canResumeReplay});
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.WillowmereChaseState = api;
 })(globalThis);

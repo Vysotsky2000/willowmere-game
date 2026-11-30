@@ -166,10 +166,11 @@ def run(browser,base,width,height):
         expect(p.locator('#brew-potion')).to_be_hidden();expect(p.locator('.wmi-open')).to_have_count(0)
         real=state()
         tap('Go to the glass room →')
-        expect(p.locator('.ac-fight')).to_be_visible(timeout=35000)
-        expect(p.locator('.ac-shield')).to_have_attribute('alt','Runed Shield')
-        p.locator('.ac-key[data-value="34"]').tap()
-        p.locator('.ac-key[data-value="44"]').tap()
+        expect(p.locator('#ac-combat')).to_be_visible(timeout=35000)
+        expect(p.locator('#ac-combat')).to_have_attribute('data-shield','runed-shield')
+        p.locator('#ac-combat [data-value="34"]').tap()
+        expect(p.locator('#ac-combat')).to_have_attribute('data-phase','hit')
+        p.locator('#ac-combat [data-value="44"]').tap()
         p.wait_for_timeout(1200)
         assert state()==real
         p.locator('#replay-chase').tap();expect(p.locator('#brew-potion')).to_be_visible()
@@ -224,23 +225,28 @@ def test_garden_and_runes(browser,base,width,height):
                 assert read()['hp']==state['hp']+2 and read()['alchemy']['bottles']['mending']==0
             else:
                 page.goto(base+'/alchemist-workshop/?room=glass')
-                expect(page.locator('.ac-shield')).to_have_attribute('alt','Runed Shield')
+                expect(page.locator('#ac-combat')).to_have_attribute('data-shield','runed-shield',timeout=20000)
                 page.locator('[data-value="44"]').tap()
                 expect(page.locator('.ac-feedback')).to_contain_text('Runes lit')
                 expect(page.locator('#scene')).to_have_attribute('data-beat','catch2')
                 page.goto(base+'/alchemist-workshop/')
                 expect(page.locator('#brew-potion')).to_be_hidden()
                 def engage():
-                    page.locator('button[data-place="catch2"]:visible').first.tap()
-                    expect(page.locator('.ac-fight')).to_be_visible(timeout=20000)
+                    page.wait_for_function("""() => document.querySelector('#ac-combat') ||
+                        [...document.querySelectorAll('button[data-place="catch2"]')].some(b=>b.offsetWidth)""")
+                    if not page.locator('#ac-combat').count():
+                        page.locator('button[data-place="catch2"]:visible').first.tap()
+                    expect(page.locator('#ac-combat')).to_be_visible(timeout=20000)
                 engage()
-                page.locator('[data-value="54"]').tap()
+                page.locator('[data-value="50"]').tap();page.locator('[data-value="4"]').tap()
+                expect(page.locator('#ac-combat')).to_have_attribute('data-phase','hit')
                 expect(page.locator('.ac-feedback')).to_contain_text('Runes softened')
                 assert read()['hp']==state['hp'] and not read()['potionGuard']['charged']
                 page.reload();engage()
-                page.locator('[data-value="54"]').tap()
+                page.locator('[data-value="50"]').tap();page.locator('[data-value="4"]').tap()
+                expect(page.locator('#ac-combat')).to_have_attribute('data-phase','hit')
                 assert read()['hp']==state['hp'] and read()['story']['alchemistChase']['beat']=='catch2'
-                page.locator('[data-value="64"]').tap()
+                page.locator('[data-value="60"]').tap();page.locator('[data-value="4"]').tap()
                 expect(page.locator('#scene')).to_have_attribute('data-beat','attic')
                 assert read()['potionGuard']['charged']
     print(f'PASS {width}×{height}: garden harvest to paid Mending, correct Runed Shield blocks soften one real potion hit and preserve retries across reload.',flush=True)

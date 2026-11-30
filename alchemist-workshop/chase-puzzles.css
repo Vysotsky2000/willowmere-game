@@ -116,38 +116,24 @@ dialog.ac-action::backdrop {background:linear-gradient(180deg,#05090a14 30%,#060
   .ac-action.ac-solved .ac-hit .ac-shard {animation:none!important;transform:translate(calc(var(--dx)*.55),calc(var(--dy)*.55)) rotate(var(--spin))}
 }
 
-/* Combat shows the attacker, the projectile and the hero's response in the same frame. */
-.ac-battle-stage{height:clamp(90px,18dvh,145px);border:1px solid #78634c80;border-radius:6px;
-  background:radial-gradient(ellipse at 75% 34%,#76644640,transparent 58%),linear-gradient(175deg,#181c1b,#26211e 75%,#131716)}
-.ac-battle-stage .ac-attacker{position:absolute;right:4%;bottom:0;height:100%;width:38%;object-fit:contain;object-position:right bottom}
-.ac-battle-stage .ac-player{position:absolute;left:4%;bottom:0;height:95%;width:36%;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 3px 6px #000b)}
-.ac-taunt{position:absolute;right:13%;top:4%;color:#ffebca;background:#25201bf2;border:1px solid #9a7958;
-  padding:4px 7px;border-radius:7px;max-width:48%;font:600 11px/1.1 system-ui,sans-serif}
-.ac-missiles{position:absolute;inset:23% 29% 15% 23%;display:flex;align-items:center;justify-content:center;gap:4px}
-.ac-missile{height:48%;width:32%;max-width:34px;filter:drop-shadow(0 0 7px #88d9f6);rotate:-33deg;
-  animation:ac-aim 1.5s ease-in-out infinite alternate}
-.ac-missile:nth-child(2){animation-delay:-.28s;translate:0 12px}
-.ac-missile:nth-child(3){animation-delay:-.48s;translate:0 -9px}
-.ac-battle-stage[data-pattern=twins] .ac-missile:nth-child(2){filter:hue-rotate(100deg) drop-shadow(0 0 7px #aee88a)}
-.ac-battle-stage[data-pattern=embers] .ac-missile{filter:hue-rotate(155deg) saturate(1.7) drop-shadow(0 0 9px #f4a35c)}
-.ac-battle-stage[data-pattern=frost] .ac-missile{filter:saturate(.6) brightness(1.55) drop-shadow(0 0 11px #bef6ff)}
-.ac-impact{position:absolute;opacity:0;left:31%;top:34%;width:31%;height:48%;
-  background:radial-gradient(ellipse,#eee4bcb0,transparent 69%);pointer-events:none}
-.ac-fight[data-phase=blocked] .ac-missile{animation:ac-ricochet .65s ease-out both}
-.ac-fight[data-phase=blocked] .ac-impact{animation:ac-flash .65s ease-out both}
-.ac-fight[data-phase=blocked] .ac-attacker{transform:translateX(9px) rotate(4deg);opacity:.69}
-.ac-fight[data-phase=hit] .ac-player{transform:translateX(-8px) rotate(-5deg);filter:drop-shadow(0 0 9px #f28a62)}
-.ac-fight[data-phase=hit] .ac-missile{filter:drop-shadow(0 0 7px #f28a62)}
-.ac-fight .ac-entry{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:#131b1aee;padding:4px 8px}
-@keyframes ac-aim{from{transform:translateX(9px)}to{transform:translateX(-9px) scale(1.12)}}
-@keyframes ac-ricochet{0%{transform:translateX(0)}40%{transform:translateX(-32px) rotate(-70deg)}100%{transform:translate(31px,-22px) rotate(100deg);opacity:0}}
-@keyframes ac-flash{0%,100%{opacity:0}40%{opacity:1}72%{opacity:.55}}
-@media(prefers-reduced-motion:reduce){
-  .ac-fight[data-phase=blocked] .ac-missile{animation:none!important;opacity:.22}
-  .ac-fight[data-phase=blocked] .ac-impact{animation:none!important;opacity:.7}
-}
-.ac-battle-stage .ac-shield{position:absolute;left:25%;bottom:3%;height:64%;width:18%;object-fit:contain;opacity:.65;
-  transform:translateX(-6px) rotate(11deg);pointer-events:none}
-.ac-fight[data-phase=blocked] .ac-shield{opacity:1;transform:translate(6px,-7px) rotate(-5deg);
-  filter:drop-shadow(0 0 6px #ead098)}
-.ac-fight[data-phase=blocked] [data-defense=resist] .ac-player{transform:translate(8px,-3px);filter:drop-shadow(0 0 8px #ace5cc)}
+/* Floor labels are pegged to projected ice lanes and ember clusters by the scene renderer. */
+#ac-combat {position:fixed;inset:0;pointer-events:none;z-index:8;color:#ffe7bd;font-family:Georgia,serif}
+.ac-strip {position:absolute;left:50%;bottom:max(7px,env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:min(376px,calc(100% - 14px));padding:6px 8px 7px;text-align:center;border:1px solid #92764a;
+  border-radius:9px;background:linear-gradient(100deg,#191b15f7,#29291ef5,#141a18f7);box-shadow:0 3px 12px #08090788}
+.ac-order {font:600 clamp(13px,3.8vw,16px)/1.14 Georgia,serif;color:#f6dec0}
+.ac-formula {margin:2px 0;font:700 clamp(20px,6.1vw,27px)/1.12 Georgia,serif;color:#ffe3a3;font-variant-numeric:tabular-nums}
+.ac-responses {margin:4px auto 0;max-width:330px;display:flex;justify-content:center;gap:4px}
+.ac-responses:empty,.ac-strip .ac-feedback:empty {display:none}
+.ac-strip .ac-feedback {min-height:0;margin:3px 0 0;font:650 12px/1.2 system-ui,sans-serif}
+#ac-combat button {pointer-events:auto;color:#ffebc5;font:700 23px/1 Georgia,serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+#ac-combat .ac-number {flex:1;padding:2px;min-width:0;min-height:44px;background:linear-gradient(145deg,#54412c,#262d27 75%);border:1px solid #917144;border-radius:6px}
+#ac-combat[data-input=combine] .ac-number:nth-child(4) {margin-left:7px}
+#ac-combat[data-input=digits] .ac-responses {display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+#ac-combat button[aria-pressed=true] {outline:2px solid #facc7d;outline-offset:-2px;background:#645034}
+#ac-combat .ac-world-number {position:absolute;transform:translate(-50%,-50%);min-width:48px;min-height:48px;padding:4px 5px;
+  background:radial-gradient(ellipse,#15180ff0 28%,#2d261d78 57%,transparent 73%);border:0;
+  color:#fff1cf;text-shadow:0 1px 3px #000,1px 0 3px #000,-1px 0 3px #000}
+#ac-combat[data-pattern=frost] .ac-world-number {color:#dcfbff}
+#ac-combat .ac-world-number[hidden] {display:none}
+#ac-combat .ac-world-number[aria-pressed=true] {outline:0;color:white;background:radial-gradient(ellipse,#677d76dc,#2b3f3c33 57%,transparent 75%)}

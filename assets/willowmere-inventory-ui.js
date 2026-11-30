@@ -36,7 +36,7 @@
   const content=veil.querySelector('#wmi-content'),summary=veil.querySelector('#wmi-summary'),noticeElement=veil.querySelector('#wmi-notice');
   function read(){try{return JSON.parse(localStorage.getItem(profiles.saveKey())||'{}')||{};}catch(e){return {};}}
   function esc(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-  function isFighting(){const battle=document.querySelector('#battle');return !!(battle&&!battle.classList.contains('hidden'));}
+  function isFighting(){const battle=document.querySelector('#battle');return !!document.querySelector('#ac-combat') || !!(battle&&!battle.classList.contains('hidden'));}
   function write(s){
     try{localStorage.setItem(profiles.saveKey(),JSON.stringify(s));}catch(e){notice='Could not save this change on this device.';return false;}
     // Combat keeps the same save in memory; avoid its next victory overwriting equipment.
