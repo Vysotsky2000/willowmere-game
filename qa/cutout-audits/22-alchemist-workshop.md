@@ -49,3 +49,5 @@ The main Workshop painting in `alchemist-workshop/scene-raster.json` contains th
 | `alchemist-workshop/chase-survey-cottage.svg` | Full-frame survey picture of the riverside cottage and the alchemist’s pointing finger. |
 
 - `alchemist-workshop/chase-spell-sprites.svg` isolates four effects on a 2×2 transparent atlas. The ember, fern-shaped ice, broken blue glass and silver threads appear over the actual room. Reviewed on checkerboard and in both portrait sizes. Only the crystals cover the floor; there is no ground patch in their alpha.
+
+The ingredient pictures in `alchemist-workshop/brewing-ingredients.svg` are transparent miniatures of mint, chamomile and garden vegetables. The three cells contain leaves, stems, petals or roots against clear alpha. They appear alongside the matching ingredient clues on the recipe buttons.

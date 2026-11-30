@@ -20,6 +20,7 @@
     draft.story.alchemistChase = {beat:'glass',step:0};
     draft.story.alchemistSearch = {started:false,clues:0,rescued:false};
     delete draft.alchemistWorkshopPosition;
+    delete draft.potionGuard;
     draft.testKit = true;
     return draft;
   }
@@ -47,6 +48,7 @@
   function rescue(save){
     if (status(save).beat !== 'bell' || save.story?.alchemistSearch?.rescued) return false;
     put(save,'sketch');
+    delete save.potionGuard;
     save.story.alchemistSearch = {...save.story.alchemistSearch, started:true, clues:1023, rescued:true};
     // Distinguish the old bench-only unlock from the new independent bench puzzle.
     if (!save.story.alchemistWorkshopComplete && !save.story.alchemistBenchMeasured) save.story.alchemistBenchMeasured = false;
