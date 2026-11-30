@@ -58,7 +58,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  const entry=read(),glassStep={x:827,y:801,id:'glass'},glassGuide=$('glass-guide');
  const fromGlass=new URLSearchParams(location.search).get('return')==='glass';
  if(fromGlass)history.replaceState(null,'',location.pathname);
- const saved=fromGlass?{...glassStep,face:'left'}:entry.alchemistWorkshopPosition,gardenDone=!!entry.story?.gardenRootsComplete;
+ const saved=fromGlass?{...glassStep,face:'left'}:entry.alchemistWorkshopPosition;
  let searchStatus,searchHint;
  function refreshSearch(s){searchStatus=search.status(s);searchHint=search.objective(s);}
  refreshSearch(entry);
@@ -242,7 +242,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const label=q.rescued?'Revisit his rooms':q.started?'Find the alchemist':'Search for the alchemist';
   if(searchButton.textContent!==label)searchButton.textContent=label;
   if(near)interact.textContent=near.id==='exit'?'Leave workshop':near.id==='attic'?'Climb to the attic':near.id==='cellar'?'Go down to the cellar':near.id==='glass'?'Enter the glass room':completed?'Read survey sketch':'Measure the extract';
-  const hintText=q.started&&!q.rescued?searchHint:!completed?'Measure the extract at the bench.':gardenDone?'Read the survey sketch at the bench.':'Next: Find Garrick’s garden on the Village Map.';
+  const hintText=q.started&&!q.rescued?searchHint:!completed?'Measure the extract at the bench.':
+    guideToGarden?'Tap “Find the garden”.':'Read the survey sketch at the bench.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   const p=chosenDoor&&searchSteps[chosenDoor],px=p?(p.x-camera.x)*zoom+w/2:0,py=p?(p.y-camera.y)*zoom+h/2:0;
   pin.hidden=!p||!shade.hidden||px<50||px>w-50||py<115||py>h-140;

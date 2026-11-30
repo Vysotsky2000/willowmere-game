@@ -85,7 +85,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             page.screenshot(path=f'{os.environ["WM_WORKSHOP_SHOT"]}-shortcut-{width}.png')
         a, b = shortcut.bounding_box(), button('Read survey sketch').bounding_box()
         assert a['height'] >= 44 and a['y']+a['height'] <= b['y'] and a['x']+a['width'] <= width
-        expect(page.locator('#hint')).to_have_text('Next: Find Garrick’s garden on the Village Map.')
+        expect(page.locator('#hint')).to_have_text('Tap “Find the garden”.')
         hud = page.locator('#hint').bounding_box()
         for control in (button('↶ Village'), page.locator('.wm-room-fullscreen'), button('♫ Music on')):
             if control.is_visible():
@@ -93,6 +93,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 assert hud['y'] >= top['y'] + top['height'] + 3, (hud,top)
         page.reload()
         expect(shortcut).to_be_visible()
+        expect(page.locator('#hint')).to_have_text('Tap “Find the garden”.')
         approach()
         button('Read survey sketch').tap()
         expect(page.get_by_text(clue)).to_be_visible()

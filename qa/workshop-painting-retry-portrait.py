@@ -58,7 +58,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 retry.tap()
             expect(retry).to_be_hidden()
             expect(scene).to_have_attribute('data-hero', re.compile(r'\d+,\d+'), timeout=25000)
-            expect(hint).to_have_text('Next: Find Garrick’s garden on the Village Map.')
+            expect(hint).to_have_text('Tap “Find the garden”.')
             expect(page.locator('#find-garden')).to_be_enabled()
             assert len(attempts) == 3 and not errors, (attempts, errors)
             if prefix := os.getenv('WM_WORKSHOP_RETRY_SHOT'):
