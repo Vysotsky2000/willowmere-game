@@ -1017,7 +1017,11 @@
         if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
         s.story.millBellFound=true;s.inventory.crackedMillBell=true;s.xp=(Number(s.xp)||0)+2;
         if(!saveProgress(s)){toast("Couldn’t save the bell. Try again.");return;}
-        openSheet('<h2>Cracked mill bell found</h2>'+millBellPicture+'<p><b>+2 XP · Pack → Finds</b></p><p>A root mark crosses the bell.</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Continue</button></div>');
+        openSheet('<h2>Cracked mill bell found</h2>'+millBellPicture+'<p><b>+2 XP · Pack → Finds</b></p><p>A root mark crosses the bell.</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Continue</button><button data-sheet-action="mill-bell-pack">View in Pack</button></div>');
+      }
+      if(action==='mill-bell-pack'){
+        if(!window.WillowmereInventoryUI?.open){toast('Open Pack, then tap Finds.');return;}
+        closeSheet();window.WillowmereInventoryUI.open('keepsakes',()=>document.querySelector('#interact')?.focus());return;
       }
       if(action==='toggle-horror'){
         const s=readProgress();s.horrorQuiet=!s.horrorQuiet;saveProgress(s);showCharacter();
