@@ -160,8 +160,8 @@ function chronicle(){
 function shelf(){
  if(shelfGlimpse.active)return;
  const s=read();
- if(s.story.libraryShadeDefeated){dialogue('The whispering shelf','The books are quiet now.');return;}
- if(!s.story.libraryPageRead){dialogue('The whispering shelf',objective(s.story).text);return;}
+ if(s.story.libraryShadeDefeated){guideFrom('The whispering shelf','The books are quiet now.');return;}
+ if(!s.story.libraryPageRead){guideFrom('The whispering shelf');return;}
  const reveal=()=>dialogue('The whispering shelf','Fight the Moon Shade to reach the archive cabinet.',[
   {label:'Fight the Moon Shade',primary:true,act:()=>battle('moonshade','library-shade')},
   {label:'Hear the whisper',act:()=>dialogue('Between the pages','A hand made of ink reaches out. “The first page belongs to the last night,” it whispers.',[{label:'Back',act:reveal}],shadeArt)},
@@ -196,7 +196,7 @@ function archive(){
   ],inkArt);return;
  }
  if(s.story.libraryCabinetOpen){librarian();return;}
- if(!s.story.libraryShadeDefeated){dialogue('The archive cabinet',objective(s.story).text);return;}
+ if(!s.story.libraryShadeDefeated){guideFrom('The archive cabinet');return;}
  const training=window.WillowmereTraining;
  function check(name,bonus){
   window.WillowmereSkillChallenge.openQuick({
@@ -244,12 +244,22 @@ function walkTo(p){
  route=movement.findPath(hero,p)||[];
  if(!route.length&&!walkable(p.x,p.y))toast('The shelves block that route. Tap a clear part of the floor.');
 }
-objectiveMarker.onclick=()=>{
+function walkToObjective(){
  if(bookOpen()||fighting)return;
  const target=objective(read().story).target;
  const approach=things.find(thing=>thing.id===target);
  if(approach)walkTo(approach);
-};
+}
+function guideFrom(heading,line){
+ const next=objective(read().story);
+ const place=things.find(thing=>thing.id===next.target);
+ if(!place?.marker){dialogue(heading,line||next.text);return;}
+ dialogue(heading,next.text,[
+  {label:place.marker.label,primary:true,act:walkToObjective},
+  {label:'Step back'}
+ ]);
+}
+objectiveMarker.onclick=walkToObjective;
 joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=[];});
 const keyMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',a:'left',s:'down',d:'right'};
 addEventListener('keydown',e=>{if(e.defaultPrevented||bookOpen())return;if((e.key==='Enter'||e.key===' ')&&e.target===objectiveMarker)return;if(!shade.hidden){if(e.key==='Escape')closeDialogue();return;}const d=keyMap[e.key];if(d){e.preventDefault();keys.add(d);route=[];}if((e.key==='Enter'||e.key===' ')&&near){e.preventDefault();interactHere();}if(e.key==='Escape')leave();});
