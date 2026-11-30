@@ -87,8 +87,13 @@ def walk(browser, base, width, height, new_lesson):
     assert packed['story']['westRideDelivery'] == 'packed'
     assert (packed['xp'], packed['gold']) == (20, 11), packed
     if not new_lesson:
+        expect(go).to_contain_text('Walk to')
         button(page, 'Mount').tap()
     expect(trail).to_have_attribute('data-mounted','true')
+    expect(go).to_contain_text('Ride to')
+    button(page, 'Paths').tap()
+    expect(page.get_by_text('Choose where to ride.', exact=True)).to_be_visible()
+    button(page, 'Back to trail').tap()
     approach(page, 'Enter forest')
     expect(trail).to_have_attribute('data-scene','forest')
     expect(clue).to_have_text('Leave the feed at the forester’s hut.')
@@ -96,6 +101,14 @@ def walk(browser, base, width, height, new_lesson):
     expect(trail).to_have_attribute('data-scene','forest', timeout=45000)
     expect(trail).to_have_attribute('data-mounted','true')
     expect(clue).to_have_text('Leave the feed at the forester’s hut.')
+    expect(go).to_contain_text('Ride to')
+    button(page, 'Dismount').tap()
+    expect(go).to_contain_text('Walk to')
+    button(page, 'Paths').tap()
+    expect(page.get_by_text('Choose where to walk.', exact=True)).to_be_visible()
+    button(page, 'Back to trail').tap()
+    button(page, 'Mount').tap()
+    expect(go).to_contain_text('Ride to')
     shot(page, width, 'forest')
     # A genuine roaming encounter may interrupt auto-walk; retreat through its
     # visible control so the trail resumes without changing the expected payout.

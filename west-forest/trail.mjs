@@ -388,7 +388,8 @@ function sync() {
     : '');
   refreshWestSound();
   go.hidden = !id;
-  hudText(go, at ? verb(id) : p ? (route.length ? 'Walking to ' : 'Walk to ') + p.name : '');
+  const travel = mounted ? (route.length ? 'Riding' : 'Ride') : (route.length ? 'Walking' : 'Walk');
+  hudText(go, at ? verb(id) : p ? travel + ' to ' + p.name : '');
   go.disabled = !images[scene] || (!at && route.length > 0);
   hudText($('back'), scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable');
   $('saddle').hidden = !quest.trained || lesson || scene === 'inside';
@@ -583,7 +584,7 @@ $('saddle').onclick = () => {
 $('routes').onclick = () => {
   const here = Object.entries(places).filter(([, p]) => p.map === scene);
   show(
-    '<h2>Paths</h2><p>Choose a place to walk there.</p><div class="list">' +
+    '<h2>Paths</h2><p>Choose where to ' + (mounted ? 'ride' : 'walk') + '.</p><div class="list">' +
       here
         .map(
           ([id, p]) =>
