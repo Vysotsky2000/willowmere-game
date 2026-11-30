@@ -10,6 +10,30 @@
     g.save();g.globalAlpha*=Math.min(1,alpha);g.translate(x,y);g.rotate(angle);
     g.drawImage(image,(index%2)*256,Math.floor(index/2)*256,256,256,-w/2,-h/2,w,h);g.restore();
   }
+  // The travelling painting includes a long tail. At rest the incandescent
+  // crust is the focal point, with the loose end fading into clear alpha.
+  function bankedCoal(sheet){
+    const c=document.createElement('canvas');c.width=c.height=72;
+    const g=c.getContext('2d');
+    g.filter='brightness(1.55) saturate(1.22)';
+    g.drawImage(sheet,82,9,155,165,1,0,70,72);g.filter='none';
+    g.globalCompositeOperation='source-atop';
+    const heat=g.createRadialGradient(39,37,1,39,37,26);
+    heat.addColorStop(0,'rgba(255,230,141,.67)');heat.addColorStop(.38,'rgba(255,149,43,.35)');heat.addColorStop(1,'rgba(255,109,22,0)');
+    g.fillStyle=heat;g.fillRect(0,0,72,72);
+    g.globalCompositeOperation='destination-in';
+    const edge=g.createRadialGradient(36,33,23,36,33,41);
+    edge.addColorStop(0,'#fff');edge.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle=edge;g.fillRect(0,0,72,72);
+    return c;
+  }
+  function contactLight(){
+    const c=document.createElement('canvas');c.width=c.height=64;
+    const g=c.getContext('2d'),glow=g.createRadialGradient(32,32,1,32,32,31);
+    glow.addColorStop(0,'rgba(255,167,60,.85)');glow.addColorStop(.34,'rgba(244,111,30,.56)');
+    glow.addColorStop(.68,'rgba(232,77,24,.24)');glow.addColorStop(1,'rgba(225,66,21,0)');
+    g.fillStyle=glow;g.fillRect(0,0,64,64);return c;
+  }
   function picture(url){const img=new Image();img.decoding='async';img.src=url;return img;}
   function follow(path,t){
     const lens=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.y-path[i].y));
@@ -47,7 +71,7 @@
     return {points:paths.map(p=>p[p.length-1]),paths};
   }
   function create(nav){
-    let paint,vial,shieldArt,shieldUrl;
+    let paint,vial,shieldArt,shieldUrl,coal,firelight;
     let f=null,v=null,actor=null,home=null,salvo=null,lanes=null,identity='',lastPhase='',carried=false,stance=null,lead=1;
     let previousDefense=null,emberClock=0;
     function tick(combat,actors,view){
@@ -192,7 +216,8 @@
     }
     function embers(g){
       if(!lanes||f.pattern!=='embers')return;
-      if(!salvo)return;
+      if(!salvo||!paint.complete||!paint.naturalWidth)return;
+      if(!coal){coal=bankedCoal(paint);firelight=contactLight();}
       const total=7, spacing=310, travel=460;
       // Seven distinct releases, each a countable double rank of four coals.
       // Earlier waves cool on their own lanes while the next group is in flight.
@@ -208,16 +233,26 @@
         if(age>=travel && lastOnLane[lane]!==wave)continue;
         const t=unit(age/travel),rest=Math.max(0,age-travel);
         const clear=f.phase==='blocked'&&f.lane===lane?ease(f.elapsed/250):0;
-        const opacity=(1-clear)*(1-Math.min(.28,rest/2100));
+        const opacity=(1-clear)*(1-Math.min(.07,rest/8500));
         if(opacity<=0)continue;
         const drift=Math.min(1,rest/380);
         for(let n=0;n<8;n++){
           const column=n%4, back=Math.floor(n/4);
-          const sx=(column-1.5)*16*(.28+.72*t),sy=(back-.5)*17;
+          const sx=(column-1.5)*20*(.28+.72*t),sy=(back-.5)*25;
           const x=mix(src.x,to.x,t)+sx + Math.sin(rest*.005+wave+n)*2*drift;
           const y=mix(src.y,to.y-8,t)+sy*t-Math.sin(t*Math.PI)*(64+wave%3*13+n*2);
-          const size=(n%3===0?27:23)*(1-rest/(rest+650)*.13);
-          stamp(paint,g,0,x,y,size,size*1.16,.31+Math.sin(age*.005+n+wave)*.25,opacity);
+          const angle=.29+Math.sin(age*.005+n+wave)*.19;
+          const size=n%3===0?33:30, land=ease((t-.72)/.28);
+          if(land>0){
+            g.save();g.globalCompositeOperation='screen';
+            g.globalAlpha*=opacity*land*(.86+.12*Math.sin(age*.009+n));
+            g.drawImage(firelight,x-17,y+2,34,13);g.restore();
+          }
+          if(land<1)stamp(paint,g,0,x,y,size,size*1.16,angle,opacity*(1-land));
+          if(land>0){
+            g.save();g.globalAlpha*=opacity*land;g.translate(x,y);g.rotate(angle);
+            g.drawImage(coal,-size*.5,-size*.53,size,size*1.06);g.restore();
+          }
         }
       }
       if(f.phase==='incoming'){
