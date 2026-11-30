@@ -53,6 +53,10 @@ def exercise(browser, base, width, case):
                  inventory=dict(lockpickTools=True, healerCottageMap=True),
                  villagePosition=dict(x=978 if mill else 316, y=554 if mill else 589, face='left'),
                  cottagePosition=dict(x=176, y=1298, face='up'))
+    if mill and width == 320:
+        state['story'].update(dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete',
+            'outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete'),True))
+        state['inventory']['millRootToken'] = True
     with browser.new_context(viewport={'width': width, 'height': height}, has_touch=True,
                              is_mobile=True, reduced_motion='reduce' if reduced else 'no-preference') as ctx:
         page = ctx.new_page()
@@ -204,7 +208,29 @@ def exercise(browser, base, width, case):
             assert after[name] == settled[name], (name, after[name], settled[name])
         if mill:
             page.locator('#interact').tap()
-            page.get_by_role('button',name='Examine the fallen bell').tap()
+            bell = page.get_by_role('button',name='Pick up the cracked bell',exact=True)
+            expect(bell).to_be_in_viewport()
+            expect(bell).to_have_class('primary')
+            page.locator('.mill-bell-art').evaluate('(img)=>img.decode()')
+            stairs=page.get_by_role('button',name='Take the stairs under the waterwheel',exact=True)
+            if width == 320:
+                expect(stairs).to_be_in_viewport()
+                expect(stairs).not_to_have_class('primary')
+            else:
+                expect(stairs).to_have_count(0)
+            if SHOTS:
+                page.screenshot(path=SHOTS/f'mill-door-{width}.png')
+            bell.tap()
+            expect(page.get_by_role('heading',name='Cracked mill bell found')).to_be_visible()
+            expect(page.get_by_text('+2 XP · Pack → Finds',exact=True)).to_be_visible()
+            expect(page.get_by_role('button',name='Continue',exact=True)).to_be_in_viewport()
+            assert save()['inventory']['crackedMillBell'] and save()['xp'] == after['xp'] + 2
+            page.get_by_role('button',name='Continue',exact=True).tap()
+            page.reload(wait_until='domcontentloaded')
+            page.locator('#interact').tap()
+            expect(bell).to_have_count(0)
+            if width == 320:
+                expect(stairs).to_have_class('primary')
             assert save()['inventory']['crackedMillBell'] and save()['xp'] == after['xp'] + 2
         assert not errors, errors
         print(f'PASS {width}×{height} {case}: {expected}, +{xp} XP, +{gold} gold; '

@@ -213,7 +213,7 @@ test('Only the finished campaign offers a shortcut to the optional mill',()=>{
 });
 
 test('Old Mill puts the waterwheel stairs first only when the existing gate opens',()=>{
- const inspect=segment(village,'    function inspectMill(){','    const horrorVeil=');
+ const inspect=segment(village,'    const millBellPicture=','    const horrorVeil=');
  let markup='',state={story:{},inventory:{}};
  const scope={window:{WillowmereSluice:sluice},readProgress:()=>state,openSheet:html=>{markup=html;}};
  vm.runInNewContext(inspect,scope);
@@ -228,10 +228,13 @@ test('Old Mill puts the waterwheel stairs first only when the existing gate open
  assert.match(markup,/class="primary" data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel/);
  assert.ok(markup.indexOf('mill-sluice-warden')<markup.indexOf('mill-listen'));
  state.story.candlegrinDefeated=true;scope.inspectMill();
- assert.match(markup,/mill-collect-bell/);
+ assert.match(markup,/class="primary" data-sheet-action="mill-collect-bell">Pick up the cracked bell/);
+ assert.match(markup,/mill-bell-clue\.svg/);
+ assert.ok(markup.indexOf('mill-collect-bell')<markup.indexOf('mill-sluice-warden'));
  assert.doesNotMatch(markup,/mill-listen/);
  state.story.millBellFound=true;scope.inspectMill();
- assert.doesNotMatch(markup,/mill-collect-bell/);
+ assert.doesNotMatch(markup,/mill-collect-bell|House of Books/);
+ assert.match(markup,/class="primary" data-sheet-action="mill-sluice-warden"/);
 });
 
 test('Receipts show only positive denomination deltas and the earned level rollover',()=>{

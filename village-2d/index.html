@@ -59,6 +59,7 @@
     .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
     .sheet .healer-roll-details{margin-top:12px;border-top:1px solid #ccac7440}.healer-roll-details summary{display:list-item;min-height:44px;padding:12px 0;cursor:pointer;color:#e3d1ac;font-size:13px}.healer-roll-details summary:focus-visible{outline:2px solid #f6d999;outline-offset:3px}
     .sheet .quest-art{display:block;width:100%;height:min(27vh,185px);object-fit:cover;object-position:center 36%;border-radius:10px;border:1px solid #a58c63;margin:10px 0;box-shadow:0 6px 20px #0008}
+    .sheet .mill-bell-art{display:block;width:min(100%,168px);height:auto;border:1px solid #a58c63;border-radius:10px;margin:10px 0}
     .sheet .boarded-door-art{display:block;width:100%;height:min(37dvh,285px);object-fit:contain;background:#080e15;border-radius:10px;border:1px solid #a58c63;margin:12px 0;box-shadow:0 8px 24px #000b}
     .horror-veil{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 57% 38%,#17131b 0%,#060910 50%,#010204 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;color:#f2e3cb;padding:22px;text-align:center;}
     .horror-veil[hidden]{display:none}
@@ -705,7 +706,7 @@
         houseChapterReady(s,'forestCottage')?'A strange bellmaker’s workshop lies among the southern pines. You can now investigate its midnight clock and the stolen name.':
         'The forest cottage is locked from within. Finish the tavern and House of Books chapters, then help Torren at the outfitter before entering.')+'</p>';
       if(s.inventory.bellkeeperCharm)html+='<p>Inventory: Ilya’s copper Listening Bell. Its whisper gives +1 to forest-trail Spot checks.</p>';
-      if(s.story.millBellFound)html+='<p>Inventory clue: a cracked little bell marked by a pattern like tangled roots. Someone at the House of Books may recognize it.</p>';
+      if(s.story.millBellFound)html+='<p>Cracked mill bell · Pack → Finds. A root mark crosses the bell.</p>';
       html+='<h3>The hidden woods</h3><p>'+(s.story.forestHollowFound?
         'You found the Listening Stones in the southern pines. The Mothglass Charm in your pack makes it easier to stay concealed beneath woodland boughs.':
         'The forest is passable beyond the cottages. Follow the pale moths into the southern pines; something waits among the old roots.')+'</p>';
@@ -1014,8 +1015,9 @@
       if(action==='mill-collect-bell'){
         const s=readProgress();
         if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
-        s.story.millBellFound=true;s.inventory.crackedMillBell=true;s.xp=(Number(s.xp)||0)+2;saveProgress(s);
-        openSheet('<div class="rune">◇</div><h2>The cracked little bell</h2><p>You lift a cold, tarnished bell from the mill doorstep. A root-shaped fracture crosses its surface. The clapper is missing, yet you hear one faint note as you pocket it.</p><p><b>+2 XP · A clue for the House of Books</b></p><div class="skill-actions"><button data-sheet-action="close">Keep the bell</button></div>');
+        s.story.millBellFound=true;s.inventory.crackedMillBell=true;s.xp=(Number(s.xp)||0)+2;
+        if(!saveProgress(s)){toast("Couldn’t save the bell. Try again.");return;}
+        openSheet('<h2>Cracked mill bell found</h2>'+millBellPicture+'<p><b>+2 XP · Pack → Finds</b></p><p>A root mark crosses the bell.</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Continue</button></div>');
       }
       if(action==='toggle-horror'){
         const s=readProgress();s.horrorQuiet=!s.horrorQuiet;saveProgress(s);showCharacter();
@@ -1547,19 +1549,21 @@
       try{sessionStorage.setItem(sluiceVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
       location.assign('/sluice-warden/');
     }
+    const millBellPicture='<img class="mill-bell-art" src="/combat/mill-bell-clue.svg" width="192" height="192" alt="A cracked brass bell on the Old Mill doorstep">';
     function inspectMill(){
       const s=readProgress(),hasSluice=window.WillowmereSluice?.canEnter(s);
-      const stairs=hasSluice?'<button class="primary" data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel</button>':'';
-      const bell=s.story.candlegrinDefeated&&!s.story.millBellFound?
-        '<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-collect-bell">Examine the fallen bell</button>':'';
+      const canCollectBell=s.story.candlegrinDefeated&&!s.story.millBellFound;
+      const stairs=hasSluice?'<button '+(canCollectBell?'':'class="primary" ')+'data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel</button>':'';
+      const bell=canCollectBell?'<button class="primary" data-sheet-action="mill-collect-bell">Pick up the cracked bell</button>':'';
       const listen=!s.story.candlegrinDefeated?'<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-listen">Listen at the shutters · Spot check</button>':'';
       const stranger=s.story.candlegrinSeen&&!s.story.candlegrinDefeated?
         '<button data-sheet-action="mill-encounter">Call to the stranger</button>':'';
-      const clue=hasSluice?'Your rubbing shows stairs under the waterwheel.':
-        s.story.candlegrinDefeated?(s.story.millBellFound?'Take the cracked bell to the House of Books.':'A cracked bell lies by the door.'):
+      const clue=canCollectBell?'A cracked bell lies by the door.':
+        hasSluice?'Your rubbing shows stairs under the waterwheel.':
+        s.story.millBellFound?'You found the cracked bell. It’s in Pack → Finds.':
         s.story.candlegrinSeen?'You hear that bell again.':'A bell rings behind the shutters.';
-      openSheet('<div class="rune">☾</div><h2>The Old Mill</h2><p>'+clue+'</p><div class="skill-actions">'+
-        stairs+bell+listen+stranger+'<button data-sheet-action="close">Leave the mill</button></div>');
+      openSheet('<div class="rune">☾</div><h2>The Old Mill</h2><p>'+clue+'</p>'+(canCollectBell?millBellPicture:'')+
+        '<div class="skill-actions">'+bell+stairs+listen+stranger+'<button data-sheet-action="close">Leave the mill</button></div>');
     }
     const horrorVeil=document.querySelector('#horror-veil');
     function startMillCheck(){
