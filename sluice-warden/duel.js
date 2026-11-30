@@ -84,12 +84,12 @@
  function begin(){
   if(!battle.begin())return;
   root.WillowmereBattleMusic?.start('sluice-warden');
-  clearWrong();status.textContent='Choose a problem and its matching answer. You can tap either column first.';
+  clearWrong();status.textContent='Match a problem to its answer.';
   render({side:'equation'},true);
  }
  $('begin-duel').onclick=begin;
  if(practice){
-  status.textContent='You already opened the gate. Replay the duel for practice.';
+  status.textContent='The gate is open. Replay the duel for practice.';
   $('begin-duel').textContent='Begin practice duel';
  }
  function rewardReceipt(){
@@ -123,7 +123,7 @@
   const herd=save.story?.westHerd;
   const horsesHome=herd?.trained===true&&Array.isArray(herd.home)&&['bracken','ripple','ember'].every(id=>herd.home.includes(id));
   const stableSuggestion=saved&&root.WillowmereCampaign&&!root.WillowmereCampaign.describe(save).next&&!horsesHome
-   ?button('Find West Stable',()=>root.location.assign('/village-2d/?route=west-stable')):null;
+   ?button('West Stable · Optional',()=>root.location.assign('/village-2d/?route=west-stable')):null;
   if(stableSuggestion)stableSuggestion.className='';
   transitionTo(line,'Return to the Old Mill',canReturn,saved?rewardReceipt():null,stableSuggestion);
  }
@@ -132,20 +132,20 @@
   const move=battle.pick(side,value),focus=doc.activeElement===node?{side,value}:null;
   if(move.kind==='ignore')return;
   if(move.kind==='wrong'){
-   wrong=move.attempt;status.textContent='Not a match. Try again; you haven’t lost anything.';
+   wrong=move.attempt;status.textContent='Not a match. Try again.';
    errorTimer=root.setTimeout(()=>{wrong=[];render();},1100);
   }else if(move.kind==='select'){
    const select=battle.snapshot().selected;
-   status.textContent=select?(side==='equation'?'Choose its answer from the Answers column.':'Choose its problem from the Problems column.'):'Select a problem and its answer.';
+   status.textContent=select?(side==='equation'?'Tap its answer.':'Tap its problem.'):'Match a problem to its answer.';
   }else{
    lastHit=root.performance.now();
-   status.textContent='Matched! Your hero lands a strike.';
+   status.textContent='Matched! You land a strike.';
   }
   render(focus,move.kind==='strike');
   if(move.kind==='phase'){
    lastPhase=root.performance.now();
-   status.textContent='The first guard breaks. Roots show through the Warden’s armor.';
-   transitionTo('The guard is down. Match four more pairs to open the sluice gate.','Begin phase two',begin);
+   status.textContent='The Warden’s armor breaks.';
+   transitionTo('Match four more pairs to open the gate.','Begin phase two',begin);
   }
   if(move.kind==='victory')victory();
  }
