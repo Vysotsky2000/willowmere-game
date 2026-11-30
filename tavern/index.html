@@ -75,7 +75,8 @@ if(!window.WillowmereCampaign.canEnter(read(),'tavern')){
  location.replace('/village-2d/');return;
 }
 const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){toast('Browser storage is unavailable. Your progress may not save.');return false;}};
-let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-tavern-return')||'null');sessionStorage.removeItem('willowmere-tavern-return');}catch(e){}
+let returned=null;try{returned=JSON.parse(sessionStorage.getItem('willowmere-tavern-return')||'null');}catch(e){}
+try{for(const marker of ['return','combat','foe'])sessionStorage.removeItem('willowmere-tavern-'+marker);}catch(e){}
 let flightPending=false;try{flightPending=sessionStorage.getItem('willowmere-tavern-rat-flight')==='1';sessionStorage.removeItem('willowmere-tavern-rat-flight');}catch(e){}
 window.addEventListener('storage',()=>{if(profiles.saveKey()!==key)location.reload();});
 const saved=read().tavernPosition;

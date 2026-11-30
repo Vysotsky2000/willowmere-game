@@ -714,6 +714,19 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
      }
    }
  }catch(e){}
+ // A private browser can hide the referrer for Tavern fights too.
+ if(back.getAttribute('href')==='/village-2d/')try{
+   const markers={'cellar-rats':'tavern-rat-scouts','rat-duke':'tavern-rat-duke','moonshade':'tavern-shade'};
+   const marker=markers[entryParams.get('villageEncounter')];
+   if(marker&&sessionStorage.getItem('willowmere-tavern-foe')===marker&&
+      sessionStorage.getItem('willowmere-tavern-combat')==='1'){
+     const point=JSON.parse(sessionStorage.getItem('willowmere-tavern-return')||'null');
+     const age=point&&Date.now()-point.at;
+     if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)&&age>=0&&age<30*60*1000){
+       back.href='/tavern/';back.textContent='Return to the room';
+     }
+   }
+ }catch(e){}
  function show(){
    if(root.classList.contains('encounter-ready')||!view.hidden)return;
    view.hidden=false;
