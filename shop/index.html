@@ -234,9 +234,13 @@
  }
  function acceptQuest(){const s=read(),f=story(s);if(f.outfitterQuestComplete||f.outfitterQuest){speak();return;}
   f.outfitterQuest='active';f.outfitterStage=0;write(s);
-  say('Torren Ash','Inspect the chipped swords on the left.',[{text:'I will count them',primary:true,do:close}],'Quest · The Missing Buckles');
+  say('Torren Ash','Inspect the chipped swords on the left.',[repairDirections(f)],'Quest · The Missing Buckles');
  }
- function questHint(){const f=story(read());say('Torren Ash',outfitterObjective(f),[{text:'Browse the shelves',do:trade}],'Quest · The Missing Buckles');}
+ function repairDirections(f){
+  return {text:f.outfitterStage?'Go to the old armour':'Go to the chipped swords',
+   primary:true,do:()=>visitStop(repairStop(story(read())))};
+ }
+ function questHint(){const f=story(read());say('Torren Ash',outfitterObjective(f),[repairDirections(f),{text:'Browse the shelves',do:trade}],'Quest · The Missing Buckles');}
  function buy(id){const item=stock.find(x=>x.id===id);if(!item)return;const s=read(),f=story(s);if(item.quest&&!f.outfitterQuestComplete)return;
   if(!s.shopOwned)s.shopOwned={};if(!s.shopEquip)s.shopEquip={};if(!s.equipment)s.equipment={};
   if(!owned(s,id)){if((Number(s.gold)||0)<item.cost)return;s.gold-=item.cost;s.shopOwned[id]=true;}
