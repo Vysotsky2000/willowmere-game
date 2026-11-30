@@ -2322,8 +2322,10 @@
       const rows=visible.map(h=>'<li data-campaign-house="'+h.id+'"><button type="button" data-map-row="'+h.id+'" data-sheet-action="village-map-select-'+h.id+'" aria-pressed="'+(selected?.id===h.id)+'">'+
         '<span>'+h.number+'. '+h.name+'</span><span class="campaign-status '+status(h).toLowerCase()+'">'+({Open:'○ ',Next:'→ ',Locked:'▣ ',Barred:'▣ ',Completed:'✓ '})[status(h)]+status(h)+'</span></button>'+
         (selected?.id===h.id&&!h.current?'<small>'+(h.completed?'Quest complete. You can revisit.':'This location is open. You can revisit.')+'</small>':'')+'</li>').join('');
-      const battleFirst=active?.id==='healer'&&!active.enter&&!state.inventory?.lockpickTools&&hunt;
-      const battleButton='<button type="button" '+(battleFirst?'class="primary" ':'')+'data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
+      const canBattleNow=!developerMode&&!state.testKit;
+      const battleFirst=active?.id==='healer'&&!active.enter&&!state.inventory?.lockpickTools&&hunt&&canBattleNow;
+      const battleNow='<button class="primary" type="button" data-sheet-action="battle-now">Battle now</button>';
+      const battleButton='<button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
       const fishingSpot=fishing?.spot;
       const fishingPin=fishingSpot?'<g data-fishing-pin transform="translate('+fishingSpot.x+' '+fishingSpot.y+')" fill="#20403e" stroke="#c9e3c2"><circle r="30" stroke-width="5"/><path d="M-16 0Q-4-12 9 0Q-4 12-16 0ZM9 0l10-8v16Z" fill="#c9e3c2" stroke="none"/><circle cx="-9" cy="-1.5" r="2" fill="#20403e" stroke="none"/></g>':'';
       const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong>'+
@@ -2341,9 +2343,9 @@
       const objective=active?'Next: '+active.number+'. '+active.name:guide.sisterLead?'Find your sister':'Village quests complete';
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong>'+
         (guide.sisterLead?'<p data-sister-objective>'+escapeText(guide.sisterLead)+'</p>':'')+'<p>'+mapQuestHint(state,active)+'</p>'+
-        (battleFirst?battleButton:topRoute?routeButton(active,true):!active?
+        (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
           (guideToStable?stableButton:missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):millButton):'')+'</section>'+
-        (!developerMode&&!state.testKit?'<div class="skill-actions"><button class="primary" type="button" data-sheet-action="battle-now">Battle now</button></div>':'')+
+        (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
         (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button></div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
@@ -2355,7 +2357,7 @@
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
         (deliverNell?'<div class="skill-actions"><button type="button" data-sheet-action="garden-follow-nell">Take flower to Nell · Optional</button></div>':'')+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
-        (hunt&&!battleFirst?'<p>Looking for a battle? Patrol the western lane beyond the healer’s cottage.</p>'+battleButton:'')+
+        (hunt?'<div class="skill-actions">'+battleButton+'</div>':'')+
         (guideToStable?'<div class="skill-actions">'+millButton+'</div>':
           '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>'+stableStatus)+
         '<details class="woodland-options"><summary>Woodland travel</summary><div class="skill-actions">'+
@@ -3943,7 +3945,7 @@
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':
         encounterResult==='defeat'?'You escape safely to the village square.':
-        pacing.isEarly(arrivalState)&&!arrivalState.inventory?.lockpickTools?'The village square is safe. Battles are on the western lane.':'Welcome to Willowmere!');
+        pacing.isEarly(arrivalState)&&!arrivalState.inventory?.lockpickTools?'Village Map → Battle now for lockpicks.':'Welcome to Willowmere!');
       }
       // Leaving a failed battle is not a win: keep the ambush pending for
       // the next door interaction, but don't send the player straight back.

@@ -82,7 +82,10 @@ async def exercise(browser, base, returned):
         if returned:
             await expect(goal).to_contain_text('Enter beneath the garden')
         else:
-            await expect(goal.get_by_role('button', name='Find battles · Western lane')).to_be_visible()
+            await expect(goal.get_by_role('button', name='Battle now', exact=True)).to_be_in_viewport()
+            await expect(page.get_by_role('button', name='Battle now', exact=True)).to_have_count(1)
+            await expect(goal.get_by_role('button', name='Find battles · Western lane')).to_have_count(0)
+            await expect(page.get_by_role('button', name='Find battles · Western lane')).to_be_attached()
         artwork_release.set()
         await expect(page.locator('#world')).to_have_attribute('data-ready-ms', re.compile(r'\d+'))
         if not returned:

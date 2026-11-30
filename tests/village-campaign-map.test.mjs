@@ -57,7 +57,10 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  context.showVillageMap();
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);
- assert.match(rendered,/data-sheet-action="battle-now">Battle now/);
+ const firstObjective=rendered.match(/<section class="campaign-objective"[\s\S]*?<\/section>/)[0];
+ assert.match(firstObjective,/Tap Battle now.*data-sheet-action="battle-now">Battle now/);
+ assert.doesNotMatch(firstObjective,/find-battles/);
+ assert.equal((rendered.match(/data-sheet-action="battle-now"/g)||[]).length,1);
  assert.doesNotMatch(rendered,/track-rat-packs/);
  assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
  assert.match(rendered,/data-fishing-pin transform="translate\(1301 574\)"/);
