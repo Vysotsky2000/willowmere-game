@@ -135,6 +135,8 @@ def play(browser, base, width, height, replay=False):
         page.on('pageerror', lambda error: errors.append(getattr(error, 'stack', None) or str(error)))
         already_freed = width == 320
         fixture = handoff_save(already_freed or replay)
+        if already_freed:
+            fixture.update(shopOwned={'wooden-shield': True}, shopEquip={'shield':'wooden-shield'})
         replay_key = KEY + ':alchemist-chase-replay'
         real_bytes = lambda: page.evaluate('key => localStorage.getItem(key)', KEY)
         if replay:
@@ -187,9 +189,17 @@ def play(browser, base, width, height, replay=False):
             cue(name)
             room(name)
 
-        def fight(name):
-            cue(name)
+        def fight(name, automatic=False):
+            if not automatic:
+                cue(name)
             expect(puzzle).to_have_attribute('data-beat', name, timeout=20000)
+            expect(puzzle.locator('.ac-battle-stage')).to_have_attribute(
+                'data-defense', 'shield' if already_freed else 'resist')
+            expect(puzzle.locator('.ac-missile').first).to_be_visible()
+            if shots := os.getenv('WM_ALCHEMIST_FIGHT_SHOTS'):
+                path = Path(shots)
+                path.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=path / f'{width}-{name}.png')
 
         def choose(n):
             puzzle.locator(f'button[data-value="{n}"]').tap()
@@ -217,24 +227,28 @@ def play(browser, base, width, height, replay=False):
 
         room('workshop')
         beat('glass')
-        visit('glass')
+        expect(button(page, 'Help the alchemist')).to_have_count(0)
+        go_glass = button(page, 'Go to the glass room →')
+        expect(go_glass).to_be_in_viewport()
+        go_glass.tap()
+        room('glass')
         for dx, dy, seconds in [(1,-.2,1.3),(.7,-.85,1.7),(-.8,.1,.7),(.6,-.3,1)]:
             walk(dx, dy, seconds)
         expect(page.get_by_text('A monster! Get away!', exact=True)).to_be_visible(timeout=25000)
-        walk(.3, .9, .45)
         beat('catch1')
-        page.wait_for_timeout(4000)  # let him leave the screen completely
-        walk(.4, -.9, .65)
+        fight('catch1', automatic=True)
+        room('glass')
+        retry(34)
+        solve(44, 'catch2')
+        page.wait_for_timeout(3900)  # lose sight of him; the visible exit cue remains
         visit('workshop')
         if already_freed and not replay:
             page.locator('#leave').tap()
             expect(page).to_have_url(re.compile('/village-2d/'))
             page.locator('#interact').tap()
             button(page, 'Enter the workshop').tap()
-            beat('catch1')
-        fight('catch1')
-        retry(34)
-        solve(44, 'catch2')
+            beat('catch2')
+        room('workshop')
         fight('catch2')
         solve(64, 'attic')
         visit('attic')
@@ -250,7 +264,7 @@ def play(browser, base, width, height, replay=False):
         fight('refuge')
         choose(28)
         choose(37)
-        expect(feedback).to_contain_text('Too light')
+        expect(feedback).to_contain_text('Your guard breaks.')
         choose(37)
         choose(48)
         expect(puzzle).to_have_attribute('data-step', '1')
@@ -259,11 +273,8 @@ def play(browser, base, width, height, replay=False):
             room('refuge')
             fight('refuge')
             expect(puzzle).to_have_attribute('data-step', '1')
-        button(page, 'Pour').tap()
-        expect(feedback).to_have_attribute('data-ok', 'false')
-        button(page, 'More water').tap()
-        button(page, 'More water').tap()
-        button(page, 'Pour').tap()
+        retry(16)
+        choose(12)
         expect(puzzle).to_have_attribute('data-step', '2')
         for digit in ['3', '5', '4', '5']:
             button(page, digit).tap()
@@ -285,6 +296,15 @@ def play(browser, base, width, height, replay=False):
             button(page, 'Finish replay').tap()
             expect(button(page, 'Replay the chase')).to_be_visible()
             expect(button(page, 'View survey sketch')).to_be_visible()
+            expect(button(page, 'Help the alchemist')).to_be_visible()
+            button(page, 'Help the alchemist').tap()
+            expect(button(page, 'Brace the attic rack')).to_be_visible()
+            expect(button(page, 'Fix the refuge winch')).to_be_visible()
+            button(page, 'Drain the cellar valve').tap()
+            expect(puzzle).to_have_attribute('data-kind', 'drain')
+            expect(puzzle.get_by_role('heading', name='Drain the pressure')).to_be_visible()
+            choose(57)
+            expect(puzzle).to_have_count(0)
             assert real_bytes() == original
             assert page.evaluate('key => sessionStorage.getItem(key)', replay_key) is None
             assert not errors, errors

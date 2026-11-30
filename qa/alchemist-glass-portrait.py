@@ -36,7 +36,7 @@ def test(browser,base,width,height):
         if out:=os.getenv('WM_GLASS_SHOTS'):
             page.screenshot(path=f'{out}/{width}-{name}.png')
     page.goto(base+'/alchemist-workshop/')
-    tap('Enter the glass room')
+    tap('Go to the glass room →')
     expect(page.locator('#room-name')).to_have_text('Glass room',timeout=15000)
     close_to(192,1147)
     screen('inside')
@@ -52,6 +52,10 @@ def test(browser,base,width,height):
     expect(speech).to_be_visible(timeout=22000)
     screen('alarm')
     assert save()['story']['alchemistChase']['beat']=='catch1'
+    duel = page.locator('.ac-action[open]')
+    expect(duel).to_have_attribute('data-beat','catch1',timeout=15000)
+    duel.get_by_role('button',name='44',exact=True).tap()
+    expect(duel).to_have_count(0)
     tap('↶ Workshop')
     expect(page.locator('#scene')).to_have_attribute('data-room','workshop',timeout=15000)
     close_to(875,865)
@@ -63,7 +67,7 @@ def test(browser,base,width,height):
     # Standing here longer than the original start delay cannot replay the alarm.
     page.wait_for_timeout(14000)
     expect(speech).to_have_count(0)
-    expect(page.locator('#scene')).to_have_attribute('data-beat','catch1')
+    expect(page.locator('#scene')).to_have_attribute('data-beat','catch2')
     tap('Back to workshop')
     close_to(875,865)
     actual=save()

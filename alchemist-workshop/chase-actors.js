@@ -4,7 +4,7 @@
  'use strict';
  const cellWidth=256,cellHeight=320,sole=313;
  const poses={idle:0,scared:1,runA:2,runB:3};
- const roomFor={catch1:'workshop',catch2:'workshop',attic:'attic',cellar:'cellar',refuge:'refuge',bell:'refuge',sketch:'refuge'};
+ const roomFor={catch1:'glass',catch2:'workshop',attic:'attic',cellar:'cellar',refuge:'refuge',bell:'refuge',sketch:'refuge'};
  const mark=(x,y)=>({x,y});
  const fixed={attic:mark(517,657),cellar:mark(478,502),refuge:mark(515,886)};
  const entrances={glass:mark(122,1137),attic:mark(526,1241),cellar:mark(442,1298),refuge:mark(505,1330)};
@@ -110,27 +110,24 @@
  }
  function create({room,nav,points={},onAlarm,from,key}){
   images();
-  if(room==='workshop'&&!flask){flask=new Image();flask.src='/alchemist-workshop/chase-flask.svg';}
+  if(!flask){flask=new Image();flask.src='/alchemist-workshop/chase-flask.svg';}
   if(room==='cellar'&&!sluice){sluice=new Image();sluice.src='/alchemist-workshop/chase-sluice-door.svg';}
   const reflections=room==='glass'?makeReflections():null,bubble=room==='glass'?speechBubble():null;
-  const targets={...fixed,catch1:points.catch1||mark(656,955),catch2:points.catch2||mark(365,750)};
+  const targets={...fixed,catch1:mark(478,990),catch2:points.catch2||mark(365,750)};
   targets.bell=targets.sketch=targets.refuge;
   const doors={...entrances,workshop:points.exit};
   const mainDoor=id=>points[id]||({attic:mark(286,525),cellar:mark(804,628),glass:mark(875,865)})[id];
   const deep=id=>points.thresholds?.[id]||mainDoor(id);
   const height=room==='workshop'?192:219;
   const station=['attic','cellar'].includes(room)?new Image():null;
-  let disturbedAt=null,bracedAt=null;
-  if(station){
-   station.src='/alchemist-workshop/chase-'+(room==='attic'?'rack':'wheel')+'.svg';
-   document.addEventListener('willowmere-chase-impact',e=>{
-    if(e.detail.beat===room&&e.detail.correct)bracedAt=performance.now();
-   });
+  if(station) station.src='/alchemist-workshop/chase-'+(room==='attic'?'rack':'wheel')+'.svg';
+  const attackBeats=room==='glass'?['catch1']:room==='workshop'?['catch2']:['attic','cellar','refuge'].includes(room)?[room]:[];
+  let opening=null,openTime=0,tossedAt=-2000,deflected=false,puzzleWasOpen=false,dodgeDirection=1,shots=1;
+  function attack(now,correct,b){
+   tossedAt=now;deflected=correct;shots=['catch1','cellar'].includes(b)?1:b==='attic'?3:2;
   }
-  let opening=null,openTime=0,tossedAt=-2000,deflected=false,puzzleWasOpen=false,dodgeDirection=1;
-  if(room==='workshop')document.addEventListener('willowmere-chase-impact',e=>{
-   if(e.detail.beat!=='catch1')return;
-   tossedAt=performance.now();deflected=e.detail.correct;
+  if(attackBeats.length)document.addEventListener('willowmere-chase-impact',e=>{
+   if(attackBeats.includes(e.detail.beat))attack(performance.now(),e.detail.correct,e.detail.beat);
   });
   const doorDelay=(name,hold=.46)=>({hold,pose:'idle',onStart:()=>{if(opening===name)openTime=1;}});
   function doorOpen(name,unlocked){return name===opening?clamp((openTime-1)/.4,0,1):Number(!!unlocked);}
@@ -155,12 +152,11 @@
   function setClue(b){
    clue=[];clueKey=null;spillStart=null;let a,z;
    if(room==='workshop'){
-    if(b==='catch1'){a=mainDoor('glass');z=targets.catch1;}
-    if(b==='catch2'){a=targets.catch1;z=targets.catch2;}
+    if(b==='catch2'){a=mainDoor('glass');z=targets.catch2;}
     if(b==='attic'){a=targets.catch2;z=mainDoor('attic');clueKey=z;}
     if(b==='cellar'){a=mainDoor('attic');z=mainDoor('cellar');clueKey=z;}
     if(b==='refuge'||b==='bell'){a=targets.catch2;z=mainDoor('cellar');clueKey=z;}
-   }else if(room==='glass'&&b==='catch1'){a=mark(478,990);z=entrances.glass;}
+   }else if(room==='glass'&&b==='catch2'){a=targets.catch1;z=entrances.glass;}
    else if(room==='attic'&&b==='cellar'){a=targets.attic;z=entrances.attic;clueKey=z;}
    else if(room==='cellar'&&['refuge','bell','sketch'].includes(b)){a=targets.cellar;z=cellarDoor;clueKey=z;}
    if(a&&z)clue=[a,...routeBetween(nav,a,z)];
@@ -191,8 +187,8 @@
   function escape(previous,b){
    beat=b;setClue(b);
    if(!npc.visible&&target(previous))place(target(previous));
-   if(room==='workshop'&&previous==='catch1'){spillStart=distance;start([run(targets.catch2),{done:()=>settle(b)}]);return;}
    let p,threshold,door;
+   if(room==='glass'&&previous==='catch1'){p=entrances.glass;threshold=thresholds.glass;}
    if(room==='workshop'&&previous==='catch2'){door='attic';p=mainDoor(door);threshold=deep(door);}
    if(room==='attic'&&previous==='attic'){p=entrances.attic;threshold=thresholds.attic;}
    if(room==='cellar'&&previous==='cellar'){door='refuge';p=cellarDoor;threshold=thresholds.cellar;}
@@ -206,8 +202,8 @@
      try {const saved=Number(sessionStorage.getItem(dwellKey));if(Number.isFinite(saved))elapsed=clamp(saved,0,9.95);}catch{}
     }else storeDwell();
    }
-   if(room==='workshop'&&from==='glass'&&b==='catch1'){
-    spillStart=distance;place(mainDoor('glass'));start([run(targets.catch1),{done:()=>settle(b)}]);
+   if(room==='workshop'&&from==='glass'&&b==='catch2'){
+    spillStart=distance;place(mainDoor('glass'));start([run(targets.catch2),{done:()=>settle(b)}]);
    }else if(room==='workshop'&&from==='attic'&&b==='cellar'){
     opening='cellar';openTime=0;spillStart=distance;place(mainDoor('attic'));start([run(mainDoor('cellar')),doorDelay('cellar'),cross(deep('cellar')),{done:()=>{opening=null;settle(b);}}]);
    }else if(from&&b===room&&targets[b]&&doors[room]){
@@ -222,47 +218,26 @@
      if(onAlarm?.()!==false){beat='catch1';storeDwell();talking=true;}
      else {announced=false;elapsed=9;queue=[];hide();}
     }},
-    {done:()=>{talking=false;setClue(beat);spillStart=distance;}},run(entrances.glass,325),cross(thresholds.glass),{done:hide}]);
+    {done:()=>{talking=false;settle(beat);}}]);
   }
   function tick({beat:b,dt,now,hero,active}){
    clock=now;if(beat===null)initialise(b);else if(b!==beat){queue=[];travel=null;opening=null;openTime=0;beat=b;setClue(b);settle(b);storeDwell();}
-   const puzzleOpen=b==='catch1'&&root.WillowmereChasePuzzles?.active;
-   if(puzzleOpen&&!puzzleWasOpen){tossedAt=now;deflected=false;dodgeDirection=hero.x<npc.x?-1:1;}
+   const puzzleOpen=attackBeats.includes(b)&&root.WillowmereChasePuzzles?.active;
+   if(puzzleOpen&&!puzzleWasOpen){attack(now,false,b);dodgeDirection=hero.x<npc.x?-1:1;}
    puzzleWasOpen=puzzleOpen;
    if(wasActive&&!active)storeDwell();wasActive=active;
-   if(station&&beat===room&&npc.visible&&!travel&&!queue.length&&disturbedAt===null&&Math.hypot(npc.x-hero.x,npc.y-hero.y)<156)disturbedAt=now;
    if(!active)return;
    if(openTime>=1)openTime+=dt;
    if(room==='glass'&&b==='glass'&&!announced&&(elapsed+=dt)>=9.95)alarm();
    if(travel||queue.length)walk(dt);
-   else if(npc.visible){
-    const reaching=station&&beat===room&&disturbedAt!==null&&bracedAt===null;
-    npc.flip=reaching?false:hero.x<npc.x;npc.pose=reaching?'scared':'idle';
-   }
+   else if(npc.visible){npc.flip=hero.x<npc.x;npc.pose=puzzleOpen?'scared':'idle';}
   }
   function paintStation(g){
    if(!station?.complete||!station.naturalWidth)return;
-   const tip=disturbedAt===null?0:clamp((clock-disturbedAt)/490,0,1);
-   const recover=bracedAt===null?1:1-clamp((clock-bracedAt)/490,0,1);
-   const open=tip*recover;
-   g.save();
-   if(room==='attic'){
-    // The rack stands on the back bench. Its whole weight pivots on the left foot.
-    g.translate(501,485);g.rotate(-.30*open);g.drawImage(station,-9,-112,132,115);
-   }else{
-    // The raised brass wheel is registered to the existing painted left pipe.
-    g.translate(511,337);g.beginPath();g.arc(0,0,29,0,Math.PI*2);g.fillStyle='#271f1a';g.fill();
-    g.rotate(open*Math.PI*.85);g.drawImage(station,-33,-34,66,68);
-   }
-   g.restore();
-   if(room==='cellar'&&open>.03){
-    // Pressure spurts from the wet seam below the wheel onto the blue stone.
-    g.save();g.globalAlpha=Math.min(.83,open);const phase=(clock%740)/740;
-    for(let i=0;i<6;i++){
-     const part=(phase+i/6)%1;const x=518+part*49,y=423-Math.sin(part*Math.PI)*18+part*49;
-     g.beginPath();g.ellipse(x,y,1.1+part*2,2.1,part*.5,0,Math.PI*2);g.fillStyle=i%2?'#91bfcf':'#649eb3';g.fill();
-    }
-    g.restore();
+   if(room==='attic')g.drawImage(station,492,373,132,115);
+   else {
+    g.save();g.translate(511,337);g.beginPath();g.arc(0,0,29,0,Math.PI*2);g.fillStyle='#271f1a';g.fill();
+    g.drawImage(station,-33,-34,66,68);g.restore();
    }
   }
   function behind(g,v){
@@ -285,13 +260,18 @@
    paintAlchemist(g,{...npc,height});
   }
   function flight(g,v){
-   const t=(clock-tossedAt)/760;
-   if(room!=='workshop'||t<0||t>=1||!flask?.complete||!flask.naturalWidth)return;
+   if(!npc.visible||!flask?.complete||!flask.naturalWidth)return;
+   for(let i=0;i<shots;i++){
+    const t=(clock-tossedAt-i*87)/760;
+    if(t>=0&&t<1)paintShot(g,v,t,i);
+   }
+  }
+  function paintShot(g,v,t,i){
    const towards=clamp(t/.56,0,1),ax=npc.x+(npc.flip?-1:1)*12,ay=npc.y-height*.67;
    const bx=v.hero.x,by=v.hero.y-v.height*.57;
    const ricochet=Math.max(0,(t-.56)/.44),kick=deflected?68:13;
    const x=ax+(bx-ax)*towards-dodgeDirection*ricochet*kick;
-   const y=ay+(by-ay)*towards-Math.sin(towards*Math.PI)*39+ricochet*ricochet*53;
+   const y=ay+(by-ay)*towards-Math.sin(towards*Math.PI)*(39+i*17)+ricochet*ricochet*53;
    g.save();g.translate(x,y);g.rotate(t*7);
    if(!deflected||t<.77)g.drawImage(flask,-11,-16,22,32);
    else {
