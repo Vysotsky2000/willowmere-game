@@ -1,4 +1,4 @@
-import { makeRoamSchedule } from './roam-schedule.mjs?v=1';
+import { makeRoamSchedule } from './roam-schedule.mjs?v=more-math1';
 import { woodlandLayers, drawWoodlandActor } from './woodland-layers.mjs?v=survival1';
 import { brushAt, allPassages, openedPassages, crossingEnd, drawHawthorn, hawthorn } from './brush.mjs';
 import { showSurvival } from './survival.mjs?v=oak1';
@@ -29,6 +29,8 @@ const roamKey=key+'-west-roam-v1';
 let roamHistory={};
 try { roamHistory=JSON.parse(localStorage.getItem(roamKey)||'{}')||{}; } catch {}
 const roam=makeRoamSchedule({history:roamHistory});
+const trailParams=new URLSearchParams(location.search);
+const roamQuiet=trailParams.has('debug')||trailParams.get('qa')==='1';
 let liveRoam=null;
 
 let opened = openedPassages(startingSave),
@@ -912,7 +914,7 @@ function drawTracks() {
 function safeForRoam(){
   if(scene!=='forest'||lesson||lightLoading||!images.forest||sheet.open||liveRoam||
     document.hidden||pendingCrossing||squeeze||brushAt(hero.x,hero.y,undefined,18)||profiles.activeSlot()!==slot||document.querySelector('.wm-check-overlay'))return false;
-  if(startingSave?.testKit)return false;
+  if(roamQuiet||startingSave?.testKit)return false;
   // No surprise on a doorway, authored watch spot, horse, or forest junction.
   if(forestAnchors.some(p=>distance(hero,p)<74))return false;
   const horse=quest.started&&nextHorse(quest);

@@ -193,7 +193,7 @@
   <script src="/west-forest/herd-state.js"></script>
   <script src="/west-forest/woodland-travel.js"></script>
   <script src="./woodland-foliage.js?v=south-home1"></script>
-  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
+  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=more-math1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -391,10 +391,9 @@
     const diagnostics={heroX:hero.x,heroY:hero.y,routePoints:0,bridgeRoute:false,plazaRoute:false};
     window.willowmereDiagnostics=diagnostics; // Read-only QA snapshot, no game controls.
     const pressed=new Set(),keyDirs=new Set();let joystick=null;
-    // As in the older games, paved village streets remain safe. The western,
-    // northern, southern and riverside outskirts can have random encounters.
-    // The bridge itself is always clear, so a battle never interrupts crossing.
-    function canEncounterAt(x,y){
+    // The first chapter starts on safe streets. After the rescue, most roads
+    // are fair game, but the bridge, shore and reclaimed doorsteps stay safe.
+    function canEncounterAt(x,y,state){
       if(x>1060&&x<1400&&y>610&&y<754)return false;
       // Swimming is a deliberate escape route. A player standing by the
       // current should not be dragged into a random battle before tapping it.
@@ -405,7 +404,7 @@
       if(livedStory?.tavernDoorOpen&&Math.hypot(x-557,y-308)<140)return false;
       if(livedStory?.shopDoorOpen&&Math.hypot(x-602,y-803)<155)return false;
       if(typeof forest!=='undefined'&&forest.zoneAt({x,y}))return true;
-      return x<410||x>1165||y<185||y>765;
+      return (state?.story??livedStory)?.healerRescued===true||x<410||x>1165||y<185||y>765;
     }
     function encounterFoe(){
       // Normal arithmetic stays accessible; each creature has a different
@@ -958,6 +957,7 @@
       if(action==='show-village-map'){showVillageMap();return;}
       if(action==='west-stable'){followStableLane();return;}
       if(action==='find-battles'){followHuntingLane();return;}
+      if(action==='battle-now'){startPracticeBattle();return;}
       if(action==='track-rat-packs'){followRatTracks();return;}
       if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){
@@ -2128,7 +2128,7 @@
     const westernHunt={x:303,y:578};
     const westernPatrolEnds=[westernHunt,{x:305.9,y:771.3},{x:231,y:436}];
     function walkEncounterWeight(x,y,state,inCanopy=forest.canopyAt({x,y})){
-      if(!canEncounterAt(x,y))return 0;
+      if(developerMode||state?.testKit||!canEncounterAt(x,y,state))return 0;
       return inCanopy?(state?.inventory?.mothglassCharm ? .48 : .72):1;
     }
     function planHuntingLane(state){
@@ -2173,6 +2173,15 @@
       const south=hero.y>=westernHunt.y+70&&hero.y>priorY;
       return (west||south)&&onWesternLane();
     }
+    function startPracticeBattle(){
+      const state=readProgress();
+      if(developerMode||state.testKit||encounter.pending)return;
+      closeSheet();
+      if(!searchAvailable()){toast('Finish this encounter first.');return;}
+      // The actual village fight entry awards normal rewards and first loot.
+      // A deliberate practice fight never depends on an eligible stretch of road.
+      launchEncounter(undefined,1);
+    }
     function followHuntingLane(){
       const state=readProgress();
       if(encounter.pending||!pacing.isEarly(state))return;
@@ -2215,7 +2224,7 @@
         }
         return 'Tap Village Map. Follow the road to the healer’s door.';
       }
-      return 'Tap Village Map, then Find battles to get lockpicks.';
+      return 'Village Map → Battle now for lockpicks.';
     }
     function showStableQuestAfterMill(state){
       // The horse trail remains optional and never takes over a main chapter.
@@ -2239,7 +2248,7 @@
       const atBarredDoor=()=>tools?'At the door, pick the lock or use a Strength check on the boards.':'At the door, use a Strength check on the planks, or return with lockpicks.';
       switch(active.id){
         case 'healer':{
-          if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Tap Find battles. Your first outdoor win gives you lockpicks and the cottage map.';
+          if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Tap Battle now. Win to get lockpicks and the cottage map.';
           // Match the order and visible landmarks of the cottage’s own guide.
           const cleared=Number(story.healerShades)||0;
           if(!(cleared&2))return 'Search the treatment table on the right.';
@@ -2284,7 +2293,7 @@
       }
     }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
-      const state=readProgress(),guide=campaign.describe(state),hunt=pacing.isEarly(state);
+      const state=readProgress(),guide=campaign.describe(state),hunt=!developerMode&&pacing.isEarly(state);
       const tracks=!developerMode&&pacing.canTrackRatPacks(state);
       const huntPin=tracks?ratTrackGoal():westernHunt;
       const active=guide.houses.find(h=>h.current);
@@ -2334,6 +2343,7 @@
         (guide.sisterLead?'<p data-sister-objective>'+escapeText(guide.sisterLead)+'</p>':'')+'<p>'+mapQuestHint(state,active)+'</p>'+
         (battleFirst?battleButton:topRoute?routeButton(active,true):!active?
           (guideToStable?stableButton:missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):millButton):'')+'</section>'+
+        (!developerMode&&!state.testKit?'<div class="skill-actions"><button class="primary" type="button" data-sheet-action="battle-now">Battle now</button></div>':'')+
         (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button></div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+

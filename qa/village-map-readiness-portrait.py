@@ -86,7 +86,7 @@ async def exercise(browser, base, returned):
         artwork_release.set()
         await expect(page.locator('#world')).to_have_attribute('data-ready-ms', re.compile(r'\d+'))
         if not returned:
-            await expect(page.locator('#message')).to_have_text('Tap Village Map, then Find battles to get lockpicks.')
+            await expect(page.locator('#message')).to_have_text('Village Map → Battle now for lockpicks.')
         if os.getenv('WM_MAP_READY_SHOT'):
             await page.screenshot(path=f'{os.environ["WM_MAP_READY_SHOT"]}-{width}.png')
         assert not errors, errors

@@ -1,15 +1,18 @@
 /* Distance-based village encounters; the surrounding map owns safe terrain. */
 (function(root){
   'use strict';
-  const EARLY_REST_MS=12000;
+  const WIN_REST_MS=3500,DEFEAT_REST_MS=9000;
   const isEarly=s=>!s?.testKit&&!s?.story?.healerRescued;
   function nextDistance(s,random=Math.random){
-    if(!isEarly(s))return 280+random()*160;
-    if(!s?.story?.firstBattleLootClaimed&&!s?.inventory?.healerCottageMap)return 88+random()*14;
-    return 140+random()*41;
+    if(s?.testKit)return Infinity;
+    if(!isEarly(s))return 86+random()*44;
+    if(!s?.story?.firstBattleLootClaimed&&!s?.inventory?.healerCottageMap)return 76+random()*20;
+    return 98+random()*38;
   }
   function openingGrace(s,outcome){
-    return isEarly(s)&&['victory','defeat','witness-altar'].includes(outcome)?EARLY_REST_MS:0;
+    if(s?.testKit)return 0;
+    if(outcome==='victory')return WIN_REST_MS;
+    return outcome==='defeat'||outcome==='witness-altar'?DEFEAT_REST_MS:0;
   }
   function starterVictoryBonus(s,foe,source,eligible){
     return isEarly(s)&&Number(s?.level)===1&&source==='roam'&&eligible&&

@@ -61,6 +61,9 @@ test('swim entry becomes a safe bank and can cancel a pending random battle',()=
   vm.runInNewContext(body+'this.canEncounterAt=canEncounterAt',env);
   assert.equal(env.canEncounterAt(1250,600),false);
   assert.equal(env.canEncounterAt(100,600),true);
+  assert.equal(env.canEncounterAt(787,544),false,'central roads are safe for the first chapter');
+  assert.equal(env.canEncounterAt(787,544,{story:{healerRescued:true}}),true,'central roads give later heroes arithmetic');
+  assert.equal(env.canEncounterAt(1250,600,{story:{healerRescued:true}}),false,'river access stays safe after rescue');
   assert.equal(env.canEncounterAt(602,803),true,'shopyard is dangerous before rescue');
   env.livedStory.shopDoorOpen=true;
   assert.equal(env.canEncounterAt(602,803),false,'shopyard becomes safe once reclaimed');

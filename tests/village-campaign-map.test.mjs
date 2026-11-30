@@ -57,6 +57,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  context.showVillageMap();
  assert.match(rendered,/Next: 1\. Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);
+ assert.match(rendered,/data-sheet-action="battle-now">Battle now/);
  assert.doesNotMatch(rendered,/track-rat-packs/);
  assert.match(rendered,/data-sheet-action="village-map-follow-healer"/);
  assert.match(rendered,/data-fishing-pin transform="translate\(1301 574\)"/);
@@ -99,6 +100,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.equal(context.planVillageMapRoute('forestCottage'),null);
  state={testKit:true};context.showVillageMap('forestCottage');
  assert.doesNotMatch(rendered,/track-rat-packs/);
+ assert.doesNotMatch(rendered,/data-sheet-action="battle-now"/);
  assert.match(rendered,/data-campaign-pin="healer"/);
  assert.doesNotMatch(rendered,/data-campaign-pin="forestCottage"|Test Kit is on/);
  assert.doesNotMatch(rendered,/village-map-follow-forestCottage/);
@@ -124,7 +126,7 @@ test('Hero gives the same short current step as Village Map before the collectio
  const show=()=>{context.showCharacter();return view.match(/<section class="campaign-objective hero-objective"[^>]*>.*?<\/section>/)?.[0];};
  const opening=show();
  assert.match(opening,/Healer’s Cottage/);
- assert.match(opening,/Your first outdoor win gives you lockpicks/);
+ assert.match(opening,/Tap Battle now. Win to get lockpicks/);
  assert.ok(view.indexOf(opening)<view.indexOf('Badge Book'));
  assert.match(opening,/data-sheet-action="show-village-map"/);
  state.story={healerRescued:true,tavernQuestComplete:true,libraryPageRead:true};

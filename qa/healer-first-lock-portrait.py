@@ -45,7 +45,7 @@ def exercise(browser, base, size, legacy=False):
             hunt = page.locator('#sheet-content').get_by_role('button', name='Find battles · Western lane')
         else:
             button('Create and play').first.tap()
-            expect(page.locator('#message')).to_have_text('Tap Village Map, then Find battles to get lockpicks.')
+            expect(page.locator('#message')).to_have_text('Village Map → Battle now for lockpicks.')
             page.locator('#village-map').tap()
             hunt = objective.get_by_role('button', name='Find battles · Western lane')
         expect(hunt).to_be_visible()

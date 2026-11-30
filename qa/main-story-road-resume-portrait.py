@@ -51,11 +51,20 @@ def win_encounter(page, base):
         question.or_(end).first.wait_for()
         if end.is_visible():
             end.tap()
-            expect(page).to_have_url(base + '/village-2d/')
-            return
-        a, b = map(int, re.findall(r'\d+', question.inner_text()))
+            for _ in range(5):
+                outcome = page.wait_for_function(
+                    "()=>location.pathname==='/village-2d/'?'village':"
+                    "document.querySelector('[data-training-choice]')?'level':false"
+                ).json_value()
+                if outcome == 'village':
+                    return
+                page.locator('[data-training-choice]').first.tap()
+            raise AssertionError('Could not return after level-up training')
+        text = question.inner_text()
+        a, b = map(int, re.findall(r'\d+', text))
+        value = a - b if '−' in text else a + b if '+' in text else a // b if '÷' in text else a * b
         previous = question.element_handle()
-        button(page, str(a * b)).tap()
+        button(page, str(value)).tap()
         page.wait_for_function("old=>!old.isConnected||!!document.querySelector('[data-action=end-battle]')", arg=previous)
     raise AssertionError('The road encounter did not finish')
 
@@ -118,7 +127,7 @@ def play(browser, base, width, height):
     page.locator('#interact').tap()
     expect(button(page, 'Pick the iron lock · Open Lock')).to_be_visible()
     save=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',KEY)
-    assert save['inventory']['libraryRootMap'] and save['story']['libraryQuestComplete'] and save['xp']>75
+    assert save['inventory']['libraryRootMap'] and save['story']['libraryQuestComplete'] and (save['xp']>75 or save.get('level',1)>1)
     assert not errors,errors
     context.close()
     print(f'PASS {width}px: Library → {fights} actual rat fight(s) → reload → Resume → Worn Shield door.')

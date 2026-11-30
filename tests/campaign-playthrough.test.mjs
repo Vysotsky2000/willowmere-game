@@ -90,7 +90,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
   return scope;
  };
 
- next('healer',/Find battles/);
+ next('healer',/Battle now/);
  run('slime','roam');
  assert.equal(s.inventory.lockpickTools,true);assert.equal(s.inventory.healerCottageMap,true);
  next('healer',/Open Lock check/);

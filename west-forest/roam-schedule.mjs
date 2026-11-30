@@ -1,6 +1,6 @@
-/* Sparse, distance-driven encounters. Integration owns locations and rewards. */
+/* Frequent, distance-driven arithmetic skirmishes. Integration owns safe spots and rewards. */
 const plans=Object.freeze({
- forest:Object.freeze({minimum:420,jitter:240,between:15500,
+ forest:Object.freeze({minimum:150,jitter:90,between:4500,
   options:Object.freeze(['rootlurker','lantern-thief'])})
 });
 function roll(random){

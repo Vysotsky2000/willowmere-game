@@ -7,20 +7,17 @@ import campaign from '../village-campaign.js';
 const village=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
 
-test('Starter cadence is gentle, distance driven and retires after Alden’s rescue',()=>{
+test('Normal battles come quickly after the tutorial, while Test Kit has no surprise battles',()=>{
  const newHero={level:1,story:{}}, returned={level:1,story:{firstBattleLootClaimed:true}};
  const rescued={level:2,story:{healerRescued:true}};
- assert.equal(pacing.nextDistance(newHero,()=>0),88);
- assert.equal(pacing.nextDistance(newHero,()=>1),102);
- assert.equal(pacing.nextDistance(returned,()=>0),140);
- assert.equal(pacing.nextDistance(returned,()=>1),181);
- for(const state of [rescued,{...newHero,testKit:true}]){
-  assert.equal(pacing.nextDistance(state,()=>0),280);
-  assert.equal(pacing.nextDistance(state,()=>1),440);
-  assert.equal(pacing.openingGrace(state,'victory'),0);
- }
- assert.equal(pacing.openingGrace(returned,'defeat'),12000);
- assert.equal(pacing.openingGrace(newHero,'victory'),12000);
+ assert.deepEqual([pacing.nextDistance(newHero,()=>0),pacing.nextDistance(newHero,()=>1)],[76,96]);
+ assert.deepEqual([pacing.nextDistance(returned,()=>0),pacing.nextDistance(returned,()=>1)],[98,136]);
+ assert.deepEqual([pacing.nextDistance(rescued,()=>0),pacing.nextDistance(rescued,()=>1)],[86,130]);
+ assert.equal(pacing.nextDistance({...newHero,testKit:true}),Infinity);
+ assert.equal(pacing.openingGrace(rescued,'victory'),3500);
+ assert.equal(pacing.openingGrace(returned,'defeat'),9000);
+ assert.equal(pacing.openingGrace(newHero,'victory'),3500);
+ assert.equal(pacing.openingGrace({...newHero,testKit:true},'victory'),0);
  assert.equal(pacing.openingGrace(newHero,''),0);
  assert.match(village,/walkEncounterWeight\(hero.x,hero.y,livedState,forestCanopy\)[\s\S]+encounter.walked>=encounter.next&&now>=encounter.readyAt[\s\S]+launchEncounter/);
  assert.match(village,/data-sheet-action="find-battles"/);
@@ -60,7 +57,7 @@ test('Western-lane guide extends a too-short return patrol on the surveyed lane'
  const roadToSouth=west.slice(onReturn+1,south+1);
  const beyondJunction=approach.slice(0,approach.findIndex(p=>p.x===303&&p.y===578)).reverse();
  const routeNorth=[...home,...beyondJunction];
- const scope={hero,pacing,encounter:{walked:0,next:181},riverSwim:{entryAt:()=>null},livedStory:{},
+ const scope={hero,pacing,developerMode:false,encounter:{walked:0,next:181},riverSwim:{entryAt:()=>null},livedStory:{},
   forest:{zoneAt:()=>false,canopyAt:()=>false},free:()=>true,lineFree:()=>true,
   exactRoadRoute:(_hero,target)=>{
    const route=target.x===303?home:target.x===305.9?roadToSouth:routeNorth;
@@ -96,7 +93,7 @@ test('The arrival note names the actual map button before the first win and the 
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
  const scope={pacing,campaign,healerDoorCheck:{entry:[438,563]},fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
- assert.equal(scope.hint({story:{},inventory:{}}),'Tap Village Map, then Find battles to get lockpicks.');
+ assert.equal(scope.hint({story:{},inventory:{}}),'Village Map → Battle now for lockpicks.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({testKit:true}),'Tap the path or drag the thumbstick to walk.');
  assert.equal(scope.hint({story:{}},{x:1301,y:574}),'Riverbank: tap Fish.');
