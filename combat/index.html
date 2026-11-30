@@ -1443,8 +1443,13 @@ const review=window.WillowmereRatReview;
 if(interaction?.answerTap&&review?.eligible(M.s,b)&&b.badgeFact?.[0]===6){
  const n=b.badgeFact[1];
  if(review.miss(M.s,b,n))M.save();
+}
+if(interaction?.answerTap){
  const equation=M.$("combat-question").querySelector(".question");
- if(equation){equation.textContent='6 × '+n+' = '+6*n;equation.setAttribute('role','status');}
+ if(equation?.textContent.includes('?')){
+  equation.setAttribute('role','status');
+  equation.textContent=equation.textContent.replace('?',String(b.answer));
+ }
 }
 M.fightMessage("Incorrect. "+b.enemy.name+" takes the opening!");
 M.enemyStrike();
