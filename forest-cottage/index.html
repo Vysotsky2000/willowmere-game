@@ -287,7 +287,15 @@ function mirror(){const s=read();if(s.story.cottageComplete||s.story.cottageShad
 function hangingBells(){const s=read();openDialog('The hanging bells',s.story.cottageShadeDefeated?'The brass bells answer your touch with gentle music. Every note is its own again.':
  'Twelve brass bells hang on the shelf, but only eleven have clappers. A torn silver thread leads down toward the blue handbell by the door. Something has taken the twelfth note.',[{label:'Remember the pattern'}],art.room);}
 function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('The blue handbell','The blue crack has gone dark. When you lift the little bell, it answers with a warm copper note. The thing inside has fled.',[{label:'Go to Ilya',primary:true,act:()=>walkToObjective('keeper')}],art.room);return;}
- if(!s.story.cottageMirrorHeard){openDialog('A bell with no sound','Cold blue sparks crawl across the dented copper. The clapper is perfectly still. There is more to learn before you dare ring it.',[{label:'Search the cottage'}],art.room);return;}
+ if(!s.story.cottageMirrorHeard){
+  const [target,clue]=objective(s.story);
+  const label={journal:'Go to the journal',clock:'Go to the clock',mirror:'Go to the mirror'}[target];
+  if(label){
+   openDialog('A bell with no sound',clue,[{label,primary:true,act:()=>walkToObjective(target)},{label:'Step away'}],art.room,true);
+   return;
+  }
+  openDialog('A bell with no sound','The bell is silent.',[{label:'Step away'}],art.room,true);return;
+ }
  if(s.story.cottageBellTuned){openDialog('The bell is awake','The air inside the bell takes the shape of a tall, hollow figure draped in cobwebs and rusted chimes. It points at your shadow.',[{label:'Confront the Bellwraith',primary:true,act:()=>battle()},{label:'I need a moment'}],art.wraith);return;}
  openDialog('The missing twelfth note','You listen to the clock and watch its pendulum. On each third swing, a symbol appears inside the bell’s crack. Perhaps you can decode the pattern.',
  [{label:'Restore the note · math & Spot',primary:true,act:()=>skill('bell',()=>{const z=read();z.story.cottageBellTuned=true;save(z);openDialog('Something hears you','You sound the missing note without touching the clapper. Every brass bell in the cottage trembles. From the blue crack unfolds the Bellwraith—the thing that swallowed Ilya’s name.',[{label:'Stand and fight',primary:true,act:battle},{label:'Retreat for now'}],art.wraith);})},{label:'Not yet'}],art.room);
