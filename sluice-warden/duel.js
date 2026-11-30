@@ -8,6 +8,8 @@
  const battle=game.create(),status=$('duel-status'),table=$('match-table'),transition=$('duel-transition'),health=$('warden-health'),phaseLabel=$('phase-label');
  const phasePairs=$('phase-pairs'),equations=$('equations'),products=$('products'),motion=$('motion');
  const canvas=$('duel-art'),ctx=canvas.getContext('2d');
+ // Row 1 of the cloth atlas: measured last opaque boot row of each 362 px cell.
+ const bootInsets=[21,19,19,19].map(px=>px/362);
  const stillPreferred=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  let calm=!!stillPreferred,lastHit=-10000,lastPhase=-10000,wrong=[];
  const art=new root.Image(),heroArt=new root.Image();
@@ -183,7 +185,7 @@
   actor(art,xBoss,ground,bossH,death?.17:wardenLead*-.045+impact*.10,death?.91:1);
   if(ready(heroArt)){
    const x=heroArt.naturalWidth/4,y=heroArt.naturalHeight/3,width=heroH*x/y,pose=active&&!calm?[1,0,1,2][Math.floor(now/165)%4]:1;
-   ctx.save();ctx.translate(xHero,ground-heroLead*(calm?0:6));ctx.rotate(wardenLead*-.065+impact*.12);ctx.drawImage(heroArt,pose*x,y,x,y,-width/2,-heroH,width,heroH);ctx.restore();
+   ctx.save();ctx.translate(xHero,ground-heroLead*(calm?0:6));ctx.rotate(wardenLead*-.065+impact*.12);ctx.drawImage(heroArt,pose*x,y,x,y,-width/2,-heroH+heroH*bootInsets[pose],width,heroH);ctx.restore();
   }
   if(!calm&&active&&heroLead>.83)slash(w*.49,ground-heroH*.59,heroH*.24,-.64,false);
   if(!calm&&active&&wardenLead>.89)slash(w*.5,ground-bossH*.51,bossH*.22,2.1,false);
