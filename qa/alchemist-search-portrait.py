@@ -126,7 +126,7 @@ def reach_workshop(page, base, already_freed):
     raise AssertionError('The Workshop door was never reached')
 
 
-def play(browser, base, width, height):
+def play(browser, base, width, height, replay=False):
     with browser.new_context(viewport={'width': width, 'height': height},
                              is_mobile=True, has_touch=True) as ctx:
         page = ctx.new_page()
@@ -134,14 +134,42 @@ def play(browser, base, width, height):
         errors = []
         page.on('pageerror', lambda error: errors.append(getattr(error, 'stack', None) or str(error)))
         already_freed = width == 320
-        seed(page, handoff_save(already_freed))
-        reach_workshop(page, base, already_freed)
+        fixture = handoff_save(already_freed or replay)
+        replay_key = KEY + ':alchemist-chase-replay'
+        real_bytes = lambda: page.evaluate('key => localStorage.getItem(key)', KEY)
+        if replay:
+            fixture['story'].update(alchemistWorkshopComplete=True, alchemistBenchMeasured=True,
+                                    gardenRootsComplete=True)
+            fixture['inventory'].update(gardenSurveySketch=True, millRootToken=True)
+            if already_freed:
+                fixture['story']['alchemistSearch'] = dict(started=True, rescued=True, clues=1023)
+                fixture['story']['alchemistChase'] = dict(beat='done', step=0)
+            else:
+                fixture['story']['alchemistSearch'] = dict(started=True, rescued=True, clues=1023)
+            seed(page, fixture)
+            page.goto(base + '/alchemist-workshop/', wait_until='domcontentloaded')
+            start = button(page, 'Replay the chase')
+            expect(start).to_be_in_viewport()
+            original = real_bytes()
+            start.tap()
+            expect(page.locator('#scene')).to_have_attribute('data-beat', 'glass')
+            expect(page.locator('#room-name')).to_contain_text('Replay')
+            button(page, 'Exit replay').tap()
+            expect(start).to_be_visible()
+            assert real_bytes() == original
+            assert page.evaluate('key => sessionStorage.getItem(key)', replay_key) is None
+            start.tap()
+        else:
+            seed(page, fixture)
+            reach_workshop(page, base, already_freed)
         canvas = page.locator('#scene')
         puzzle = page.locator('.ac-action[open]')
         feedback = puzzle.locator('.ac-feedback')
         cdp = ctx.new_cdp_session(page)
 
         def save():
+            if replay:
+                return page.evaluate('key => JSON.parse(sessionStorage.getItem(key))', replay_key)
             return page.evaluate('key => JSON.parse(localStorage.getItem(key))', KEY)
 
         def room(name):
@@ -198,7 +226,7 @@ def play(browser, base, width, height):
         page.wait_for_timeout(4000)  # let him leave the screen completely
         walk(.4, -.9, .65)
         visit('workshop')
-        if already_freed:
+        if already_freed and not replay:
             page.locator('#leave').tap()
             expect(page).to_have_url(re.compile('/village-2d/'))
             page.locator('#interact').tap()
@@ -250,9 +278,18 @@ def play(browser, base, width, height):
         button(page, 'Take the sketch').tap()
         expect(reveal).to_contain_text('Garrick’s Cottage')
         after = save()
-        assert (after['xp']-before['xp'], after['gold']-before['gold']) == (12,8)
+        assert (after['xp']-before['xp'], after['gold']-before['gold']) == ((0,0) if replay else (12,8))
         assert after['story']['alchemistSearch']['rescued']
         assert after['inventory']['gardenSurveySketch'] and after['story']['alchemistWorkshopComplete']
+        if replay:
+            button(page, 'Finish replay').tap()
+            expect(button(page, 'Replay the chase')).to_be_visible()
+            expect(button(page, 'View survey sketch')).to_be_visible()
+            assert real_bytes() == original
+            assert page.evaluate('key => sessionStorage.getItem(key)', replay_key) is None
+            assert not errors, errors
+            print(f'PASS {width}×{height} completed-save replay with no rewards or changes.')
+            return
         if already_freed:
             button(page, 'Go to Garrick’s Cottage').tap()
             expect(page.locator('#message')).to_contain_text('Following the road to Garrick’s Cottage', timeout=15000)
@@ -272,5 +309,5 @@ if __name__ == '__main__':
         base = os.getenv('WM_ALCHEMIST_SEARCH_URL', f'http://127.0.0.1:{host.server_port}').rstrip('/')
         browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'), args=['--mute-audio'])
         for size in [(393,852),(320,680)]:
-            play(browser, base, *size)
+            play(browser, base, *size, replay=os.getenv('WM_CHASE_REPLAY') == '1')
         browser.close()

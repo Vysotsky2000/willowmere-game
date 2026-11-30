@@ -8,26 +8,49 @@
   const params = new URLSearchParams(location.search);
   const room = params.get('room') || 'workshop', main = room === 'workshop';
   const from = params.get('from') || params.get('return');
-  function read(){
+  // The replay is a private, per-tab copy. Nothing in it writes the real profile.
+  const replayKey = key + ':alchemist-chase-replay';
+  const real = () => {
     try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
+  };
+  const eligible = s => !!(s.story?.alchemistWorkshopComplete || s.story?.alchemistSearch?.rescued);
+  const wantsReplay = params.get('replay') === '1';
+  function replaySave(){
+    try { return JSON.parse(sessionStorage.getItem(replayKey) || 'null'); } catch { return null; }
   }
+  const original = real();
+  const replayMode = wantsReplay && eligible(original) && !!replaySave();
+  if (wantsReplay && !replayMode){ location.replace('./'); return; }
+  function roomURL(target, previousRoom){
+    const query = new URLSearchParams();
+    if (replayMode) query.set('replay','1');
+    if (target !== 'workshop') query.set('room',target);
+    if (previousRoom) query.set('from',previousRoom);
+    return './' + (query.size ? '?' + query.toString() : '');
+  }
+  function read(){ return replayMode ? replaySave() || {} : real(); }
   let save = read(), progress = state.status(save);
-  if (!window.WillowmereCampaign.canEnter(save,'alchemistWorkshop')){
+  if (!window.WillowmereCampaign.canEnter(original,'alchemistWorkshop')){
     location.replace('/village-2d/'); return;
   }
   if ((!main && !Object.hasOwn(levels,room)) || !state.roomOpen(save,room)){
-    location.replace('./'); return;
+    location.replace(roomURL('workshop')); return;
   }
   function refresh(s){save = s; progress = state.status(s);}
   function change(action){
     if (profiles.saveKey() !== key) return false;
     const s = read();
     if (!action(s)){refresh(s); return false;}
-    try {localStorage.setItem(key,JSON.stringify(s)); refresh(s); return true;}
-    catch {return false;}
+    try {
+      if (replayMode) sessionStorage.setItem(replayKey,JSON.stringify(s));
+      else localStorage.setItem(key,JSON.stringify(s));
+      refresh(s); return true;
+    } catch {return false;}
   }
-  addEventListener('storage',e=>{if (e.key === key) refresh(read());});
-  if ((save.story?.alchemistSearch?.rescued || save.story?.alchemistWorkshopComplete) &&
+  addEventListener('storage',e=>{
+    if (!replayMode && e.key === key) refresh(real());
+  });
+  if (!replayMode && (save.story?.alchemistSearch?.rescued || save.story?.alchemistWorkshopComplete) &&
       (!save.story?.alchemistWorkshopComplete || !save.inventory?.gardenSurveySketch)){
     change(s => {
       if (!state.recoverSketch(s)) return false;
@@ -39,7 +62,8 @@
   const canvas = $('scene'), g = canvas.getContext('2d',{alpha:false});
   const map = new Image(), atlas = new Image();
   atlas.src='/assets/hero-walk-painterly-v1.webp';
-  const positionKey = key + ':workshop:' + room;
+  const sceneKey = replayMode ? replayKey : key;
+  const positionKey = sceneKey + ':workshop:' + room;
   const cellarDoor = window.WillowmereChaseActors.exit('cellar');
   const arrival = main ? objects[from] : room === 'cellar' && from === 'refuge' ? cellarDoor : null;
   let saved = main ? save.alchemistWorkshopPosition : null;
@@ -50,25 +74,26 @@
   const hero = {...(spawn && nav.walkable(spawn.x,spawn.y) ? spawn : main ? objects.spawn : scene.spawn)};
   const faces = {north:'up',south:'down',east:'right',west:'left'};
   hero.face = faces[hero.face] || hero.face || 'up';
-  if (from || params.has('enter')) history.replaceState(null,'', main ? './' : '?room='+room);
+  if (from || params.has('enter')) history.replaceState(null,'',roomURL(room));
   const camera = {x:hero.x,y:hero.y};
   const height = main ? 178 : room === 'glass' ? 209 : 213;
   const actors = window.WillowmereChaseActors.create({
-    room,nav,points:objects,from,key,
+    room,nav,points:objects,from,key:sceneKey,
     onAlarm:()=>change(s=>state.solve(s,'glass'))
   });
   const puzzles = window.WillowmereChasePuzzles, reveal = window.WillowmereChaseReveal;
   const foreground = window.WillowmereAlchemistForeground;
   const panel = $('discovery'), trail = $('trail'), interact = $('interact');
   const trailTitle = document.createElement('span'); trail.append(trailTitle);
-  const hint = $('hint'), back = $('leave'), garden = $('find-garden');
+  const hint = $('hint'), back = $('leave'), garden = $('find-garden'), replayButton = $('replay-chase');
   const keys = new Set(), direction = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
   let route = [], destination = null, pointer = null, ready = false, previous = 0, zoom = .55;
   let layers = [], nearest = null, primary = null, lastPersist = 0;
   let toastUntil = 0, toastText = '';
   const joystick = window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if (x || y) cancelRoute();});
   const locationName = main ? 'Alchemist’s Workshop' : scene.name;
-  $('room-name').textContent = locationName;
+  $('room-name').textContent = locationName + (replayMode ? ' · Replay' : '');
+  replayButton.textContent = replayMode ? 'Exit replay' : 'Replay the chase';
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
   function blocked(){return panel.open || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
@@ -76,23 +101,48 @@
   function stop(){cancelRoute(); keys.clear(); joystick.reset(); pointer = null;}
   function note(message){toastText = message; toastUntil = performance.now() + 2300;}
   function persist(){
-    if (profiles.saveKey() !== key || !ready) return;
+    if (profiles.saveKey() !== key || !ready || exitingReplay) return;
     const position = {x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};
     if (main) change(s=>{s.alchemistWorkshopPosition=position; return true;});
     else try {sessionStorage.setItem(positionKey,JSON.stringify(position));} catch {}
   }
   function travel(to){
+    if (replayMode && (to === 'village' || to === 'garden')){ exitReplay(); return; }
     persist();
     if (to === 'village' || to === 'garden'){
       location.assign('/village-2d/' + (to === 'garden' ? '?route=garrick-cottage' : '')); return;
     }
     if (!state.roomOpen(read(),to)) return;
-    location.assign('./?' + (to === 'workshop' ? '' : 'room='+to+'&') + 'from='+room);
+    location.assign(roomURL(to,room));
   }
   const parentRoom = main ? 'village' : room === 'refuge' ? 'cellar' : 'workshop';
   back.textContent = main ? '↶ Village' : room === 'refuge' ? '↶ Cellar' : '↶ Workshop';
   back.onclick = ()=>travel(parentRoom);
+  let exitingReplay = false;
+  function exitReplay(){
+    // pagehide must not write a position after the temporary save is removed.
+    exitingReplay = true;
+    try { sessionStorage.removeItem(replayKey); } catch {}
+    location.replace('./');
+  }
+  replayButton.onclick = () => {
+    if (replayMode){ exitReplay(); return; }
+    const s = real();
+    if (!eligible(s)) return;
+    s.story = {...s.story, alchemistChase:{beat:'glass',step:0},alchemistSearch:{started:false,clues:0,rescued:false}};
+    delete s.alchemistWorkshopPosition;
+    // Leave original achievements and Garden access intact. The replay cannot pay again.
+    s.testKit = true;
+    try {
+      sessionStorage.removeItem(replayKey+':glass-active-seconds');
+      for (const id of Object.keys(levels)) sessionStorage.removeItem(replayKey+':workshop:'+id);
+      sessionStorage.setItem(replayKey,JSON.stringify(s));
+    } catch { note('Replay could not start.'); return; }
+    exitingReplay = true;
+    location.replace('./?replay=1');
+  };
   function closeSketch(toGarden){
+    if (replayMode){ exitReplay(); return true; }
     if (state.status(read()).beat === 'sketch' && !change(state.dismissSketch)) return false;
     if (toGarden) travel('garden');
     return true;
@@ -106,9 +156,11 @@
     stop();
     reveal.open({
       gardenReady:true,
+      sketchActionLabel:replayMode ? 'Finish replay' : undefined,
       onRescue:()=>change(s=>{
         if (!state.rescue(s)) return false;
-        window.WillowmereBadgeProgress?.story(s,'garden-cartographer'); return true;
+        if (!replayMode) window.WillowmereBadgeProgress?.story(s,'garden-cartographer');
+        return true;
       }) || ['sketch','done'].includes(state.status(read()).beat),
       onHandoff:()=>closeSketch(true), onExplore:()=>closeSketch(false)
     });
@@ -258,7 +310,8 @@
       trail.dataset.place=primary.id; trail.setAttribute('aria-label',primary.label);
     } else delete trail.dataset.place;
     const showGarden=!!save.story?.alchemistWorkshopComplete && !!save.inventory?.gardenSurveySketch;
-    garden.hidden=busy || !showGarden || (!main && !(room==='refuge' && progress.beat==='sketch'));
+    replayButton.hidden=busy || (!replayMode && (!main || !eligible(save)));
+    garden.hidden=replayMode || busy || !showGarden || (!main && !(room==='refuge' && progress.beat==='sketch'));
     const line=now<toastUntil?toastText:actors.busy?'':text[progress.beat];
     if (hint.textContent!==line) hint.textContent=line;
   }
@@ -359,7 +412,10 @@
       if (ready) return;
       if (main){layers=foreground.makeLayers(map);layers.leaves=leaves;}
       ready=true;requestAnimationFrame(frame);
-      if (room==='refuge' && progress.beat==='sketch') openSketch();
+      if (room==='refuge' && progress.beat==='sketch'){
+        if (replayMode) reveal.showSketch({actionLabel:'Finish replay',onAction:exitReplay,onExplore:exitReplay});
+        else openSketch();
+      }
     }catch{
       hint.textContent='The room didn’t load. Try again or return to the village.';$('retry-painting').hidden=false;
     }

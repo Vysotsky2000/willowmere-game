@@ -106,7 +106,7 @@
       c.offered=true;
       beat(c,'thanks','','You stayed. Thank you.');
       c.canvas.setAttribute('aria-label','The alchemist sets down his vial and leans towards your open hand.');
-      button(c, 'Take the sketch', () => sketch(c, {onAction:c.callbacks.onHandoff, onExplore:c.callbacks.onExplore}));
+      button(c, 'Take the sketch', () => sketch(c, {actionLabel:c.callbacks.sketchActionLabel,onAction:c.callbacks.onHandoff, onExplore:c.callbacks.onExplore}));
     });
   }
   function drawHero(g, x, y, height, face, frame=1) {
