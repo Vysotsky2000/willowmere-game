@@ -94,11 +94,12 @@ test('Starter approach reaches the normal first roll while cottage steps and pav
 
 test('The arrival note names the actual map button before the first win and the door afterward',()=>{
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
- const scope={pacing,campaign,healerDoorCheck:{entry:[438,563]}};
+ const scope={pacing,campaign,healerDoorCheck:{entry:[438,563]},fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
  assert.equal(scope.hint({story:{},inventory:{}}),'Tap Village Map, then Find battles to get lockpicks.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({testKit:true}),'Tap the path or drag the thumbstick to walk.');
+ assert.equal(scope.hint({story:{}},{x:1301,y:574}),'Riverbank: tap Fish.');
  assert.equal(scope.hint({story:{healerDoorOpen:true}}),'Healer’s door is open. Use Village Map.');
  assert.equal(scope.hint({story:{healerRescued:true}}),'Next: Lantern Tavern. Open Village Map.');
  const back={inventory:{lockpickTools:true},story:{healerLockAmbush:'spent'}};

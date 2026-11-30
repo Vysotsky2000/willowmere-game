@@ -2030,6 +2030,7 @@
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
+    const fishingArrivalCue='Riverbank: tap Fish.';
     function cueStoryDoor(door){
       if(!door)return false;
       updateNearby();
@@ -2042,10 +2043,11 @@
     function cancelWalk(reached=false){
       const doorId=reached&&(destination?.arrivalDoorId??destination?.campaignId);
       const door=doorId?campaignBuilding(doorId):null;
+      const reachedFishing=reached&&destination?.fishingStop&&fishHere();
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
       route=[];destination=null;clearPausedCampaignRoad();resumeStableButton.hidden=true;
-      if(cueStoryDoor(door)){
+      if(cueStoryDoor(door)||reachedFishing){
         // A reload just after the road completes should keep the doorstep,
         // rather than the position saved on the earlier five-second tick.
         saveVillagePosition();
@@ -2188,6 +2190,7 @@
     }
     function villageArrivalHint(state,position){
       const movement='Tap the path or drag the thumbstick to walk.';
+      if(position&&fishHere(state,position))return fishingArrivalCue;
       if(state.story?.healerRescued){
         // Repeat just the destination from the map. Once a road is in
         // progress, its navigation and resume messages take precedence.
@@ -2379,10 +2382,10 @@
       const state=readProgress();
       if(!fishing||state.testKit)return;
       closeSheet();
-      if(fishHere(state)){toast('You’re at the fishing spot. Tap Fish.',3800);return;}
+      if(fishHere(state)){message.textContent=fishingArrivalCue;return;}
       const planned=planFishingMapRoute();
       if(!planned){toast('Reach the cobbled road and try again. Look beside the garden north of the stone bridge.',4900);return;}
-      route=planned;destination=planned.at(-1);
+      route=planned;destination={...planned.at(-1),fishingStop:true};
       message.textContent='Following the road to the fishing spot…';
     }
     function showHealerMap(){if(readProgress().inventory.healerCottageMap)showVillageMap('healer');}
@@ -3239,8 +3242,8 @@
     });
     const fishing=window.WillowmereFishing;
     const fishButton=document.querySelector('#fish-button');
-    function fishHere(state=readProgress()){
-      return fishing?.at(hero,state,p=>free(hero.x,hero.y)&&lineFree(hero,p));
+    function fishHere(state=readProgress(),position=hero){
+      return fishing?.at(position,state,p=>free(position.x,position.y)&&lineFree(position,p));
     }
     function refreshFishButton(){fishButton.hidden=!searchAvailable()||!fishHere();}
     function startFishing(){
@@ -3772,6 +3775,7 @@
       }
       if(now-lastNearbyUpdate>180){
         updateNearby();lastNearbyUpdate=now;
+        if(message.textContent===fishingArrivalCue&&!fishHere())message.textContent=villageArrivalHint(readProgress(),hero);
         if(arrivedStoryDoor&&nearby!==arrivedStoryDoor.door){
           if(message.textContent===arrivedStoryDoor.prompt)message.textContent=villageArrivalHint(readProgress(),hero);
           arrivedStoryDoor=null;

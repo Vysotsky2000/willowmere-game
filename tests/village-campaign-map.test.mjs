@@ -62,7 +62,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.match(rendered,/data-fishing-pin transform="translate\(1301 574\)"/);
  assert.match(rendered,/data-sheet-action="village-map-fishing">Find fishing spot/);
  context.followFishingMap();
- assert.equal(JSON.stringify(context.destination),'{"x":1301,"y":574}');
+ assert.equal(JSON.stringify(context.destination),'{"x":1301,"y":574,"fishingStop":true}');
  state.inventory={riverPerch:true};context.showVillageMap();
  assert.match(rendered,/village-map-fishing/);
  state.inventory={};context.showVillageMap();context.destination=null;
