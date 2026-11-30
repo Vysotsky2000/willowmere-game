@@ -225,7 +225,20 @@ def exercise(browser, base, width, case):
             expect(page.get_by_text('+2 XP · Pack → Finds',exact=True)).to_be_visible()
             expect(page.get_by_role('button',name='Continue',exact=True)).to_be_in_viewport()
             assert save()['inventory']['crackedMillBell'] and save()['xp'] == after['xp'] + 2
-            page.get_by_role('button',name='Continue',exact=True).tap()
+            if width == 320:
+                shortcut=page.get_by_role('button',name='View in Pack',exact=True)
+                expect(shortcut).to_be_in_viewport()
+                shortcut.tap()
+                pack=page.get_by_role('dialog',name='Hero collection and equipment')
+                item=pack.get_by_role('button',name='Owned Cracked mill bell')
+                expect(item).to_be_visible()
+                item.tap()
+                expect(pack.get_by_role('heading',name='Cracked mill bell',exact=True)).to_be_visible()
+                pack.get_by_role('button',name='Close inventory').tap()
+                expect(pack).not_to_be_visible()
+                expect(page.locator('#interact')).to_be_focused()
+            else:
+                page.get_by_role('button',name='Continue',exact=True).tap()
             page.reload(wait_until='domcontentloaded')
             page.locator('#interact').tap()
             expect(bell).to_have_count(0)
