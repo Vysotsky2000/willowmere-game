@@ -160,10 +160,23 @@ function mara(){const s=read();
 function maraKitchen(){
  window.MaraCounter.open({read,save,key,getKey:profiles.saveKey,back:mara});
 }
+function tavernPropShortcut(heading,story,settled){
+ const {hint,target}=tavernObjective(story);
+ const paths={
+  cellar:{label:'Go to the cellar door',act:()=>walkTo({x:455,y:335})},
+  pantry:{label:'Go to the food sacks',act:followRatTrail},
+  candle:{label:'Go to the last candle',act:goToLastCandle},
+  mara:{label:'Go to Mara',act:()=>walkTo({x:646,y:515})}
+ };
+ const next=paths[target];
+ openDialog(heading,next?hint:settled,next?
+  [{...next,primary:true,immediate:true},{label:'Step away',immediate:true,act:()=>{}}]:
+  [{label:'Continue',primary:true,immediate:true,act:()=>{}}],'./tavern-interior-v1.webp');
+}
 function pantry(){const s=read();
- if(s.story.tavernRatsCleared){openDialog('The pantry sacks','Next: Search the cellar door at the back.',[{label:'Examine the cellar',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
- if(!s.story.tavernRatScoutsDefeated){openDialog('Scratching beneath the sacks','The squeaks are coming from the cellar door at the back.',
-  [{label:'Go to the cellar door',primary:true,act:()=>toast('Find the cellar door near the back of the tavern.')},{label:'Step away',act:()=>{}}],'./tavern-interior-v1.webp');return;}
+ if(s.story.tavernRatsCleared||!s.story.tavernRatScoutsDefeated){
+  tavernPropShortcut('The pantry sacks',s.story,'The sacks are quiet.');return;
+ }
  openDialog('Duke Gnaw · Rat King','“My pantry. My rules!”',
   [{label:'Challenge Duke Gnaw',primary:true,act:()=>battle('rat-duke','tavern-rat-duke')},{label:'Retreat for now',act:()=>{}}],'./duke-gnaw-v1.webp');
 }
@@ -181,8 +194,9 @@ function cellar(){const s=read();
   }});
 }
 function candle(){const s=read();
- if(s.story.tavernShadeCleared){openDialog('The last candle','The flame is steady. Go speak to Mara.',[{label:'Return to Mara',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
- if(!s.story.tavernClueRead){openDialog('The last candle','The flame bends away. Check the cellar door first.',[{label:'Look for a clue',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
+ if(s.story.tavernQuestComplete||s.story.tavernShadeCleared||!s.story.tavernClueRead){
+  tavernPropShortcut('The last candle',s.story,'The flame is steady.');return;
+ }
  openDialog('A Moon Shade in the flame','The Shade reaches for the flame. “One light too many.”',
   [{label:'Defend the last candle',primary:true,immediate:true,act:()=>battle('moonshade','tavern-shade')},{label:'Not yet',immediate:true,act:()=>{}}],lastCandleArt);
 }
