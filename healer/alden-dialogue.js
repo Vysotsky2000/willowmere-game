@@ -170,7 +170,7 @@
       default:
         if (!story.sluiceWardenDefeated && save?.inventory?.millRootToken) {
           return goal('Follow the rubbing under the waterwheel.', 'garrick',
-            'I want to follow the rubbing', 'At the Old Mill, choose Follow the rubbing. It opens the stairs under the wheel.', 'Old Mill · Optional');
+            'I want to follow the rubbing', 'Open Village Map and follow the road to the mill. Take the stairs under the waterwheel.', 'Old Mill · Optional');
         }
         return goal('Choose a place to visit on Village Map.', 'bed',
           'I want to visit the village', 'Tap a place on Village Map, then follow its road.');

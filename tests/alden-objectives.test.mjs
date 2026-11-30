@@ -146,3 +146,17 @@ test('a finished bench or clock puzzle gives its handoff instead of repeating wo
   story.cottageClockSet = true;
   assert.match(read().intent, /find the mirror/);
 });
+
+test('after finding the rubbing, Alden names the real Old Mill stairs action', () => {
+  const story = {healerRescued: true, tavernQuestComplete: true, libraryQuestComplete: true,
+    outfitterQuestComplete: true, cottageComplete: true, alchemistWorkshopComplete: true,
+    gardenRootsComplete: true};
+  const save = {story, inventory: {millRootToken: true}};
+  const clue = alden.objective(save);
+  assert.match(clue.place, /Old Mill/);
+  assert.match(clue.clue, /Take the stairs under the waterwheel/);
+  assert.doesNotMatch(clue.clue, /choose Follow the rubbing/);
+  assert.ok(clue.clue.length <= 90);
+  story.sluiceWardenDefeated = true;
+  assert.doesNotMatch(alden.objective(save).clue, /stairs under the waterwheel/);
+});
