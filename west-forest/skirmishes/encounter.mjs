@@ -1,4 +1,4 @@
-import { newQuestion, checkQuestion } from './rules.mjs';
+import { newQuestion, checkQuestion } from './rules.mjs?v=two-seals1';
 
 // Visual number model: each little constellation contains exactly ten sparks.
 function swarm(tens,ones){
@@ -74,8 +74,8 @@ const encounterStyle=String.raw`
 .fsk-dialog.rootlurker[data-phase=miss] .fsk-art img{animation:fsk-lunge .47s ease-out}
 .fsk-dialog.lantern-thief[data-phase=miss] .fsk-art img{animation:fsk-wings .8s ease-out}
 .fsk-dialog[data-phase=won] .fsk-art img{animation:fsk-recoil .7s ease-out forwards}
-.fsk-dialog[data-phase=won] .fsk-fx{animation:fsk-seal .8s ease-out}
-.fsk-dialog.lantern-thief[data-phase=won] .fsk-fx{animation:fsk-flight 1s ease-out}
+.fsk-dialog[data-phase=advance] .fsk-fx,.fsk-dialog[data-phase=won] .fsk-fx{animation:fsk-seal .8s ease-out}
+.fsk-dialog.lantern-thief[data-phase=advance] .fsk-fx,.fsk-dialog.lantern-thief[data-phase=won] .fsk-fx{animation:fsk-flight 1s ease-out}
 .fsk-dialog[data-phase=won] .fsk-prompt{color:#ead6a2}
 @keyframes fsk-lunge{15%{transform:scale(1.11) translateY(3%)}48%{transform:scale(1.03) translateX(-1.7%)}}
 @keyframes fsk-wings{20%{transform:scale(1.07) rotate(-1.4deg);filter:brightness(.65)}48%{transform:scale(1.035) rotate(1deg)}}
@@ -113,7 +113,8 @@ export function openForestSkirmish({kind,onFinish=()=>{},signal,rng=Math.random,
   if(!Object.hasOwn(info,kind))throw new TypeError('Unknown forest skirmish');
   if(active||signal?.aborted)return null;
   styles();
-  const q=newQuestion(kind,rng),f=info[kind],d=document.createElement('dialog'),id='fsk-'+(++serial);
+  let q=newQuestion(kind,rng),round=1;
+  const f=info[kind],d=document.createElement('dialog'),id='fsk-'+(++serial);
   d.className='fsk-dialog '+kind;d.setAttribute('aria-labelledby',id+'-title');d.setAttribute('aria-describedby',id+'-prompt');
   let settled=false,phase='play',tries=0,tens=0,ones=0,aim=null,drag=null;
   const prev=document.activeElement;
@@ -133,7 +134,7 @@ export function openForestSkirmish({kind,onFinish=()=>{},signal,rng=Math.random,
     '<div class="fsk-groups">'+lantern('Bundles of 10','tens')+lantern('Loose sparks','ones')+'</div>'+btn('flash','Raise the lantern','fsk-primary');
   }
   function controls(){return kind==='rootlurker'?area():subtraction();}
-  d.innerHTML='<div class="fsk-card"><header><span>WEST FOREST</span><h2 id="'+id+'-title">'+f.name+'</h2>'+btn('retreat','Retreat','fsk-away')+'</header>'+
+  d.innerHTML='<div class="fsk-card"><header><span data-fsk-round>1 OF 2</span><h2 id="'+id+'-title">'+f.name+'</h2>'+btn('retreat','Retreat','fsk-away')+'</header>'+
     '<figure class="fsk-art" data-paint="pending"><figcaption aria-hidden="true">Something moves in the dark.</figcaption><img decoding="async" src="'+url(f.art)+'" alt="'+f.description+'"><div class="fsk-swarm" aria-hidden="true"></div><div class="fsk-fx" aria-hidden="true"></div></figure>'+
     '<section><p role="status" aria-live="polite" id="'+id+'-prompt" class="fsk-prompt">'+f.prompt+'</p><div class="fsk-board">'+controls()+'</div></section></div>';
   const one=s=>d.querySelector(s),board=one('.fsk-board'),hint=one('.fsk-prompt');
@@ -168,6 +169,16 @@ export function openForestSkirmish({kind,onFinish=()=>{},signal,rng=Math.random,
     if(settled||phase!=='play')return;
     ++tries;
     if(checkQuestion(q,value)){
+      if(round===1){
+        round=2;q=newQuestion(kind,rng,q);tens=0;ones=0;
+        d.dataset.phase='';void d.offsetWidth;d.dataset.phase='advance';
+        hint.textContent=kind==='rootlurker'?'Seal holds. Find the next area.':'First flash lands. Count sparks left.';
+        one('[data-fsk-round]').textContent='2 OF 2';
+        board.innerHTML=controls();
+        if(kind==='lantern-thief')updateJar();
+        (kind==='rootlurker'?one('.fsk-stone'):one('input'))?.focus({preventScroll:true});
+        return;
+      }
       phase='won';d.dataset.phase='won';hint.textContent=f.won;one('.fsk-away').hidden=true;
       board.innerHTML=btn('finish','Back to the trail','fsk-primary');one('[data-act=finish]').focus({preventScroll:true});
     }else{

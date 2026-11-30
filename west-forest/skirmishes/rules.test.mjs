@@ -23,3 +23,10 @@ test('all light jars require regrouping and can be built',()=>{
  }
  assert.throws(()=>newQuestion('bogus'));
 });
+
+test('a second strike never repeats the first answer even with identical RNG',()=>{
+ for(const kind of ['rootlurker','lantern-thief'])for(let i=0;i<8;i++){
+  const rng=()=>i/8,q=newQuestion(kind,rng),next=newQuestion(kind,rng,q);
+  assert.notEqual(next.answer,q.answer);
+ }
+});

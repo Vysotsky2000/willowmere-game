@@ -950,7 +950,7 @@ function beginRoam(ticket){
     }
   }
   liveRoam.abort=()=>{complete('retreated',false);controller.abort();};
-  import('./skirmishes/encounter.mjs?v=first-paint1').then(({openForestSkirmish})=>{
+  import('./skirmishes/encounter.mjs?v=two-seals1').then(({openForestSkirmish})=>{
     if(liveRoam?.ticket!==ticket)return;
     if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete('retreated',false);return;}
     const active=openForestSkirmish({

@@ -37,6 +37,8 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     for w,h in ((393,852),(320,680)):
         c=b.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page=c.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        if os.getenv('WM_WEST_ROAM_URL'):
+            page.on('response',lambda r:os._exit(49) if r.status==429 else None)
         old_styles=[]
         page.on('request', lambda request: old_styles.append(request.url)
                 if '/skirmishes/encounter.css' in request.url else None)
@@ -93,9 +95,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         expect(art).to_have_attribute('data-paint','ready',timeout=15000)
         expect(caption).to_be_hidden()
         shot('area')
-        dims=page.locator('.fsk-clearing').get_attribute('aria-label')
-        a,z=map(int,re.findall(r'\d+',dims))
-        dialog.get_by_role('button',name=f'Seal {a*z} square paces').tap()
+        rounds=dialog.locator('[data-fsk-round]')
+        answers=[]
+        for n in (1,2):
+            expect(rounds).to_have_text(f'{n} OF 2')
+            dims=dialog.locator('.fsk-clearing').get_attribute('aria-label')
+            a,z=map(int,re.findall(r'\d+',dims))
+            answers.append(a*z)
+            dialog.get_by_role('button',name=f'Seal {a*z} square paces').tap()
+        assert len(set(answers))==2
+        assert saved()['xp']==13
         dialog.get_by_role('button',name='Back to the trail').tap()
         expect(dialog).to_have_count(0)
         assert saved()['xp']==16 and saved()['inventory']==seed['inventory']
@@ -116,12 +125,32 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         else:
             expect(art).to_have_attribute('data-paint','ready',timeout=15000)
         shot('subtraction')
-        dialog.get_by_role('button',name='Retreat').tap()
+        expected_xp=16
+        if not ART_PROBE:
+            lantern_answers=[]
+            for n in (1,2):
+                expect(rounds).to_have_text(f'{n} OF 2')
+                vals=dialog.locator('.fsk-history b').all_text_contents()
+                answer=int(vals[0])-int(vals[1])
+                lantern_answers.append(answer)
+                expect(dialog.locator('[data-total]')).to_have_text('0')
+                for key,count in (('tens',answer//10),('ones',answer%10)):
+                    step=dialog.locator(f'[data-act="plus"][data-key="{key}"]')
+                    for _ in range(count):
+                        step.tap()
+                dialog.get_by_role('button',name='Raise the lantern').tap()
+                assert saved()['xp']==16
+                if n==1 and not os.getenv('WM_WEST_ROAM_FINISH_LANTERN'):
+                    break
+            if os.getenv('WM_WEST_ROAM_FINISH_LANTERN'):
+                assert len(set(lantern_answers))==2
+                expected_xp=19
+        dialog.get_by_role('button',name='Back to the trail' if expected_xp==19 else 'Retreat').tap()
         expect(dialog).to_have_count(0)
-        assert saved()['xp']==16 and saved()['gold']==11 and saved()['hp']==5 and saved()['story']==seed['story']
+        assert saved()['xp']==expected_xp and saved()['gold']==11 and saved()['hp']==5 and saved()['story']==seed['story']
         page.reload(wait_until='domcontentloaded')
         expect(page.locator('#go')).to_be_enabled(timeout=30000)
-        assert not dialog.is_visible() and saved()['xp']==16
+        assert not dialog.is_visible() and saved()['xp']==expected_xp
         assert not errors,errors;c.close()
         print(f'PASS {w}: real forest walking yields varied skirmishes, native modal stops travel, one XP, retreat, cooldown and reload.',flush=True)
     b.close()
