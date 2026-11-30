@@ -699,6 +699,21 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
      back.href=previous.pathname;back.textContent='Return to the room';
    }
  }catch(e){}
+ // The library writes an encounter-specific return before navigating. Keep
+ // that exit usable if the browser hides the referring page.
+ if(back.getAttribute('href')==='/village-2d/')try{
+   const foe=entryParams.get('villageEncounter');
+   const origin=sessionStorage.getItem('willowmere-library-foe');
+   const matches=foe==='moonshade'&&(origin==='library-shade'||origin==='library-cursed-book')||
+     foe==='ink-wraith'&&origin==='library-inkbound';
+   if(matches&&sessionStorage.getItem('willowmere-library-combat')==='1'){
+     const point=JSON.parse(sessionStorage.getItem('willowmere-library-return')||'null');
+     const age=point&&Date.now()-point.at;
+     if(point&&Number.isFinite(point.x)&&Number.isFinite(point.y)&&age>=0&&age<30*60*1000){
+       back.href='/house-books/';back.textContent='Return to the room';
+     }
+   }
+ }catch(e){}
  function show(){
    if(root.classList.contains('encounter-ready')||!view.hidden)return;
    view.hidden=false;
