@@ -44,6 +44,7 @@
     .tools button {min-width:48px;min-height:45px;padding:8px 11px;font:650 13px system-ui,sans-serif;}
     #village-map:disabled{color:#e0d6bc;background:#222c2eeb;border-color:#756c59;box-shadow:none;cursor:wait}
     #fish-button{border-color:#a2bdab;color:#ebf6df}
+    .tools #return-clapper {background:#66522eea;border-color:#edcd91}
     .tools .zooms {display:flex;gap:7px;}
     .tools button[aria-pressed="true"] {background:#66522edc;border-color:#edcd91}
     .note {position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:85vw;background:#081c22df;border:1px solid #ba9e66;border-radius:12px;padding:9px 14px;text-align:center;font:13px system-ui,sans-serif;color:#f7e2b8;opacity:0;pointer-events:none;transition:opacity .25s;box-shadow:0 5px 22px #0008}
@@ -139,7 +140,7 @@
   <p class="encounter-progress" role="status">Opening battle…</p>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button" disabled>Map loading…</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><button id="characters" aria-label="Choose saved character">☰ Saves</button><button id="village-map" type="button" disabled>Map loading…</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="return-clapper" type="button" hidden>Return clapper</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -3092,7 +3093,7 @@
       }
     }
     const dive=window.WillowmereDive,wraith=window.WillowmereWraith,thirdStep=window.WillowmereThirdStep;
-    const diveButton=document.querySelector('#dive-button');
+    const diveButton=document.querySelector('#dive-button'),returnClapperButton=document.querySelector('#return-clapper');
     function diveHere(){return dive?.at(hero,p=>free(hero.x,hero.y)&&lineFree(hero,p));}
     function startDive(){
       const view=window.WillowmereCurrentDiveView;
@@ -3210,6 +3211,9 @@
       sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
     }
     diveButton.onclick=startDive;
+    returnClapperButton.onclick=()=>{
+      if(searchAvailable()&&diveHere()&&thirdStep?.stage(readProgress())==='found')showThirdStepMarker();
+    };
     const caveShore=window.WillowmereReedglass?.attach({
       beside:diveButton, available:()=>profiles.saveKey()===saveKey&&searchAvailable()&&diveHere(),
       read:readProgress, write:saveProgress, key:profiles.saveKey, saveBank:saveVillagePosition,
@@ -3302,6 +3306,7 @@
       refreshSearchButton();
       refreshFishButton();
       diveButton.hidden=!searchAvailable()||!diveHere();
+      returnClapperButton.hidden=diveButton.hidden||thirdStep?.stage(livedState)!=='found';
       caveShore?.show(!diveButton.hidden,livedState);
       const swimming=riverSwim.isActive();
       const swimNear=!swimming&&riverSwim.entryAt(hero);

@@ -6,7 +6,7 @@ import step from '../../village-2d/third-step-quest.js';
 import current from '../../village-2d/current-dive.js';
 const source=readFileSync(new URL('../../village-2d/index.html',import.meta.url),'utf8');
 export function diveWorld(seed={}, delayedEntry=false){
- const button={},sheetShade={hidden:true},hero={...dive.spot};
+ const button={},returnClapper={},sheetShade={hidden:true},hero={...dive.spot};
  let state=structuredClone({story:{},skills:{Swim:4},gold:12,xp:3,inventory:{riverPerch:true},...seed});
  let key='hero-1',writes=0,positionWrites=0,html='',active=null,pending=null,entry=null;
  const scope={
@@ -17,7 +17,7 @@ export function diveWorld(seed={}, delayedEntry=false){
    WillowmereCurrentDiveView:{open(options){active={options,run:current.create(options)};}},
    WillowmereRiverEntry:{play(options){entry=options;pending=options.onDone;if(!delayedEntry)pending('played');}}
   },
-  document:{querySelector:()=>button},profiles:{saveKey:()=>key},navigator:{},litCanvas:{},
+  document:{querySelector:s=>s==='#return-clapper'?returnClapper:button},profiles:{saveKey:()=>key},navigator:{},litCanvas:{},
   readProgress:()=>structuredClone(state),saveProgress:s=>{state=structuredClone(s);writes++;},
   searchAvailable:()=>sheetShade.hidden&&!scope.swimChecking,free:()=>true,lineFree:()=>true,
   saveVillagePosition(){positionWrites++;state.villagePosition={x:hero.x,y:hero.y};},

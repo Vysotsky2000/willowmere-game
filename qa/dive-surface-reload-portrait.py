@@ -47,6 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             }}""")
             page.goto(base+'/village-2d/', wait_until='domcontentloaded')
             panel = page.get_by_role('dialog', name='Under the river')
+            turn_in = page.get_by_role('button', name='Return clapper', exact=True)
             read = lambda: page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
 
             def stroke():
@@ -70,6 +71,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             collect_and_ascend()
             page.reload(wait_until='domcontentloaded')
             expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
+            expect(turn_in).to_be_hidden()
             assert read()['story']['thirdStepRecovery'] == 'looking'
             assert read()['inventory']['riverClam'] == 1
 
@@ -95,13 +97,24 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             page.reload(wait_until='domcontentloaded')
             assert read()['story']['thirdStepRecovery'] == 'found'
             assert read()['inventory']['riverClam'] == 2
-            page.locator('#dive-button').tap(timeout=20000)
-            page.get_by_role('dialog', name='Tucked river entry').get_by_role('button', name='Skip').tap()
-            panel.get_by_role('button', name='Ferryman’s marker').tap()
+            expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
+            expect(turn_in).to_be_visible()
+            assert turn_in.bounding_box()['height'] >= 44
+            if out := os.getenv('WM_DIVE_SURFACE_SHOTS'):
+                page.screenshot(path=Path(out)/f'{w}-turn-in-button.png')
+            turn_in.tap()
+            expect(panel).to_be_hidden()
+            page.get_by_role('button', name='Leave the marker').tap()
+            expect(turn_in).to_be_visible()
+            assert read()['gold'] == seed['gold']
+            turn_in.tap()
             page.get_by_role('button', name='Hang up the clapper').tap()
             assert read()['story']['thirdStepRecovery'] == 'returned'
             assert read()['gold'] == seed['gold'] + 4
             assert read()['inventory']['riverClam'] == 2
+            page.get_by_role('button', name='Keep exploring').tap()
+            expect(turn_in).to_be_hidden(timeout=4000)
+            expect(page.locator('#dive-button')).to_be_visible()
             assert not errors, errors
             print(f'PASS {w}: unfinished dive discards finds; reload on surfacing keeps the clapper and exactly one clam.', flush=True)
     browser.close()
