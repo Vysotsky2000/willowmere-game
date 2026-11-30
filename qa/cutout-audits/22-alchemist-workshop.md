@@ -46,3 +46,5 @@ The main Workshop painting in `alchemist-workshop/scene-raster.json` contains th
 | `alchemist-workshop/chase-listening-bell.svg` | Ilya’s little bell, drawn at the hero’s hand. |
 | `alchemist-workshop/chase-vial-raised.svg`, `alchemist-workshop/chase-vial-lowered.svg` | Matched refuge close-up paintings for the reaction. The moving hero and reflected silhouettes are separate. |
 | `alchemist-workshop/chase-survey-cottage.svg` | Full-frame survey picture of the riverside cottage and the alchemist’s pointing finger. |
+
+The ingredient pictures in `alchemist-workshop/brewing-ingredients.svg` are transparent miniatures of mint, chamomile and garden vegetables. The three cells contain leaves, stems, petals or roots against clear alpha. They appear alongside the matching ingredient clues on the recipe buttons.
