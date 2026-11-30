@@ -18,7 +18,14 @@
  function paintMotion(){motion.textContent=calm?'Enable motion':'Calm motion';motion.setAttribute('aria-pressed',String(calm));}
  motion.onclick=()=>{calm=!calm;paintMotion();};paintMotion();
  const canReturn=()=>root.location.assign('/village-2d/');
- $('leave-duel').onclick=canReturn;
+ const leaveButton=$('leave-duel'),leaveConfirmation=$('leave-confirmation');
+ leaveButton.onclick=()=>{
+  const run=battle.snapshot();
+  if(run.matched>0&&!run.done){if(!leaveConfirmation.open)leaveConfirmation.showModal();}
+  else canReturn();
+ };
+ $('confirm-leave').onclick=canReturn;
+ leaveConfirmation.addEventListener('close',()=>leaveButton.focus({preventScroll:true}));
  function button(text,action){
   const b=doc.createElement('button');b.type='button';b.className='primary';b.textContent=text;b.onclick=action;return b;
  }
@@ -134,7 +141,7 @@
   if(move.kind==='victory')victory();
  }
  doc.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&battle.snapshot().selected){battle.clear();clearWrong();status.textContent='Selection cleared. Match a problem and its answer.';render();}
+  if(e.key==='Escape'&&!leaveConfirmation.open&&battle.snapshot().selected){battle.clear();clearWrong();status.textContent='Selection cleared. Match a problem and its answer.';render();}
  });
  function ready(image){return image.complete&&image.naturalWidth>0;}
  function shadow(x,y,width){ctx.fillStyle='#06070a84';ctx.beginPath();ctx.ellipse(x,y,width,width*.20,0,0,Math.PI*2);ctx.fill();}

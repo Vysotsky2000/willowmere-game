@@ -39,3 +39,10 @@ button:focus-visible{outline:3px solid #fff0b5;outline-offset:2px}
 .reward-receipt strong{display:block;color:#fff0ca;font:700 17px/1.2 Georgia,serif}
 .reward-receipt small{color:#ecd6a8;font-size:12px}
 .reward-mark{width:39px;height:39px;flex:none;object-fit:contain;display:grid;place-items:center;color:#ebc57c;font:700 26px Georgia,serif}
+
+#leave-confirmation{width:min(calc(100% - 32px),360px);padding:18px;border:1px solid #b28a58;border-radius:13px;background:#19282b;color:var(--cream);box-shadow:0 20px 60px #000b}
+#leave-confirmation::backdrop{background:#050a0bd4}
+#leave-confirmation h2{font:750 22px Georgia,serif;margin:0 0 7px}
+#leave-confirmation p{margin:0 0 16px}
+.leave-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.leave-options button{padding-inline:6px}

@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101c20"><title>The Sluice Warden · Willowmere</title>
-<link rel="stylesheet" href="./duel.css?v=stable-lead1">
+<link rel="stylesheet" href="./duel.css?v=leave-check1">
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" data-anchor="#leave-duel" defer></script>
 </head><body>
@@ -25,6 +25,14 @@
   </div>
  </section>
 </main>
+<dialog id="leave-confirmation" aria-labelledby="leave-title" aria-describedby="leave-warning">
+ <h2 id="leave-title">Leave the duel?</h2>
+ <p id="leave-warning">You’ll start the duel again.</p>
+ <form method="dialog" class="leave-options">
+  <button type="submit" class="primary" autofocus>Keep fighting</button>
+  <button type="button" id="confirm-leave">Leave duel</button>
+ </form>
+</dialog>
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script>
-<script src="/village-campaign.js?v=healerLock1"></script><script src="./model.js?v=fresh-deal1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="./duel.js?v=hold-card-focus1"></script>
+<script src="/village-campaign.js?v=healerLock1"></script><script src="./model.js?v=fresh-deal1"></script><script src="/badges/art.js?v=trail-rider1"></script><script src="./duel.js?v=leave-check1"></script>
 </body></html>

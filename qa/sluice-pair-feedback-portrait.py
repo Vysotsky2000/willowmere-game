@@ -26,6 +26,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
         page = ctx.new_page()
         errors = []
+        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script(f"""if(!sessionStorage.wmSeeded){{
           sessionStorage.wmSeeded=1;
@@ -101,6 +102,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                         button(equation).tap()
                         button(answer).tap()
                     assert strength.evaluate('el=>el.value') == 8-(phase-1)*4-hit-1
+                    if phase==1 and hit==0:
+                        before = (eqs.all_text_contents(), nums.all_text_contents(), read())
+                        button('Leave').tap()
+                        warning = page.get_by_role('dialog', name='Leave the duel?')
+                        expect(warning).to_be_visible()
+                        expect(warning).to_contain_text('You’ll start the duel again.')
+                        expect(button('Keep fighting')).to_be_focused()
+                        if shot_dir := os.getenv('WM_SLUICE_LEAVE_SHOTS'):
+                            page.screenshot(path=Path(shot_dir)/f'{width}-stay.png')
+                        if width==320:
+                            page.keyboard.press('Escape')
+                        else:
+                            button('Keep fighting').tap()
+                        expect(warning).not_to_be_visible()
+                        expect(button('Leave')).to_be_focused()
+                        assert strength.evaluate('el=>el.value')==7
+                        assert before == (eqs.all_text_contents(), nums.all_text_contents(), read())
                 if phase==1:
                     button('Begin phase two').tap()
             expect(status).to_contain_text('Victory')
@@ -141,10 +159,17 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             expect(stable).to_have_count(0)
             assert read()==replay_saved
         else:
-            page.reload(wait_until='domcontentloaded',timeout=65000)
-        # The header Leave is available during practice; the 393px replay uses
-        # the separate victory exit. Both must return to the same saved Pack.
+            equation = eqs.first.inner_text()
+            button(equation).tap()
+            button(str(product(equation))).tap()
+            expect(strength).to_have_attribute('value','7')
+        # The 393px replay uses the separate victory exit. The 320px replay
+        # leaves after a hit and confirms abandonment. Neither changes Pack.
         button('Return to the Old Mill' if width==393 else 'Leave').tap()
+        if width==320:
+            warning = page.get_by_role('dialog', name='Leave the duel?')
+            expect(warning).to_be_visible()
+            warning.get_by_role('button',name='Leave duel').tap()
         expect(page).to_have_url(base+'/village-2d/')
         page.locator('.wmi-open').tap()
         page.locator('[data-wmi-tab="keepsakes"]').tap()
