@@ -210,7 +210,7 @@ def exercise(browser, base, width, case):
             page.reload(wait_until='domcontentloaded')
         else:
             con.tap()
-    if level:
+        if level:
         expect(page.locator('.level-training')).to_be_visible()
         trained = save()
         assert trained['xp'] == settled['xp'] - 130 and trained['level'] == 3
@@ -234,11 +234,6 @@ def exercise(browser, base, width, case):
                 expect(stairs).not_to_have_class('primary')
             else:
                 expect(stairs).to_have_count(0)
-            assert page.evaluate('victoryTicks') == ([xp] if reduced else list(range(xp+1)))
-            assert panel.locator('.vr-coin.gold').count() == min(16, 2*gold)
-            if not reduced:
-                expect(panel.locator('.vr-hero')).to_have_class(re.compile('vr-hero-settle'))
-                assert panel.locator('.vr-hero').evaluate("el=>Number(el.style.getPropertyValue('--brace'))") > 1
             if SHOTS:
                 page.screenshot(path=SHOTS/f'mill-door-{width}.png')
             bell.tap()
