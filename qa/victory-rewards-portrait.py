@@ -211,10 +211,10 @@ def exercise(browser, base, width, case):
         else:
             con.tap()
         if level:
-        expect(page.locator('.level-training')).to_be_visible()
-        trained = save()
-        assert trained['xp'] == settled['xp'] - 130 and trained['level'] == 3
-        page.locator('[data-training-choice]').first.tap()
+            expect(page.locator('.level-training')).to_be_visible()
+            trained = save()
+            assert trained['xp'] == settled['xp'] - 130 and trained['level'] == 3
+            page.locator('[data-training-choice]').first.tap()
         page.wait_for_url('**/forest-cottage/' if bell else '**/village-2d/', timeout=25000)
         page.reload(wait_until='domcontentloaded')
         expect(panel).to_have_count(0)
