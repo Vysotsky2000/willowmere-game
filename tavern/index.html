@@ -25,7 +25,8 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 #hint.tavern-next{position:fixed!important;top:calc(62px + env(safe-area-inset-top));left:12px;width:max-content;max-width:min(330px,calc(100% - 24px));height:auto;clip:auto;margin:0;padding:8px 10px;z-index:2;background:#10202aed;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;font:700 13px system-ui,sans-serif;pointer-events:none}
 body:has(#hint.tavern-next) .note{top:calc(116px + env(safe-area-inset-top))}
 #tavern-marker{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:34px;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
-#tavern-marker[hidden]{display:none}
+#tavern-marker[hidden],#retry-painting[hidden]{display:none}
+#retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%);white-space:nowrap}
 </style>
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" defer></script>
@@ -34,6 +35,7 @@ body:has(#hint.tavern-next) .note{top:calc(116px + env(safe-area-inset-top))}
 <canvas id="scene" aria-label="Explore the Lantern Tavern with the circular joystick, arrow keys, or by tapping the floor."></canvas>
 <div class="heading"><button id="leave">↶ Village</button></div>
 <p id="hint" class="screen-reader-only" role="status" aria-live="polite">A candle burns where dawn cannot reach…</p>
+<button id="retry-painting" type="button" hidden>Retry tavern</button>
 <div id="tavern-marker" aria-hidden="true" hidden>!</div>
 <div class="note" id="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
@@ -280,8 +282,24 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||d
  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.quest=String(!!s.story.tavernQuestComplete);
 }
 map.onload=()=>{if(foregroundEngine)foreground=foregroundEngine.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(flightPending&&!s.story.tavernRatsCleared){ratFlight={start:performance.now()};route=[];joystick.reset();toast('The surviving rats are fleeing! Watch where they go…');}else if(!s.story.tavernVisited){s.story.tavernVisited=true;save(s);openDialog('The Lantern Tavern','One candle burns. Its shadow points the wrong way.',[{label:'Speak to the tavernkeeper',primary:true,act:mara}],maraPortrait);}else toast('The Lantern Tavern · Thumbstick or tap clear floor tiles.');};
-map.onerror=()=>{hint.textContent='The tavern illustration failed to load. Refresh to try again.';toast('The tavern painting failed to load. Refresh to retry.');};
-map.src='./tavern-interior-v1.webp';
+const retryPainting=document.querySelector('#retry-painting');
+let paintingAttempt=0;
+function loadPainting(){
+ retryPainting.hidden=true;
+ if(!paintingAttempt++){map.src='./tavern-interior-v1.webp';return;}
+ hint.textContent='Opening the tavern…';
+ keys.clear();joystick.reset();
+ const url=new URL('./tavern-interior-v1.webp',location.href);
+ url.searchParams.set('retry',Date.now()+'-'+paintingAttempt);
+ map.src=url.href;
+}
+map.onerror=()=>{
+ hint.textContent='Tavern art didn’t load.';
+ hint.classList.add('tavern-next');
+ retryPainting.hidden=false;
+};
+retryPainting.onclick=loadPainting;
+loadPainting();
 })();
 </script>
 </body>
