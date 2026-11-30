@@ -73,6 +73,12 @@ def exercise(browser, base, width, case):
             if(stack.includes('ratPackSize'))return {'.74' if pack else '0'};
             return rand();}};
         }}""")
+        page.add_init_script("""window.victoryTicks=[];
+        new MutationObserver(()=>{const n=document.querySelector('.vr-numbers strong');
+          if(!n)return;const value=parseInt(n.textContent.slice(1),10);
+          if(window.victoryTicks.at(-1)!==value)window.victoryTicks.push(value);
+        }).observe(document,{subtree:true,childList:true});
+        """)
         save = lambda: page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
         page.goto(base+('/forest-cottage/' if bell else '/village-2d/'), wait_until='domcontentloaded')
         if bell:
@@ -154,6 +160,16 @@ def exercise(browser, base, width, case):
                 page.locator(f'[data-combat-answer="{n}"]:enabled').tap()
                 gained_from_answers += 1
         expect(panel).to_be_visible()
+        if case == 'quick':
+            # Inspect the first receipt mutations and tap without awaiting the tally.
+            assert page.evaluate('victoryTicks[0]') == 0
+            assert panel.locator('[data-action="end-battle"]').is_enabled()
+            panel.locator('[data-action="end-battle"]').tap()
+            page.wait_for_url('**/village-2d/')
+            assert save()['gold'] == prior['gold'] + 10
+            assert save()['winCount'] == prior['winCount'] + 1 and not errors, errors
+            print(f'PASS {width} {case}: Continue does not wait for the tally', flush=True)
+            return
         settled = save()
         xp = (17 if mill else 18 if bell else 9) + gained_from_answers
         gold = 4 if bell else 34 if pack else 10
@@ -175,30 +191,30 @@ def exercise(browser, base, width, case):
         con = panel.get_by_role('button', name='Continue the adventure')
         expect(con).to_be_in_viewport()
         assert con.bounding_box()['height'] >= 44, (con.bounding_box(),page.evaluate('({width:innerWidth,scale:visualViewport.scale})'))
-        if case == 'quick':
-            # Browser event on the first frame that contains Continue, before the tally can finish.
-            assert page.locator('.vr-xp .vr-scale').inner_text() != f'Level 2\n{settled["xp"]} / 130 XP'
-            con.tap()
-        else:
-            target = 160 if level else 130
-            balance = settled['xp'] - 130 if level else settled['xp']
-            expect(panel.locator('.vr-scale span').last).to_have_text(f'{balance} / {target} XP')
-            if level:
-                expect(panel.get_by_text('Level up!', exact=True)).to_be_visible()
-            if reduced:
-                assert page.locator('.vr-coin').first.evaluate("el=>getComputedStyle(el).display") == 'none'
-            if SHOTS:
-                SHOTS.mkdir(parents=True, exist_ok=True)
-                page.screenshot(path=SHOTS/f'{case}-{width}.png')
-            if case in ('pack','story'):
-                page.reload(wait_until='domcontentloaded')
-            else:
-                con.tap()
+        target = 160 if level else 130
+        balance = settled['xp'] - 130 if level else settled['xp']
+        expect(panel.locator('.vr-scale span').last).to_have_text(f'{balance} / {target} XP')
         if level:
-            expect(page.locator('.level-training')).to_be_visible()
-            trained = save()
-            assert trained['xp'] == settled['xp'] - 130 and trained['level'] == 3
-            page.locator('[data-training-choice]').first.tap()
+            expect(panel.get_by_text('Level up!', exact=True)).to_be_visible()
+        if reduced:
+            assert page.locator('.vr-coin').first.evaluate("el=>getComputedStyle(el).display") == 'none'
+        assert page.evaluate('victoryTicks') == ([xp] if reduced else list(range(xp+1)))
+        assert panel.locator('.vr-coin.gold').count() == min(16, 2*gold)
+        if not reduced:
+            expect(panel.locator('.vr-hero')).to_have_class(re.compile('vr-hero-settle'))
+            assert panel.locator('.vr-hero').evaluate("el=>Number(el.style.getPropertyValue('--brace'))") > 1
+        if SHOTS:
+            SHOTS.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=SHOTS/f'{case}-{width}.png')
+        if case in ('pack','story'):
+            page.reload(wait_until='domcontentloaded')
+        else:
+            con.tap()
+    if level:
+        expect(page.locator('.level-training')).to_be_visible()
+        trained = save()
+        assert trained['xp'] == settled['xp'] - 130 and trained['level'] == 3
+        page.locator('[data-training-choice]').first.tap()
         page.wait_for_url('**/forest-cottage/' if bell else '**/village-2d/', timeout=25000)
         page.reload(wait_until='domcontentloaded')
         expect(panel).to_have_count(0)
@@ -218,6 +234,11 @@ def exercise(browser, base, width, case):
                 expect(stairs).not_to_have_class('primary')
             else:
                 expect(stairs).to_have_count(0)
+            assert page.evaluate('victoryTicks') == ([xp] if reduced else list(range(xp+1)))
+            assert panel.locator('.vr-coin.gold').count() == min(16, 2*gold)
+            if not reduced:
+                expect(panel.locator('.vr-hero')).to_have_class(re.compile('vr-hero-settle'))
+                assert panel.locator('.vr-hero').evaluate("el=>Number(el.style.getPropertyValue('--brace'))") > 1
             if SHOTS:
                 page.screenshot(path=SHOTS/f'mill-door-{width}.png')
             bell.tap()
@@ -252,7 +273,10 @@ def exercise(browser, base, width, case):
 
 def run(width, base):
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
+        opts = dict(executable_path=os.getenv('WM_CHROME'))
+        if home := os.getenv('WM_TRUST_HOME'):
+            opts.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': home})
+        browser = pw.chromium.launch(**opts)
         for case in os.getenv('WM_VICTORY_CASES', 'road pack story level quick mill abandon defeat retry').split():
             exercise(browser, base, width, case)
         browser.close()
@@ -262,6 +286,6 @@ if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as host:
         Thread(target=host.serve_forever,daemon=True).start()
         with ThreadPoolExecutor(max_workers=2) as pool:
-            tasks = [pool.submit(run,w,f'http://127.0.0.1:{host.server_port}') for w in (393,320)]
+            tasks = [pool.submit(run,w,os.getenv('WM_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')) for w in (393,320)]
             for task in tasks:
                 task.result()
