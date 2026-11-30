@@ -47,7 +47,7 @@ def exercise(browser, base, size, legacy=False):
             button('Create and play').first.tap()
             expect(page.locator('#message')).to_have_text('Village Map → Battle now for lockpicks.')
             page.locator('#village-map').tap()
-            hunt = objective.get_by_role('button', name='Find battles · Western lane')
+            hunt = objective.get_by_role('button', name='Battle now', exact=True)
         expect(hunt).to_be_visible()
         hunt.tap()
         page.wait_for_url('**/combat/**', timeout=30000)

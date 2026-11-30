@@ -4,7 +4,7 @@
   function install(M){
     const training=root.WillowmereTraining, dialog=M.$('dialog');
     let busy=false;
-    const canLeave=()=>new URLSearchParams(location.search).has('villageLevel')&&!history.state?.aldenRescueFor;
+    const canLeave=()=>new URLSearchParams(location.search).has('villageLevel')&&!history.state?.aldenRescueFor&&!history.state?.victoryFor;
     const later=()=>canLeave()?'<button class="lt-later" data-training-later aria-label="Finish training later">Later</button>':'';
 
     function option(row,level){

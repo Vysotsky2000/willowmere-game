@@ -104,7 +104,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             answers.append(a*z)
             dialog.get_by_role('button',name=f'Seal {a*z} square paces').tap()
         assert len(set(answers))==2
-        assert saved()['xp']==13
+        expect(dialog.locator('.vr-numbers')).to_have_text('+3 XP')
+        expect(dialog.locator('.vr-money')).to_have_count(0)
+        assert saved()['xp']==16
         dialog.get_by_role('button',name='Back to the trail').tap()
         expect(dialog).to_have_count(0)
         assert saved()['xp']==16 and saved()['inventory']==seed['inventory']
@@ -139,7 +141,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                     for _ in range(count):
                         step.tap()
                 dialog.get_by_role('button',name='Raise the lantern').tap()
-                assert saved()['xp']==16
+                assert saved()['xp']==(16 if n==1 else 19)
                 if n==1 and not os.getenv('WM_WEST_ROAM_FINISH_LANTERN'):
                     break
             if os.getenv('WM_WEST_ROAM_FINISH_LANTERN'):

@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"combat/mill-bell-clue.svg","role":"scene","usage":"Candlegrin victory clue at the Old Mill.","reason":"An opaque still life of the cracked bell where it can now be collected."},
+    {"path":"combat/victory-purse.svg","role":"scene","usage":"Painted purse and hammered gold on the shared battle victory panel.","reason":"Complete opaque tabletop illustration behind reward numbers, never foreground scenery."},
     {"path":"assets/wooden-shield-v1.svg","role":"cutout","kind":"prop","usage":"Wooden shield in Torren’s stock and Pack Gear.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted oak planks, iron rim, rivets and boss only. No chain, hands, floor, detached flecks or ground shadow. Reviewed at source scale and 44/90 px; see qa/cutout-audits/regular-shields-art.md."}},
     {"path":"assets/hero-combat-unshielded-v1.svg","role":"cutout","kind":"character","usage":"Shieldless hero poses in ordinary road/forest combat when no shield is equipped.","review":{"checkerboard":true,"noTerrain":true,"notes":"Original hero identity, cloak, armour and sword, with empty shield hand. True alpha around each pose. Source cells reviewed separately; third cell is [840,0,310,490]. Original beetle art remains unchanged. No terrain or background repaint."}},
     {"path":"shop/sister-compass-back-v1.svg","role":"scene","usage":"Engraved underside of the compass on Torren’s bench.","reason":"Full painted tabletop still shown only in dialogue; never an occluding sprite or obstacle."},

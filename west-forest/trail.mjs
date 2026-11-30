@@ -939,7 +939,21 @@ function beginRoam(ticket){
   liveRoam={controller,ticket,paint};stop();
   try{localStorage.setItem(roamKey,JSON.stringify(roam.snapshot()));}catch{}
   notice('Something moves between the trees.');
-  function complete(outcome,resume=true){
+  function win(){
+    if(liveRoam?.ticket!==ticket||profiles.activeSlot()!==slot||scene!==mode)return null;
+    const latest=read();
+    if(!latest||latest.testKit)return null;
+    const before=WillowmereVictoryRewards.snapshot(latest);
+    latest.xp=before.xp+3;
+    try{
+      localStorage.setItem(key,JSON.stringify(latest));
+      return {before,after:WillowmereVictoryRewards.snapshot(latest)};
+    }catch{
+      notice('The trail is clear. XP could not be saved.');
+      return null;
+    }
+  }
+  function complete(resume=true){
     if(liveRoam?.ticket!==ticket)return;
     if(!roam.settle(ticket,Date.now()))return;
     liveRoam=null;westBattle();
@@ -947,27 +961,19 @@ function beginRoam(ticket){
     if(stillHere){
       if(resume){route=planned;selected=destination;}
       try { localStorage.setItem(roamKey,JSON.stringify(roam.snapshot())); } catch {}
-      if(outcome==='won'){
-        const latest=read();
-        if(latest&&!latest.testKit){
-          latest.xp=(Number(latest.xp)||0)+3;
-          try{localStorage.setItem(key,JSON.stringify(latest));notice('The trail is clear. +3 XP');}
-          catch{notice('The trail is clear. XP could not be saved.');}
-        }
-      }
       sync();
     }
   }
-  liveRoam.abort=()=>{complete('retreated',false);controller.abort();};
-  import('./skirmishes/encounter.mjs?v=two-seals1').then(({openForestSkirmish})=>{
+  liveRoam.abort=()=>{complete(false);controller.abort();};
+  import('./skirmishes/encounter.mjs?v=victory-rewards1').then(({openForestSkirmish})=>{
     if(liveRoam?.ticket!==ticket)return;
-    if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete('retreated',false);return;}
+    if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete(false);return;}
     const active=openForestSkirmish({
-      kind:ticket.kind,signal:controller.signal,onFinish:({outcome})=>complete(outcome)
+      kind:ticket.kind,signal:controller.signal,onWin:win,onFinish:()=>complete()
     });
-    if(!active){complete('retreated');return;}
+    if(!active){complete();return;}
     westBattle(ticket.kind==='rootlurker'?'west-roam-root':'west-roam-light');
-  }).catch(()=>{complete('retreated');notice('The forest falls quiet.');});
+  }).catch(()=>{complete();notice('The forest falls quiet.');});
 }
 function drawPlayer(now, brush) {
   const facing = hero.face, height = scene === 'inside' ? 64 : 49.6,

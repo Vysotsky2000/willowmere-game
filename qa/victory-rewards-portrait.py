@@ -1,0 +1,228 @@
+"""Play real shared victories on two phones and reconcile each receipt with the active slot."""
+import json
+import os
+import re
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+KEY = 'math-quest-willowmere-v3'
+SHOTS = Path(os.environ['WM_VICTORY_SHOTS']) if os.getenv('WM_VICTORY_SHOTS') else None
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def copyfile(self, *args):
+        try:
+            super().copyfile(*args)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+def solve(question):
+    values = list(map(int, re.findall(r'\d+', question)))
+    if '?' in question.split('=')[0]:
+        return values[1] // values[0]
+    a, b = values
+    return a * b if '×' in question else a - b if '−' in question else a + b
+
+
+def exercise(browser, base, width, case):
+    bell = case == 'story'
+    pack = case == 'pack'
+    level = case == 'level'
+    mill = case == 'mill'
+    reduced = case == 'road'
+    height = 680 if width == 320 else 852
+    errors = []
+    story = dict(firstBattleLootClaimed=True, firstNightWarningSeen=True, healerRescued=bell,
+                 tavernQuestComplete=bell, libraryQuestComplete=bell, outfitterQuestComplete=bell,
+                 candlegrinSeen=mill, cottageVisited=bell, cottageJournalRead=bell, cottageClockSet=bell,
+                 cottageMirrorHeard=bell, cottageBellTuned=bell)
+    state = dict(started=True, horrorQuiet=True, className='Fighter', level=2, xp=124 if level else 44,
+                 gold=22, silver=5, copper=7, hp=1 if case=='defeat' else 10, maxHp=10, weapon=3 if bell else 2,
+                 armor=1, shopOwned=dict(shortbow=not pack), feats=[], roamWins=7, streetWins=7, winCount=7, questStage=1,
+                 activeJob=1 if pack else None, jobProgress=0, story=story,
+                 inventory=dict(lockpickTools=True, healerCottageMap=True),
+                 villagePosition=dict(x=978 if mill else 316, y=554 if mill else 589, face='left'),
+                 cottagePosition=dict(x=176, y=1298, face='up'))
+    with browser.new_context(viewport={'width': width, 'height': height}, has_touch=True,
+                             is_mobile=True, reduced_motion='reduce' if reduced else 'no-preference') as ctx:
+        page = ctx.new_page()
+        page.set_default_timeout(18000)
+        page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.add_init_script(f"""if(!sessionStorage.receiptSeed){{
+          sessionStorage.receiptSeed='1';
+          localStorage.setItem('willowmere-selected-character-v1','1');
+          localStorage.setItem('{KEY}',{json.dumps(json.dumps(state))});
+        }}
+        if(location.pathname==='/village-2d/'){{
+          const rand=Math.random;Math.random=()=>{{const stack=new Error().stack;
+            if(stack.includes('at encounterFoe'))return .02;
+            if(stack.includes('ratPackSize'))return {'.74' if pack else '0'};
+            return rand();}};
+        }}""")
+        save = lambda: page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
+        page.goto(base+('/forest-cottage/' if bell else '/village-2d/'), wait_until='domcontentloaded')
+        if bell:
+            page.get_by_role('button', name='Examine the blue handbell', exact=True).tap()
+            confront=page.get_by_role('button', name='Confront the Bellwraith', exact=True)
+            confront.tap()
+            if confront.is_visible():
+                confront.tap()
+        elif mill:
+            page.locator('#interact').tap()
+            page.get_by_role('button', name='Call to the stranger').tap()
+            page.get_by_role('button', name='Stand your ground').tap()
+        else:
+            page.locator('#village-map').tap()
+            page.get_by_role('button', name='Find battles · Western lane', exact=True).tap()
+        page.wait_for_url('**/combat/**',timeout=45000)
+        page.wait_for_function('window.MQ?.battle && !MQ.battle.busy', timeout=45000)
+        observed = page.evaluate('({id:MQ.battle.id, pack:MQ.battle.pack?.members.length||0})')
+        expected = 'candlegrin' if mill else 'bellwraith' if bell else 'rat' if pack else 'slime'
+        assert observed == {'id': expected, 'pack': 2 if pack else 0}, observed
+        prior = save()
+        if case == 'defeat':
+            retreat=page.locator('[data-action=end-battle]').first
+            for _ in range(30):
+                wrong=page.locator('[data-combat-answer]:enabled')
+                expect(wrong.first.or_(retreat).first).to_be_visible()
+                if retreat.is_visible():
+                    break
+                n=solve(page.locator('#combat-question .question').inner_text())
+                page.locator(f'[data-combat-answer]:enabled:not([data-combat-answer="{n}"])').first.tap()
+            expect(retreat).to_be_visible()
+            assert not page.locator('.vr-card').count()
+            retreat.tap()
+            page.wait_for_url('**/village-2d/')
+            after=save()
+            assert after['winCount']==prior['winCount'] and after['lossCount']==prior.get('lossCount',0)+1
+            assert after['xp']==prior['xp'] and after['gold']<prior['gold']
+            print(f'PASS {width} defeat: no reward panel or payout',flush=True)
+            return
+        if case == 'retry':
+            page.evaluate('''() => {
+              const write=Storage.prototype.setItem;
+              Storage.prototype.setItem=function(k,v){
+                if(k===MQ.KEY && JSON.parse(v).winCount>MQ.s.winCount-1 && MQ.battleDone){
+                  Storage.prototype.setItem=write;
+                  throw new DOMException('Simulated full storage','QuotaExceededError');
+                }
+                return write.call(this,k,v);
+              };
+            }''')
+        if case == 'abandon':
+            question = page.locator('#combat-question .question')
+            n = solve(question.inner_text())
+            page.locator(f'[data-combat-answer="{n}"]').tap()
+            page.go_back(wait_until='domcontentloaded')
+            page.wait_for_url('**/village-2d/')
+            after = save()
+            assert after['xp'] == prior['xp'] + 1 and after['gold'] == prior['gold']
+            assert after['winCount'] == prior['winCount'] and not page.locator('.vr-card').count()
+            print(f'PASS {width} abandon: only the answered question earned XP', flush=True)
+            return
+        gained_from_answers = 0
+        panel = page.locator('.vr-card')
+        for _ in range(40):
+            attack = page.locator('[data-combat-answer]:enabled')
+            shield = page.locator('[data-shield-value]:enabled')
+            retry=page.locator('[data-retry-win]')
+            expect(attack.first.or_(shield.first).or_(retry).or_(panel).first).to_be_visible()
+            if retry.is_visible():
+                assert case=='retry' and not panel.is_visible() and save()['gold']==prior['gold']
+                retry.tap()
+            if panel.is_visible():
+                break
+            if shield.count():
+                n = solve(page.locator('.legacy-shield-frame p').inner_text())
+                page.locator(f'[data-shield-value="{n}"]').tap()
+            else:
+                n = solve(page.locator('#combat-question .question').inner_text())
+                page.locator(f'[data-combat-answer="{n}"]:enabled').tap()
+                gained_from_answers += 1
+        expect(panel).to_be_visible()
+        settled = save()
+        xp = (17 if mill else 18 if bell else 9) + gained_from_answers
+        gold = 4 if bell else 34 if pack else 10
+        expect(panel.locator('.vr-money')).to_have_text(f'+{gold} gold')
+        expect(panel.locator('.vr-numbers strong')).to_have_text(f'+{xp} XP')
+        assert settled['xp'] - prior['xp'] == xp and settled['gold'] - prior['gold'] == gold
+        assert settled['winCount'] == prior['winCount'] + 1
+        assert [settled[m] for m in ('silver','copper')] == [prior[m] for m in ('silver','copper')]
+        if bell:
+            assert settled['story']['cottageShadeDefeated'] and not settled['inventory'].get('bellkeeperCharm')
+            expect(panel.locator('figcaption')).to_contain_text('Talk to him')
+        elif mill:
+            assert settled['story']['candlegrinDefeated'] and not settled['inventory'].get('crackedMillBell')
+            expect(panel.locator('figcaption')).to_have_text('A cracked bell lies at the Old Mill door.')
+        elif pack:
+            expect(panel.locator('figcaption')).to_contain_text('notice board')
+        else:
+            expect(panel.locator('figcaption')).to_have_count(0)
+        con = panel.get_by_role('button', name='Continue the adventure')
+        expect(con).to_be_in_viewport()
+        assert con.bounding_box()['height'] >= 44, (con.bounding_box(),page.evaluate('({width:innerWidth,scale:visualViewport.scale})'))
+        if case == 'quick':
+            # Browser event on the first frame that contains Continue, before the tally can finish.
+            assert page.locator('.vr-xp .vr-scale').inner_text() != f'Level 2\n{settled["xp"]} / 130 XP'
+            con.tap()
+        else:
+            target = 160 if level else 130
+            balance = settled['xp'] - 130 if level else settled['xp']
+            expect(panel.locator('.vr-scale span').last).to_have_text(f'{balance} / {target} XP')
+            if level:
+                expect(panel.get_by_text('Level up!', exact=True)).to_be_visible()
+            if reduced:
+                assert page.locator('.vr-coin').first.evaluate("el=>getComputedStyle(el).display") == 'none'
+            if SHOTS:
+                SHOTS.mkdir(parents=True, exist_ok=True)
+                page.screenshot(path=SHOTS/f'{case}-{width}.png')
+            if case in ('pack','story'):
+                page.reload(wait_until='domcontentloaded')
+            else:
+                con.tap()
+        if level:
+            expect(page.locator('.level-training')).to_be_visible()
+            trained = save()
+            assert trained['xp'] == settled['xp'] - 130 and trained['level'] == 3
+            page.locator('[data-training-choice]').first.tap()
+        page.wait_for_url('**/forest-cottage/' if bell else '**/village-2d/', timeout=25000)
+        page.reload(wait_until='domcontentloaded')
+        expect(panel).to_have_count(0)
+        after = save()
+        assert after['xp'] == settled['xp'] - (130 if level else 0)
+        for name in ('winCount', 'gold', 'silver', 'copper', 'jobProgress'):
+            assert after[name] == settled[name], (name, after[name], settled[name])
+        if mill:
+            page.locator('#interact').tap()
+            page.get_by_role('button',name='Examine the fallen bell').tap()
+            assert save()['inventory']['crackedMillBell'] and save()['xp'] == after['xp'] + 2
+        assert not errors, errors
+        print(f'PASS {width}×{height} {case}: {expected}, +{xp} XP, +{gold} gold; '
+              f'{prior["xp"]} → {after["xp"]} XP, {prior["gold"]} → {after["gold"]} gold', flush=True)
+
+
+def run(width, base):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
+        for case in os.getenv('WM_VICTORY_CASES', 'road pack story level quick mill abandon defeat retry').split():
+            exercise(browser, base, width, case)
+        browser.close()
+
+
+if __name__ == '__main__':
+    with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as host:
+        Thread(target=host.serve_forever,daemon=True).start()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tasks = [pool.submit(run,w,f'http://127.0.0.1:{host.server_port}') for w in (393,320)]
+            for task in tasks:
+                task.result()
