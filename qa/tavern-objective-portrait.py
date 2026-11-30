@@ -33,6 +33,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                                   is_mobile=True, has_touch=True, reduced_motion='reduce')
         page = ctx.new_page()
         page.set_default_timeout(12000)
+        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
         seed = {'started': True, 'className': 'Fighter', 'hp': 12, 'maxHp': 12, 'weapon': 1, 'xp': 20, 'gold': 0, 'tavernPosition': {'x': 455, 'y': 335},
                 'story': {'healerRescued': True, 'tavernDoorOpen': True, 'tavernVisited': True,
                           'tavernRatScoutsDefeated': False, 'tavernRatsCleared': False}}
@@ -90,15 +91,13 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             panel.get_by_role('button', name=f'Answer {a*b}', exact=True).tap()
         page.evaluate('Math.random=window.wmMathRandom;delete window.wmMathRandom')
         expect(page.locator('#dialog-text')).to_contain_text('Something is hunting the flame.')
-        button('Follow the silver trail').tap()
+        button('Go to the last candle').tap()
         objective('Inspect the candle on the middle table.')
         assert read()['xp'] == 24 and read()['story']['tavernClueRead']
         if shots := os.getenv('WM_TAVERN_OBJECTIVE_SHOTS'):
             page.screenshot(path=f'{shots}-{width}.png')
 
-        # Re-enter from tidy staged positions for the remaining live interactions.
-        page.evaluate("()=>{sessionStorage.setItem('willowmere-tavern-return',JSON.stringify({x:545,y:786}))}")
-        page.reload(wait_until='domcontentloaded')
+        # Arrive from the real cellar on the first tap, without a staged candle position.
         expect(interact).to_have_text('Inspect the last candle')
         interact.tap()
         expect(button('Defend the last candle')).to_be_visible()

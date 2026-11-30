@@ -170,14 +170,14 @@ function pantry(){const s=read();
 function cellar(){const s=read();
  if(!s.story.tavernRatsCleared&&!s.story.tavernRatScoutsDefeated){battle('cellar-rats','tavern-rat-scouts');return;}
  if(!s.story.tavernRatsCleared){openDialog('The rats fled!','The rats fled to the sacks at the bottom right. Their king is there.',[{label:'Follow the rats',primary:true,act:followRatTrail}],'./tavern-interior-v1.webp');return;}
- if(s.story.tavernClueRead){openDialog('Beneath the cellar latch','The silver trail leads to the candle on the middle table.',[{label:'Inspect the candle',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');return;}
+ if(s.story.tavernClueRead){openDialog('Beneath the cellar latch','The silver trail leads to the candle on the middle table.',[{label:'Go to the last candle',primary:true,immediate:true,act:()=>goToLastCandle()}],'./tavern-interior-v1.webp');return;}
  const bonus=(Number(s.skills?.Spot)||0)+Math.floor(((Number(s.stats?.WIS)||10)-10)/2);
  window.WillowmereSkillChallenge.open({title:'The cellar · Spot check',
   description:'Match the numbers to read the clue.',
   skillName:'Spot',skillBonus:bonus,dc:10,onComplete:result=>{
    if(!result.success)return;
    const z=read();let reward='';if(!z.story.tavernClueRead){z.story.tavernClueRead=true;z.xp=(Number(z.xp)||0)+4;save(z);reward=' +4 XP.';}
-   openDialog('A hidden warning','Something is hunting the flame. Next: Inspect the candle on the middle table.'+reward,[{label:'Follow the silver trail',primary:true,act:()=>{}}],'./tavern-interior-v1.webp');
+   openDialog('A hidden warning','Something is hunting the flame. Next: Inspect the candle on the middle table.'+reward,[{label:'Go to the last candle',primary:true,immediate:true,act:()=>goToLastCandle()}],'./tavern-interior-v1.webp');
   }});
 }
 function candle(){const s=read();
@@ -199,6 +199,10 @@ function move(dx,dy){
  const x=hero.x,y=hero.y,moved=movement.move(hero,dx,dy);
  if(moved){walkDistance+=Math.hypot(hero.x-x,hero.y-y);if(performance.now()-lastSaveAt>4500){lastSaveAt=performance.now();persistPosition();}}
  return moved;
+}
+function goToLastCandle(){
+ // Stop on clear floor, not at the candle prop on the table.
+ walkTo({x:545,y:786});
 }
 function followRatTrail(){
  const sacks=things.find(t=>t.id==='pantry');
