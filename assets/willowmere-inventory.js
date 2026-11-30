@@ -8,7 +8,9 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const STOCK=[
-    {id:'wooden-shield',slot:'shield',name:'Wooden shield',cost:12,picture:'/assets/wooden-shield-v1.svg',detail:'Equip to block attacks with math.'},
+    {id:'wooden-shield',slot:'shield',name:'Wooden shield',cost:12,picture:'/assets/wooden-shield-v1.svg',detail:'Steady guard. You have 11 seconds to block.'},
+    {id:'buckler',slot:'shield',name:'Buckler',cost:28,picture:'/assets/buckler.svg',detail:'7s guard. Block in 3s for a stronger strike.'},
+    {id:'runed-shield',slot:'shield',name:'Runed Shield',cost:46,picture:'/assets/runed-shield.svg',detail:'8s guard. Block magic to soften the next spell.'},
     {id:'stone-sword',slot:'weapon',name:'Stone sword',cost:65,rank:1,detail:'Crude but sharper than a wooden practice blade.'},
     {id:'copper-sword',slot:'weapon',name:'Copper sword',cost:115,rank:1,detail:'Soft metal; a little better balanced than stone.'},
     {id:'worn-iron',slot:'weapon',name:'Worn iron sword',cost:190,rank:2,detail:'Pitted, serviceable iron. Torren must repair the rack first.',quest:true},

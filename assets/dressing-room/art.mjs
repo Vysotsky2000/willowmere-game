@@ -1,6 +1,8 @@
 // Crop rectangles use percentages of the fixed portrait canvas.
 export const portraitArt = {
   "base": "traveller",
+  "buckler": {"file":"../buckler", "box":[56,38,25,17]},
+  "runed-shield": {"file":"../runed-shield", "box":[53,32,31,34]},
   "wooden-shield": {"file": "../wooden-shield-v1", "box": [48, 35, 42, 28]},
   "legacy-torso-0": {},
   "leather-cap": {"file": "leather-cap", "box": [40.494792, 1.909722, 16.015625, 7.291667]},

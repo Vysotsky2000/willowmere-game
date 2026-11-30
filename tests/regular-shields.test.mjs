@@ -190,7 +190,7 @@ test('Correct shared shield answer prevents one real hit, never grants Bellbreak
   await h.strike();
   assert.equal(stats.prompts, 1); assert.equal(M.s.hp, 8);
   assert.equal(h.panel.clock.textContent, '11s remaining');
-  assert.match(h.host.innerHTML, />Block!</);
+  assert.match(h.host.innerHTML, />Wooden shield · Block!</);
   await Promise.all([M.enemyStrike(), M.enemyStrike()]);
   assert.equal(stats.prompts, 1, 'duplicate incoming callbacks cannot start another prompt or hit');
   await h.answer();
@@ -460,5 +460,24 @@ test('Rat pack block recoils the actual attacker and puts the block feedback abo
     M.battle.anim = anim; r.h.context.WillowmereRatPackView.update(M);
     assert.equal(M.$('battle').style['--pack-damage-x'], '18%', anim);
     assert.equal(M.$('battle').style['--pack-damage-y'], '60%', anim);
+  }
+});
+
+test('the buckler rewards only a quick correct answer and the bonus is spent on the next strike',async()=>{
+  for (const [ms,correct,bonus] of [[2900,true,true],[3100,true,false],[700,false,false]]){
+    const save=hero({shopOwned:{buckler:true}});
+    inventory.equip(save,'buckler');
+    const h=fight({save});
+    await h.strike();
+    assert.equal(h.panel.clock.textContent,'7s remaining');
+    await h.advance(ms);await h.answer(correct);
+    assert.equal(!!h.M.battle.riposte,bonus);
+    assert.equal(save.hp,correct?8:6);
+    if(correct){
+      const hp=h.M.battle.hp;
+      h.M.answerCombat(h.M.battle.answer);await h.settle();
+      assert.equal(hp-h.M.battle.hp,inventory.weaponDamage(save)+(bonus?1:0));
+      assert(!h.M.battle.riposte);
+    }
   }
 });

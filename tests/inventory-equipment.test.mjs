@@ -76,7 +76,7 @@ test('quest discoveries are passive and unknown future flags remain visible',()=
 
 test('all saved shop items exist in one shared catalogue, with matching slots',()=>{
  const ids=I.STOCK.map(item=>item.id);
- assert.equal(ids.length,17);
+ assert.equal(ids.length,19);
  assert.equal(new Set(ids).size,ids.length);
  for(const item of I.STOCK){
   assert.ok(I.SLOTS.some(slot=>slot.id===item.slot),item.id);
@@ -91,7 +91,7 @@ test('wooden shield is affordable stock, and only an owned, equipped shield enab
  assert.equal(shield.cost,12);
  assert.equal(shield.quest,undefined,'available without repairing the high-tier racks');
  assert.equal(shield.slot,'shield');
- assert.equal(shield.detail,'Equip to block attacks with math.');
+ assert.match(shield.detail,/11 seconds/);
  assert(I.SLOTS.some(slot=>slot.id==='shield'));
  const save={weapon:2,armor:1,gold:38,shopOwned:{'wooden-shield':true,'hobnail-boots':true},
   shopEquip:{boots:'hobnail-boots'},equipment:{boots:'hobnail-boots'},story:{outfitterQuestComplete:true},inventory:{lockpickTools:true}};

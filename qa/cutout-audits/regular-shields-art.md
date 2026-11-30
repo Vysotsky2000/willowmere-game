@@ -82,3 +82,8 @@ and defeated poses. Keep genuine alpha around all silhouettes with no labels,
 scene, ground shadow or new costume. A second targeted edit shifted only the
 third top-row hero to the right so its complete cloak clears the previous
 hero's `x=390..834` source cell. Final usable source rectangles are listed above.
+
+
+## Buckler and Runed Shield
+
+`assets/buckler.svg` and `assets/runed-shield.svg` each contain one transparent WebP. The round buckler has a hammered bronze boss. The taller steel shield has three pale engraved runes. Both have a clear margin around the rim. The combat renderer mounts them on the free hand of each shieldless pose. The same cutouts appear in Torren’s shop, Pack, the Dressing Room, and the potion fights.

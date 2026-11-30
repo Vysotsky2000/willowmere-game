@@ -87,6 +87,7 @@
     hud.setAttribute('aria-labelledby','ac-order');
     hud.dataset.beat=beat;
     hud.dataset.defense=hooks.shield?'shield':'resist';
+    if(hooks.shield?.id) hud.dataset.shield=hooks.shield.id;
     const strip=make('div','ac-strip'), heading=make('div','ac-order'), formula=make('div','ac-formula');
     const choices=make('div','ac-responses'), feedback=make('div','ac-feedback'), air=make('div','ac-air');
     heading.id='ac-order';
@@ -148,12 +149,15 @@
       }
       function resolve(total){
         const ok=total===t.answer, last=step+1===series.length;
-        if(ok && (last ? hooks.saveWin?.() : hooks.onStep?.(step+1))===false){
+        const blocked=!!hooks.shield && t.input!=='target';
+        if(ok && (last ? hooks.saveWin?.(blocked) : hooks.onStep?.(step+1,blocked))===false){
           clearPicks();locked=false;feedback.textContent='Couldn’t save. Try again.';return;
         }
         phase(ok?'blocked':'hit');
         feedback.dataset.ok=String(ok);
-        feedback.textContent=ok?t.win:t.miss+' Try again.';
+        const guard=ok && blocked && hooks.runeReady?.();
+        const splash=!ok && hooks.onSplash?.(step);
+        feedback.textContent=ok ? (guard?'Runes lit. The next splash is weaker.':t.win) : t.miss+' '+(splash || 'Try again.');
         document.dispatchEvent(new CustomEvent('willowmere-chase-impact',{detail:{beat,step,correct:ok}}));
         if(!ok){
           clearPicks();locked=false;

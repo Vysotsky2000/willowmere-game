@@ -71,9 +71,10 @@
   function askShield(M,b,options={}){
     const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id,'shield');
     const regular=options.regular===true;
+    const limit=regular ? (options.limit || SHIELD_MS) : SHIELD_MS;
     if(typeof b.legacyUntimed!=='boolean')b.legacyUntimed=reduced();
     host.innerHTML='<div class="legacy-shield'+(regular?' regular-shield':'')+'" aria-label="'+(regular?'Block the attack':'Bellwraith shield challenge')+'">'+
-      '<div class="legacy-shield-frame"><strong>'+(regular?'Block!':'Raise your shield')+'</strong><p>'+M.esc(exercise.question)+'</p></div>'+
+      '<div class="legacy-shield-frame"><strong>'+(regular?M.esc(options.name || 'Block!'):'Raise your shield')+'</strong><p>'+M.esc(exercise.question)+'</p></div>'+
       (regular?'':'<p class="legacy-instructions" role="status">Answer correctly to block the Bellwraith’s strike.</p>')+
       '<div class="legacy-shield-answers">'+M.numberChoices(exercise.answer).map(n=>'<button type="button" data-shield-value="'+n+'">'+n+'</button>').join('')+'</div>'+
       '<div class="legacy-settings"><span aria-hidden="true" data-shield-clock></span><button type="button" aria-label="Untimed shield" data-shield-untimed>Untimed shield</button></div>'+
@@ -82,13 +83,14 @@
     const track=regular?panel.querySelector('[data-shield-time]'):null;
     const buttons=[...panel.querySelectorAll('[data-shield-value]')];
     return new Promise(resolve=>{
-      let last=root.performance.now(),remaining=SHIELD_MS,done=false,timer;
+      let last=root.performance.now(),remaining=limit,elapsed=0,done=false,timer;
       const active=()=>M.battle===b&&!M.battleDone&&panel.parentNode===host;
       function finish(result){
         if(done)return;
         done=true;root.clearInterval(timer);root.document.removeEventListener('visibilitychange',visibility);
         if(regular){
           panel.dataset.result=result;
+          if(result==='blocked')options.onBlock?.(elapsed);
           if(result==='wrong'||result==='expired')options.onMiss?.(exercise.question.replace('?',String(exercise.answer)));
         }
         buttons.forEach(x=>x.disabled=true);toggle.disabled=true;resolve(result);
@@ -100,12 +102,12 @@
         if(regular)panel.dataset.urgent=String(urgent);
         toggle.textContent=b.legacyUntimed?'Timed shield':'Untimed shield';
         toggle.setAttribute('aria-pressed',String(b.legacyUntimed));
-        if(track){track.style.transform='scaleX('+(b.legacyUntimed?1:Math.max(0,remaining)/SHIELD_MS)+')';track.parentNode.hidden=b.legacyUntimed;}
+        if(track){track.style.transform='scaleX('+(b.legacyUntimed?1:Math.max(0,remaining)/limit)+')';track.parentNode.hidden=b.legacyUntimed;}
       }
       function tick(){
         if(!active()){finish('stale');return;}
         const now=root.performance.now();
-        if(!root.document.hidden&&!b.legacyUntimed)remaining-=Math.max(0,now-last);
+        if(!root.document.hidden){const dt=Math.max(0,now-last);elapsed+=dt;if(!b.legacyUntimed)remaining-=dt;}
         last=now;display();
         if(remaining<=0&&!b.legacyUntimed)finish('expired');
       }
@@ -118,7 +120,7 @@
       toggle.addEventListener('click',()=>{
         if(done)return;
         tick();if(done)return;
-        b.legacyUntimed=!b.legacyUntimed;remaining=SHIELD_MS;display();
+        b.legacyUntimed=!b.legacyUntimed;remaining=limit;display();
       });
       root.document.addEventListener('visibilitychange',visibility);
       timer=root.setInterval(tick,regular?100:125);

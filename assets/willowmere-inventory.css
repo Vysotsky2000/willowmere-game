@@ -135,3 +135,12 @@
 .wm-attributes dd{margin:3px 0 0;font:12px/1.35 system-ui,sans-serif}.wm-attributes dd b{font-size:16px}
 .wm-training-schedule{display:flex;flex-wrap:wrap;gap:3px 12px;line-height:1.4}.wm-training-schedule span,.wm-trained{font-size:13px}
 .wm-training-schedule span:first-child{font-weight:700}
+.wmi-veil .wmi-tradeoff{grid-column:1/-1;color:#dfcda8;padding:0 6px 6px}
+.wmi-veil .wc-gear-row:has(.wmi-tradeoff){display:grid;grid-template-columns:1fr auto}
+.wmi-potion{display:grid;grid-template-columns:50px 1fr;gap:7px 12px;align-items:center;margin:8px 0;padding:12px;border:1px solid #6a5a43;border-radius:8px;background:#282c25}
+.wmi-potion img{width:44px;height:63px;object-fit:contain}
+.wmi-potion strong,.wmi-potion small,.wmi-potion b{display:block}
+.wmi-potion small{color:#e0d4bc;margin:3px 0;font:14px/1.35 system-ui}
+.wmi-potion b{font:600 13px system-ui;color:#c4cda9}
+.wmi-potion p,.wmi-potion button{grid-column:1/-1;margin:0}
+.wmi-potion p{color:#b5eee7}.wmi-potion button{min-height:44px}
