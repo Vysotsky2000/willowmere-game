@@ -8,7 +8,7 @@ import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stabl
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
 import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
-import { watchSites } from './west-watch-rules.mjs';
+import { watchSites } from './west-watch-rules.mjs?v=tack-arithmetic1';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs?v=roam1';
 const places = { ...trailPlaces, ...watchSites };
@@ -500,7 +500,7 @@ function act(id, crossedRoad = false) {
   }
   if (watchSites[id]) {
     const room = scene;
-    import('./west-watch.mjs').then(({ inspectWatch }) => {
+    import('./west-watch.mjs?v=tack-arithmetic1').then(({ inspectWatch }) => {
       if (scene !== room || sheet.open || !nearby(places[id]) || profiles.activeSlot() !== slot) return;
       selected = null;
       sheet.classList.add('watch-dialog');

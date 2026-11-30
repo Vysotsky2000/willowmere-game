@@ -15,15 +15,15 @@ test('both optional enemies have walkable inspection points and an ordinary exit
 test('bundles stay intact and each attack has a winning and a losing assignment',()=>{
   let state=beginWatch('tackling');
   for(let r=0;r<3;r++){
-    assert.equal(state.round,r);const {bundles}=rack(state);let solved,miss;
+    assert.equal(state.round,r);const {bundles}=rack(state);let solved,miss,solutions=0;
     for(let mask=0;mask<2**bundles.length;mask++){
       let probe=state;
       for(let i=0;i<bundles.length;i++)probe=playWatch(probe,'peg',(mask>>i)&1);
       const [a,b]=totals(probe);
-      if(a===b){solved=probe;assert.equal(probe.footing,2);}
+      if(a===b){solutions++;solved=probe;assert.equal(probe.footing,2);}
       else{miss=probe;assert.equal(probe.phase,'miss');}
     }
-    assert.ok(solved&&miss);assert.equal(playWatch(miss,'next').round,r);
+    assert.equal(solutions,1);assert.ok(solved&&miss);assert.ok(totals(solved)[0]>=18);assert.equal(playWatch(miss,'next').round,r);
     assert.deepEqual(playWatch(playWatch(state,'peg',0),'lift'),state);
     state=r<2?playWatch(solved,'next'):solved;
   }

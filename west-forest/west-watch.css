@@ -38,7 +38,7 @@
 .watch-controls {display:grid;gap:6px;}
 .rein-rack {display:flex;align-items:stretch;gap:6px;padding:4px 0;}
 .bundle {position:relative;display:grid;place-items:center;min-width:43px;min-height:35px;border:1px solid #74695b;border-radius:7px;background:#242d29;color:#d5ccb8;}
-.bundle b {font-size:.78rem;}
+.bundle b {font-size:1rem;}
 .bundle.next {border:2px solid #eed39b;background:#4e4732;}
 .bundle.hung {opacity:.32;}
 .rein-loops {display:flex;justify-content:center;align-items:center;min-height:14px;flex-wrap:wrap;gap:1px;}
@@ -46,6 +46,7 @@
 .tack-pegs,.watch-row {display:grid;grid-template-columns:1fr 1fr;gap:7px;}
 .wood-peg {display:grid;align-content:center;justify-items:center;gap:4px;background:linear-gradient(105deg,#473328,#594531,#392f29);border-color:#b69a74;min-height:72px;}
 .wood-peg b,.root-stone b {font:700 1.23rem Georgia,serif;color:#fff0cb;}
+.wood-peg b {font-size: clamp(1rem, 4vw, 1.2rem); line-height:1.2; overflow-wrap:normal;}
 .wood-peg span:first-child {font-size:.8rem;}
 .root-trace {display:flex;gap:5px;align-items:center;justify-content:center;min-height:35px;color:var(--accent);}
 .root-trace b {display:grid;place-items:center;min-width:26px;min-height:26px;border:1px solid #819b80;border-radius:50%;font-size:1rem;background:#283f38;}

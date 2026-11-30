@@ -1,4 +1,4 @@
-import { beginWatch, playWatch, totals, rack, wave } from './west-watch-rules.mjs';
+import { beginWatch, playWatch, totals, rack, wave } from './west-watch-rules.mjs?v=tack-arithmetic1';
 import { westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
 
 const foes = {
@@ -13,14 +13,16 @@ function hasWon(key) {
 function button(action,label,cls='',extra='') {
   return '<button type="button" data-watch="'+action+'" class="'+cls+'" '+extra+'>'+label+'</button>';
 }
-function hoops(n) {
-  return '<span class="rein-loops" aria-hidden="true">'+Array.from({length:n},()=>'<i></i>').join('')+'</span>';
-}
 function tackBoard(state) {
   const row=rack(state),sums=totals(state),spent=state.pegs.length,live=state.phase==='play';
-  const queue=row.bundles.map((n,i)=>'<span class="bundle '+(i<spent?'hung':i===spent?'next':'')+'" aria-label="'+n+' loops">'+hoops(n)+'<b>'+n+'</b></span>').join('');
+  const queue=row.bundles.map((n,i)=>'<span class="bundle '+(i<spent?'hung':i===spent?'next':'')+'" aria-label="'+n+' loops"><span class="rein-loops" aria-hidden="true"><i></i><i></i></span><b>'+n+'</b></span>').join('');
   return '<div class="rein-rack" aria-label="Rein bundles in order">'+queue+'</div>'+
-    '<div class="tack-pegs">'+sums.map((n,i)=>button('peg', '<span>'+(i?'Right peg':'Left peg')+'</span><b>'+n+'</b>'+hoops(n),'wood-peg','data-side="'+i+'" '+(live?'':'disabled'))).join('')+'</div>'+
+    '<div class="tack-pegs">'+sums.map((n,i)=>{
+      const terms=[row.pegs[i], ...row.bundles.slice(0,spent).filter((_,j)=>state.pegs[j]===i)];
+      const sum=terms.join(' + ')+(live?'':' = '+n);
+      return button('peg','<span>'+(i?'Right peg':'Left peg')+'</span><b>'+sum+'</b>',
+        'wood-peg','data-side="'+i+'" '+(live?'':'disabled'));
+    }).join('')+'</div>'+
     (live?button('lift','Lift last rein','light-action',spent?'':'disabled'):'');
 }
 function rootBoard(state) {
@@ -38,7 +40,7 @@ function rootBoard(state) {
 function instructions(state) {
   if(state.enemy==='ringward')return state.ward===null?'Tap the stone the root will reach next.':'Set your ward, or choose another stone.';
   const next=rack(state).bundles[state.pegs.length];
-  return 'Hang the '+next+'-loop rein. Match both peg totals.';
+  return 'Make both sides equal. Place '+next+'.';
 }
 export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot}) {
   const enemy=site.enemy,foe=foes[enemy],key=quietKey(slotKey,enemy);
@@ -64,7 +66,7 @@ export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot}) {
       else hint=enemy==='tackling'?'The '+(sums[0]>sums[1]?'left':'right')+' peg pulls you off balance.':wave(state).hint;
       controls=board+(phase==='play'?'':button('next',phase==='miss'?'Try this attack again':enemy==='tackling'?'Next buckle':'Next root wave','primary'));
     }
-    const lean=enemy==='tackling'?Math.max(-9,Math.min(9,(sums[0]-sums[1])*1.3)):0;
+    const lean=enemy==='tackling'&&phase!=='play'?Math.max(-9,Math.min(9,(sums[0]-sums[1])*1.3)):0;
     const completed=phase==='won'?3:state.round+Number(phase==='broken');
     const base='<div class="west-watch '+enemy+' '+phase+'" data-watch-state="'+(live?phase:'intro')+'" style="--lean:'+lean+'deg;--watch-position:'+style+'">'+
       '<h2 tabindex="-1">'+foe.name+'</h2><div class="watch-arena"><div class="watch-foe"><img src="watch-art/'+enemy+'.svg" alt="'+(enemy==='tackling'?'Straw creature with a saddle hood and looped reins':'Hollow stump spirit with a raised bark shield')+'"></div>'+

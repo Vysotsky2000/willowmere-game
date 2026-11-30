@@ -5,9 +5,9 @@ export const watchSites = {
 };
 
 export const reinRacks = [
-  {pegs:[2,0], bundles:[2,2,2]},
-  {pegs:[0,2], bundles:[4,3,3]},
-  {pegs:[2,4], bundles:[3,4,2,3]}
+  {pegs:[4,7], bundles:[6,8,11]},
+  {pegs:[14,8], bundles:[9,11,8]},
+  {pegs:[28,16], bundles:[6,17,13,10]}
 ];
 const rootWaves = [
   {track:[1,3,5], landing:7, hint:'It jumps over one stone each time.'},
