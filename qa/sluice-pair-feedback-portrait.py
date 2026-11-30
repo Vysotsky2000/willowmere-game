@@ -86,7 +86,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         expect(button(wrong_equation)).to_have_attribute('aria-pressed','true')
         expect(page.locator('#match-table button.wrong')).to_have_count(0)
         button(wrong_equation).tap()
-        def finish():
+        def finish(practice=False):
             seen=set()
             for phase in (1,2):
                 for hit in range(4):
@@ -121,7 +121,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                         assert before == (eqs.all_text_contents(), nums.all_text_contents(), read())
                 if phase==1:
                     button('Begin phase two').tap()
-            expect(status).to_contain_text('Victory')
+            expect(status).to_have_text('Practice complete · No new rewards.' if practice else 'Victory · The sluice gate opens.')
+            expect(page.locator('#phase-label')).to_have_text('Practice complete' if practice else 'Gate unsealed')
         finish()
         if width==320:expect(page.locator('#duel-transition')).to_contain_text('Your sister’s mark is cut into the gate.')
         rewards=page.get_by_role('list',name='New rewards')
@@ -152,21 +153,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         replay_saved = read()
         assert replay_saved['story']['sluiceWardenDefeated'] and replay_saved['inventory']['sluiceSeal']
         assert replay_saved['gold']==got['gold'] and replay_saved['xp']==got['xp']
-        button('Begin the duel').tap()
-        if width==393:
-            finish()
-            expect(rewards).to_have_count(0)
-            expect(stable).to_have_count(0)
-            assert read()==replay_saved
-        else:
+        button('Begin practice duel').tap()
+        finish(practice=True)
+        expect(rewards).to_have_count(0)
+        expect(stable).to_have_count(0)
+        assert read()==replay_saved
+        # Check the practice completion exit at both widths, and start one
+        # more practice at 320px to exercise re-entry and abandonment.
+        button('Return to the Old Mill').tap()
+        if width==320:
+            expect(page).to_have_url(base+'/village-2d/')
+            page.goto(base+'/sluice-warden/',wait_until='domcontentloaded',timeout=65000)
+            button('Begin practice duel').tap()
             equation = eqs.first.inner_text()
             button(equation).tap()
             button(str(product(equation))).tap()
             expect(strength).to_have_attribute('value','7')
-        # The 393px replay uses the separate victory exit. The 320px replay
-        # leaves after a hit and confirms abandonment. Neither changes Pack.
-        button('Return to the Old Mill' if width==393 else 'Leave').tap()
-        if width==320:
+            button('Leave').tap()
             warning = page.get_by_role('dialog', name='Leave the duel?')
             expect(warning).to_be_visible()
             warning.get_by_role('button',name='Leave duel').tap()

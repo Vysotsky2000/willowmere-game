@@ -5,6 +5,7 @@
  const read=()=>{try{return JSON.parse(storage.getItem(key)||'{}')||{};}catch{return {};}};
  const entered=read();
  if(!game.canEnter(entered)){root.location.replace('/village-2d/');return;}
+ const practice=!!entered.story?.sluiceWardenDefeated;
  const battle=game.create(),status=$('duel-status'),table=$('match-table'),transition=$('duel-transition'),health=$('warden-health'),phaseLabel=$('phase-label');
  const phasePairs=$('phase-pairs'),equations=$('equations'),products=$('products'),motion=$('motion');
  const canvas=$('duel-art'),ctx=canvas.getContext('2d');
@@ -42,7 +43,7 @@
  function render(focus=null,fresh=false){
   const s=battle.snapshot();
   health.value=game.HITS*game.PHASES-s.matched;
-  phaseLabel.textContent=s.done?'Gate unsealed':(s.phase===1?'Phase 1 · Iron guard':'Phase 2 · Exposed roots');
+  phaseLabel.textContent=s.done?(practice?'Practice complete':'Duel complete'):(s.phase===1?'Phase 1 · Iron guard':'Phase 2 · Exposed roots');
   const pairCount=s.hits+'/'+game.HITS+' pairs';
   if(phasePairs.textContent!==pairCount)phasePairs.textContent=pairCount;
   table.hidden=!s.ready;transition.hidden=s.ready;
@@ -87,7 +88,10 @@
   render({side:'equation'},true);
  }
  $('begin-duel').onclick=begin;
- if(entered.story?.sluiceWardenDefeated)status.textContent='You already opened the gate. Replay the duel for practice.';
+ if(practice){
+  status.textContent='You already opened the gate. Replay the duel for practice.';
+  $('begin-duel').textContent='Begin practice duel';
+ }
  function rewardReceipt(){
   const receipt=doc.createElement('ul');receipt.className='reward-receipt';receipt.setAttribute('aria-label','New rewards');
   for(const [name,where,icon] of [['Mill Gatekeeper','Pack · Badges',root.WillowmereBadgeArt?.url('mill-gatekeeper')],['Sluice seal','Pack · Finds',null]]){
@@ -112,7 +116,10 @@
     saved=true;
    }catch{line='The gate opens, but this browser could not save the rewards.';}
   }else line=result==='already'?'The gate stays open. No new rewards.':'Practice victory. No rewards in Test Kit mode.';
-  status.textContent='Victory · The sluice gate opens.';
+  status.textContent=saved?'Victory · The sluice gate opens.':
+   result==='earned'?'Duel complete · Rewards not saved.':'Practice complete · No new rewards.';
+  if(saved)phaseLabel.textContent='Gate unsealed';
+  else if(result!=='earned')phaseLabel.textContent='Practice complete';
   const herd=save.story?.westHerd;
   const horsesHome=herd?.trained===true&&Array.isArray(herd.home)&&['bracken','ripple','ember'].every(id=>herd.home.includes(id));
   const stableSuggestion=saved&&root.WillowmereCampaign&&!root.WillowmereCampaign.describe(save).next&&!horsesHome
