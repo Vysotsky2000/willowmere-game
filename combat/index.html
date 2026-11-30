@@ -749,7 +749,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <link rel="prefetch" as="image" href="/combat/victory-purse.svg">
 <link rel="stylesheet" href="/combat/victory-rewards.css?v=pour1"><script src="/combat/victory-rewards.js?v=pour1"></script>
 <script src="/healer/haunt-foes.js?v=2"></script>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=regular-shields1">
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
 <!-- Keep level training styles local so battle startup waits on no training stylesheet. -->
 <style id="level-training-style">
 .dialog:has(.level-training){width:min(100%,440px);padding:16px;overscroll-behavior:contain}
@@ -776,10 +776,10 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 @media(max-width:350px){.overlay:has(.level-training){padding:8px}.dialog:has(.level-training){padding:11px;max-height:calc(100dvh - 24px)}.level-training .lt-choice{padding:6px 8px}.lt-choice em{grid-column:1/-1;text-align:left}.lt-choice span{grid-column:1/-1}.lt-choice strong{font-size:16px}.lt-skill .lt-choice span,.lt-skill .lt-choice em{grid-column:auto}.lt-skill .lt-choice em{text-align:right}}
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
-<script src="/assets/willowmere-inventory.js?v=regular-shields1"></script><script src="/assets/willowmere-inventory-ui.js?v=regular-shields1" defer></script>
+<script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk1" data-defer-walking-art></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=shield-feedback1"></script><script src="/combat/regular-shields.js?v=1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=alchemy1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -1474,6 +1474,7 @@ await M.wait(b.impactForce>=3?105:65);if(M.battle!==b||M.battleDone)return;
 M.animateBattle("attack");M.$("fighter").classList.add("lunge");
 await M.wait(b.impactForce>=3?245:185);if(M.battle!==b||M.battleDone)return;
 var dealt=Math.max(0,(window.WillowmereInventory?.weaponDamage?.(M.s)??M.WEAPONS[M.s.weapon].damage)-b.enemy.armor);
+if(b.riposte){dealt++;b.riposte=false;}
 if(b.id==='candlegrin'&&!M.s.testKit)dealt=Math.max(2,dealt+(b.responseMs<=5000?2:1));
 if(b.pack){
  if(i===0&&b.pack.action==='interrupt')dealt++;
@@ -1525,7 +1526,15 @@ if(regularShield){
  M.animateBattle('shield-ready');
  M.fightMessage('Block!',950);
  window.WillowmereShields.armSound();
- shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true,onMiss:equation=>{missedEquation=equation;}});
+ const gear=window.WillowmereInventory.itemById(window.WillowmereInventory.wornId(M.s,'shield'));
+ shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true,name:gear.name+' · Block!',
+   limit:gear.id==='buckler'?7000:gear.id==='runed-shield'?8000:11000,
+   onBlock:ms=>{
+     if(gear.id==='buckler' && ms<=3000)b.riposte=true;
+     if(gear.id==='runed-shield' && window.WillowmereShields.magic(b) && !M.s.alchemy?.frostward)b.runeGuard=true;
+   },
+   onMiss:equation=>{missedEquation=equation;}
+ });
  if(M.battle!==b||M.battleDone||shield==='stale')return;
 }
 M.animateBattle("enemy-attack");
@@ -1543,12 +1552,19 @@ if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
  if(regularShield&&blocked)window.WillowmereShields.impact();
  if(b.pack)b.pack.message=blocked?'Shield holds!':"You dodge the attack!";
  M.popDamage(blocked?"BLOCK!":"DODGE!","hero");
- M.fightMessage(shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!",shield==='blocked'?2200:undefined);
+ var specialBlock=b.riposte?'Quick parry! Next strike +¼ heart.':b.runeGuard?'Runes lit. The next spell is weaker.':'';
+ if(b.pack && specialBlock)b.pack.message=specialBlock;
+ M.fightMessage(specialBlock || (shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!"),shield==='blocked'?2200:undefined);
  await M.wait(450);if(M.battle!==b||M.battleDone)return;
  M.combatQuestion();return;
 }
 M.animateBattle("hero-hit");
 var damage=M.incomingDamage(b.enemy.attack);
+var wardMessage='';
+if(window.WillowmereShields?.magic(b) && !M.s.testKit){
+ if(b.runeGuard){damage--;b.runeGuard=false;wardMessage='Runes softened the spell.';}
+ else if(M.s.alchemy?.frostward){damage=window.WillowmereAlchemy.absorb(M.s,damage);wardMessage='Frostward softened the spell. Ward spent.';}
+}
 M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
 if(shield==='expired'||shield==='wrong'){
  const reason=shield==='expired'?'Time ran out':'Block missed';
@@ -1556,11 +1572,12 @@ if(shield==='expired'||shield==='wrong'){
  M.fightMessage(reason+end,2200);
  if(b.pack)b.pack.message=missedEquation?reason+end:reason+'. −'+M.frac(damage)+'.';
 }
-M.popDamage("−"+M.frac(damage),"hero");
+if(wardMessage)M.fightMessage(wardMessage,2400);
+M.popDamage(damage?"−"+M.frac(damage):"WARD","hero");
 await M.wait(280);if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
 if(M.s.hp<=0){M.defeat();return;}
-if(shield===null)M.fightMessage("Stay focused. Choose the correct answer to attack.");
+if(shield===null&&!wardMessage)M.fightMessage("Stay focused. Choose the correct answer to attack.");
 M.combatQuestion();
 }finally{b.incomingPending=false;b.shieldRaised=false;}
 };
@@ -1872,7 +1889,10 @@ B.init=function(){
 };
 B.loadEnemy=function(battle){
  var roam=battle.id,hauntKit=window.WillowmereHauntFoes;
- if(window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s)&&!B.images.unshielded)
+ var shieldId=window.WillowmereInventory?.wornId(M.s,'shield');
+ battle.shieldArt=battle.id!=='bellwraith' && ['buckler','runed-shield'].includes(shieldId)?shieldId:null;
+ if(battle.shieldArt && !B.images[shieldId])image(shieldId,window.WillowmereInventory.itemById(shieldId).picture);
+ if((battle.shieldArt || window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s))&&!B.images.unshielded)
   image('unshielded','/assets/hero-combat-unshielded-v1.svg');
  // Only foes that actually draw this atlas need to download it.
  if(!B.images.foes&&(Object.hasOwn(foes,roam)||roam==='cellar-rats'))
@@ -1899,11 +1919,26 @@ B.loadEnemy=function(battle){
  if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');
 };
 B.heroImage=function(battle){
- var bare=window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s);
+ const id=battle.shieldArt, prop=B.images[id], base=B.images.unshielded;
+ if(id && prop?.naturalWidth && base?.naturalWidth){
+  if(!B.images[id+'-hero']){
+   // Attach once to the free hand in each of the four painted poses.
+   const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=490;
+   const ctx=canvas.getContext('2d');ctx.drawImage(base,0,0);
+   const mounts=[[236,261,.75],[609,252,.60],[1057,200,1],[1440,390,.68]];
+   for(const [x,y,scale] of mounts){
+    const h=(id==='buckler'?112:168)*scale,w=h*prop.naturalWidth/prop.naturalHeight;
+    ctx.save();ctx.translate(x,y);ctx.rotate(-.16);ctx.drawImage(prop,-w/2,-h/2,w,h);ctx.restore();
+   }
+   B.images[id+'-hero']=canvas;
+  }
+  return B.images[id+'-hero'];
+ }
+ var bare=!!id || window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s);
  return bare&&B.images.unshielded?.complete&&B.images.unshielded.naturalWidth?B.images.unshielded:B.images.combat;
 };
-B.heroRect=function(pose,im){return im===B.images.unshielded&&pose===2?[840,0,310,490]:heroRects[pose];};
-function draw(im,r,x,y,width,alpha,flip,rotation){if(!im?.complete||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
+B.heroRect=function(pose,im){return (im===B.images.unshielded||im?.tagName==='CANVAS')&&pose===2?[840,0,310,490]:heroRects[pose];};
+function draw(im,r,x,y,width,alpha,flip,rotation){if(im?.tagName!=='CANVAS'&&(!im?.complete||!im.naturalWidth))return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
 B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||document.hidden||M.$('battle').classList.contains('hidden'))return;
  // startBattle and resize events size the canvas; avoid a layout read and
  // accidental reallocation each frame when CSS widths are fractional.

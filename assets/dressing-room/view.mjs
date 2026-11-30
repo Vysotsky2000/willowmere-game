@@ -1,6 +1,6 @@
 // Mounted only after opening the Dressing Room. Gear actions bubble to the Pack,
 // which owns the combat guard, save write, and appearance-change notification.
-import {portraitArt} from './art.mjs?v=regular-shields1';
+import {portraitArt} from './art.mjs?v=alchemy1';
 
 const stylesheet=document.createElement('link');
 stylesheet.rel='stylesheet';

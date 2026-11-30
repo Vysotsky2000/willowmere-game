@@ -10,6 +10,7 @@
   const families=new Set(['slime','rat','beetle','crow','hound','veilmoth','briar-revenant']);
   const regular=b=>!!b&&b.source==='roam'&&families.has(b.id);
   const equipped=s=>!!inventory?.hasEquippedShield?.(s);
+  const magic = b => ['veilmoth','cottage-wisp','ink-wraith'].includes(b?.id);
   function eligible(b,s){
     return regular(b)&&!s?.testKit&&Number(s?.roamWins)>0&&equipped(s);
   }
@@ -55,5 +56,5 @@
       ring.onended=()=>{ring.disconnect();rim.disconnect();};
     }catch{}
   }
-  return Object.freeze({regular,equipped,eligible,choose,take,armSound,impact});
+  return Object.freeze({regular,magic,equipped,eligible,choose,take,armSound,impact});
 });

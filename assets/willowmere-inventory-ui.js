@@ -6,7 +6,8 @@
   const I=window.WillowmereInventory,profiles=window.WillowmereProfiles;
   if(!I||!profiles||!document.body)return;
   const anchor=document.querySelector('#character')||document.querySelector('#trade')||document.querySelector('.top-actions [data-action="sheet"]');
-  if(!anchor)return;
+  const workshop = document.querySelector('#brew-potion');
+  if ((!anchor && !workshop) || (workshop && new URLSearchParams(location.search).get('replay')==='1')) return;
   let tab='hero',previousFocus=null,notice='',faceIndex=0,previewFrame=0,previewRaf=0,lastPreviewPaint=0;
   let cabinet, loading, openKey='', afterClose=null, selected=null, returnScroll=0, returnFocus=null;
   let dressingRoom, dressingLoad, dressingFrom='hero';
@@ -14,6 +15,8 @@
   const inVillage=!!document.querySelector('#village-map');
   async function loadCabinet(){
     const [view]=await Promise.all([import('./collection-view.mjs?v=road-finds1'),
+      window.WillowmereAlchemy || import('./alchemy.js'),
+      window.WillowmereClarity || import('./clarity-potion.js'),
       window.WillowmereLetters || import('../village-2d/letters.js'),
       window.WillowmereBadgeProgress || import('../badges/progress.js?v=trail-rider1')]);
     cabinet=view;
@@ -26,9 +29,9 @@
   }
   if(!inVillage)previewFallback();
   const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='Pack';button.setAttribute('aria-label','Open hero collection and equipment');
-  anchor.after(button);
+  (anchor || document.querySelector('#leave')).after(button);
   const veil=document.createElement('div');veil.className='wmi-veil';veil.hidden=true;
-  veil.innerHTML='<section class="wmi-panel" role="dialog" aria-modal="true" aria-label="Hero collection and equipment"><header class="wmi-header"><div><small>WILLOWMERE</small><h2>Hero collection</h2></div><button class="wmi-close" type="button" data-wmi-action="close" aria-label="Close inventory">✕</button></header><p class="wmi-summary" id="wmi-summary"></p><nav class="wmi-tabs" aria-label="Inventory sections"><button type="button" data-wmi-tab="hero">Hero</button><button type="button" data-wmi-tab="bag">Gear</button><button type="button" data-wmi-tab="keepsakes">Finds</button><button type="button" data-wmi-tab="badges">Badges</button></nav><div class="wmi-scroll" id="wmi-content"></div><p class="wmi-notice" role="status" aria-live="polite" id="wmi-notice"></p></section>';
+  veil.innerHTML='<section class="wmi-panel" role="dialog" aria-modal="true" aria-label="Hero collection and equipment"><header class="wmi-header"><div><small>WILLOWMERE</small><h2>Hero collection</h2></div><button class="wmi-close" type="button" data-wmi-action="close" aria-label="Close inventory">✕</button></header><p class="wmi-summary" id="wmi-summary"></p><nav class="wmi-tabs" aria-label="Inventory sections"><button type="button" data-wmi-tab="hero">Hero</button><button type="button" data-wmi-tab="bag">Gear</button><button type="button" data-wmi-tab="potions">Potions</button><button type="button" data-wmi-tab="keepsakes">Finds</button><button type="button" data-wmi-tab="badges">Badges</button></nav><div class="wmi-scroll" id="wmi-content"></div><p class="wmi-notice" role="status" aria-live="polite" id="wmi-notice"></p></section>';
   document.body.append(veil);
   const content=veil.querySelector('#wmi-content'),summary=veil.querySelector('#wmi-summary'),noticeElement=veil.querySelector('#wmi-notice');
   function read(){try{return JSON.parse(localStorage.getItem(profiles.saveKey())||'{}')||{};}catch(e){return {};}}
@@ -69,7 +72,7 @@
   function gearRow(item,s,c){
     const badge=item.equipped?(item.slot==='shield'?'<button type="button" data-wmi-unequip="shield">Remove</button>':''):
       '<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>';
-    return '<article class="wmi-item wc-gear-row">'+cabinet.tile(item,c.shelf)+badge+'</article>';
+    return '<article class="wmi-item wc-gear-row">'+cabinet.tile(item,c.shelf)+badge+(item.slot==='shield'?'<small class="wmi-tradeoff">'+esc(item.detail)+'</small>':'')+'</article>';
   }
   function portrait(s){
     const weapon=I.itemById(I.wornId(s,'weapon'))?.name||'Wooden sword';
@@ -129,7 +132,7 @@
       if(dressingRoom)dressingRoom.show(content,s,I,nameFor(s),dressingFrom);
       else{
         content.textContent='Opening the Dressing Room…';
-        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs?v=regular-shields1').then(module=>{
+        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs?v=alchemy1').then(module=>{
           dressingRoom=module;
           if(!veil.hidden&&tab==='dressing')render();
         }).catch(()=>{
@@ -151,16 +154,21 @@
         return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('')+(slot.id==='shield'?'<p class="wmi-shield-help">Equip to block attacks with math.</p>':'');
       }).join('');
       content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
+    }else if(tab==='potions'){
+      const A=window.WillowmereAlchemy, clarity=window.WillowmereClarity.status(s);
+      content.innerHTML='<h3>Potions</h3>'+Object.entries(A.recipes).map(([id,r])=>{
+        const count=A.count(s,id);
+        const active=id==='clarity'?(clarity.primed?'Ready for your next Dusk Crow fight.':clarity.active && window.MQ?.battle?.clarityToken===clarity.active?'Active in this Dusk Crow fight.':''):
+          id==='frostward'&&s.alchemy?.frostward?'Active until one magic hit.':'';
+        const full=id==='mending'&&s.hp>=s.maxHp;
+        const disabled=!count || !!active || full || isFighting() || s.testKit;
+        return '<article class="wmi-potion"><img alt="" src="/alchemist-workshop/chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><div><strong>'+r.name+'</strong><small>'+r.effect+'</small><b>'+count+(count===1?' dose':' doses')+'</b></div>'+
+          (active?'<p>'+active+'</p>':'')+(count?'<button data-wmi-drink="'+id+'" '+(disabled?'disabled':'')+'>'+(full?'Health full':'Drink')+'</button>':'')+'</article>';
+      }).join('');
     }else if(tab==='badges'){
       content.innerHTML=cabinet.badgeView(c,inVillage);
     }else{
       content.innerHTML=cabinet.findsView(c,tab==='letters');
-      const potion=inVillage&&window.WillowmereClarity?.status(s);
-      if(tab==='keepsakes'&&(potion?.bottle||potion?.primed)){
-        content.insertAdjacentHTML('afterbegin','<article class="wmi-item"><span class="wmi-symbol" aria-hidden="true">✧</span>'+
-          '<div><strong>Clarity Potion</strong><small>'+ (potion.primed?'Ready for your next Dusk Crow fight.':'Shows the running total in your next Dusk Crow fight.')+'</small></div>'+
-          (potion.bottle&&!potion.primed?'<button type="button" data-wmi-action="drink-clarity">Drink</button>':'')+'</article>');
-      }
     }
     noticeElement.textContent=notice;
   }
@@ -187,14 +195,22 @@
     const target=event.target.closest('button');if(!target)return;
     if(target.dataset.wmiAction==='close'){close();return;}
     if(openKey!==profiles.saveKey()){openKey=profiles.saveKey();navigate('hero');return;}
-    if(target.dataset.wmiAction==='drink-clarity'){
-      if(!inVillage||isFighting())return;
-      const s=read();
-      if(window.WillowmereClarity?.drink(s)){
-        notice='Clarity ready for your next Dusk Crow fight.';
-        write(s);render();
-        veil.querySelector('[data-wmi-tab="keepsakes"]')?.focus();
-      }
+    if(target.dataset.wmiDrink){
+      const id=target.dataset.wmiDrink,key=openKey,A=window.WillowmereAlchemy;
+      if(isFighting() || target.disabled) return;
+      target.disabled=true;
+      A.transaction(key,()=>{
+        if(key!==profiles.saveKey() || veil.hidden || isFighting()) return;
+        const s=read(),before=s.hp;
+        if(!A.drink(s,id)){render();return;}
+        notice=id==='mending'?'Restored '+(s.hp-before===2?'½':'¼')+' heart.':
+          id==='clarity'?'Clarity ready for your next Dusk Crow fight.':'Frostward ready for one magic hit.';
+        if(write(s)){
+          content.innerHTML='<h3>'+esc(A.recipes[id].name)+'</h3><p>'+esc(notice)+'</p><button data-wmi-tab="potions">Back to Potions</button>';
+          noticeElement.textContent='';
+          content.querySelector('button').focus();
+        }else render();
+      });
       return;
     }
     if(target.dataset.wmiTab){
