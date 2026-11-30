@@ -32,7 +32,7 @@
     armour: ['/shop/torren-mail-bench.svg', 'Chain mail on the bench'],
     bellRoom: ['/forest-cottage/cottage-room-v1.svg', 'The Bellkeeper’s workshop'],
     clock: ['/forest-cottage/ilya-clock-face.svg', 'Ilya’s midnight clock'],
-    ilya: ['/forest-cottage/bellmaker-portrait-v1.svg', 'Ilya, the bellkeeper'],
+    ilya: ['/forest-cottage/bellmaker-portrait-v2.svg', 'Ilya, the bellkeeper'],
     alchemist: ['/assets/portrait-alchemist-quest-v1.webp', 'The village alchemist'],
     garrick: ['/assets/portrait-gardener-quest-v1.webp', 'Garrick, the gardener']
   };

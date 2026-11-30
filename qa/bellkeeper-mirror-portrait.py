@@ -41,7 +41,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             expect(p.locator('.mirror-name-gap')).to_have_text('…')
             expect(p.locator('.mirror-name-gap')).to_be_visible()
             expect(p.locator('#dialog-text')).to_have_text('The shadow in the blue bell took my name.')
-            assert p.locator('.mirror-glass').evaluate("el=>getComputedStyle(el).backgroundImage.includes('bellmaker-portrait-v1.svg')")
+            assert p.locator('.mirror-glass').evaluate("el=>getComputedStyle(el).backgroundImage.includes('bellmaker-portrait-v2.svg')")
             dialog=p.locator('.dialog')
             assert dialog.evaluate('(el)=>el.scrollHeight===el.clientHeight')
             p.wait_for_timeout(1000)

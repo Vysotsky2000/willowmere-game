@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="./clock-echo.css?v=clock-math1">
 <link rel="stylesheet" href="./bell-echo-duel.css?v=1">
 <link rel="stylesheet" href="./small-echoes.css?v=1">
-<link rel="stylesheet" href="./mirror-reveal.css?v=1">
+<link rel="stylesheet" href="./mirror-reveal.css?v=ilya2">
 <link rel="stylesheet" href="./forest-memory.css?v=1">
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07121a;color:#f1dfbe;font-family:Georgia,'Times New Roman',serif;overscroll-behavior:none}
@@ -96,8 +96,8 @@ const canvas=document.querySelector('#scene'),g=canvas.getContext('2d',{alpha:fa
 const guide=document.querySelector('#walk-guide'),workshopGuide=document.querySelector('#workshop-guide');
 const shade=document.querySelector('#dialog-shade'),portrait=document.querySelector('#portrait'),title=document.querySelector('#dialog-title'),speech=document.querySelector('#dialog-text'),actions=document.querySelector('#dialog-actions');
 const echoButton=document.querySelector('#face-echo');
-const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v1.svg',wraith:'./bellwraith-v1.svg'};
-const map=new Image();const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v1.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
+const art={room:'./cottage-room-v1.svg',keeper:'./bellmaker-portrait-v2.svg',wraith:'./bellwraith-v1.svg'};
+const map=new Image();const keeperSprite=new Image();keeperSprite.src='./bellmaker-sprite-v2.svg';const heroAtlas=new Image();heroAtlas.src='/assets/hero-walk-painterly-v1.webp';
 const read=()=>{let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
  s.story={cottageVisited:false,cottageJournalRead:false,cottageClockSet:false,cottageMirrorHeard:false,cottageBellTuned:false,cottageShadeDefeated:false,cottageComplete:false,...(s.story||{})};s.inventory=s.inventory||{};return s;};
 // This is earned after the outfitter's repair quest. Existing cottage saves
@@ -307,7 +307,7 @@ const forestMemories=Object.freeze([
   line:'I walked into the southern woods. The trees hid me.'},
  {image:'/assets/forest-listening-stones-v1.svg',alt:'The real stone ring in the southern woods',
   line:'I found a ring of stones. Silver moths fluttered above it.'},
- {image:'./bellmaker-portrait-v1.svg',alt:'Ilya’s hand holding a little brass bell',
+ {image:'./bellmaker-portrait-v2.svg',alt:'Ilya’s hand holding a little brass bell',
   line:'I buried a bell beneath those stones. If a voice calls your name twice, stay quiet.'}
 ]);
 function showForestMemory(step=0){

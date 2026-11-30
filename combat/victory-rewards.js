@@ -18,7 +18,7 @@
   function clue(before,s,b,firstLoot){
     const story=s.story;
     const changed=key=>story[key]&&!before[key];
-    if(changed('cottageShadeDefeated'))return ['/forest-cottage/bellmaker-portrait-v1.svg','Ilya is free. Talk to him in the cottage.'];
+    if(changed('cottageShadeDefeated'))return ['/forest-cottage/bellmaker-portrait-v2.svg','Ilya is free. Talk to him in the cottage.'];
     if(changed('candlegrinDefeated')&&!story.millBellFound)return ['/combat/mill-bell-clue.svg','A cracked bell lies at the Old Mill door.'];
     if(changed('tavernRatsCleared'))return ['/tavern/duke-gnaw-v1.webp','Next: Search the cellar door at the back of the tavern.'];
     if(changed('tavernRatScoutsDefeated'))return ['/tavern/duke-gnaw-v1.webp','Follow the rats to the pantry sacks.'];

@@ -353,6 +353,8 @@
         "notes": "Inspected head, cloak, boots, and complete transparent surroundings. No terrain or background rectangle included."
       }
     },
+    {"path":"forest-cottage/bellmaker-portrait-v2.svg","role":"scene","usage":"Ilya Thorn dialogue, mirror, victory clue, and visual memories.","reason":"Opaque painted workshop portrait; face and raised handbell stay inside the crop."},
+    {"path":"forest-cottage/bellmaker-sprite-v2.svg","role":"cutout","kind":"character","usage":"Ilya Thorn standing in the Bellkeeper's Cottage after rescue.","reason":"Separate transparent sprite; only person, coat, boots, bell and key are retained.","review":{"checkerboard":true,"noTerrain":true,"notes":"Original alpha is preserved through geometry and encoding. Boots meet the same feet anchor and carry no room or ground pixels."}},
     {
       "path": "forest-cottage/bellwraith-v1.svg",
       "role": "cutout",

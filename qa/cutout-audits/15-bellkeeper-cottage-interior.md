@@ -32,3 +32,8 @@ Furniture occlusion is computed from tight polygon cutouts in forest-cottage/cot
 - `forest-cottage/ilya-winding-key.svg` contains the 160×152 brass key. The two openings in the bow show the painted cabinet through them. Its socket sits at (67, 138).
 
 Both cutouts were inspected over a checkerboard and on dark wood at 130 px hand height and 40 px key width. The dial appears inside the clock encounter, outside the room’s moving-hero layer.
+
+## Ilya silhouette and portrait (v2)
+
+- `forest-cottage/bellmaker-portrait-v2.svg` (scene) retains the visible handbell in his forest memory and the same crop ratio for dialogue and reflected portrait.
+- `forest-cottage/bellmaker-sprite-v2.svg` (character cutout) isolates the bellkeeper, his coat, key, bell and boots. No room pixels, floor, or cast shadow. Aspect is preserved at the same 325-unit standing height and room anchor.

@@ -47,7 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             for beat,art,line in (
               (1,'forest-battle-clearing-v1.svg','southern woods'),
               (2,'forest-listening-stones-v1.svg','Silver moths'),
-              (3,'bellmaker-portrait-v1.svg','buried a bell')):
+              (3,'bellmaker-portrait-v2.svg','buried a bell')):
                 frame=p.locator(f'.forest-memory-view[data-beat="{beat}"]')
                 expect(frame).to_be_in_viewport()
                 picture=frame.locator('img').first
