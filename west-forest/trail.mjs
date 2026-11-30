@@ -18,7 +18,9 @@ const canvas = $('trail'),
   ctx = canvas.getContext('2d'),
   sheet = $('sheet'),
   panel = $('panel'),
-  go = $('go');
+  go = $('go'),
+  stickControl = $('stick'),
+  stickLabel = stickControl.querySelector('.wm-joystick-label');
 const profiles = window.WillowmereProfiles,
   slot = profiles.activeSlot(),
   key = profiles.saveKey(slot);
@@ -388,6 +390,12 @@ function sync() {
     : '');
   refreshWestSound();
   go.hidden = !id;
+  const move = mounted ? 'Ride' : 'Walk';
+  hudText(stickLabel, move.toUpperCase());
+  if (stickControl.getAttribute('aria-label') !== move) {
+    stickControl.setAttribute('aria-label', move);
+    canvas.setAttribute('aria-label', move + ' with arrow keys, the thumbstick, or tap the painted trail');
+  }
   const travel = mounted ? (route.length ? 'Riding' : 'Ride') : (route.length ? 'Walking' : 'Walk');
   hudText(go, at ? verb(id) : p ? travel + ' to ' + p.name : '');
   go.disabled = !images[scene] || (!at && route.length > 0);

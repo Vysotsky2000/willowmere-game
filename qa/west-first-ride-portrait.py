@@ -55,6 +55,13 @@ def walk(browser, base, width, height, new_lesson):
     def save():
         return page.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
 
+    def movement_label(verb):
+        expect(page.locator('#stick')).to_have_attribute('aria-label', verb)
+        expect(page.locator('#stick .wm-joystick-label')).to_have_text(verb.upper())
+        expect(trail).to_have_attribute('aria-label',
+            f'{verb} with arrow keys, the thumbstick, or tap the painted trail')
+
+    movement_label('Walk')
     if new_lesson:
         expect(clue).to_contain_text('riding lesson')
         approach(page, 'Learn to ride')
@@ -91,6 +98,7 @@ def walk(browser, base, width, height, new_lesson):
         button(page, 'Mount').tap()
     expect(trail).to_have_attribute('data-mounted','true')
     expect(go).to_contain_text('Ride to')
+    movement_label('Ride')
     button(page, 'Paths').tap()
     expect(page.get_by_text('Choose where to ride.', exact=True)).to_be_visible()
     button(page, 'Back to trail').tap()
@@ -102,13 +110,16 @@ def walk(browser, base, width, height, new_lesson):
     expect(trail).to_have_attribute('data-mounted','true')
     expect(clue).to_have_text('Leave the feed at the forester’s hut.')
     expect(go).to_contain_text('Ride to')
+    movement_label('Ride')
     button(page, 'Dismount').tap()
+    movement_label('Walk')
     expect(go).to_contain_text('Walk to')
     button(page, 'Paths').tap()
     expect(page.get_by_text('Choose where to walk.', exact=True)).to_be_visible()
     button(page, 'Back to trail').tap()
     button(page, 'Mount').tap()
     expect(go).to_contain_text('Ride to')
+    movement_label('Ride')
     shot(page, width, 'forest')
     # A genuine roaming encounter may interrupt auto-walk; retreat through its
     # visible control so the trail resumes without changing the expected payout.
