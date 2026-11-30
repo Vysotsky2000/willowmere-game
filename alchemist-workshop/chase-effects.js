@@ -238,7 +238,7 @@
         const drift=Math.min(1,rest/380);
         for(let n=0;n<8;n++){
           const column=n%4, back=Math.floor(n/4);
-          const sx=(column-1.5)*20*(.28+.72*t),sy=(back-.5)*25;
+          const sx=(column-1.5)*18*(.28+.72*t),sy=(back-.5)*25;
           const x=mix(src.x,to.x,t)+sx + Math.sin(rest*.005+wave+n)*2*drift;
           const y=mix(src.y,to.y-8,t)+sy*t-Math.sin(t*Math.PI)*(64+wave%3*13+n*2);
           const angle=.29+Math.sin(age*.005+n+wave)*.19;
