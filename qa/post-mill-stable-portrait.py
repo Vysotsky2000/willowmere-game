@@ -25,20 +25,52 @@ def button(page, name):
     return page.get_by_role('button', name=name, exact=True)
 
 
+def arithmetic_answer(prompt):
+    """Solve the displayed equation, never read the game's stored answer."""
+    prompt = ' '.join(prompt.split())
+    if match := re.fullmatch(r'(\d+|\?) × (\d+|\?) = (\d+)', prompt):
+        left, right, total = match.groups()
+        if (left == '?') != (right == '?'):
+            factor = int(right if left == '?' else left)
+            assert factor and int(total) % factor == 0, prompt
+            return int(total) // factor
+    if match := re.fullmatch(r'(\d+) ([×+−÷]) (\d+)(?: ([+−]) (\d+))? = \?', prompt):
+        a, op, b, suffix, extra = match.groups()
+        a, b = int(a), int(b)
+        if op == '÷':
+            assert b and a % b == 0, prompt
+        result = {'×': lambda: a * b, '+': lambda: a + b,
+                  '−': lambda: a - b, '÷': lambda: a // b}[op]()
+        if extra is not None:
+            assert op == '×', prompt
+            result += (-1 if suffix == '−' else 1) * int(extra)
+        return result
+    raise AssertionError(f'Unsupported road arithmetic: {prompt!r}')
+
+
 def finish_road_battle(page, base):
     end = button(page, 'Continue the adventure')
-    question = page.locator('#combat-question .question')
-    for _ in range(14):
+    question = page.locator('#combat-question .question:visible')
+    for _ in range(20):
         question.or_(end).first.wait_for()
         if end.is_visible():
             end.tap()
-            expect(page).to_have_url(base + '/village-2d/')
-            return
-        a, b = map(int, re.findall(r'\d+', question.inner_text()))
+            for _ in range(5):
+                outcome = page.wait_for_function(
+                    "()=>location.pathname==='/village-2d/'?'village':"
+                    "document.querySelector('[data-training-choice]')?'level':false"
+                ).json_value()
+                if outcome == 'village':
+                    expect(page).to_have_url(base + '/village-2d/')
+                    return
+                page.locator('[data-training-choice]').first.tap()
+            raise AssertionError('Could not return after level-up training')
+        answer = arithmetic_answer(question.inner_text())
         old = question.element_handle()
-        button(page, str(a * b)).tap()
+        button(page, str(answer)).tap()
         page.wait_for_function("old=>!old.isConnected||!!document.querySelector('[data-action=end-battle]')", arg=old)
     raise AssertionError('Ordinary road battle did not finish')
+
 
 def check(browser, base, width, height, variant):
     ctx = browser.new_context(viewport={'width': width, 'height': height},
@@ -104,11 +136,12 @@ def check(browser, base, width, height, variant):
     else:
         expect(objective).to_contain_text('revisit the stairs' if variant == 'trained' else 'Take the stairs')
         expect(objective.locator('[data-sheet-action="village-map-optional-mill"]')).to_be_visible()
+    fights = 0
     if variant == 'new':
         if folder := os.getenv('WM_STABLE_MAP_SHOTS'):
             page.screenshot(path=Path(folder) / f'{width}-map.png')
         # Real route, reached from the sign and not a redirect to the room.
-        # Road battles still happen. Follow the same map button afterwards.
+        # Road battles can happen at either width. Follow the same map button afterwards.
         arrival = button(page, 'Enter West Stable')
         for _ in range(8):
             stable.tap()
@@ -126,6 +159,7 @@ def check(browser, base, width, height, variant):
                 arrival.tap()
                 break
             finish_road_battle(page, base)
+            fights += 1
             page.locator('#village-map').tap(timeout=45000)
         else:
             raise AssertionError('Repeated road encounters prevented reaching the stable')
@@ -135,11 +169,15 @@ def check(browser, base, width, height, variant):
     assert all(saved['story'].get(k) == v for k, v in completed.items()), saved
     assert all(saved['inventory'].get(k) == v for k, v in state['inventory'].items()), saved
     assert saved['story'].get('westHerd') == completed.get('westHerd'), saved
-    if not (variant == 'new' and width == 393):
+    if fights:
+        assert saved['winCount'] == fights and saved['lossCount'] == 0, saved
+        assert saved['gold'] > state['gold'], saved
+        assert saved['xp'] > state['xp'] or saved['level'] > 1, saved
+    else:
         assert saved['xp'] == state['xp'] and saved['gold'] == state['gold'], saved
     assert not errors, errors
     ctx.close()
-    print(f'PASS {width}px {variant}: route priority and preserved save')
+    print(f'PASS {width}px {variant}: route priority, preserved save, {fights} road fight(s)')
 
 
 with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
