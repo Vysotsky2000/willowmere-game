@@ -4,14 +4,15 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <meta name="theme-color" content="#141714"><title>Willowmere · Alchemist’s Workshop</title>
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
-  <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=regular-shields1">
+  <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
   <link rel="stylesheet" href="./search-room.css?v=chase1">
   <link rel="stylesheet" href="./chase-puzzles.css?v=fight1">
+  <link rel="stylesheet" href="./brewing.css">
   <link rel="stylesheet" href="./chase-reveal.css?v=chase1">
   <script defer src="/scene-raster.js?v=2"></script>
   <script defer src="/profile-saves.js?v=more-saves1"></script>
-  <script defer src="/assets/willowmere-inventory.js?v=regular-shields1"></script>
-  <script defer src="/assets/willowmere-inventory-ui.js?v=regular-shields1"></script>
+  <script defer src="/assets/willowmere-inventory.js?v=alchemy1"></script>
+  <script defer src="/assets/willowmere-inventory-ui.js?v=alchemy1"></script>
   <script defer src="/assets/hero-appearance-v2.js?v=boot-contact1"></script>
   <script defer src="/village-campaign.js?v=chase1"></script>
   <script defer src="/badges/progress.js?v=trail-rider1"></script>
@@ -21,9 +22,10 @@
   <script defer src="./room-layout.js?v=chase1"></script><script defer src="./movement.js?v=search1"></script>
   <script defer src="./search-room-layout.js?v=glass1"></script><script defer src="./foreground-alpha.js?v=chase1"></script>
   <script defer src="./torchlight.js?v=1"></script><script defer src="./quest.js?v=chase1"></script>
-  <script defer src="./alchemist-search.js?v=chase1"></script><script defer src="./chase-state.js?v=chase1"></script>
-  <script defer src="./chase-actors.js?v=fight1"></script><script defer src="./chase-puzzles.js?v=fight1"></script>
-  <script defer src="./chase-reveal.js?v=replay1"></script><script defer src="./search-room.js?v=fight1"></script>
+  <script defer src="./alchemist-search.js?v=chase1"></script><script defer src="./chase-state.js?v=alchemy1"></script>
+  <script defer src="/assets/clarity-potion.js?v=1"></script><script defer src="/assets/alchemy.js"></script><script defer src="./brewing.js"></script>
+  <script defer src="./chase-actors.js?v=fight1"></script><script defer src="./chase-puzzles.js?v=alchemy1"></script>
+  <script defer src="./chase-reveal.js?v=replay1"></script><script defer src="./search-room.js?v=alchemy1"></script>
 </head>
 <body>
   <canvas id="scene" tabindex="0" aria-label="Walk with the joystick or tap the painted floor."></canvas>
@@ -33,7 +35,7 @@
   <button id="trail" hidden></button>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="actions"><button id="go-glass" hidden>Go to the glass room →</button><button id="workshop-help" hidden>Help the alchemist</button><button id="replay-chase" hidden>Replay the chase</button><button id="find-garden" hidden>View survey sketch</button><button id="interact" hidden></button></div>
+    <div class="actions"><button id="go-glass" hidden>Go to the glass room →</button><button id="brew-potion" hidden>Brew a potion</button><button id="workshop-help" hidden>Help the alchemist</button><button id="replay-chase" hidden>Replay the chase</button><button id="find-garden" hidden>View survey sketch</button><button id="interact" hidden></button></div>
   </div>
   <dialog id="discovery" aria-labelledby="discovery-title">
     <header><h2 id="discovery-title"></h2><button class="dismiss" aria-label="Close">×</button></header>

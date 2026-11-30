@@ -133,7 +133,7 @@
         stage.append(player,attacker,missiles);
         if(hooks.shield){
           const shield=make('img','ac-shield');
-          shield.src='/assets/wooden-shield-v1.svg';shield.alt='';shield.draggable=false;
+          shield.src=hooks.shield.picture;shield.alt=hooks.shield.name;shield.draggable=false;
           stage.append(shield);
         }
         stage.append(make('span','ac-impact'),make('span','ac-taunt',t.taunt));
@@ -142,19 +142,22 @@
         feedback.dataset.ok = 'false';
         feedback.textContent = text;
         el.animate?.([{translate:'0'},{translate:'-4px'},{translate:'4px'},{translate:'0'}],{duration:180});
+        const splash = battle && hooks.onSplash?.(step);
+        if (splash) feedback.textContent = text + " " + splash;
         impact(false);
       }
       function succeed() {
         if (locked) return;
         const final = step + 1 === series.length;
+        const rune = battle && hooks.runeReady?.();
         if (!final && hooks.onStep?.(step + 1) === false) {
-          miss(controls,'Couldn’t save. Tap again.');
+          feedback.textContent='Couldn’t save. Tap again.';
           return;
         }
         locked = true;
         back.disabled = true;
         feedback.dataset.ok = 'true';
-        feedback.textContent = hooks.shield && t.pattern === 'frost' ? 'Your shield scatters the frost.' : t.result;
+        feedback.textContent = rune ? 'Runes lit. The next splash is weaker.' : t.result;
         modal.classList.add('ac-solved');
         impact(true);
         const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 320 : 860;

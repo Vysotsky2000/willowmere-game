@@ -30,6 +30,7 @@
   function rescue(save){
     if (status(save).beat !== 'bell' || save.story?.alchemistSearch?.rescued) return false;
     put(save,'sketch');
+    delete save.potionGuard;
     save.story.alchemistSearch = {...save.story.alchemistSearch, started:true, clues:1023, rescued:true};
     // Distinguish the old bench-only unlock from the new independent bench puzzle.
     if (!save.story.alchemistWorkshopComplete && !save.story.alchemistBenchMeasured) save.story.alchemistBenchMeasured = false;

@@ -86,7 +86,7 @@
   const panel = $('discovery'), trail = $('trail'), interact = $('interact');
   const trailTitle = document.createElement('span'); trail.append(trailTitle);
   const hint = $('hint'), back = $('leave'), garden = $('find-garden'), replayButton = $('replay-chase');
-  const glassButton = $('go-glass'), helpButton = $('workshop-help');
+  const glassButton = $('go-glass'), helpButton = $('workshop-help'), brewButton = $('brew-potion');
   const keys = new Set(), direction = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
   let route = [], destination = null, pointer = null, ready = false, previous = 0, zoom = .55;
   let layers = [], nearest = null, primary = null, lastPersist = 0;
@@ -97,7 +97,7 @@
   replayButton.textContent = replayMode ? 'Exit replay' : 'Replay the chase';
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
-  function blocked(){return panel.open || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
+  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
   function cancelRoute(){route = []; destination = null;}
   function stop(){cancelRoute(); keys.clear(); joystick.reset(); pointer = null;}
   function note(message){toastText = message; toastUntil = performance.now() + 2300;}
@@ -133,6 +133,7 @@
     s.story = {...s.story, alchemistChase:{beat:'glass',step:0},alchemistSearch:{started:false,clues:0,rescued:false}};
     delete s.alchemistWorkshopPosition;
     // Leave original achievements and Garden access intact. The replay cannot pay again.
+    delete s.potionGuard;
     s.testKit = true;
     try {
       sessionStorage.removeItem(replayKey+':glass-active-seconds');
@@ -168,13 +169,39 @@
   }
   function startPuzzle(beat){
     stop();
+    const gear=window.WillowmereInventory;
+    const shield=gear.itemById(gear.wornId(read(),'shield'));
+    // Charge the rune in the same write as the successful answer. A reload
+    // during the ricochet cannot give the same answer a second protection.
+    function advance(s,action){
+      if (!action(s)) return false;
+      if (gear.wornId(s,'shield')==='runed-shield' && (replayMode || !s.alchemy?.frostward))
+        (s.potionGuard ||= {}).charged=true;
+      return true;
+    }
     puzzles.open(beat,{
-      step:progress.step,
-      shield:window.WillowmereInventory?.hasEquippedShield(save),
+      step:progress.step,shield,
+      runeReady:()=>shield?.id==='runed-shield' && (replayMode || !read().alchemy?.frostward),
+      onSplash:step=>{
+        let message='';
+        const saved=change(s=>{
+          const p=state.status(s);
+          if(p.beat!==beat || p.step!==step)return false;
+          const combat=s.potionGuard ||= {};
+          const volley=beat+'-'+step;
+          if(combat.lastSplash===volley || !(s.hp>1))return false;
+          combat.lastSplash=volley;
+          if(combat.charged){combat.charged=false;message='Runes softened the splash.';}
+          else if(!replayMode && alchemy.absorb(s,1)===0)message='Frostward softened the splash. Ward spent.';
+          else {s.hp--;message='Splash · −¼ heart.';}
+          return true;
+        });
+        return saved ? message : '';
+      },
       onExit:()=>{canvas.focus({preventScroll:true});},
-      onStep:next=>change(s=>state.advanceStep(s,beat,next)),
+      onStep:next=>change(s=>advance(s,hero=>state.advanceStep(hero,beat,next))),
       onSuccess:()=>{
-        if (!change(s=>state.solve(s,beat))) return false;
+        if (!change(s=>advance(s,hero=>state.solve(hero,beat)))) return false;
         actors.escape(beat,progress.beat);
         return true;
       }
@@ -203,6 +230,13 @@
       ['Drain the cellar valve','cellar'], ['Fix the refuge winch','refuge']
     ]) choice(label,()=>{panel.close(); puzzles.open(beat,{workshopHelp:true});});
   };
+  const alchemy = window.WillowmereAlchemy;
+  const canBrew = () => main && !replayMode && alchemy.trusted(save);
+  function openBrewing(){
+    stop();
+    if (canBrew()) window.WillowmereBrewing.open({key,read,change});
+  }
+  brewButton.onclick = () => approach({...objects.bench,type:'brew'});
   function bench(){
     if (quest.measured(read())){
       populate('The measuring bench','Twelve millilitres of blue extract.',objects.props?.find(p=>p.id==='alembic')?.art);
@@ -269,7 +303,8 @@
       if (!unlocked(p.id)){note('The door is locked.'); return;}
       travel(p.id);return;
     }
-    if (p.type==='bench'){bench();return;}
+    if (p.type==='brew'){openBrewing();return;}
+    if (p.type==='bench'){bench();if(canBrew()) choice('Brew a potion',()=>{panel.close();openBrewing();});return;}
     if (p.type==='prop'){populate(p.label,p.text,p.art);return;}
     if (p.type==='person' && !actors.busy && p.id===state.status(read()).beat){
       hero.face=Math.abs(hero.x-p.x)>35?(hero.x>p.x?'left':'right'):(hero.y>p.y?'up':'down');
@@ -308,6 +343,7 @@
     } else delete interact.dataset.place;
     const opening = main && ['glass','catch1'].includes(progress.beat);
     glassButton.hidden = busy || !opening;
+    brewButton.hidden = busy || !canBrew();
     helpButton.hidden = busy || !main || replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued;
     trail.hidden=!guide || opening;
     if (guide && !opening){

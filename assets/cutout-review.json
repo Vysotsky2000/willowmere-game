@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path":"alchemist-workshop/brewing-ingredients.svg","role":"cutout","kind":"prop","usage":"Three 32-pixel recipe ingredient pictures at the Workshop bench.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated mint leaves, chamomile flower heads and tied vegetables. The open spaces between stems stay transparent."}},
+    {"path":"assets/runed-shield.svg","role":"cutout","kind":"prop","usage":"Equipped shield on the hero, Torren’s shelf and Pack.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated engraved blue steel kite and silver rim. Transparent margin, no hands or ground."}},
+    {"path":"assets/buckler.svg","role":"cutout","kind":"prop","usage":"Equipped shield on the hero, Torren’s shelf and Pack.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated round bronze boss and studded rim. Transparent margin, no hands or ground."}},
     {"path":"alchemist-workshop/chase-vial-raised.svg","role":"scene","usage":"Listening bell reveal and survey handoff.","reason":"Fixed close-up of the hidden room, three violet panes and the alchemist holding his vial high."},
     {"path":"alchemist-workshop/chase-vial-lowered.svg","role":"scene","usage":"Listening bell reveal and survey handoff.","reason":"Matched camera with the alchemist’s shoulder dropped and the last vial visibly lowered."},
     {"path":"alchemist-workshop/chase-survey-cottage.svg","role":"scene","usage":"Listening bell reveal and survey handoff.","reason":"Parchment painting of the actual riverside cottage from the village master artwork, including the flowers, stone wall, streetlamp and pointing finger."},
