@@ -27,6 +27,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     for width,height in ((320,680),(393,852)):
         ctx=browser.new_context(viewport={'width':width,'height':height},has_touch=True,is_mobile=True,reduced_motion='reduce')
         page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
         seed={'started':True,'xp':23,'horrorQuiet':True,'inventory':{'riverPerch':True},
               'story':{'westHerd':{'started':True,'trained':True,'home':['bracken','ripple','ember']}}}
         page.add_init_script(f"""if(!sessionStorage.badgeQaSeed){{
@@ -43,6 +44,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             assert picture.evaluate('img=>img.naturalWidth')>0
             assert picture.evaluate('img=>getComputedStyle(img).backgroundImage')=='none'
         page.goto(base+'/village-2d/?qa=trail-medal-'+str(width),wait_until='domcontentloaded')
+        hero=page.locator('#character')
+        expect(hero).to_have_text('✦ Lv 1 · New badge')
+        expect(hero).to_have_attribute('aria-label', 'View character level and skills, new badge available')
+        assert hero.bounding_box()['height'] >= 44
+        if target:=os.getenv('WM_BADGE_SHOTS'):
+            page.screenshot(path=Path(target)/f'new-badge-hud-{width}.png')
         open_book()
         reveal=page.locator('.badge-reveal');row=page.locator('[data-badge-id="west-trail-rider"]')
         picture_in(reveal);picture_in(row)
@@ -50,9 +57,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             page.screenshot(path=Path(target)/f'trail-medal-{width}.png')
         reveal.get_by_role('button',name='Keep exploring').tap()
         expect(reveal).to_have_count(0)
+        expect(hero).to_have_text('✦ Lv 1')
         row.get_by_role('button',name='Pin as favorite').tap()
         expect(page.get_by_label('Favorite badge: West Trail Rider')).to_be_visible()
         page.reload(wait_until='domcontentloaded')
+        expect(hero).to_have_text('✦ Lv 1')
+        expect(hero).to_have_attribute('aria-label', 'View character level and skills')
         open_book();expect(reveal).to_have_count(0);picture_in(row)
         expect(page.get_by_label('Favorite badge: West Trail Rider')).to_be_visible()
         state=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',SAVE)

@@ -625,6 +625,12 @@
     function goToLevel(){
       keepPlace();location.assign('/combat/?villageLevel=1');
     }
+    function refreshHeroButton(s){
+      const level=Math.max(1,statNumber(s.level,1));
+      const fresh=!!window.WillowmereBadgeProgress?.describe(s).nextReveal;
+      heroButton.textContent='✦ Lv '+level+(fresh?' · New badge':'');
+      heroButton.setAttribute('aria-label','View character level and skills'+(fresh?', new badge available':''));
+    }
     function showCharacter(){
       const s=readProgress(),target=xpTarget(s),xp=statNumber(s.xp);
       const level=Math.max(1,statNumber(s.level,1));
@@ -717,11 +723,13 @@
       html+='<h3>Where to practise</h3><p>Try Swim near the river, Open Lock at the healer’s cottage, Climb near the old northern wall, or Spot on the forest trail. Solve the d20 arithmetic to see whether you succeed.</p>';
       html+='<div class="skill-actions"><button data-sheet-action="close">Return to Willowmere</button></div>';
       openSheet(html);
-      heroButton.textContent='✦ Lv '+level;
+      refreshHeroButton(s);
     }
     let healerLockCheck=null;
     window.addEventListener('pageshow',event=>{
-      if(event.persisted&&!sheetShade.hidden&&sheetContent.querySelector('#hero-next-title'))showCharacter();
+      if(!event.persisted)return;
+      refreshHeroButton(readProgress());
+      if(!sheetShade.hidden&&sheetContent.querySelector('#hero-next-title'))showCharacter();
     });
     window.addEventListener('pageshow',e=>{
       // Back can restore the pre-combat document with a spent navigation timer.
@@ -922,7 +930,7 @@
     function showBadgeBook(){
       openSheet('<h2>Badge Book</h2>');
       badgeView=window.WillowmereBadgeBook.mount({root:sheetContent,read:readProgress,write:saveProgress,
-        onExit:showCharacter,name:()=>profiles.displayName(profiles.activeSlot())});
+        onExit:showCharacter,onChange:refreshHeroButton,name:()=>profiles.displayName(profiles.activeSlot())});
     }
     heroButton.onclick=()=>{stopHorrorPreview(false);showCharacter();};
     savesButton.onclick=()=>{stopHorrorPreview(false);saveVillagePosition();openCharacters();};
@@ -1093,7 +1101,7 @@
       }
     });
     const initProgress=readProgress();
-    heroButton.textContent='✦ Lv '+Math.max(1,statNumber(initProgress.level,1));
+    refreshHeroButton(initProgress);
 
     const poly=(...p)=>p;
     // Foreground silhouettes tightly trace masonry, roofs, eaves and attached

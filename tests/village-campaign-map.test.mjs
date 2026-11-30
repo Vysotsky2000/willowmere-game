@@ -119,8 +119,8 @@ test('Hero gives the same short current step as Village Map before the collectio
  const context={campaign,window:{},profiles:{activeSlot:()=>1,displayName:()=>'Scout'},escapeText:x=>String(x),
   readProgress:()=>state,xpTarget:()=>100,statNumber:(x,d=0)=>Number(x)||d,skillAbility:{},levelReady:()=>false,
   houseChapterReady:(s,id)=>campaign.chapterReady(s,id),doorIsOpen:(s,id)=>campaign.canEnter(s,id),
-  developerMode:false,heroButton:{},openSheet:markup=>view=markup};
- vm.runInNewContext(html.slice(start,end)+'\n'+html.slice(hint,hintEnd),context);
+  developerMode:false,heroButton:{setAttribute(){}},openSheet:markup=>view=markup};
+ vm.runInNewContext(html.slice(html.indexOf('    function refreshHeroButton('),end)+'\n'+html.slice(hint,hintEnd),context);
  const show=()=>{context.showCharacter();return view.match(/<section class="campaign-objective hero-objective"[^>]*>.*?<\/section>/)?.[0];};
  const opening=show();
  assert.match(opening,/Healer’s Cottage/);
