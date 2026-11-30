@@ -1,0 +1,107 @@
+"""Reload after the final kick without losing a clapper or duplicating a clam."""
+import json
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+KEY = 'math-quest-willowmere-v3'
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def copyfile(self, source, out):
+        try:
+            super().copyfile(source, out)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
+    Thread(target=host.serve_forever, daemon=True).start()
+    base = os.getenv('WM_DIVE_SURFACE_URL', f'http://127.0.0.1:{host.server_port}').rstrip('/')
+    opts = dict(executable_path=os.getenv('WM_CHROME'))
+    if trust := os.getenv('WM_TRUST_HOME'):
+        opts.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': trust})
+    browser = pw.chromium.launch(**opts)
+    for w, h in ((393, 852), (320, 680)):
+        with browser.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True,
+                                 reduced_motion='reduce' if w == 320 else 'no-preference') as ctx:
+            page = ctx.new_page()
+            page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
+            errors = []
+            page.on('pageerror', lambda err: errors.append(str(err)))
+            seed = {'started': True, 'hp': 4, 'maxHp': 8, 'gold': 11, 'xp': 5, 'skills': {'Swim': 4},
+                    'inventory': {'riverClam': 1}, 'villagePosition': {'x': 1301, 'y': 574, 'face': 'up'},
+                    'story': {'firstNightWarningSeen': True, 'gardenRootsComplete': True, 'healerRescued': True,
+                              'riverDiveLearned': True, 'thirdStepRecovery': 'looking'}}
+            page.add_init_script(f"""if (!sessionStorage.diveReloadSeed) {{
+                sessionStorage.diveReloadSeed=1;
+                localStorage.setItem('willowmere-selected-character-v1','1');
+                localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});
+            }}""")
+            page.goto(base+'/village-2d/', wait_until='domcontentloaded')
+            panel = page.get_by_role('dialog', name='Under the river')
+            read = lambda: page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
+
+            def stroke():
+                a, op, b = panel.locator('.wm-dive-question').inner_text().split()
+                a, b = int(a), int(b)
+                n = {'×': a*b, '+': a+b, '−': a-b}[op]
+                panel.get_by_role('button', name=str(n), exact=True).tap()
+
+            def collect_and_ascend():
+                page.locator('#dive-button').tap(timeout=20000)
+                page.get_by_role('dialog', name='Tucked river entry').get_by_role('button', name='Skip').tap()
+                expect(panel).to_have_attribute('data-phase', 'descent')
+                for _ in range(4):
+                    stroke()
+                expect(panel).to_have_attribute('data-phase', 'bed')
+                for name in ('Lift the clapper', 'Gather a river clam', 'Swim up'):
+                    panel.get_by_role('button', name=name, exact=True).tap()
+                expect(panel).to_have_attribute('data-phase', 'ascent')
+
+            # An unfinished run does not award items on reload.
+            collect_and_ascend()
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
+            assert read()['story']['thirdStepRecovery'] == 'looking'
+            assert read()['inventory']['riverClam'] == 1
+
+            # Trigger a real reload on the same JS task as the final stroke,
+            # before the surface animation timer can expire.
+            collect_and_ascend()
+            stroke()
+            page.evaluate("""() => {
+                const panel=document.querySelector('.wm-current-dive');
+                panel.addEventListener('click', () => {
+                    if(panel.dataset.phase==='surfaced')location.reload();
+                },{once:true});
+            }""")
+            with page.expect_navigation(wait_until='domcontentloaded'):
+                stroke()
+            expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
+            landed = read()
+            assert landed['story']['thirdStepRecovery'] == 'found', landed['story']
+            assert landed['inventory']['riverClam'] == 2, landed['inventory']
+            assert all(landed[k] == seed[k] for k in ('hp', 'xp', 'gold'))
+            if out := os.getenv('WM_DIVE_SURFACE_SHOTS'):
+                page.screenshot(path=Path(out)/f'{w}-back-on-bank.png')
+            page.reload(wait_until='domcontentloaded')
+            assert read()['story']['thirdStepRecovery'] == 'found'
+            assert read()['inventory']['riverClam'] == 2
+            page.locator('#dive-button').tap(timeout=20000)
+            page.get_by_role('dialog', name='Tucked river entry').get_by_role('button', name='Skip').tap()
+            panel.get_by_role('button', name='Ferryman’s marker').tap()
+            page.get_by_role('button', name='Hang up the clapper').tap()
+            assert read()['story']['thirdStepRecovery'] == 'returned'
+            assert read()['gold'] == seed['gold'] + 4
+            assert read()['inventory']['riverClam'] == 2
+            assert not errors, errors
+            print(f'PASS {w}: unfinished dive discards finds; reload on surfacing keeps the clapper and exactly one clam.', flush=True)
+    browser.close()

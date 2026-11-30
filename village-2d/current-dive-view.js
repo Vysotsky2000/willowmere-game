@@ -30,7 +30,11 @@
    if(outcome==='marker')onMarker?.();else if(outcome==='wraith')onWraith?.();
    else onDone({outcome,run:run.view()});
   }
-  function pageGone(){detach('pagehide');}
+  function pageGone(){
+   // The final kick already succeeded. The remaining timer is just animation;
+   // leaving during it must not turn a completed dive into an abandoned one.
+   detach(run.view().phase==='surfaced'?'surfaced':'pagehide');
+  }
   function plotAir(v){
    const level=v.air/v.maxAir, bubbles=Math.ceil(level*6);
    const glow=level.toFixed(3);
