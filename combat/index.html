@@ -779,7 +779,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/assets/willowmere-inventory.js?v=regular-shields1"></script><script src="/assets/willowmere-inventory-ui.js?v=regular-shields1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk1" data-defer-walking-art></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=shield-countdown1"></script><script src="/combat/regular-shields.js?v=1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=shield-feedback1"></script><script src="/combat/regular-shields.js?v=1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -1510,7 +1510,7 @@ if(b.pack)b.pack.message=attacker.name+' lunges!';
 M.fightMessage(attacker.name+" counterattacks!");
 if(b.id==='rat-duke')M.dukeSpeak(b);
 if(b.id==='candlegrin')M.candleSpeak(b);
-var shield=null,regularShield=window.WillowmereShields?.take(b,M.s)===true;
+var shield=null,missedEquation="",regularShield=window.WillowmereShields?.take(b,M.s)===true;
 var bellShield=window.WillowmereLegacyEncounters?.applies(b.id,b.source,M.s.testKit)==='shield';
 if(regularShield){
  // Hold the actual attacker at its windup. The question replaces this hit;
@@ -1520,7 +1520,7 @@ if(regularShield){
  M.animateBattle('shield-ready');
  M.fightMessage('Block!',950);
  window.WillowmereShields.armSound();
- shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true});
+ shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true,onMiss:equation=>{missedEquation=equation;}});
  if(M.battle!==b||M.battleDone||shield==='stale')return;
 }
 M.animateBattle("enemy-attack");
@@ -1545,8 +1545,12 @@ if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
 M.animateBattle("hero-hit");
 var damage=M.incomingDamage(b.enemy.attack);
 M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
-if(shield==='expired'){M.fightMessage("Time ran out. You took "+M.frac(damage)+" damage.",2200);if(b.pack)b.pack.message='Time ran out. −'+M.frac(damage)+'.';}
-if(shield==='wrong'){M.fightMessage("Block missed. You took "+M.frac(damage)+" damage.",2200);if(b.pack)b.pack.message='Block missed. −'+M.frac(damage)+'.';}
+if(shield==='expired'||shield==='wrong'){
+ const reason=shield==='expired'?'Time ran out':'Block missed';
+ const end=missedEquation?' · '+missedEquation:'. You took '+M.frac(damage)+' damage.';
+ M.fightMessage(reason+end,2200);
+ if(b.pack)b.pack.message=missedEquation?reason+end:reason+'. −'+M.frac(damage)+'.';
+}
 M.popDamage("−"+M.frac(damage),"hero");
 await M.wait(280);if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");

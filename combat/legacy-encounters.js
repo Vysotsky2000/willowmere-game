@@ -87,7 +87,10 @@
       function finish(result){
         if(done)return;
         done=true;root.clearInterval(timer);root.document.removeEventListener('visibilitychange',visibility);
-        if(regular)panel.dataset.result=result;
+        if(regular){
+          panel.dataset.result=result;
+          if(result==='wrong'||result==='expired')options.onMiss?.(exercise.question.replace('?',String(exercise.answer)));
+        }
         buttons.forEach(x=>x.disabled=true);toggle.disabled=true;resolve(result);
       }
       function display(){

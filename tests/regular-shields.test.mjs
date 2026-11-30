@@ -216,9 +216,11 @@ test('Wrong and timed-out blocks apply exactly the original armoured hit once', 
   for (const outcome of ['wrong', 'expired']) {
     const h = fight({damage: 3, save: hero({armor: 1})});
     await h.strike();
+    const expected = h.panel.buttons[1].dataset.shieldValue;
     if (outcome === 'wrong') await h.answer(false);
     else { await h.advance(11000); await h.settle(); }
     assert.equal(h.M.s.hp, 6, outcome);
+    assert(h.M.$('battle-message').textContent.endsWith(' = ' + expected), outcome);
     assert.equal(h.stats.healthWrites, 1, outcome);
     assert.equal(h.stats.saves, 1, outcome);
     assert.equal(h.stats.prompts, 1, outcome);

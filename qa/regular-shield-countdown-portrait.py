@@ -43,8 +43,13 @@ with sync_playwright() as pw:
         expect(shield).to_have_attribute('data-urgent','false')
         a,b=map(int,re.findall(r'\d+',shield.locator('.legacy-shield-frame p').inner_text()))
         prior=page.evaluate('MQ.s.hp')
-        shield.locator(f'[data-shield-value="{a*b}"]').tap()
-        expect(page.locator('#battle-message')).to_contain_text('No damage taken')
-        assert page.evaluate('MQ.s.hp')==prior
-        print(w,h,'regular road rat countdown, readable answer targets, untimed, successful block',flush=True)
+        if os.getenv('WM_SHIELD_MISS'):
+            shield.locator(f'[data-shield-value]:not([data-shield-value="{a*b}"])').first.tap()
+            expect(page.locator('#battle-message')).to_have_text(f'Block missed · {a} × {b} = {a*b}')
+            assert page.evaluate('MQ.s.hp') < prior
+        else:
+            shield.locator(f'[data-shield-value="{a*b}"]').tap()
+            expect(page.locator('#battle-message')).to_contain_text('No damage taken')
+            assert page.evaluate('MQ.s.hp') == prior
+        print(w,h,'regular road rat countdown, untimed, and expected block outcome',flush=True)
         c.close()
