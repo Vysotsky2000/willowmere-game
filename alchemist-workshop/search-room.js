@@ -13,13 +13,14 @@
   const real = () => {
     try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
   };
-  const eligible = s => !!(s.story?.alchemistWorkshopComplete || s.story?.alchemistSearch?.rescued);
+  const eligible = state.canReplay;
   const wantsReplay = params.get('replay') === '1';
   function replaySave(){
     try { return JSON.parse(sessionStorage.getItem(replayKey) || 'null'); } catch { return null; }
   }
   const original = real();
-  const replayMode = wantsReplay && eligible(original) && !!replaySave();
+  const replayMode = wantsReplay && state.canResumeReplay(original,replaySave());
+  const parkedReplay = !wantsReplay && state.canResumeReplay(original,replaySave());
   if (wantsReplay && !replayMode){ location.replace('./'); return; }
   function roomURL(target, previousRoom){
     const query = new URLSearchParams();
@@ -42,13 +43,19 @@
     const s = read();
     if (!action(s)){refresh(s); return false;}
     try {
-      if (replayMode) sessionStorage.setItem(replayKey,JSON.stringify(s));
+      if (replayMode){s.alchemistReplayRoom=room;sessionStorage.setItem(replayKey,JSON.stringify(s));}
       else localStorage.setItem(key,JSON.stringify(s));
       refresh(s); return true;
     } catch {return false;}
   }
+  // History may restore a frozen combat HUD after this hero advanced in another room.
+  addEventListener('pageshow',e=>{if (e.persisted) location.reload();});
   addEventListener('storage',e=>{
-    if (!replayMode && e.key === key) refresh(real());
+    if (replayMode || e.key!==key) return;
+    const updated=real(), before=progress;
+    refresh(updated);
+    if ((before.beat!==progress.beat || before.step!==progress.step) &&
+        (window.WillowmereChasePuzzles.combat || window.WillowmereChaseReveal.active)) location.reload();
   });
   if (!replayMode && (save.story?.alchemistSearch?.rescued || save.story?.alchemistWorkshopComplete) &&
       (!save.story?.alchemistWorkshopComplete || !save.inventory?.gardenSurveySketch)){
@@ -83,6 +90,7 @@
   });
   const puzzles = window.WillowmereChasePuzzles, reveal = window.WillowmereChaseReveal;
   const foreground = window.WillowmereAlchemistForeground;
+  const effects = window.WillowmereChaseEffects.create(nav);
   const panel = $('discovery'), trail = $('trail'), interact = $('interact');
   const trailTitle = document.createElement('span'); trail.append(trailTitle);
   const hint = $('hint'), back = $('leave'), garden = $('find-garden'), replayButton = $('replay-chase');
@@ -90,11 +98,12 @@
   const keys = new Set(), direction = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
   let route = [], destination = null, pointer = null, ready = false, previous = 0, zoom = .55;
   let layers = [], nearest = null, primary = null, lastPersist = 0;
+  let queuedAttack = null, readyToCastAt = null, followRetreat = false;
   let toastUntil = 0, toastText = '';
   const joystick = window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if (x || y) cancelRoute();});
   const locationName = main ? 'Alchemist’s Workshop' : scene.name;
   $('room-name').textContent = locationName + (replayMode ? ' · Replay' : '');
-  replayButton.textContent = replayMode ? 'Exit replay' : 'Replay the chase';
+  replayButton.textContent = replayMode ? 'Exit replay' : parkedReplay ? 'Resume the chase' : 'Replay the chase';
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
   function blocked(){return panel.open || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
@@ -105,10 +114,12 @@
     if (profiles.saveKey() !== key || !ready || exitingReplay) return;
     const position = {x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};
     if (main) change(s=>{s.alchemistWorkshopPosition=position; return true;});
-    else try {sessionStorage.setItem(positionKey,JSON.stringify(position));} catch {}
+    else {
+      try {sessionStorage.setItem(positionKey,JSON.stringify(position));} catch {}
+      if (replayMode) change(()=>true);
+    }
   }
   function travel(to){
-    if (replayMode && (to === 'village' || to === 'garden')){ exitReplay(); return; }
     persist();
     if (to === 'village' || to === 'garden'){
       location.assign('/village-2d/' + (to === 'garden' ? '?route=garrick-cottage' : '')); return;
@@ -119,7 +130,7 @@
   const parentRoom = main ? 'village' : room === 'refuge' ? 'cellar' : 'workshop';
   back.textContent = main ? '↶ Village' : room === 'refuge' ? '↶ Cellar' : '↶ Workshop';
   back.onclick = ()=>travel(parentRoom);
-  let exitingReplay = false, openedGlassDuel = false;
+  let exitingReplay = false;
   function exitReplay(){
     // pagehide must not write a position after the temporary save is removed.
     exitingReplay = true;
@@ -130,14 +141,20 @@
     if (replayMode){ exitReplay(); return; }
     const s = real();
     if (!eligible(s)) return;
-    s.story = {...s.story, alchemistChase:{beat:'glass',step:0},alchemistSearch:{started:false,clues:0,rescued:false}};
-    delete s.alchemistWorkshopPosition;
-    // Leave original achievements and Garden access intact. The replay cannot pay again.
-    s.testKit = true;
+    const draft=replaySave();
+    if (state.canResumeReplay(s,draft)){
+      const lastRoom=draft.alchemistReplayRoom;
+      const resumeIn=Object.hasOwn(levels,lastRoom) && state.roomOpen(draft,lastRoom) ? lastRoom : 'workshop';
+      exitingReplay=true;
+      location.replace('./?replay=1' + (resumeIn==='workshop'?'':'&room='+resumeIn));
+      return;
+    }
+    const next=state.createReplay(s);
+    if (!next) return;
     try {
       sessionStorage.removeItem(replayKey+':glass-active-seconds');
       for (const id of Object.keys(levels)) sessionStorage.removeItem(replayKey+':workshop:'+id);
-      sessionStorage.setItem(replayKey,JSON.stringify(s));
+      sessionStorage.setItem(replayKey,JSON.stringify(next));
     } catch { note('Replay could not start.'); return; }
     exitingReplay = true;
     location.replace('./?replay=1');
@@ -167,18 +184,35 @@
     });
   }
   function startPuzzle(beat){
-    stop();
+    stop();queuedAttack=null;readyToCastAt=null;
+    const who=actors.position;
+    if (who) hero.face=who.x<hero.x?'left':'right';
     puzzles.open(beat,{
       step:progress.step,
       shield:window.WillowmereInventory?.hasEquippedShield(save),
-      onExit:()=>{canvas.focus({preventScroll:true});},
       onStep:next=>change(s=>state.advanceStep(s,beat,next)),
+      saveWin:()=>change(s=>state.solve(s,beat)),
       onSuccess:()=>{
-        if (!change(s=>state.solve(s,beat))) return false;
         actors.escape(beat,progress.beat);
+        followRetreat=actors.busy;
         return true;
       }
     });
+  }
+  const attackRoom={catch1:'glass',catch2:'workshop',attic:'attic',cellar:'cellar',refuge:'refuge'};
+  function readyAttack(now){
+    const beat=progress.beat;
+    if (attackRoom[beat]!==room || actors.busy || !actors.position || blocked()) return;
+    const who=actors.position;
+    const distance=Math.hypot(who.x-hero.x,who.y-hero.y);
+    if (queuedAttack!==beat){
+      if (room!=='glass' && (distance>235 || !nav.segmentOpen(hero.x,hero.y,who.x,who.y))) return;
+      queuedAttack=beat;cancelRoute();
+    }
+    if (!actors.prepareCast(hero)) return;
+    readyToCastAt ??= now;
+    // The camera finds both hands before the glass leaves his fingers.
+    if (now-readyToCastAt>=320) startPuzzle(beat);
   }
   function populate(title,text,image){
     stop();
@@ -223,7 +257,7 @@
     });
   }
   const doors={glass:'Enter the glass room',attic:'Climb to the attic',cellar:'Go down to the cellar',refuge:'Enter the hidden room',workshop:'Back to workshop',village:'Leave workshop'};
-  const contactLabel={catch1:'Parry his vial',catch2:'Fight the alchemist',attic:'Dodge his volley',cellar:'Block his frost',refuge:'Face the alchemist',bell:'Ring Ilya’s bell'};
+  const contactLabel={catch1:'Approach the alchemist',catch2:'Follow the alchemist',attic:'Follow the alchemist',cellar:'Follow the alchemist',refuge:'Approach the alchemist',bell:'Ring Ilya’s bell'};
   const text={
     glass:main?'Violet light spills through the open door.':'Move your torch past the panes.',
     catch1:main?'He’s in the glass room.':'He raises a blue vial.',catch2:'Blue drops lead behind the bench.',
@@ -273,7 +307,8 @@
     if (p.type==='prop'){populate(p.label,p.text,p.art);return;}
     if (p.type==='person' && !actors.busy && p.id===state.status(read()).beat){
       hero.face=Math.abs(hero.x-p.x)>35?(hero.x>p.x?'left':'right'):(hero.y>p.y?'up':'down');
-      if (p.id==='bell') openBell(); else startPuzzle(p.id);
+      if (p.id==='bell') openBell();
+      else queuedAttack=p.id;
     }
   }
   function approach(p){
@@ -326,7 +361,7 @@
     const showGarden=!!save.story?.alchemistWorkshopComplete && !!save.inventory?.gardenSurveySketch;
     replayButton.hidden=busy || (!replayMode && (!main || !eligible(save)));
     garden.hidden=replayMode || busy || !showGarden || (!main && !(room==='refuge' && progress.beat==='sketch'));
-    const line=now<toastUntil?toastText:actors.busy?'':text[progress.beat];
+    const line=puzzles.combat?'':now<toastUntil?toastText:actors.busy?'':text[progress.beat];
     if (hint.textContent!==line) hint.textContent=line;
   }
   addEventListener('keydown',e=>{
@@ -375,16 +410,29 @@
     if (!ready || document.hidden) return;
     const dt=Math.max(0,Math.min(.06,(now-(previous||now))/1000));previous=now;
     const active=!blocked();if (active) walk(dt,now);
-    actors.tick({beat:progress.beat,dt,now,hero,active:active&&!blocked()});
-    if (room==='glass' && progress.beat==='catch1' && active && !actors.busy && !openedGlassDuel){
-      openedGlassDuel = true;
-      startPuzzle('catch1');
-    }
+    const phase=puzzles.combat;
+    actors.tick({beat:phase?.beat || progress.beat,dt,now,hero,active:active&&!blocked(),fight:phase});
+    if (active) readyAttack(now);
+    const fight=puzzles.combat;
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
-    zoom=main ? Math.min(w/937,h/1420,.88) : Math.max(.39,Math.min(.85,Math.max(w/840,h/1510)));
+    const exploring=main ? Math.min(w/937,h/1420,.88) : Math.max(.39,Math.min(.85,Math.max(w/840,h/1510)));
+    const who=actors.position, framingFight=who && (fight || queuedAttack===progress.beat);
+    let framing=exploring, focusX=hero.x,focusY=hero.y;
+    if (framingFight){
+      const dx=Math.abs(who.x-hero.x),dy=Math.abs(who.y-hero.y);
+      // Leave space around the two silhouettes and under their boots for touchable lanes.
+      framing=Math.min(w/440,h/830,1.12,(w-32)/(dx+180),(h*.53)/(dy+height+80));
+      focusX=(hero.x+who.x)/2;
+      focusY=(Math.min(who.y-218,hero.y-height)+Math.max(who.y,hero.y))/2 + h*.075/framing;
+    }else if (followRetreat && who && actors.busy){
+      focusX=who.x;focusY=who.y-height*.23;
+      framing=Math.min(exploring*1.12,.8);
+    }else followRetreat=false;
+    const ease=Math.min(1,dt*8);
+    zoom+=(framing-zoom)*ease;
     const halfX=Math.min(nav.W/2,w/(2*zoom)),halfY=Math.min(nav.H/2,h/(2*zoom));
-    camera.x=Math.max(halfX,Math.min(nav.W-halfX,camera.x+(hero.x-camera.x)*Math.min(1,dt*10)));
-    camera.y=Math.max(halfY,Math.min(nav.H-halfY,camera.y+(hero.y-camera.y)*Math.min(1,dt*10)));
+    camera.x=Math.max(halfX,Math.min(nav.W-halfX,camera.x+(focusX-camera.x)*ease));
+    camera.y=Math.max(halfY,Math.min(nav.H-halfY,camera.y+(focusY-camera.y)*ease));
     if (canvas.width!==Math.round(w*dpr) || canvas.height!==Math.round(h*dpr)){
       canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
     }
@@ -392,27 +440,31 @@
     g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-camera.x,-camera.y);
     g.drawImage(map,0,0,nav.W,nav.H);
     if (main) foreground.doors(g,layers,{
-      attic:actors.doorOpen('attic',state.roomOpen(save,'attic')),
+      attic:actors.doorOpen('attic',fight?.beat!=='catch2' && state.roomOpen(save,'attic')),
       cellar:actors.doorOpen('cellar',state.roomOpen(save,'cellar'))
     },now);
     const face=hero.face,row=face==='up'?2:face==='down'?0:1;
     const pose=window.WillowmereAppearance.walkFrame(hero,height);
-    const view={hero,camera,zoom,time:now,height,face,row,frame:pose,atlas,w,h};
+    const view={hero,camera,zoom,time:now,height,face,row,frame:pose,atlas,w,h,save};
+    const paintedHero=effects.tick(fight,actors,view);
     actors.behind(g,view);
+    effects.behind(g);
     function paintPerson(){
       actors.actor(g,view);
       if (main && Number.isFinite(actors.feetY) && actors.position) foreground.draw(g,layers,actors.position,height,height);
     }
-    if (actors.feetY<=hero.y) paintPerson();
-    const paintedHero={x:hero.x+actors.dodgeX,y:hero.y};
-    window.WillowmereAppearance.draw(g,{...paintedHero,face,row,frame:pose,height,fallback:atlas,grounded:true});
+    if (actors.feetY<=paintedHero.y) paintPerson();
+    g.save();g.translate(paintedHero.x,paintedHero.y);g.rotate(paintedHero.lean);g.scale(1,paintedHero.scaleY);g.translate(-paintedHero.x,-paintedHero.y);
+    window.WillowmereAppearance.draw(g,{...paintedHero,frame:pose,height,fallback:atlas,grounded:true});
+    g.restore();effects.guard(g);
     if (main) foreground.draw(g,layers,paintedHero,height,height);
-    if (actors.feetY>hero.y) paintPerson();
+    if (actors.feetY>paintedHero.y) paintPerson();
     g.save();g.globalAlpha=room==='glass'?.42:main?.35:.7;
-    window.WillowmereWorkshopTorch.draw(g,paintedHero,{width:nav.W,roomHeight:nav.H,height,row,frame:pose,face,now});
-    g.restore();actors.front(g,view);
+    window.WillowmereWorkshopTorch.draw(g,paintedHero,{width:nav.W,roomHeight:nav.H,height,row:paintedHero.row,frame:pose,face:paintedHero.face,now});
+    g.restore();effects.front(g);actors.front(g,view);
     canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.camera=Math.round(camera.x)+','+Math.round(camera.y);
     canvas.dataset.zoom=zoom;canvas.dataset.beat=progress.beat;
+    document.body.classList.toggle('in-potion-fight',!!fight);
     updateHud(w,h,now);
   }
   let paintingRequest, doorRequest;

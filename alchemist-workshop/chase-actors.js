@@ -11,16 +11,22 @@
  const thresholds={glass:mark(69,1125),attic:mark(526,1391),cellar:mark(235,432)};
  const cellarDoor=mark(252,491);
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
- let sprites,keyArt,flask,sluice;
+ const casts={windup:0,release:1,recoil:2};
+ // The painted fingers, measured on the 320px cast cells about their planted stance.
+ const castHands={windup:[119,23],release:[305,47],recoil:[172,39]},secondHands={windup:[258,122],release:[60,141]};
+ let sprites,castSheet,keyArt,flask,sluice;
  function images(){
   if(!sprites){sprites=new Image();sprites.src='/alchemist-workshop/chase-alchemist.svg';}
   if(!keyArt){keyArt=new Image();keyArt.src='/forest-cottage/ilya-winding-key.svg';}
  }
- function paintAlchemist(g,{x,y,height,pose='idle',flip=false,alpha=1}){
+ function paintAlchemist(g,{x,y,height,pose='idle',flip=false,alpha=1,lean=0}){
   images();if(!sprites.complete||!sprites.naturalWidth)return;
-  const scale=height/302;
+  const special=Object.hasOwn(casts,pose)&&castSheet?.complete&&castSheet.naturalWidth;
+  const art=special?castSheet:sprites,w=special?320:cellWidth,index=special?casts[pose]:poses[pose]??1,scale=height/302;
   g.save();g.globalAlpha*=alpha;g.translate(x,y);g.scale(flip?-scale:scale,scale);
-  g.drawImage(sprites,(poses[pose]??0)*cellWidth,0,cellWidth,cellHeight,-cellWidth/2,-sole,cellWidth,cellHeight);g.restore();
+  // Weight shifts around the planted soles. Both the art and hand tracking use this shear.
+  g.transform(1,0,lean,1,0,0);
+  g.drawImage(art,index*w,0,w,cellHeight,-w/2,-sole,w,cellHeight);g.restore();
  }
  // Curved lead mullions and iron sills traced directly from the glass painting.
  const panes=[
@@ -110,6 +116,7 @@
  }
  function create({room,nav,points={},onAlarm,from,key}){
   images();
+  if(!castSheet){castSheet=new Image();castSheet.src='/alchemist-workshop/chase-throw-poses.svg';}
   if(!flask){flask=new Image();flask.src='/alchemist-workshop/chase-flask.svg';}
   if(room==='cellar'&&!sluice){sluice=new Image();sluice.src='/alchemist-workshop/chase-sluice-door.svg';}
   const reflections=room==='glass'?makeReflections():null,bubble=room==='glass'?speechBubble():null;
@@ -121,17 +128,10 @@
   const height=room==='workshop'?192:219;
   const station=['attic','cellar'].includes(room)?new Image():null;
   if(station) station.src='/alchemist-workshop/chase-'+(room==='attic'?'rack':'wheel')+'.svg';
-  const attackBeats=room==='glass'?['catch1']:room==='workshop'?['catch2']:['attic','cellar','refuge'].includes(room)?[room]:[];
-  let opening=null,openTime=0,tossedAt=-2000,deflected=false,puzzleWasOpen=false,dodgeDirection=1,shots=1;
-  function attack(now,correct,b){
-   tossedAt=now;deflected=correct;shots=['catch1','cellar'].includes(b)?1:b==='attic'?3:2;
-  }
-  if(attackBeats.length)document.addEventListener('willowmere-chase-impact',e=>{
-   if(attackBeats.includes(e.detail.beat))attack(performance.now(),e.detail.correct,e.detail.beat);
-  });
+  let opening=null,openTime=0,combat=null,castFor=null,castSpot=null;
   const doorDelay=(name,hold=.46)=>({hold,pose:'idle',onStart:()=>{if(opening===name)openTime=1;}});
   function doorOpen(name,unlocked){return name===opening?clamp((openTime-1)/.4,0,1):Number(!!unlocked);}
-  const npc={x:0,y:0,visible:false,alpha:1,flip:false,pose:'idle'};
+  const npc={x:0,y:0,visible:false,alpha:1,flip:false,pose:'idle',lean:0};
   let beat=null,elapsed=0,announced=false,talking=false,travel=null,queue=[],distance=0,clock=0,clue=[],clueKey=null,spillStart=null;
   const dwellKey=room==='glass'?(key||root.WillowmereProfiles.saveKey())+':glass-active-seconds':null;
   let wasActive=false;
@@ -146,8 +146,8 @@
    root.addEventListener('pagehide',storeDwell);
    document.addEventListener('visibilitychange',()=>{if(document.hidden)storeDwell();});
   }
-  const target=b=>roomFor[b]===room?targets[b]:null;
-  function place(p){Object.assign(npc,p,{visible:true,pose:'idle',alpha:1});}
+  const target=b=>roomFor[b]===room?(castFor===b&&castSpot?castSpot:targets[b]):null;
+  function place(p){Object.assign(npc,p,{visible:true,pose:'idle',alpha:1,lean:0});}
   function hide(){npc.visible=false;talking=false;}
   function setClue(b){
    clue=[];clueKey=null;spillStart=null;let a,z;
@@ -171,7 +171,7 @@
    const step=queue.shift();if(!step)return;
    if(step.hold){npc.pose=step.pose||'idle';travel={...step,left:step.hold};if(step.onStart)step.onStart();return;}
    if(step.done){step.done();next();return;}
-   const path=step.cross?[step.p]:routeBetween(nav,npc,step.p);
+   const path=step.route||(step.cross?[step.p]:routeBetween(nav,npc,step.p));
    travel={...step,path,full:Math.max(1,Math.hypot(step.p.x-npc.x,step.p.y-npc.y))};
   }
   function walk(dt){
@@ -185,8 +185,12 @@
    if(stride>=len)travel.path.shift();
   }
   function escape(previous,b){
+   // Start the escape from his last true fight position, even after a sidestep.
+   const startPoint=npc.visible?mark(npc.x,npc.y):target(previous);
+   combat=null;castFor=null;castSpot=null;npc.lean=0;
    beat=b;setClue(b);
-   if(!npc.visible&&target(previous))place(target(previous));
+   if(startPoint&&clue.length){clue=[startPoint,...routeBetween(nav,startPoint,clue[clue.length-1])];}
+   if(!npc.visible&&startPoint)place(startPoint);
    let p,threshold,door;
    if(room==='glass'&&previous==='catch1'){p=entrances.glass;threshold=thresholds.glass;}
    if(room==='workshop'&&previous==='catch2'){door='attic';p=mainDoor(door);threshold=deep(door);}
@@ -220,17 +224,57 @@
     }},
     {done:()=>{talking=false;settle(beat);}}]);
   }
-  function tick({beat:b,dt,now,hero,active}){
-   clock=now;if(beat===null)initialise(b);else if(b!==beat){queue=[];travel=null;opening=null;openTime=0;beat=b;setClue(b);settle(b);storeDwell();}
-   const puzzleOpen=attackBeats.includes(b)&&root.WillowmereChasePuzzles?.active;
-   if(puzzleOpen&&!puzzleWasOpen){attack(now,false,b);dodgeDirection=hero.x<npc.x?-1:1;}
-   puzzleWasOpen=puzzleOpen;
+  function prepareCast(hero){
+   if(!npc.visible||travel||queue.length||roomFor[beat]!==room)return false;
+   if(castFor===beat)return true;
+   castFor=beat;
+   const dx=npc.x-hero.x,dy=npc.y-hero.y;
+   if(Math.abs(dx)>=168||Math.abs(dy)>=196)return true;
+   // His fully outstretched hand spans nearly half his height. Find space for
+   // the flight, keeping the boots on this room's actual reachable floor.
+   const side=dx<0?-1:1,options=[];
+   for(const gap of [214,172,130,94])for(const direction of [side,-side])for(const rise of [0,-65,65,-135,135]){
+    const p=mark(hero.x+gap*direction,npc.y+rise);
+    if(nav.walkable(p.x,p.y))options.push({p,cost:Math.hypot(p.x-npc.x,p.y-npc.y)+Math.max(0,200-gap)*2});
+   }
+   options.sort((a,b)=>a.cost-b.cost);
+   for(const {p} of options){
+    const path=routeBetween(nav,npc,p);if(!path.length)continue;
+    start([{p,speed:302,route:path},{done:()=>{castSpot=mark(npc.x,npc.y);npc.pose='idle';npc.flip=hero.x<npc.x;}}]);return false;
+   }
+   return true;
+  }
+  function handPoint(pair,lean=0){
+   const d=npc.flip?-1:1,y=(pair[1]-sole)*height/302;
+   return {x:npc.x+d*((pair[0]-160)*height/302+y*lean),y:npc.y+y,direction:d};
+  }
+  function setCombatPose(f,hero){
+   npc.flip=hero.x<npc.x;
+   if(f.phase==='blocked'&&f.elapsed>=235){
+    npc.pose='recoil';const t=clamp((f.elapsed-235)/370,0,1);
+    npc.lean=.048*Math.sin(Math.PI*t);return;
+   }
+   if((f.phase==='incoming'&&f.elapsed<460)||(f.phase==='hit'&&f.elapsed>=405)){
+    npc.pose='windup';const t=clamp(f.elapsed/460,0,1);
+    npc.lean=.047*Math.sin(Math.PI*t);return;
+   }
+   npc.pose='release';
+   const follow=f.phase==='incoming'?clamp((f.elapsed-460)/295,0,1):1;
+   npc.lean=-.032*Math.sin(Math.PI*follow);
+  }
+  function tick({beat:b,dt,now,hero,active,fight=root.WillowmereChasePuzzles?.combat}){
+   clock=now;if(beat===null)initialise(b);else if(b!==beat){queue=[];travel=null;opening=null;openTime=0;castSpot=null;castFor=null;beat=b;setClue(b);settle(b);storeDwell();}
+   combat=fight?.beat===b&&roomFor[b]===room?fight:null;
    if(wasActive&&!active)storeDwell();wasActive=active;
+   // Exploration pauses during an answer. The attack and reaction follow the
+   // same clock as its real projectile, including the hit and blocked beats.
+   if(combat&&npc.visible){setCombatPose(combat,hero);return;}
+   npc.lean=0;
    if(!active)return;
    if(openTime>=1)openTime+=dt;
    if(room==='glass'&&b==='glass'&&!announced&&(elapsed+=dt)>=9.95)alarm();
    if(travel||queue.length)walk(dt);
-   else if(npc.visible){npc.flip=hero.x<npc.x;npc.pose=puzzleOpen?'scared':'idle';}
+   else if(npc.visible){npc.flip=hero.x<npc.x;npc.pose='idle';}
   }
   function paintStation(g){
    if(!station?.complete||!station.naturalWidth)return;
@@ -258,34 +302,18 @@
   function actor(g){if(!npc.visible)return;
    root.WillowmereAppearance?.floorContact?.(g,npc.x,npc.y,31,.27,.39*npc.alpha);
    paintAlchemist(g,{...npc,height});
-  }
-  function flight(g,v){
-   if(!npc.visible||!flask?.complete||!flask.naturalWidth)return;
-   for(let i=0;i<shots;i++){
-    const t=(clock-tossedAt-i*87)/760;
-    if(t>=0&&t<1)paintShot(g,v,t,i);
+   if(combat?.phase==='incoming'&&combat.pattern==='twins'&&combat.elapsed<570&&flask.complete&&flask.naturalWidth){
+    const spot=handPoint(secondHands[npc.pose]||secondHands.release,npc.lean);
+    g.save();g.translate(spot.x,spot.y);g.rotate(-.16*spot.direction);g.drawImage(flask,-8,-4,16,24);g.restore();
    }
   }
-  function paintShot(g,v,t,i){
-   const towards=clamp(t/.56,0,1),ax=npc.x+(npc.flip?-1:1)*12,ay=npc.y-height*.67;
-   const bx=v.hero.x,by=v.hero.y-v.height*.57;
-   const ricochet=Math.max(0,(t-.56)/.44),kick=deflected?68:13;
-   const x=ax+(bx-ax)*towards-dodgeDirection*ricochet*kick;
-   const y=ay+(by-ay)*towards-Math.sin(towards*Math.PI)*(39+i*17)+ricochet*ricochet*53;
-   g.save();g.translate(x,y);g.rotate(t*7);
-   if(!deflected||t<.77)g.drawImage(flask,-11,-16,22,32);
-   else {
-    const burst=(t-.77)/.23;g.globalAlpha*=1-burst;
-    for(let i=0;i<7;i++){
-     g.rotate(Math.PI*2/7);g.fillStyle=i%2?'#87f8e6':'#509eac';g.beginPath();g.moveTo(5+burst*26,0);g.lineTo(1+burst*26,-3);g.lineTo(1+burst*26,2);g.fill();
-    }
-   }
-   g.restore();
-  }
-  function front(g,v){flight(g,v);if(bubble){const x=npc.x+(npc.flip?-1:1)*height*.005,y=npc.y-height*.845;
+  function front(g,v){if(bubble){const x=npc.x+(npc.flip?-1:1)*height*.005,y=npc.y-height*.845;
    bubble(talking&&npc.visible?{x,y}:null,v);}}
-  return {tick,behind,actor,front,escape,target,doorOpen,get position(){return npc.visible?npc:null;},
-   get dodgeX(){const t=(clock-tossedAt-200)/485;return deflected&&t>0&&t<1?dodgeDirection*30*Math.sin(t*Math.PI):0;},get busy(){return !!travel||queue.length>0;},get feetY(){return npc.visible?npc.y:Infinity;}};
+  return {tick,behind,actor,front,escape,target,doorOpen,prepareCast,
+   get hand(){return handPoint(castHands[npc.pose]||castHands.windup,npc.lean);},
+   get releaseHand(){return handPoint(castHands.release);},
+   get offHand(){return handPoint(secondHands.release);},
+   get position(){return npc.visible?npc:null;},get busy(){return !!travel||queue.length>0;},get feetY(){return npc.visible?npc.y:Infinity;}};
  }
  const api={create,paintAlchemist,exit:room=>room==='cellar'?cellarDoor:entrances[room]};root.WillowmereChaseActors=api;
  if(typeof module==='object'&&module.exports)module.exports=api;

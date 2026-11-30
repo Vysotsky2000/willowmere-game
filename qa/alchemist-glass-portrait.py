@@ -52,10 +52,15 @@ def test(browser,base,width,height):
     expect(speech).to_be_visible(timeout=22000)
     screen('alarm')
     assert save()['story']['alchemistChase']['beat']=='catch1'
-    duel = page.locator('.ac-action[open]')
-    expect(duel).to_have_attribute('data-beat','catch1',timeout=15000)
-    duel.get_by_role('button',name='44',exact=True).tap()
-    expect(duel).to_have_count(0)
+    combat = page.locator('#ac-combat[data-beat="catch1"]')
+    answer = combat.get_by_role('button',name='44',exact=True)
+    expect(answer).to_be_in_viewport(timeout=15000)
+    expect(page.locator('dialog[open]')).to_have_count(0)
+    screen('first-vial')
+    answer.tap()
+    expect(combat).to_have_attribute('data-phase','blocked')
+    expect(combat).to_be_hidden(timeout=10000)
+    expect(page.locator('#scene')).to_have_attribute('data-beat','catch2')
     tap('↶ Workshop')
     expect(page.locator('#scene')).to_have_attribute('data-room','workshop',timeout=15000)
     close_to(875,865)
@@ -79,7 +84,7 @@ def test(browser,base,width,height):
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as server,sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
     base=os.getenv('WM_GLASS_URL',f'http://127.0.0.1:{server.server_port}').rstrip('/')
-    flags={'executable_path':os.getenv('WM_CHROME')}
+    flags={'executable_path':os.getenv('WM_CHROME'),'args':['--mute-audio']}
     if home:=os.getenv('WM_TRUST_HOME'):flags.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':home})
     browser=pw.chromium.launch(**flags)
     for viewport in ((393,852),(320,680)):test(browser,base,*viewport)
