@@ -74,6 +74,17 @@ def check(browser, base, width, height, variant):
     if early_tap:
         page.route(painting, lambda route: held.append(route))
     page.goto(base + '/village-2d/', wait_until='domcontentloaded', timeout=65000)
+    if variant in ('new', 'started', 'trained') and not early_tap:
+        hint = page.locator('#message')
+        expected = ('Tap the path or drag the thumbstick to walk.' if variant == 'trained'
+                    else 'Optional: West Stable. Open Village Map.')
+        expect(hint).to_have_text(expected)
+        assert hint.bounding_box()['height'] <= 43
+        if variant == 'started':
+            page.reload(wait_until='domcontentloaded')
+            expect(hint).to_have_text(expected)
+            if folder := os.getenv('WM_STABLE_MAP_SHOTS'):
+                page.screenshot(path=Path(folder) / f'{width}-arrival.png')
     page.locator('#village-map').tap(timeout=45000)
     objective = page.get_by_label('Current objective')
     stable = button(page, 'Follow road to West Stable · Optional')

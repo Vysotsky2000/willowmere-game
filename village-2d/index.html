@@ -2194,7 +2194,9 @@
         const next=campaign.chapters.find(chapter=>!state.story[chapter.complete]);
         if(next)return campaign.chapterReady(state,next.id)?
           'Next: '+next.name+'. Open Village Map.':movement;
-        if(state.testKit||state.story.sluiceWardenDefeated)return movement;
+        if(state.testKit)return movement;
+        if(showStableQuestAfterMill(state))return 'Optional: West Stable. Open Village Map.';
+        if(state.story.sluiceWardenDefeated)return movement;
         if(!state.inventory?.millRootToken)return 'Find the rubbing. Open Village Map.';
         return (state.story.sisterCompass?'Trail: Old Mill.':'Optional: Old Mill.')+' Open Village Map.';
       }
