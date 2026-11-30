@@ -31,6 +31,21 @@ def calculation(text, op):
     return a * b
 
 
+def miss(page, expected_op, solve):
+    q = page.locator('#combat-question .question')
+    expect(q).to_contain_text(expected_op, timeout=18000)
+    puzzle = q.inner_text()
+    correct = solve(puzzle)
+    xp = page.evaluate("MQ.s.xp")
+    page.locator(f'#combat-question [data-combat-answer]:not([data-combat-answer="{correct}"])').first.tap()
+    expect(q).to_have_text(puzzle.replace('?', str(correct)), timeout=1000)
+    expect(q).to_have_attribute('role', 'status')
+    assert page.evaluate("MQ.s.xp") == xp
+    page.wait_for_function("!MQ.battle.busy")
+    expect(q).to_contain_text('?')
+    expect(q).not_to_have_attribute('role', 'status')
+
+
 def answer(page, op):
     q = page.locator('#combat-question .question')
     expect(q).to_contain_text(op, timeout=18000)
@@ -54,7 +69,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     for w, h in ((393, 852), (320, 680)):
         with browser.new_context(viewport=dict(width=w, height=h), is_mobile=True, has_touch=True,
                                  reduced_motion='reduce') as context:
-            for enemy in ((os.environ['WM_BATTLE_ARITH_ENEMY'],) if os.getenv('WM_BATTLE_ARITH_ENEMY') else ('rat', 'hound', 'bellwraith')):
+            for enemy in ((os.environ['WM_BATTLE_ARITH_ENEMY'],) if os.getenv('WM_BATTLE_ARITH_ENEMY') else ('rat', 'hound', 'crow', 'bellwraith')):
                 page = context.new_page()
                 errors = []
                 page.on('pageerror', lambda exc: errors.append(str(exc)))
@@ -80,7 +95,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                   const rand=Math.random;Math.random=()=>{{const s=new Error().stack;
                     if(s.includes('at encounterFoe'))return {roll};if(s.includes('ratPackSize'))return .74;return rand();}};
                 }}""")
-                entry = '/forest-cottage/' if bell else '/combat/?villageEncounter=hound' if enemy=='hound' else '/village-2d/'
+                entry = '/forest-cottage/' if bell else f'/combat/?villageEncounter={enemy}' if enemy in ('hound','crow') else '/village-2d/'
                 page.goto(base+entry,wait_until='domcontentloaded',timeout=30000)
                 if bell:
                     page.get_by_role('button',name='Examine the blue handbell',exact=True).tap(timeout=30000)
@@ -91,12 +106,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter='+enemy+r'(&|$)'),timeout=45000)
                 if enemy=='rat':
                     answer(page,'×')
-                    answer(page,'+')
+                    miss(page,'+',lambda text: calculation(text,'+'))
                     answer(page,'×')
                     answer(page,'−')
                 elif enemy=='hound':
-                    answer(page,'+')
+                    miss(page,'+',lambda text: calculation(text,'+'))
                     answer(page,'−')
+                elif enemy=='crow':
+                    miss(page,'×',lambda text: int(text.split('=')[1]) // int(text.split('×')[0]))
                 else:
                     page.wait_for_function("window.MQ?.battle?.enemy",timeout=25000)
                     assert page.evaluate("window.MQ.battle.enemy.hp")==20
