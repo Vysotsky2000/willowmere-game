@@ -211,11 +211,22 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(campaign.describe(fresh).next,'healer','source hero untouched');
 });
 
-test('Only the finished campaign offers a shortcut to the optional mill',()=>{
- const action=segment(village,"if(action==='village-map-optional-mill'){","      if(action.startsWith('village-map-select-')");
- assert.match(action,/if\(campaign.describe\(readProgress\(\)\).next\)return/);
- assert.match(action,/planVillageMapRoute\('mill'\)/);
- assert.match(village,/<button type="button" data-sheet-action="village-map-optional-mill"/);
+test('Only a finished campaign with the rubbing or Warden win can follow and resume the Mill road',()=>{
+ const road=segment(village,'    function canFollowMillRoad(','    function followVillageMap(');
+ const scope={campaign};
+ vm.runInNewContext(road,scope);
+ const state={story:{},inventory:{millRootToken:true}};
+ assert.equal(scope.canFollowMillRoad(state),false);
+ for(const {complete} of campaign.chapters)state.story[complete]=true;
+ assert.equal(scope.canFollowMillRoad(state),true);
+ delete state.inventory.millRootToken;
+ assert.equal(scope.canFollowMillRoad(state),false);
+ state.story.sluiceWardenDefeated=true;
+ assert.equal(scope.canFollowMillRoad(state),true);
+ assert.match(road,/planVillageMapRoute\('mill'\)/);
+ assert.match(road,/arrivalDoorId:'mill',campaignId:millRoadId/);
+ assert.match(village,/if\(action==='village-map-optional-mill'\)\{followMillRoad\(\);return;\}/);
+ assert.match(village,/if\(pausedCampaignRoad===millRoadId\)\{followMillRoad\(\);return;\}/);
 });
 
 test('Old Mill puts the waterwheel stairs first only when the existing gate opens',()=>{

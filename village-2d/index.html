@@ -237,6 +237,7 @@
     const interact=document.querySelector('#interact'),resumeStableButton=document.querySelector('#resume-stable-road');
     resumeStableButton.onclick=()=>{
       if(pausedCampaignRoad===stableRoadId){followStableLane();return;}
+      if(pausedCampaignRoad===millRoadId){followMillRoad();return;}
       if(!pausedCampaignRoad)return;
       const id=pausedCampaignRoad;
       if(followVillageMap(id)||campaign.describe(readProgress()).next!==id){
@@ -302,6 +303,7 @@
     const pausedCampaignRoadKey='willowmere-paused-campaign-road';
     const roadResumeTimeout=20*60*1000;
     const stableRoadId='west-stable';
+    const millRoadId='old-mill';
     const sketchRoadId='garrick-cottage';
     let followSketchOnLoad=false;
     const witnessAltarReturnKey='willowmere-altar-wake';
@@ -963,14 +965,7 @@
       if(action==='battle-now'){startPracticeBattle();return;}
       if(action==='track-rat-packs'){followRatTracks();return;}
       if(action==='village-map-fishing'){followFishingMap();return;}
-      if(action==='village-map-optional-mill'){
-        if(campaign.describe(readProgress()).next)return;
-        closeSheet();
-        const planned=planVillageMapRoute('mill');
-        if(!planned){toast('Reach a cobbled road, then reopen the map to follow the route.',4400);return;}
-        route=planned;destination={...planned.at(-1),arrivalDoorId:'mill'};message.textContent='Following the road to the Old Mill…';
-        return;
-      }
+      if(action==='village-map-optional-mill'){followMillRoad();return;}
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
       if(action.startsWith('village-map-follow-')){closeSheet();followVillageMap(action.slice('village-map-follow-'.length));return;}
       if(action==='show-healer-map'){showHealerMap();return;}
@@ -2380,6 +2375,19 @@
         '<div class="skill-actions"><button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
       if(keepScroll)sheetContent.querySelector((fromPin?'[data-map-marker]':'[data-map-row]')+'[aria-pressed=true]')?.focus?.({preventScroll:true});
+    }
+    function canFollowMillRoad(state,guide=campaign.describe(state)){
+      return !guide.next&&!!(state.inventory?.millRootToken||state.story?.sluiceWardenDefeated);
+    }
+    function followMillRoad(){
+      if(encounter.pending||riverSwim.isActive()||!canFollowMillRoad(readProgress()))return;
+      closeSheet();
+      const planned=planVillageMapRoute('mill');
+      if(!planned){toast('Reach a cobbled road, then reopen the map to follow the route.',4400);return;}
+      clearPausedCampaignRoad();resumeStableButton.hidden=true;
+      route=planned;
+      destination={...planned.at(-1),arrivalDoorId:'mill',campaignId:millRoadId};
+      message.textContent='Following the road to the Old Mill…';
     }
     function followVillageMap(id){
       const state=readProgress(),guide=campaign.describe(state);
@@ -3947,7 +3955,8 @@
       const showStableResume=pausedCampaignRoad===stableRoadId;
       const guide=campaign.describe(arrivalState);
       const resumeSketch=pausedCampaignRoad===sketchRoadId&&arrivalState.inventory?.gardenSurveySketch&&campaign.canEnter(arrivalState,'gardenRoots');
-      const resumeHouse=resumeSketch?{name:'Garrick’s Cottage'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
+      const resumeMill=pausedCampaignRoad===millRoadId&&canFollowMillRoad(arrivalState,guide);
+      const resumeHouse=resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
         ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
       if(!showStableResume&&!resumeHouse)clearPausedCampaignRoad();
       resumeStableButton.hidden=!showStableResume&&!resumeHouse;
