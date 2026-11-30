@@ -73,6 +73,18 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
             expect(hint).to_contain_text(MOVEMENT if baseline else title)
             if completed == 3 and (shots := os.getenv('WM_NEXT_DOOR_SHOTS')):
                 page.screenshot(path=Path(shots)/f'{width}-worn-shield-clue.png')
+        if mill in ('optional', 'trail'):
+            # Use the actual Village Map road, then tap the named door action.
+            page.locator('#village-map').tap()
+            page.get_by_label('Current objective').get_by_role('button', name=re.compile('^Follow road to the Old Mill')).tap()
+            inspect = page.get_by_role('button', name='Inspect the Old Mill', exact=True)
+            expect(hint).to_have_text(MOVEMENT if baseline else 'Tap Inspect the Old Mill.', timeout=16000)
+            expect(inspect).to_be_visible()
+            if shots := os.getenv('WM_NEXT_DOOR_SHOTS'):
+                page.screenshot(path=Path(shots)/f'{width}-mill-door-{mill}.png')
+            inspect.tap()
+            expect(page.get_by_role('heading', name='The Old Mill', exact=True)).to_be_visible()
+            expect(page.get_by_role('button', name='Take the stairs under the waterwheel', exact=False)).to_be_visible()
         assert not errs, errs
         print(f'PASS {width}px, completed {completed}: {title or mill}.', flush=True)
 

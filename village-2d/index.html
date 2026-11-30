@@ -956,7 +956,7 @@
         closeSheet();
         const planned=planVillageMapRoute('mill');
         if(!planned){toast('Reach a cobbled road, then reopen the map to follow the route.',4400);return;}
-        route=planned;destination=planned.at(-1);message.textContent='Following the road to the Old Mill…';
+        route=planned;destination={...planned.at(-1),arrivalDoorId:'mill'};message.textContent='Following the road to the Old Mill…';
         return;
       }
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
@@ -2031,7 +2031,8 @@
       return true;
     }
     function cancelWalk(reached=false){
-      const door=reached&&destination?.campaignId?campaignBuilding(destination.campaignId):null;
+      const doorId=reached&&(destination?.arrivalDoorId??destination?.campaignId);
+      const door=doorId?campaignBuilding(doorId):null;
       if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero);
       route=[];destination=null;clearPausedCampaignRoad();resumeStableButton.hidden=true;
