@@ -88,7 +88,13 @@ def check(browser, base, w, h, hide):
         action=page.get_by_role('button',name='Enter the healer’s house')
     expect(action).to_be_in_viewport()
     shot(page,'failed-hide' if hide else 'opened-lock',w)
-    action.tap()
+    if not hide and w == 320:
+        page.get_by_role('button', name='Continue exploring', exact=True).tap()
+        expect(page.locator('#message')).to_have_text('Tap Enter.')
+        expect(page.locator('#interact')).to_have_text('Enter')
+        page.locator('#interact').tap()
+    else:
+        action.tap()
     if hide:
         assert page.evaluate('hearCount')==1
         expect(panel).to_have_count(0)

@@ -30,6 +30,7 @@ def check(browser, base, w, h, mask, clue):
         page = ctx.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
         save = dict(started=True, className='Fighter', hp=7, maxHp=7, xp=10, gold=12,
                     inventory={'lockpickTools': True}, horrorQuiet=True,
                     story=dict(healerDoorOpen=True, healerShades=mask))
@@ -39,6 +40,9 @@ def check(browser, base, w, h, mask, clue):
           localStorage.setItem('{KEY}',{json.dumps(json.dumps(save))});
         }}""")
         page.goto(base + '/village-2d/', wait_until='domcontentloaded')
+        hint = page.locator('#message')
+        expect(hint).to_have_text('Healer’s door is open. Use Village Map.')
+        assert hint.bounding_box()['height'] <= 43
         page.locator('#village-map').tap(timeout=45000)
         objective = page.get_by_label('Current objective')
         expect(objective.locator('p').first).to_have_text(clue)
@@ -46,7 +50,19 @@ def check(browser, base, w, h, mask, clue):
         if directory := os.getenv('WM_HEALER_MAP_SHOTS'):
             if mask in (0, 2):
                 page.screenshot(path=Path(directory) / f'map-{w}-{mask}.png')
-        page.goto(base + '/healer/', wait_until='domcontentloaded')
+        if mask == 0:
+            objective.get_by_role('button', name='Follow road to Healer’s Cottage').tap()
+            expect(hint).to_have_text('Tap Enter.', timeout=30000)
+            page.reload(wait_until='domcontentloaded')
+            expect(hint).to_have_text('Tap Enter.')
+            door = page.locator('#interact')
+            expect(door).to_have_text('Enter')
+            if directory := os.getenv('WM_HEALER_MAP_SHOTS'):
+                page.screenshot(path=Path(directory) / f'open-door-{w}.png')
+            door.tap()
+            page.wait_for_url('**/healer/**')
+        else:
+            page.goto(base + '/healer/', wait_until='domcontentloaded')
         expect(page.locator('#hint')).to_have_text(clue)
         saved = page.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
         assert saved['story']['healerShades'] == mask

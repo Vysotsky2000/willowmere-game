@@ -866,6 +866,7 @@
           (earnedXP||earnedGold?'<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>':'')+
           '<div class="skill-actions">'+(levelReady(s)?'<button data-sheet-action="level">🎲 Level up now</button>':'')+
           '<button data-sheet-action="close">Continue exploring</button></div>');
+        if(passed)cueStoryDoor(campaignBuilding('healer'));
         return;
       }
       let html='<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+
@@ -2189,10 +2190,12 @@
         if(!state.inventory?.millRootToken)return 'Find the rubbing. Open Village Map.';
         return (state.story.sisterCompass?'Trail: Old Mill.':'Optional: Old Mill.')+' Open Village Map.';
       }
-      if(!pacing.isEarly(state)||campaign.canEnter(state,'healer'))return movement;
+      if(!pacing.isEarly(state))return movement;
+      const [x,y]=healerDoorCheck.entry;
+      const atDoor=position&&Math.hypot(position.x-x,position.y-y)<18;
+      if(campaign.canEnter(state,'healer'))return atDoor?'Tap Enter.':'Healer’s door is open. Use Village Map.';
       if(state.inventory?.lockpickTools){
-        const [x,y]=healerDoorCheck.entry;
-        if(position&&Math.hypot(position.x-x,position.y-y)<18){
+        if(atDoor){
           const ambush=campaign.healerLockProgress(state).ambush;
           if(ambush==='pending')return 'Tap Inspect to face the Forest Rat.';
           if(ambush==='spent')return 'Tap Inspect to try the lock again.';
