@@ -155,7 +155,7 @@
   ctx.strokeStyle=strong?'#ffe49be3':'#a7d0c8a2';ctx.lineWidth=strong?6:3;ctx.shadowColor=strong?'#e5a552':'#8ed5d2';ctx.shadowBlur=strong?18:9;
   ctx.beginPath();ctx.ellipse(0,0,size,size*.47,0,-.8,1.05);ctx.stroke();ctx.restore();
  }
- let last=0;
+ let last=0,staticFrame='';
  function frame(now){
   root.requestAnimationFrame(frame);
   if(doc.hidden||now-last<30)return;
@@ -163,12 +163,18 @@
   const r=canvas.getBoundingClientRect(),w=r.width,h=r.height;
   if(!w||!h)return;
   const d=Math.min(1.5,root.devicePixelRatio||1);
+  const s=battle.snapshot(),active=s.ready,death=s.done;
+  const impact=!calm?Math.max(0,1-(now-lastHit)/630):0,deflect=!calm?Math.max(0,1-(now-lastPhase)/540):0;
+  // A still room needs one paint for each pose, newly decoded sprite or
+  // viewport change. Keep the final clean frame after a strike fades out.
+  const animated=(!calm&&active)||impact>0||deflect>0;
+  const signature=animated?'':[w,h,d,active,death,calm,ready(art),ready(heroArt)].join('/');
+  if(!animated&&signature===staticFrame)return;
+  staticFrame=signature;
   if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);}
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
-  const s=battle.snapshot(),active=s.ready,death=s.done;
   const tick=active&&!calm?(now%2750)/2750:0;
   const heroLead=tick<.42?Math.sin(tick/.42*Math.PI):0,wardenLead=tick>.53?Math.sin((tick-.53)/.47*Math.PI):0;
-  const impact=!calm?Math.max(0,1-(now-lastHit)/630):0,deflect=!calm?Math.max(0,1-(now-lastPhase)/540):0;
   const ground=h*.82,heroH=Math.min(w*.38,h*.50),bossH=Math.min(w*.49,h*.66);
   const xHero=w*(.25+.105*heroLead-.042*wardenLead+.125*impact);
   const bossHalf=ready(art)?bossH*art.naturalWidth/art.naturalHeight*.5:bossH*.5;
