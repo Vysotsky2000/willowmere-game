@@ -1546,13 +1546,12 @@ if(bellShield&&window.WillowmereLegacyEncounters.ringAttack(b)){
 }
 if(bellShield&&shield==='blocked'&&window.WillowmereBadgeProgress?.shield(M.s))M.save();
 if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
- var ordinary=window.WillowmereShields?.regular(b);
- var blocked=shield==='blocked'||(!ordinary&&(M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4));
+ var blocked=shield==='blocked'||(bellShield&&(M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4));
  M.animateBattle(blocked?"hero-block":"hero-dodge");
  if(regularShield&&blocked)window.WillowmereShields.impact();
  if(b.pack)b.pack.message=blocked?'Shield holds!':"You dodge the attack!";
  M.popDamage(blocked?"BLOCK!":"DODGE!","hero");
- var specialBlock=b.riposte?'Quick parry! Next strike +¼ heart.':b.runeGuard?'Runes lit. The next spell is weaker.':'';
+ var specialBlock=shield!=='blocked'?'':b.riposte?'Quick parry! Next strike +¼ heart.':b.runeGuard?'Runes lit. The next spell is weaker.':'';
  if(b.pack && specialBlock)b.pack.message=specialBlock;
  M.fightMessage(specialBlock || (shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!"),shield==='blocked'?2200:undefined);
  await M.wait(450);if(M.battle!==b||M.battleDone)return;
@@ -1892,7 +1891,7 @@ B.loadEnemy=function(battle){
  var shieldId=window.WillowmereInventory?.wornId(M.s,'shield');
  battle.shieldArt=battle.id!=='bellwraith' && ['buckler','runed-shield'].includes(shieldId)?shieldId:null;
  if(battle.shieldArt && !B.images[shieldId])image(shieldId,window.WillowmereInventory.itemById(shieldId).picture);
- if((battle.shieldArt || window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s))&&!B.images.unshielded)
+ if(window.WillowmereInventory && battle.id!=='bellwraith' && shieldId!=='wooden-shield' && !B.images.unshielded)
   image('unshielded','/assets/hero-combat-unshielded-v1.svg');
  // Only foes that actually draw this atlas need to download it.
  if(!B.images.foes&&(Object.hasOwn(foes,roam)||roam==='cellar-rats'))
@@ -1934,7 +1933,7 @@ B.heroImage=function(battle){
   }
   return B.images[id+'-hero'];
  }
- var bare=!!id || window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s);
+ var bare=!!id || battle.id!=='bellwraith' && window.WillowmereInventory && !window.WillowmereInventory.hasEquippedShield(M.s);
  return bare&&B.images.unshielded?.complete&&B.images.unshielded.naturalWidth?B.images.unshielded:B.images.combat;
 };
 B.heroRect=function(pose,im){return (im===B.images.unshielded||im?.tagName==='CANVAS')&&pose===2?[840,0,310,490]:heroRects[pose];};
@@ -1955,7 +1954,7 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
  var guardHx=baseHx+w*.045,guardPoint=guardHx+blockHw*.32,guardEnemy=guardPoint+ew*.30;
  var ease=function(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  var hit=anim==='enemy-hit',block=anim==='hero-block',dodge=anim==='hero-dodge',ready=anim==='shield-ready';
- var ordinary=window.WillowmereShields?.regular(b),raised=!!b.shieldRaised||!ordinary;
+ var ordinary=window.WillowmereShields?.regular(b),raised=!!b.shieldRaised||b.id==='bellwraith';
  var heroImage=B.heroImage(b);
  var strikeDuration=force>=3?245:185,windDuration=force>=3?105:65;
  var step=ease(age/strikeDuration),withdraw=ease((age-(force>=3?75:45))/(force>=3?290:240));
@@ -1985,7 +1984,7 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   hx=guardHx+(baseHx-guardHx)*enemyReturn;
   if(dodge)hx-=w*.11*Math.sin(Math.PI*Math.min(1,age/440));
   if(anim==='hero-hit')hx-=w*.05*Math.sin(Math.PI*Math.min(1,age/350));
-  hf=block||(!ordinary&&anim==='hero-hit')?2:0;
+  hf=block||(b.id==='bellwraith'&&anim==='hero-hit')?2:0;
  }else if(anim==='defeat')hf=3;
  var librarian=b.id==='ink-wraith'?B.images['ink-wraith']:null,librarianWidth=ew*1.18;
  if(librarian?.naturalWidth){
