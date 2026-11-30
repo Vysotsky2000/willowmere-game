@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
 import forge from '../shop/forge-raid.js';
+import rewards from '../combat/victory-rewards.js';
 import training from '../assets/hero-training.js';
 import loot from '../assets/willowmere-loot.js';
 import pacing from '../village-2d/encounter-pacing.js';
@@ -55,7 +56,7 @@ test('The Bellkeeper’s map matches its indoor instruction, including resumed b
 });
 
 test('Fresh campaign advances through real reward and room handlers, with actionable next clues',()=>{
- const fresh={level:1,hp:4,maxHp:4,weapon:0,gold:12,winCount:0,roamWins:0,story:{},inventory:{}};
+ const fresh={level:1,xp:0,hp:4,maxHp:4,weapon:0,gold:12,winCount:0,roamWins:0,story:{},inventory:{}};
  let s=structuredClone(fresh),text='';
  const say=(_name,line)=>{text=line;};
  const next=(chapter,hint)=>{
@@ -65,16 +66,16 @@ test('Fresh campaign advances through real reward and room handlers, with action
   const i=list.findIndex(h=>h.current);
   if(i>=0)assert(list.slice(i+1).every(h=>!h.enter&&!h.ready),'no later house opens first');
  };
- const staticButton={classList:{add(){}}};
+ const staticButton={classList:{add(){}},querySelector:()=>({focus(){}})};
  const storage=new Map(),M={};
  const combat=page('combat');
- const battleScope={M,URLSearchParams,location:{search:''},sessionStorage:{
+ const battleScope={M,URLSearchParams,location:{search:''},history:{replaceState(){}},sessionStorage:{
   getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
- },window:{WillowmereCampaign:campaign,WillowmereEncounterPacing:pacing,WillowmereLoot:loot}};
+ },window:{WillowmereVictoryRewards:{...rewards,animate(){}},WillowmereProfiles:{saveKey:()=>"disposable"},WillowmereCampaign:campaign,WillowmereEncounterPacing:pacing,WillowmereLoot:loot}};
  vm.runInNewContext(segment(combat,'M.victory=function(){','M.defeat=function(){'),battleScope);
  const run=(id,source,foeKey,foe)=>{
-  Object.assign(M,{s,KEY:'disposable',battleDone:false,battle:{id,source,enemy:{gold:2,xp:4}},
-   $:()=>staticButton,clearDukeSpeech(){},animateBattle(){},save(){},hud(){},battleHearts(){},gainXP(x){s.xp=(s.xp||0)+x;},esc:x=>x,open:x=>{text=x;},options:choices=>choices.map(c=>c.text).join(' | ')});
+  Object.assign(M,{s,KEY:'disposable',battleDone:false,battle:{id,source,startXP:s.xp,enemy:{name:id,gold:2,xp:4}},
+   $:()=>staticButton,clearDukeSpeech(){},animateBattle(){},save(){return true;},hud(){},battleHearts(){},gainXP(x){s.xp=(s.xp||0)+x;},esc:x=>x,open:x=>{text=x;},options:choices=>choices.map(c=>c.text).join(' | ')});
   storage.clear();battleScope.location.search='?villageEncounter='+id;
   if(source==='roam'){
    battleScope.location.search+='&adventure=disposable-run';
@@ -130,6 +131,8 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.match(text,/Return to the tavern/);
  assert.match(text,/Needle is in your Bag/);
  assert.doesNotMatch(text,/Continue the adventure|learning XP/);
+ run('rat-duke','tavern','tavern-foe','tavern-rat-duke');
+ assert.doesNotMatch(text,/vr-clue|Needle is in your Bag/);
  const tavern=scene('tavern','function mara(){','function battle(foe,origin){',{
   maraPortrait:'',window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
  });
@@ -184,6 +187,10 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bell.mirror();next('forestCottage',/handbell by the door/);
  bell.handbell();choices[0].act();next('forestCottage',/Ring the blue handbell again/);
  run('bellwraith','cottage','cottage-foe','bellwraith');next('forestCottage',/Talk to Ilya Thorn/);
+ assert.match(text,/Ilya is free/);
+ assert(!s.inventory.bellkeeperCharm);
+ run('bellwraith','cottage','cottage-foe','bellwraith');
+ assert.doesNotMatch(text,/vr-clue|Listening Bell/);
  bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
  assert.deepEqual(Array.from(choices,c=>c.label),['Find the Workshop','Ask about the forest']);
 
@@ -225,4 +232,17 @@ test('Old Mill puts the waterwheel stairs first only when the existing gate open
  assert.doesNotMatch(markup,/mill-listen/);
  state.story.millBellFound=true;scope.inspectMill();
  assert.doesNotMatch(markup,/mill-collect-bell/);
+});
+
+test('Receipts show only positive denomination deltas and the earned level rollover',()=>{
+ const old=rewards.snapshot({level:1,xp:95,gold:9,silver:3,copper:1});
+ const paid=rewards.panel(old,{...old,xp:108,silver:6,copper:2});
+ assert.match(paid,/\+13 XP/);assert.match(paid,/Level up!/);assert.match(paid,/8 \/ 130 XP/);
+ assert.match(paid,/\+3 <small>silver/);assert.match(paid,/\+1 <small>copper/);
+ assert.doesNotMatch(paid,/<small>gold/);
+ assert.doesNotMatch(rewards.panel(old,{...old,xp:98}),/vr-purse|vr-coin|Level up!/);
+ const battle={id:'candlegrin'},won={candlegrinDefeated:true};
+ assert.match(rewards.clue({}, {story:won},battle)[1],/Old Mill door/);
+ assert.equal(rewards.clue(won,{story:won},battle),null);
+ assert.equal(rewards.clue({}, {story:{...won,millBellFound:true}},battle),null);
 });

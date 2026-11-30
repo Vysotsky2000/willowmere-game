@@ -1,3 +1,5 @@
+import '/assets/hero-training.js';
+import '/combat/victory-rewards.js';
 import { newQuestion, checkQuestion } from './rules.mjs?v=two-seals1';
 
 // Visual number model: each little constellation contains exactly ten sparks.
@@ -109,7 +111,7 @@ function styles(){
  * onFinish fires exactly once after the result or safe retreat.
  * A supplied aborted signal or an existing active session returns null.
  */
-export function openForestSkirmish({kind,onFinish=()=>{},signal,rng=Math.random,mount=document.body}={}){
+export function openForestSkirmish({kind,onWin=()=>null,onFinish=()=>{},signal,rng=Math.random,mount=document.body}={}){
   if(!Object.hasOwn(info,kind))throw new TypeError('Unknown forest skirmish');
   if(active||signal?.aborted)return null;
   styles();
@@ -180,7 +182,11 @@ export function openForestSkirmish({kind,onFinish=()=>{},signal,rng=Math.random,
         return;
       }
       phase='won';d.dataset.phase='won';hint.textContent=f.won;one('.fsk-away').hidden=true;
-      board.innerHTML=btn('finish','Back to the trail','fsk-primary');one('[data-act=finish]').focus({preventScroll:true});
+      const receipt=onWin();
+      board.innerHTML=(receipt?WillowmereVictoryRewards.panel(receipt.before,receipt.after):'')+
+        btn('finish','Back to the trail','fsk-primary');
+      WillowmereVictoryRewards.animate(board);
+      one('[data-act=finish]').focus({preventScroll:true});
     }else{
       d.dataset.phase='';void d.offsetWidth;d.dataset.phase='miss';hint.textContent=f.miss;
       if(kind==='rootlurker'){

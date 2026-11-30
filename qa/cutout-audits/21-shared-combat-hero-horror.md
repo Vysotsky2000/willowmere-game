@@ -78,3 +78,6 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 - `assets/dressing-room/shortbow.svg`
 
 - `assets/skill-oak-table.svg` is a complete candlelit oak-table painting behind the independent rotating die. Only wood texture is sampled onto the numbered faces.
+
+- `combat/victory-purse.svg` is a complete painted tabletop scene inside the battle result. The purse mouth receives the animated coins.
+- `combat/mill-bell-clue.svg` shows the cracked bell on the mill doorstep as a complete story illustration.

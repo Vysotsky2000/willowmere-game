@@ -1,0 +1,39 @@
+.overlay:has(.vr-card){background:#060b0ea8;backdrop-filter:blur(1.5px)}
+.dialog:has(.vr-card){padding:0;width:min(360px,100%);border-radius:7px;max-height:92dvh}
+.vr-card{color:#eadfcb;background:linear-gradient(112deg,#252e2e,#151d20 68%);font-family:Georgia,serif}
+.vr-head{padding:14px 18px 11px;border-bottom:1px solid #90744f75}
+.vr-head small{font:650 10px/1.3 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.dialog .vr-head h2{margin:3px 0 0;font:600 clamp(24px,7vw,32px)/1.05 Georgia,serif}
+.vr-clue{margin:0;display:flex;align-items:center;gap:12px;padding:7px 16px;background:#31342d;border-bottom:1px solid #88745280}
+.vr-clue img{width:51px;height:47px;object-fit:cover;border:1px solid #927955;border-radius:3px;background:#1a2224}
+.vr-clue figcaption{font:600 15px/1.25 Georgia,serif;text-wrap:pretty}
+.vr-purse{aspect-ratio:2.6;position:relative;isolation:isolate;display:grid;align-items:center;overflow:hidden;
+  background:#29241c url('/combat/victory-purse.svg') center 46%/cover no-repeat;border-bottom:1px solid #9a8051}
+.vr-purse>div{padding:7px 18px;width:51%;box-sizing:border-box;text-shadow:0 2px 4px #090b09}
+.vr-money{display:block;color:#ffe2a2;font:bold clamp(26px,8vw,36px)/1.05 Georgia,serif;font-variant-numeric:tabular-nums}
+.vr-money small{font:600 17px/1.05 Georgia,serif;color:#f8d99a!important}
+.vr-drops{position:absolute;inset:0;pointer-events:none}
+.vr-coin{position:absolute;left:calc(72% + (var(--i) - 1)*7px);top:34%;width:16px;height:13px;
+  border-radius:50%;border:1px solid #e9c47c;background:#ba9147 url('/combat/victory-purse.svg') 82% 81%/1420% 1400%;
+  box-shadow:inset 1px 1px #fff0bd,-1px 2px #7e551d;opacity:0;animation:vr-drop .55s cubic-bezier(.4,.05,.82,1) calc(var(--i)*.16s) both}
+.vr-coin.silver{filter:grayscale(1)}.vr-coin.copper{filter:sepia(.5) hue-rotate(338deg)}
+@keyframes vr-drop{0%{opacity:0;transform:translate(-8px,-51px) rotate(-25deg) scaleY(.5)}15%{opacity:1}76%{opacity:1;transform:translate(-1px,-4px) rotate(13deg) scaleY(.8)}100%{opacity:0;transform:translateY(4px) scale(.7,.15)}}
+.vr-xp{padding:11px 18px 6px;font-variant-numeric:tabular-nums}
+.vr-numbers,.vr-scale{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.vr-numbers strong{font:bold clamp(26px,8vw,34px)/1.08 Georgia,serif}
+.vr-up{color:#ffe0a2;font:italic 700 19px/1 Georgia,serif}
+.vr-track{height:10px;margin:7px 0 5px;overflow:hidden;border:1px solid #887653;border-radius:2px;background:#0e1717;box-shadow:inset 0 1px 4px #000}
+.vr-track i{display:block;height:100%;transform-origin:left;background:linear-gradient(#f6d99a,#cba25d 47%,#ac7a39);box-shadow:inset -2px 0 #ffebbd}
+.vr-scale{font:600 12px/1.4 system-ui,sans-serif;color:#ddd5c4}
+.vr-loot{margin:4px 18px 0;padding:6px 0 0;border-top:1px solid #77684e;color:#e7d8b9;font:14px/1.35 Georgia,serif}
+.vr-loot span{display:block}.vr-card .options{padding:8px 16px 14px;margin:0}
+.vr-card .options button{width:100%;min-height:45px;touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){.vr-coin{display:none;animation:none}}
+
+.vr-bonus{display:block;margin:0 18px 4px;font:12px/1.3 system-ui,sans-serif}
+
+body:has(.vr-card) :is(#combat-question,#battle-message,#damage-pop,#boss-speech,#rat-pack-cue){visibility:hidden}
+.dialog:has(.vr-card){animation:none}
+
+@media(prefers-reduced-motion:no-preference){.vr-promoted{animation:vr-glow .6s ease-out}}
+@keyframes vr-glow{from{text-shadow:0 0 8px #fff1b6;transform:scale(1.08)}to{text-shadow:none;transform:scale(1)}}

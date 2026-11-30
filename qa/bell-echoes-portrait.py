@@ -65,12 +65,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             first.tap();first.tap()
             expect(p.locator('.be-equation')).to_contain_text('□ + □')
             play('+',False)
-            expect(p.locator('.be-status')).to_have_text('Wrong note! Try again.')
+            expect(p.locator('.be-status')).to_contain_text(re.compile(r'Need \d+\.'))
             expect(p.locator('.be-equation')).to_contain_text('□ + □')
             for j,op in enumerate(('+','−','×')):
                 play(op)
                 if j<2: expect(p.locator('.be-arena')).to_have_attribute('data-phase',str(j+1))
             expect(p.locator('.be-order')).to_have_text('The echo breaks')
+            expect(p.locator('.vr-rewards')).to_have_count(0)
+            assert save()['xp']==saved['xp'] and save()['gold']==saved['gold']
             button('Face another echo').tap()
             for j in range(3):
                 play('+',False)

@@ -35,7 +35,7 @@ test('Practice award is shown, exclusive to real normal common encounters at lev
  assert.equal(pacing.starterVictoryBonus({...state,story:{healerRescued:true}},'slime','roam',true),0);
  assert(4*(8+16+1)>=100);
  assert.match(combat,/firstBattleEligible&&origin\?\.\[3\]===true/);
- assert.match(combat,/var battleXP=b.enemy.xp\+starterBonus;\nM.gainXP\(battleXP\)/);
+ assert.match(combat,/var battleXP=b.enemy.xp\+starterBonus;\nM\.s\.xp\+=battleXP/);
  assert.match(combat,/Includes \+'\+starterBonus\+' XP for early practice/);
  assert.match(combat,/70\+M.s.level\*30/);
 });
