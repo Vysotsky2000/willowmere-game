@@ -56,8 +56,8 @@
     current = c;
     dialog.addEventListener('cancel', e => {
       e.preventDefault();
-      const leave = dialog.dataset.beat === 'sketch' ? callbacks.onExplore : null;
-      close(); leave?.();
+      if (dialog.dataset.beat === 'sketch') finishSketch(c, callbacks.onExplore);
+      else close();
     });
     return c;
   }
@@ -73,6 +73,13 @@
     c.speech.textContent = words; c.speech.hidden = !words;
     c.controls.replaceChildren();
   }
+  function finishSketch(c, action) {
+    if (action?.() === false) {
+      c.line.textContent='Couldn’t save. Try again.';
+      return;
+    }
+    if (current === c) close();
+  }
   function sketch(c, opts) {
     cancelAnimationFrame(c.raf);
     beat(c, 'sketch', 'Garrick’s Cottage');
@@ -80,8 +87,8 @@
     const paper = new Image(); paper.src = base + 'chase-survey-cottage.svg';
     paper.alt = 'The alchemist’s survey sketch. His finger points to the flower-lined door of Garrick’s riverside cottage.';
     c.stage.replaceChildren(paper);
-    button(c, opts.actionLabel || 'Go to Garrick’s Cottage', () => { close(); opts.onAction?.(); });
-    if (opts.onExplore) button(c, 'Keep exploring', () => { close(); opts.onExplore(); }, true);
+    button(c, opts.actionLabel || 'Go to Garrick’s Cottage', () => finishSketch(c,opts.onAction));
+    if (opts.onExplore) button(c, 'Keep exploring', () => finishSketch(c,opts.onExplore), true);
   }
   function showSketch(opts={}) { sketch(create(opts), opts); }
 

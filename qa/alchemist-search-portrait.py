@@ -135,8 +135,10 @@ def play(browser, base, width, height, replay=False):
         page.on('pageerror', lambda error: errors.append(getattr(error, 'stack', None) or str(error)))
         already_freed = width == 320
         fixture = handoff_save(already_freed or replay)
-        if already_freed:
-            fixture.update(shopOwned={'wooden-shield': True}, shopEquip={'shield':'wooden-shield'})
+        # Each viewport sees both defenses across the first play and the replay.
+        equipped = already_freed != replay
+        fixture['shopOwned'] = {'wooden-shield': True}
+        fixture['shopEquip'] = {'shield': 'wooden-shield'} if equipped else {}
         replay_key = KEY + ':alchemist-chase-replay'
         real_bytes = lambda: page.evaluate('key => localStorage.getItem(key)', KEY)
         if replay:
@@ -165,7 +167,7 @@ def play(browser, base, width, height, replay=False):
             seed(page, fixture)
             reach_workshop(page, base, already_freed)
         canvas = page.locator('#scene')
-        puzzle = page.locator('.ac-action[open]')
+        puzzle = page.locator('#ac-combat')
         feedback = puzzle.locator('.ac-feedback')
         cdp = ctx.new_cdp_session(page)
 
@@ -191,27 +193,49 @@ def play(browser, base, width, height, replay=False):
 
         def fight(name, automatic=False):
             if not automatic:
-                cue(name)
+                # Closing distance can start the fight while its moving marker is under the finger.
+                target = page.wait_for_function('''beat => {
+                    if (document.querySelector(`#ac-combat[data-beat="${beat}"]`)) return 'started';
+                    const mark = [...document.querySelectorAll(`button[data-place="${beat}"]`)]
+                        .find(b => b.offsetWidth && !b.hidden);
+                    if (!mark) return false;
+                    const r = mark.getBoundingClientRect();
+                    return [r.x + r.width/2, r.y + r.height/2];
+                }''', arg=name).json_value()
+                if target != 'started':
+                    page.touchscreen.tap(*target)
             expect(puzzle).to_have_attribute('data-beat', name, timeout=20000)
-            expect(puzzle.locator('.ac-battle-stage')).to_have_attribute(
-                'data-defense', 'shield' if already_freed else 'resist')
-            expect(puzzle.locator('.ac-missile').first).to_be_visible()
+            expect(puzzle).to_have_attribute('data-defense', 'shield' if equipped else 'resist')
+            expect(puzzle).to_have_attribute('data-phase', 'incoming')
+            assert puzzle.locator('.ac-attacker,.ac-player').count() == 0
             if shots := os.getenv('WM_ALCHEMIST_FIGHT_SHOTS'):
                 path = Path(shots)
                 path.mkdir(parents=True, exist_ok=True)
+                if name in ('attic','cellar'):
+                    expect(puzzle.locator('[data-value]').first).to_be_in_viewport()
+                    page.wait_for_timeout(2400 if name == 'attic' else 500)
                 page.screenshot(path=path / f'{width}-{name}.png')
 
         def choose(n):
-            puzzle.locator(f'button[data-value="{n}"]').tap()
+            target = puzzle.locator(f'button[data-value="{n}"]')
+            expect(target).to_be_in_viewport()
+            expect(target).to_be_enabled()
+            box = target.bounding_box()
+            page.touchscreen.tap(box['x'] + box['width']/2, box['y'] + box['height']/2)
 
-        def retry(n):
+        def retry(*numbers):
             before = save()['story']
-            choose(n)
+            for n in numbers:
+                choose(n)
             expect(feedback).to_have_attribute('data-ok', 'false')
+            expect(puzzle).to_have_attribute('data-phase', 'hit')
             assert save()['story'] == before
+            expect(puzzle).to_have_attribute('data-phase', 'incoming')
 
-        def solve(n, next_beat):
-            choose(n)
+        def solve(next_beat, *numbers):
+            for n in numbers:
+                choose(n)
+            expect(puzzle).to_have_attribute('data-phase', 'blocked')
             expect(feedback).to_have_attribute('data-ok', 'true')
             beat(next_beat)
             expect(puzzle).to_be_hidden()
@@ -227,6 +251,7 @@ def play(browser, base, width, height, replay=False):
 
         room('workshop')
         beat('glass')
+        purse = save()['xp'], save()['gold']
         expect(button(page, 'Help the alchemist')).to_have_count(0)
         go_glass = button(page, 'Go to the glass room →')
         expect(go_glass).to_be_in_viewport()
@@ -238,8 +263,17 @@ def play(browser, base, width, height, replay=False):
         beat('catch1')
         fight('catch1', automatic=True)
         room('glass')
+        page.wait_for_timeout(1450)  # let the first throw fly before trying a defense
         retry(34)
-        solve(44, 'catch2')
+        page.wait_for_timeout(900)
+        if already_freed and not replay:
+            page.locator('#leave').tap()
+            room('workshop')
+            beat('catch1')
+            go_glass.tap()
+            room('glass')
+            fight('catch1', automatic=True)
+        solve('catch2', 44)
         page.wait_for_timeout(3900)  # lose sight of him; the visible exit cue remains
         visit('workshop')
         if already_freed and not replay:
@@ -250,21 +284,22 @@ def play(browser, base, width, height, replay=False):
             beat('catch2')
         room('workshop')
         fight('catch2')
-        solve(64, 'attic')
+        retry(50, 4)
+        solve('attic', 60, 4)
         visit('attic')
         fight('attic')
         retry(54)
-        solve(56, 'cellar')
+        solve('cellar', 56)
         visit('workshop')
         visit('cellar')
         fight('cellar')
-        retry(47)
-        solve(57, 'refuge')
+        page.wait_for_timeout(1400)  # watch all three paths before choosing a lane
+        retry(12)
+        page.wait_for_timeout(900)
+        solve('refuge', 14)
         visit('refuge')
         fight('refuge')
-        choose(28)
-        choose(37)
-        expect(feedback).to_contain_text('Your guard breaks.')
+        retry(28, 37)
         choose(37)
         choose(48)
         expect(puzzle).to_have_attribute('data-step', '1')
@@ -273,13 +308,18 @@ def play(browser, base, width, height, replay=False):
             room('refuge')
             fight('refuge')
             expect(puzzle).to_have_attribute('data-step', '1')
-        retry(16)
+        retry(10)
         choose(12)
         expect(puzzle).to_have_attribute('data-step', '2')
-        for digit in ['3', '5', '4', '5']:
-            button(page, digit).tap()
+        for digit in ['3', '5']:
+            puzzle.locator(f'[data-digit="{digit}"]').tap()
+        expect(puzzle).to_have_attribute('data-phase', 'hit')
+        expect(puzzle).to_have_attribute('data-phase', 'incoming')
+        for digit in ['4', '5']:
+            puzzle.locator(f'[data-digit="{digit}"]').tap()
         beat('bell')
         before = save()
+        assert (before['xp'], before['gold']) == purse
         cue('bell')
         reveal = page.locator('#chase-reveal')
         button(page, 'Move your torch').tap()
@@ -301,17 +341,37 @@ def play(browser, base, width, height, replay=False):
             expect(button(page, 'Brace the attic rack')).to_be_visible()
             expect(button(page, 'Fix the refuge winch')).to_be_visible()
             button(page, 'Drain the cellar valve').tap()
-            expect(puzzle).to_have_attribute('data-kind', 'drain')
-            expect(puzzle.get_by_role('heading', name='Drain the pressure')).to_be_visible()
-            choose(57)
-            expect(puzzle).to_have_count(0)
+            repair = page.locator('.ac-action[open]')
+            expect(repair).to_have_attribute('data-kind', 'drain')
+            expect(repair.get_by_role('heading', name='Drain the pressure')).to_be_visible()
+            repair.locator('[data-value="57"]').tap()
+            expect(repair).to_have_count(0)
             assert real_bytes() == original
             assert page.evaluate('key => sessionStorage.getItem(key)', replay_key) is None
             assert not errors, errors
             print(f'PASS {width}×{height} completed-save replay with no rewards or changes.')
             return
         if already_freed:
-            button(page, 'Go to Garrick’s Cottage').tap()
+            go = button(page, 'Go to Garrick’s Cottage')
+            # A failed profile write must leave the sketch and its retry action open.
+            page.evaluate('''key => {
+                window.restoreChaseStorage = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(k, v) {
+                    if (this === localStorage && k === key) throw new DOMException('Full', 'QuotaExceededError');
+                    return window.restoreChaseStorage.call(this, k, v);
+                };
+            }''', KEY)
+            try:
+                go.tap()
+                expect(reveal).to_be_visible()
+                expect(reveal).to_contain_text('Couldn’t save. Try again.')
+                room('refuge')
+            finally:
+                page.evaluate('''() => {
+                    Storage.prototype.setItem = window.restoreChaseStorage;
+                    delete window.restoreChaseStorage;
+                }''')
+            go.tap()
             expect(page.locator('#message')).to_contain_text('Following the road to Garrick’s Cottage', timeout=15000)
         else:
             button(page, 'Keep exploring').tap()
