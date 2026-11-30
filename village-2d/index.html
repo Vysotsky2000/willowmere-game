@@ -376,7 +376,14 @@
       if(fromRoots&&Date.now()-fromRoots.at<3600000){hero.x=fromRoots.x;hero.y=fromRoots.y;hero.face='down';}
       const fromSluice=JSON.parse(sessionStorage.getItem(sluiceVillageReturnKey)||'null');
       sessionStorage.removeItem(sluiceVillageReturnKey);
-      if(fromSluice&&Date.now()-fromSluice.at<3600000){hero.x=fromSluice.x;hero.y=fromSluice.y;hero.face='down';}
+      // The selected hero can change in another tab while the duel is open.
+      // An older unowned marker can safely fall back to the saved village position.
+      const sluiceAge=at-fromSluice?.at;
+      if(fromSluice?.save===roadOwner&&sluiceAge>=0&&sluiceAge<3600000&&
+        Number.isFinite(fromSluice.x)&&Number.isFinite(fromSluice.y)){
+        hero.x=Math.max(22,Math.min(W-22,fromSluice.x));
+        hero.y=Math.max(22,Math.min(H-22,fromSluice.y));hero.face='down';
+      }
       if(sessionStorage.getItem(witnessAltarReturnKey)==='1'){
         sessionStorage.removeItem(witnessAltarReturnKey);
         hero.x=260;hero.y=216;hero.face='down';
@@ -1547,7 +1554,7 @@
     function enterSluiceWarden(){
       if(!window.WillowmereSluice?.canEnter(readProgress()))return;
       route=[];destination=null;joystick?.reset();pressed.clear();keyDirs.clear();saveVillagePosition();
-      try{sessionStorage.setItem(sluiceVillageReturnKey,JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
+      try{sessionStorage.setItem(sluiceVillageReturnKey,JSON.stringify({save:saveKey,x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
       location.assign('/sluice-warden/');
     }
     const millBellPicture='<img class="mill-bell-art" src="/combat/mill-bell-clue.svg" width="192" height="192" alt="A cracked brass bell on the Old Mill doorstep">';
