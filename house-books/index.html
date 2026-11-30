@@ -27,7 +27,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 @media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:99px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 #hint{position:fixed;top:calc(62px + env(safe-area-inset-top));left:12px;max-width:min(330px,calc(100% - 24px));margin:0;padding:8px 10px;z-index:3;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;background:#10202aed;font:700 13px system-ui,sans-serif;pointer-events:none}
 #objective-marker{position:fixed;z-index:1;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
-#objective-marker[hidden]{display:none}
+#objective-marker[hidden],#retry-painting[hidden]{display:none}
+#retry-painting{position:fixed;z-index:4;top:42%;left:50%;transform:translateX(-50%);white-space:nowrap}
 #objective-marker.whispering{border-color:#b8e4e1;color:#d1f3ed;box-shadow:0 0 0 3px #112527ad,0 0 19px #9edace8a}
 #objective-marker.whispering::after{content:'';position:absolute;inset:-5px;border:1px solid #b8e4e1;border-radius:50%;pointer-events:none;animation:shelf-whisper 1.2s ease-out 3}
 @keyframes shelf-whisper{to{transform:scale(1.45);opacity:0}}
@@ -40,6 +41,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="heading"><button id="leave">↶ Village</button></div>
 <button type="button" id="next-shop" hidden>Find the Worn Shield</button>
 <p id="hint" role="status" aria-live="polite"></p>
+<button id="retry-painting" type="button" hidden>Retry library</button>
 <button id="objective-marker" type="button" hidden>!</button>
 <div class="note" id="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag the joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
@@ -308,7 +310,22 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready)re
 }
 map.onload=()=>{if(foregroundEngine)foreground=foregroundEngine.makeLayers(map);ready=true;last=performance.now();requestAnimationFrame(render);const s=read();if(s.story.libraryWraithDefeated&&!s.story.libraryQuestComplete){s.story.libraryQuestComplete=true;save(s);}
  if(!s.story.libraryVisited){s.story.libraryVisited=true;save(s);dialogue('The House of Books',objective(s.story).text,[{label:'Explore the reading hall',primary:true}]);}};
-map.onerror=()=>{hint.textContent='The library painting failed to load. Please refresh.';toast('The library painting failed to load. Refresh to retry.');};
-map.src='./library-interior-v1.webp';
+const retryPainting=document.querySelector('#retry-painting');
+let paintingAttempt=0;
+function loadPainting(){
+ retryPainting.hidden=true;
+ if(!paintingAttempt++){map.src='./library-interior-v1.webp';return;}
+ hint.textContent='Opening the library…';
+ keys.clear();joystick.reset();
+ const url=new URL(art,location.href);
+ url.searchParams.set('retry',Date.now()+'-'+paintingAttempt);
+ map.src=url.href;
+}
+map.onerror=()=>{
+ hint.textContent='Library art didn’t load.';
+ retryPainting.hidden=false;
+};
+retryPainting.onclick=loadPainting;
+loadPainting();
 })();
 </script></body></html>

@@ -26,12 +26,9 @@ for(const room of ['tavern','house-books','forest-cottage']){
    assert.match(html,overlay,'occlusion uses unchanged matching hero dimensions');
    assert.doesNotMatch(html,/geometry\.foreground\(g,map/,'the original painting is never drawn over the hero');
    assert.match(html,/if\(hint\.textContent!==(?:nextHint|next\.text)\)/,'screen readers should announce a quest hint only when it changes');
-   if(room==='house-books')assert.match(html,/map\.onerror=\(\)=>\{[^}]*toast\(/,'scene-load failures must remain visible');
-   else{
-     const retryLabel=room==='forest-cottage'?'Retry cottage':'Retry tavern';
-     assert.match(html,new RegExp('<button id="retry-painting" type="button" hidden>'+retryLabel+'</button>'));
-     assert.match(html,/map\.onerror=\(\)=>\{[^}]*hint\.textContent=[^;]+;[^}]*retryPainting\.hidden=false/,'keep the scene error visible and actionable');
-   }
+   const retryLabel={'forest-cottage':'Retry cottage',tavern:'Retry tavern','house-books':'Retry library'}[room];
+   assert.match(html,new RegExp('<button id="retry-painting" type="button" hidden>'+retryLabel+'</button>'));
+   assert.match(html,/map\.onerror=\(\)=>\{[^}]*hint\.textContent=[^;]+;[^}]*retryPainting\.hidden=false/,'keep the scene error visible and actionable');
    for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)){
      if(match[1].trim())new Script(match[1]);
    }
