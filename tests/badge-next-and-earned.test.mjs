@@ -48,7 +48,7 @@ test('Practice completes into an earned moment without XP, rerolls, or a daily r
  assert.match(host.innerHTML,/Badge unlocked.*Sevens Scout/);
  press('dismiss-earned');assert.doesNotMatch(host.innerHTML,/Badge unlocked/);
  assert.equal(s.xp,11);
- assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=badge-picture1/);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=bell-replay1/);
  assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge5/);
 });
 
@@ -61,4 +61,14 @@ test('A dedicated earned medal shows the same actual picture in the reveal and e
  press('dismiss-earned');
  assert.equal([...host.innerHTML.matchAll(picture)].length,1);
  assert.equal(P.describe(s).nextReveal,null);
+});
+
+test('Bellwraith practice stays available after earning Bellbreaker, without revealing it before the fight',()=>{
+ const s={story:{cottageShadeDefeated:true}};
+ const action=/Practise with Bellwraith’s echo/;
+ for(let i=0;i<3;i++)P.shield(s);
+ assert.equal(P.describe(s).items.find(x=>x.id==='bellbreaker').earned,true);
+ assert.match(show(s).host.innerHTML,action);
+ assert.doesNotMatch(show({...s,story:{}}).host.innerHTML,action);
+ assert.doesNotMatch(show({...s,testKit:true}).host.innerHTML,action);
 });

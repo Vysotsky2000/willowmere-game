@@ -93,7 +93,7 @@
     const rows=state.items.map(x=>{
       const practiceable=(x.kind==='Math'&&!x.earned&&!save.testKit);
       const riddleReplay=x.id==='riddlekeeper'&&!x.earned&&!save.testKit&&save.story?.healerCatFreed&&root.WillowmereMothDialogue;
-      const replay=x.id==='bellbreaker'&&!x.earned&&!save.testKit&&save.story?.cottageShadeDefeated;
+      const replay=x.id==='bellbreaker'&&!save.testKit&&save.story?.cottageShadeDefeated;
       return '<li data-badge-id="'+x.id+'" class="'+(x.earned?'earned':'locked')+'">'+(x.earned?study(x.id):icon(x.id))+
        '<div><strong>'+escape(x.name)+'</strong><small>'+escape(x.kind)+' · '+(x.earned?'Earned':x.count+' / '+x.goal)+'</small><p>'+escape(x.description)+'</p>'+
        (x.id==='sevens-scout'&&!x.earned?'<p>Try next: '+P.missing(save,x.id).slice(0,5-x.count).map(([a,b])=>a+' × '+b).join(', ')+'</p>':'')+
@@ -111,7 +111,7 @@
   async function startEcho(){
    const s=read();
    if(s.testKit||!s.story?.cottageShadeDefeated||!root.WillowmereLegacyEncounters)return;
-   host.innerHTML='<div class="badge-practice"><h2>Bellwraith’s echo</h2><p>Practise one real bell-strike. Badge progress only. No XP, loot, quest changes or damage.</p>'+
+   host.innerHTML='<div class="badge-practice"><h2>Bellwraith’s echo</h2><p>Solve the math to block. No damage, XP or loot.</p>'+
      '<div data-badge-echo-prompt></div>'+button('Back to badges','back')+'</div>';
    const panel=host.querySelector('[data-badge-echo-prompt]'),battle={id:'bellwraith',legacyUntimed:echoUntimed};
    const facts=[[6,4],[8,3],[7,5],[9,4]], [a,b]=facts[echoIndex++%facts.length];
@@ -119,8 +119,11 @@
    const run=echo,result=await root.WillowmereLegacyEncounters.askShield(run,battle);
    if(!alive||echo!==run||result==='stale')return;
    if(result==='blocked'){
-    commit(P.shield);
-    notice='Shield holds. One block recorded for Bellbreaker.';
+    if(P.describe(read()).items.find(x=>x.id==='bellbreaker')?.earned)notice='Shield holds!';
+    else{
+     commit(P.shield);
+     notice='Shield holds. One block recorded for Bellbreaker.';
+    }
    }else notice=result==='expired'?'Time ran out. Practise again whenever you like.':'The echo passes through. Nothing was lost.';
    render();
   }
