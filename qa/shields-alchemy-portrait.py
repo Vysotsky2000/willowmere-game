@@ -232,10 +232,13 @@ def test_garden_and_runes(browser,base,width,height):
                 page.goto(base+'/alchemist-workshop/')
                 expect(page.locator('#brew-potion')).to_be_hidden()
                 def engage():
-                    page.wait_for_function("""() => document.querySelector('#ac-combat') ||
-                        [...document.querySelectorAll('button[data-place="catch2"]')].some(b=>b.offsetWidth)""")
-                    if not page.locator('#ac-combat').count():
-                        page.locator('button[data-place="catch2"]:visible').first.tap()
+                    target=page.wait_for_function("""() => {
+                      if(document.querySelector('#ac-combat'))return 'started';
+                      const mark=[...document.querySelectorAll('button[data-place="catch2"]')].find(b=>b.offsetWidth);
+                      if(!mark)return false;
+                      const box=mark.getBoundingClientRect();return [box.x+box.width/2,box.y+box.height/2];
+                    }""").json_value()
+                    if target!='started':page.touchscreen.tap(*target)
                     expect(page.locator('#ac-combat')).to_be_visible(timeout=20000)
                 engage()
                 page.locator('[data-value="50"]').tap();page.locator('[data-value="4"]').tap()
