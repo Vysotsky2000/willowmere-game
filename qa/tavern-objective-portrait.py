@@ -77,6 +77,26 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         # The first visit guides you without needing the rat-win flags.
         assert not read()['story']['tavernRatScoutsDefeated']
         assert not read()['story']['tavernRatsCleared']
+        # An out-of-order tap should offer a real walk, not a dismiss-only button.
+        move_to(545,786)
+        expect(interact).to_have_text('Inspect the last candle')
+        interact.tap()
+        button('Step away').tap()
+        expect(interact).to_have_text('Inspect the last candle')
+        interact.tap()
+        button('Go to the cellar door').tap()
+        expect(interact).to_have_text('Search the cellar door',timeout=20000)
+        assert not read()['story']['tavernRatScoutsDefeated'] and read()['xp']==20
+        page.evaluate("(key)=>{const s=JSON.parse(localStorage.getItem(key));s.story.tavernRatScoutsDefeated=true;localStorage.setItem(key,JSON.stringify(s))}", KEY)
+        move_to(545,786)
+        expect(interact).to_have_text('Inspect the last candle')
+        interact.tap()
+        button('Go to the food sacks').tap()
+        expect(interact).to_have_text('Search food sacks',timeout=20000)
+        interact.tap()
+        expect(button('Challenge Duke Gnaw')).to_be_visible()
+        button('Retreat for now').tap()
+        assert not read()['story']['tavernRatsCleared'] and read()['xp']==20
         page.evaluate("(key)=>{const s=JSON.parse(localStorage.getItem(key));s.story.tavernRatScoutsDefeated=true;s.story.tavernRatsCleared=true;localStorage.setItem(key,JSON.stringify(s))}", KEY)
         move_to(455,335)
         objective('Search the cellar door at the back.')
@@ -138,8 +158,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         expect(page).to_have_url(re.compile(r'/tavern/'))
         assert read()['story']['tavernShadeCleared']
         xp,gold=read()['xp'],read()['gold']
-        move_to(646,515)
+        expect(interact).to_have_text('Inspect the last candle')
+        interact.tap()
+        button('Go to Mara').tap()
         objective('Speak to Mara.')
+        expect(interact).to_have_text('Speak to Mara',timeout=20000)
+        assert read()['xp']==xp and read()['gold']==gold and not read()['story'].get('tavernQuestComplete')
         expect(interact).to_have_text('Speak to Mara')
         interact.tap()
         expect(page.locator('#dialog-text')).to_have_text('Next: Read the open book in the House of Books.')
