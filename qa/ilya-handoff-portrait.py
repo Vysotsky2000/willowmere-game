@@ -53,7 +53,8 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                     p.get_by_role('button',name='Talk to Ilya Thorn',exact=True).tap()
                     panel=p.get_by_role('dialog')
                     expect(panel).to_contain_text('I’m Ilya Thorn again!')
-                    if w==320:expect(panel).to_contain_text('Your sister left a sketch at the Alchemist’s Workshop.')
+                    expect(panel).to_contain_text('Take this bell to the Alchemist’s Workshop next.')
+                    if w==320:expect(panel.get_by_role('button',name='Ask about the compass')).to_be_visible()
                     expect(panel).to_contain_text('+12 XP')
                     expect(panel).to_contain_text('+8 gold')
                     panel.get_by_role('button',name='Find the Workshop',exact=True).tap()
@@ -66,7 +67,11 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                 expect(p).to_have_url(base+'/village-2d/')
                 goal=p.get_by_label('Current objective')
                 expect(goal).to_contain_text('Alchemist’s Workshop',timeout=15000)
-                if case=='reward' and w==320:expect(goal.locator('[data-sister-objective]')).to_have_text('She went to the Alchemist’s Workshop.')
+                expect(goal).to_contain_text('Enter the violet glass room on the right.')
+                if case=='reward' and w==320:
+                    expect(goal.locator('[data-sister-objective]')).to_be_hidden()
+                    goal.get_by_text('Compass clue',exact=True).tap()
+                    expect(goal.locator('[data-sister-objective]')).to_be_visible()
                 go=goal.get_by_role('button',name='Follow road to Alchemist’s Workshop',exact=True)
                 expect(go).to_be_visible()
                 if folder:=os.getenv('WM_ILYA_HANDOFF_SHOTS'):

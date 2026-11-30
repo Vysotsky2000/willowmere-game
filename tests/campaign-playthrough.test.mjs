@@ -9,6 +9,7 @@ import training from '../assets/hero-training.js';
 import loot from '../assets/willowmere-loot.js';
 import pacing from '../village-2d/encounter-pacing.js';
 import workshop from '../alchemist-workshop/quest.js';
+import chase from '../alchemist-workshop/chase-state.js';
 import roots from '../garden-roots/quest.js';
 import sluice from '../sluice-warden/model.js';
 
@@ -194,9 +195,14 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
  assert.deepEqual(Array.from(choices,c=>c.label),['Find the Workshop','Ask about the forest']);
 
- next('alchemistWorkshop',/measure the extract/);
- assert.equal(workshop.answer(s,7),'incorrect');next('alchemistWorkshop',/measure/);
+ next('alchemistWorkshop',/violet glass room/);
+ assert.equal(workshop.answer(s,7),'incorrect');
  assert.equal(workshop.answer(s,12),'solved');
+ next('alchemistWorkshop',/violet glass room/);
+ for(const beat of ['glass','catch1','catch2','attic','cellar'])assert(chase.solve(s,beat));
+ next('alchemistWorkshop',/alchemist’s trail/);
+ assert(chase.advanceStep(s,'refuge',1));assert(chase.advanceStep(s,'refuge',2));
+ assert(chase.solve(s,'refuge'));assert(chase.rescue(s));assert(chase.dismissSketch(s));
  next('gardenRoots',/Enter beneath the garden/);assert(campaign.canEnter(s,'gardenRoots'));
  for(let i=0;i<roots.puzzle.groups;i++)assert(roots.brush(s,i));
  assert.equal(roots.answer(s,20),'incorrect');next('gardenRoots',/carved root marks/);

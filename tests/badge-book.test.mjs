@@ -54,7 +54,7 @@ test('Hero routes into the reusable book, live combat/shopwork hooks are explici
  assert.match(combat,/shield==='blocked'&&window.WillowmereBadgeProgress\?\.shield/);
  assert.match(combat,/roamWin\(M.s,b.id,b.source==='roam'&&firstBattleEligible&&origin\?\.\[3\]===true\)/);
  assert.match(workshop,/src="\/badges\/progress\.js\?v=trail-rider1"/);
- assert.match(workshop,/story\(s,'garden-cartographer'\)/);
+ assert.match(source('alchemist-workshop/search-room.js'),/story\(s,'garden-cartographer'\)/);
  for(const file of ['progress','book','art'])new vm.Script(source('badges/'+file+'.js'));
 });
 

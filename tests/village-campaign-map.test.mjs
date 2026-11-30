@@ -47,7 +47,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
  assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
  let state={story:{}}, rendered='', focusSelector='';
- const context={canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
+ const context={sketchRoadId:'garrick-cottage',canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
   buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
@@ -108,10 +108,19 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.doesNotMatch(rendered,/data-campaign-pin="forestCottage"|Test Kit is on/);
  assert.doesNotMatch(rendered,/village-map-follow-forestCottage/);
 
+ state={story:{cottageComplete:true},inventory:{}};context.destination=null;
+ assert.equal(context.followVillageMap('garrick-cottage'),false);assert.equal(context.destination,null);
+ for(const finished of [false,true]){
+  state={story:{alchemistWorkshopComplete:true,gardenRootsComplete:finished},inventory:{gardenSurveySketch:true}};
+  context.lineFree=()=>true;
+  assert(context.followVillageMap('garrick-cottage'));
+  assert.deepEqual(JSON.parse(JSON.stringify(context.destination)),{x:926,y:721,campaignId:'garrick-cottage',arrivalDoorId:'gardenRoots'});
+ }
  for(const file of Object.values(files)){
   const page=readFileSync(new URL('../'+file+'/index.html',import.meta.url),'utf8');
-  assert.match(page,/\/village-campaign\.js\?v=(?:healerLock1|sister1)/);
-  assert.match(page,/(?:WillowmereCampaign|campaign)\.canEnter\(/);
+  assert.match(page,/\/village-campaign\.js\?v=[\w-]+/);
+  const gate=file==='alchemist-workshop'?readFileSync(new URL('../alchemist-workshop/search-room.js',import.meta.url),'utf8'):page;
+  assert.match(gate,/(?:WillowmereCampaign|campaign)\.canEnter\(/);
  }
 });
 
