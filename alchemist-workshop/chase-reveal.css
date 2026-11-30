@@ -1,0 +1,33 @@
+#chase-reveal {
+  width: min(580px, calc(100vw - 14px)); max-width: calc(100vw - 10px); max-height: calc(100dvh - 26px);
+  padding: 0; overflow-x: hidden; overflow-y: auto;
+  border: 1px solid #aa8555; border-radius: 6px;
+  background: #211b1a; color: #f3e5c4;
+  box-shadow: 0 15px 65px #080708ce, 0 0 0 3px #241d18d9;
+}
+#chase-reveal::backdrop { background: #080710bb; backdrop-filter: blur(1.7px); }
+#chase-reveal .cr-stage { position: relative; background: #251d20; }
+#chase-reveal canvas, #chase-reveal img { display: block; position: static; width: 100%; height: auto; }
+#chase-reveal canvas { touch-action: none; }
+#chase-reveal[data-beat="torch"] canvas { cursor: ew-resize; }
+#chase-reveal .cr-speech {
+  position: absolute; z-index: 1; top: 2%; right: 31%; max-width: 64%;
+  background: #f1e2bb; color: #29211e; border: 1px solid #cdae7f; border-radius: 8px;
+  margin: 0; padding: 7px 10px; font: 600 clamp(14px,4.1vw,21px)/1.16 Georgia, serif;
+  box-shadow: 0 2px 6px #000a;
+}
+#chase-reveal .cr-speech::before {
+  content: ''; position: absolute; bottom: -9px; right: 3%; width: 14px; height: 10px;
+  background: #f1e2bb; clip-path: polygon(0 0, 72% 0, 100% 100%);
+}
+#chase-reveal .cr-footer {
+  background: radial-gradient(ellipse at 50% 0, #4a3631 0%, #2c2324 56%, #201b20 100%);
+  padding: 10px 13px max(11px, env(safe-area-inset-bottom)); text-align: center; border-top: 1px solid #88724c;
+}
+#chase-reveal .cr-footer:has(.cr-line[hidden]):has(.cr-actions:empty) { display:none; }
+#chase-reveal .cr-line { margin: 0 0 10px; font: 600 clamp(18px,5vw,25px)/1.18 Georgia, serif; }
+#chase-reveal .cr-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+#chase-reveal button { min-height: 46px; border-radius: 5px; border: 1px solid #bf9d65; padding: 9px 16px;
+  color: #fff0cf; background: linear-gradient(170deg, #72533a, #3e3029); font: 650 15px/1.2 system-ui,sans-serif; }
+#chase-reveal .cr-secondary { color:#e7dabe; background:#282426; border-color:#786653; }
+@media (max-width: 350px) { #chase-reveal .cr-actions { flex-direction:column; } }

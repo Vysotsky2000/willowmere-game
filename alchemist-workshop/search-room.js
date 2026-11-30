@@ -1,334 +1,370 @@
-/* Single lightweight room renderer used for the workshop rooms. */
+/* One walking scene for the workshop and its four adjoining rooms. */
 (() => {
- 'use strict';
- const S=window.WillowmereAlchemistSearch,C=window.WillowmereCampaign,P=window.WillowmereProfiles;
- const levels=window.WillowmereSearchRooms;
- const params=new URLSearchParams(location.search),room=params.get('room');
- const scene=Object.hasOwn(levels,room)?levels[room]:null;
- const annex=room==='glass';
- const glassNote={id:'glass-note',label:'Inspect the violet glass',title:'The night garden',text:'Beyond the violet panes, the river slips past. The seedlings turn toward your torch.'};
- const key=P.saveKey();
- const read=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}};
- function change(action){
-  if(P.saveKey()!==key)return false;
-  const s=read();if(!action(s))return false;
-  try{localStorage.setItem(key,JSON.stringify(s));activeSave=s;return true;}catch(e){return false;}
- }
- let activeSave=read();
- addEventListener('storage',e=>{if(e.key===key)activeSave=read();});
- const entry=activeSave;
- if(!scene||!C.canEnter(entry,'alchemistWorkshop')||(!annex&&!S.roomOpen(entry,room))){location.replace('/alchemist-workshop/');return;}
- const $=id=>document.getElementById(id),canvas=$('scene'),g=canvas.getContext('2d',{alpha:false});
- const objective=$('objective'),dialog=$('puzzle'),go=$('go'),inspect=$('inspect'),down=$('next-level'),controls=$('mechanism');
- $('room-name').textContent=scene.name;
- $('return').textContent=room==='refuge'?'Back to cellar':'Back to workshop';
- const map=new Image(),atlas=new Image();
- atlas.src='/assets/hero-walk-painterly-v1.webp';
- const nav=window.WillowmereWorkshopMovement.create(scene.layout);
- const positionKey=key+':workshop:'+room;
- if(annex&&params.get('enter')==='1'){try{sessionStorage.removeItem(positionKey);}catch(e){} history.replaceState(null,'','?room=glass');}
- let saved=null;
- try{saved=JSON.parse(sessionStorage.getItem(positionKey)||'null');}catch(e){}
- const hero={...(saved&&[saved.x,saved.y].every(Number.isFinite)&&nav.walkable(saved.x,saved.y)?saved:scene.spawn),
-  face:['north','south','east','west'].includes(saved?.face)?saved.face:'north'};
- const faceName=Object.freeze({north:'up',south:'down',east:'right',west:'left'});
- const K={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
- const keys=new Set(),camera={x:hero.x,y:hero.y};
- let roomReady=false,nowTask=null,target=null,nearest=null,picked=[],dials=[],fills=[],water=null;
- const foes=Object.fromEntries(S.roomTasks(room).filter(t=>t.kind==='battle').map(t=>{const im=new Image();im.src=t.art;return [t.id,im];}));
- let route=[],last=0,zoom=.78,pointer=null,backFocus=null;
- const pin=document.createElement('div');pin.className='search-pin';pin.hidden=true;$('pin-layer').append(pin);
- function clearMotion(){keys.clear();route=[];stick.reset();}
- const stick=window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if(x||y)route=[];});
- function persist(){
-  try{sessionStorage.setItem(positionKey,JSON.stringify({x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face}));}catch(e){}
- }
- function leave(){
-  persist();
-  location.assign(room==='refuge'?'/alchemist-workshop/search.html?room=cellar':annex?'/alchemist-workshop/?return=glass':'/alchemist-workshop/');
- }
- $('return').onclick=leave;
- addEventListener('pagehide',persist);
- document.addEventListener('visibilitychange',()=>{clearMotion();if(document.hidden)persist();last=performance.now();});
- addEventListener('blur',clearMotion);
- function knock(){
-  window.WillowmereBattleMusic?.effect?.((ctx,output)=>{
-   const now=ctx.currentTime;
-   for(const delay of [0,.16,.42]){
-    const n=ctx.createOscillator(),v=ctx.createGain();n.type='triangle';n.frequency.setValueAtTime(112,now+delay);
-    n.frequency.exponentialRampToValueAtTime(52,now+delay+.085);
-    v.gain.setValueAtTime(.034,now+delay);v.gain.exponentialRampToValueAtTime(.0001,now+delay+.085);
-    n.connect(v);v.connect(output);n.start(now+delay);n.stop(now+delay+.09);
-   }
-  });
- }
- function ringBell(){
-  window.WillowmereBattleMusic?.effect?.((ctx,output)=>{
-   const now=ctx.currentTime;
-   [422,725,1036].forEach((hz,i)=>{
-    const n=ctx.createOscillator(),v=ctx.createGain();n.type='sine';n.frequency.value=hz;
-    v.gain.setValueAtTime(.0001,now);v.gain.linearRampToValueAtTime(.045/(i+1),now+.009);
-    v.gain.exponentialRampToValueAtTime(.0001,now+.52-i*.07);
-    n.connect(v);v.connect(output);n.start(now);n.stop(now+.55);
-   });
-  });
- }
- function locate(id){return scene.points.find(p=>p.id===id)||null;}
- function msg(text){if(objective.textContent!==text)objective.textContent=text;}
- function stateOfRoom(){
-  if(annex)return {main:{...locate('glass-note'),data:glassNote},text:'A small garden under glass.'};
-  const save=activeSave,q=S.status(save),cur=S.next(save,room);
-  if(cur){
-   const point=locate(cur.id);
-   return {main:{...point,data:cur},text:cur.id==='rescued'?'Ring Ilya’s bell.':cur.id==='latch'?'Listen at the door.':cur.id==='lift'?'He ran. Follow him.':(cur.kind==='battle'?'Face the '+cur.label+'.':'Find the '+cur.label.toLowerCase()+'.')};
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const profiles = window.WillowmereProfiles, key = profiles.saveKey();
+  const state = window.WillowmereChaseState, quest = window.WillowmereWorkshopQuest;
+  const objects = window.WillowmereWorkshopObjects, levels = window.WillowmereSearchRooms;
+  const params = new URLSearchParams(location.search);
+  const room = params.get('room') || 'workshop', main = room === 'workshop';
+  const from = params.get('from') || params.get('return');
+  function read(){
+    try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
   }
-  if(room==='cellar'&&S.roomOpen(save,'refuge')&&!q.rescued){
-   return {main:{...locate('sluice'),data:{id:'down',label:'Enter hidden refuge'}},text:'Descend through the sluice door.'};
+  let save = read(), progress = state.status(save);
+  if (!window.WillowmereCampaign.canEnter(save,'alchemistWorkshop')){
+    location.replace('/village-2d/'); return;
   }
-  if(q.rescued)return {main:null,text:'The alchemist is safe.'};
-  const other=room==='attic'?'cellar':'attic';
-  return {main:{...scene.bottom,data:{id:'exit',label:'Return to workshop'}},text:'Clues found. Finish the '+other+' clues.'};
- }
- function ui(){
-  const {main,text}=stateOfRoom();target=main;
-  msg(text);
-  const secondary=annex?{...scene.bottom,data:{id:'exit',label:'Return to workshop'}}:{...scene.rest,data:S.rest[room]};
-  const available=[main,secondary].filter(Boolean);
-  nearest=available.filter(t=>Math.hypot(t.x-hero.x,t.y-hero.y)<=112)
-   .sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))[0]||null;
-  const nearGoal=nearest?.data===main?.data;
-  go.hidden=!roomReady||!main||!!nearGoal;
-  inspect.hidden=!roomReady||!nearest||nearest.data.id==='down';
-  down.hidden=!roomReady||nearest?.data.id!=='down';
-  if(!inspect.hidden&&inspect.textContent!==nearest.data.label)inspect.textContent=nearest.data.label;
-  if(main){
-   const x=(main.x-camera.x)*zoom+innerWidth/2,y=(main.y-camera.y)*zoom+innerHeight/2;
-   pin.hidden=x<40||x>innerWidth-40||y<120||y>innerHeight-130||dialog.open;
-   if(!pin.hidden){pin.style.left=x+'px';pin.style.top=y+'px';pin.textContent=main.data.label;}
-  }else pin.hidden=true;
- }
- go.onclick=()=>{if(roomReady&&target&&!dialog.open)route=nav.findPath(hero,target,true)||[];};
- inspect.onclick=()=>interact(nearest);
- down.onclick=()=>{if(nearest?.data.id==='down'&&S.roomOpen(read(),'refuge')){persist();location.assign('/alchemist-workshop/search.html?room=refuge');}};
- function button(label,act,extra=''){
-  const el=document.createElement('button');el.type='button';el.textContent=label;el.className=extra;
-  if(act)el.addEventListener('click',act);
-  return el;
- }
- function div(cls,content){
-  const el=document.createElement('div');el.className=cls;if(content!==undefined)el.textContent=content;return el;
- }
- function feedback(s){$('feedback').textContent=s;}
- function setOpen(task){
-  feedback('');nowTask=task;clearMotion();backFocus=document.activeElement;
-  $('title').textContent=task.title;$('instruction').textContent=task.instruction||task.text||'';
-  dialog.showModal();redraw();
- }
- function reset(){
-  picked=[];water=null;
-  dials=nowTask.kind==='drums'?nowTask.options.map(()=>0):[0];
-  fills=nowTask.kind==='pour'?nowTask.answer.map(()=>null):[];
- }
- function choose(i,max,order){
-  if(picked.includes(i)){
-   const where=picked.indexOf(i);
-   picked.splice(where,order?picked.length-where:1);
-  }else if(picked.length<max)picked.push(i);
-  feedback('');redraw('o'+i);
- }
- function palette(options,onTap,pressed,opts={}){
-  const els=div('board');
-  options.forEach((v,i)=>{
-   const b=button(v+(opts.unit||''),()=>onTap(i));
-   b.dataset.slot='o'+i;
-   b.setAttribute('aria-pressed',String(pressed.includes(i)));
-   if(opts.ordered&&pressed.includes(i))b.dataset.pick=String(pressed.indexOf(i)+1);
-   els.append(b);
-  });
-  return els;
- }
- function dial(values,n){
-  const row=div('dial-row'),turn=delta=>{
-   dials[n]=(dials[n]+delta+values.length)%values.length;
-   feedback('');redraw('d'+n+delta);
-  };
-  const left=button('‹',()=>turn(-1)),right=button('›',()=>turn(1));
-  left.setAttribute('aria-label','Previous value for dial '+(n+1));left.dataset.slot='d'+n+'-1';
-  right.setAttribute('aria-label','Next value for dial '+(n+1));right.dataset.slot='d'+n+'1';
-  row.append(left,div('dial-face',String(values[dials[n]])),right);
-  const direct=palette(values,i=>{dials[n]=i;feedback('');redraw('v'+n+'-'+i);},[dials[n]]);
-  Array.from(direct.children).forEach((el,i)=>{el.dataset.slot='v'+n+'-'+i;el.setAttribute('aria-label','Dial '+(n+1)+': '+values[i]);});
-  return [row,direct];
- }
- function redraw(focus){
-  const t=nowTask;
-  controls.replaceChildren();
-  if(t.id==='lift'){
-   const chain=div('chain-attack');chain.setAttribute('aria-hidden','true');
-   for(let i=0;i<8;i++){const link=div('chain-link');link.style.setProperty('--i',i);chain.append(link);}
-   controls.append(chain);
+  if ((!main && !Object.hasOwn(levels,room)) || !state.roomOpen(save,room)){
+    location.replace('./'); return;
   }
-  const submit=$('submit'),clear=$('reset');
-  submit.textContent='Set';clear.hidden=false;submit.hidden=false;
-  if(t.id==='rescued'||t.text||t.success){
-   const rescued=t.id==='rescued';
-   if(rescued){
-    const img=new Image();img.src='/assets/portrait-alchemist-quest-v1.webp';img.alt='The alchemist';img.className='pose';controls.append(img);
-   }
-   controls.hidden=!rescued;clear.hidden=true;submit.textContent=rescued?'Help him out':'Continue exploring';return;
+  function refresh(s){save = s; progress = state.status(s);}
+  function change(action){
+    if (profiles.saveKey() !== key) return false;
+    const s = read();
+    if (!action(s)){refresh(s); return false;}
+    try {localStorage.setItem(key,JSON.stringify(s)); refresh(s); return true;}
+    catch {return false;}
   }
-  controls.hidden=false;
-  if(t.kind==='battle'){
-   const [line,values]=t.rounds[picked.length],img=foes[t.id].cloneNode();img.alt='';img.className=t.alchemist?'foe disguised':'foe';
-   if(t.alchemist){
-    const stage=div('vial-attack'),vial=div('thrown-vial');vial.setAttribute('aria-hidden','true');
-    stage.append(img,vial);controls.append(stage);
-   }else controls.append(img);
-   controls.append(div('sub',(t.alchemist?'Vial ':'Ward ')+(picked.length+1)+' / '+t.rounds.length),div('readout',line));
-   controls.append(palette(values,i=>{
-    if(i!==t.answer[picked.length]){
-     feedback((t.alchemist?'Another vial comes flying. ':'The '+t.title+' pushes back. ')+t.hint);
-     const vial=controls.querySelector('.thrown-vial');
-     if(vial){const replacement=vial.cloneNode();vial.replaceWith(replacement);}
-     return;
-    }
-    picked.push(i);
-    if(picked.length===t.rounds.length){finish(t,picked);return;}
-    feedback('Good hit!');redraw();
-   },[]));
-   clear.hidden=true;submit.hidden=true;
-  }else if(t.kind==='pick'||t.kind==='order'||t.kind==='echo'||t.kind==='signed'){
-   const count=t.answer.length;
-   const pads=Array.from({length:count},(_,i)=>picked[i]===undefined?'□':t.options[picked[i]]);
-   let line=pads.join(t.kind==='pick'?' + ':' → ');
-   if(t.kind==='signed')line=t.stash+' + '+pads[0]+' − '+pads[1]+' − '+pads[2]+' = '+t.target;
-   if(t.kind==='pick')line+=' = '+t.target;
-   if(t.kind==='echo')line=t.start.join(' · ')+' · '+pads.join(' · ');
-   controls.append(div('readout',line),palette(t.options,i=>choose(i,count,t.kind!=='pick'),picked,{ordered:t.kind!=='pick'}));
-  }else if(t.kind==='dial'){
-   controls.append(div('readout',t.formula),...dial(t.options,0));
-  }else if(t.kind==='drums'){
-   t.formulas.forEach((f,i)=>controls.append(div('readout pair',f),...dial(t.options[i],i)));
-  }else if(t.kind==='pour'){
-   controls.append(div('readout',t.total+' L'));
-   controls.append(palette(t.options,i=>{water=i;feedback('Tap a pipe to pour.');redraw('o'+i);},water===null?[]:[water],{unit:' L'}));
-   const pipes=div('pipe-row');
-   fills.forEach((f,i)=>{
-    const b=button(f===null?'Pipe '+(i+1):t.options[f]+' L',()=>{
-     if(water===null){feedback('Pick an amount first.');return;}
-     fills[i]=water;feedback('');redraw('p'+i);
+  addEventListener('storage',e=>{if (e.key === key) refresh(read());});
+  if ((save.story?.alchemistSearch?.rescued || save.story?.alchemistWorkshopComplete) &&
+      (!save.story?.alchemistWorkshopComplete || !save.inventory?.gardenSurveySketch)){
+    change(s => {
+      if (!state.recoverSketch(s)) return false;
+      window.WillowmereBadgeProgress?.story(s,'garden-cartographer'); return true;
     });
-    b.setAttribute('aria-label','Pipe '+(i+1)+(f===null?' empty':': '+t.options[f]+' litres'));
-    b.setAttribute('aria-pressed',String(f!==null));b.dataset.slot='p'+i;pipes.append(b);
-   });
-   controls.append(pipes);
   }
-  if(focus)Array.from(controls.querySelectorAll('[data-slot]')).find(b=>b.dataset.slot===focus)?.focus({preventScroll:true});
- }
- function interact(point){
-  if(!roomReady||!point||dialog.open)return;
-  const t=point.data;
-  if(t.id==='exit'){leave();return;}
-  if(t.id==='down'){down.click();return;}
-  if(t.id==='rescued'){
-   ringBell();setOpen({...t,title:'The alchemist',text:'Ilya’s bell rings. “You’re here to help. I thought the roots sent you.”'});return;
+  const scene = main ? null : levels[room];
+  const nav = main ? window.WillowmereWorkshopMovement : window.WillowmereWorkshopMovement.create(scene.layout);
+  const canvas = $('scene'), g = canvas.getContext('2d',{alpha:false});
+  const map = new Image(), atlas = new Image();
+  atlas.src='/assets/hero-walk-painterly-v1.webp';
+  const positionKey = key + ':workshop:' + room;
+  const cellarDoor = window.WillowmereChaseActors.exit('cellar');
+  const arrival = main ? objects[from] : room === 'cellar' && from === 'refuge' ? cellarDoor : null;
+  let saved = main ? save.alchemistWorkshopPosition : null;
+  if (!main && !from && !params.has('enter')){
+    try {saved = JSON.parse(sessionStorage.getItem(positionKey));} catch {}
   }
-  if(t.text){setOpen(t);return;}
-  if(t.id==='latch')knock();
-  nowTask=t;reset();feedback('');setOpen(t);
- }
- $('reset').onclick=()=>{reset();feedback('');redraw();};
- function finish(t,values){
-  if(!change(s=>S.solve(s,room,t.id,values))){if(t.kind==='battle'){picked.pop();redraw();}feedback('Progress could not be saved. Try again.');return;}
-  nowTask={title:t.alchemist?(t.id==='latch'?'He runs':'He runs again'):t.kind==='battle'?'The '+t.title+' flees':'Clue found',success:true,
-   text:t.id==='latch'?'He runs behind his workbench. Follow him.':t.id==='lift'?'He slips away. Try Ilya’s bell.':S.next(read(),room)?'Follow the next marker.':room==='attic'?'He marked a room behind the basement wall.':room==='cellar'?'The cellar search is complete.':'Open the refuge ahead.'};
-  $('title').textContent=nowTask.title;$('instruction').textContent=nowTask.text;
-  feedback('');redraw();$('submit').focus({preventScroll:true});
- }
- $('submit').onclick=()=>{
-  if(!nowTask)return;
-  if(nowTask.id==='rescued'){
-   const success=change(S.rescue);
-   if(success){nowTask={title:'The alchemist is safe',success:true,text:'“Thank you. I can get back to the workshop now.”'};$('title').textContent=nowTask.title;$('instruction').textContent=nowTask.text;feedback('Search completed.');redraw();}
-   else feedback('Progress could not be saved. Try again.');
-   return;
+  const spawn = arrival || saved;
+  const hero = {...(spawn && nav.walkable(spawn.x,spawn.y) ? spawn : main ? objects.spawn : scene.spawn)};
+  const faces = {north:'up',south:'down',east:'right',west:'left'};
+  hero.face = faces[hero.face] || hero.face || 'up';
+  if (from || params.has('enter')) history.replaceState(null,'', main ? './' : '?room='+room);
+  const camera = {x:hero.x,y:hero.y};
+  const height = main ? 178 : room === 'glass' ? 209 : 213;
+  const actors = window.WillowmereChaseActors.create({
+    room,nav,points:objects,from,key,
+    onAlarm:()=>change(s=>state.solve(s,'glass'))
+  });
+  const puzzles = window.WillowmereChasePuzzles, reveal = window.WillowmereChaseReveal;
+  const foreground = window.WillowmereAlchemistForeground;
+  const panel = $('discovery'), trail = $('trail'), interact = $('interact');
+  const trailTitle = document.createElement('span'); trail.append(trailTitle);
+  const hint = $('hint'), back = $('leave'), garden = $('find-garden');
+  const keys = new Set(), direction = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+  let route = [], destination = null, pointer = null, ready = false, previous = 0, zoom = .55;
+  let layers = [], nearest = null, primary = null, lastPersist = 0;
+  let toastUntil = 0, toastText = '';
+  const joystick = window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if (x || y) cancelRoute();});
+  const locationName = main ? 'Alchemist’s Workshop' : scene.name;
+  $('room-name').textContent = locationName;
+  document.title = 'Willowmere · '+locationName;
+  canvas.dataset.room = room;
+  function blocked(){return panel.open || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
+  function cancelRoute(){route = []; destination = null;}
+  function stop(){cancelRoute(); keys.clear(); joystick.reset(); pointer = null;}
+  function note(message){toastText = message; toastUntil = performance.now() + 2300;}
+  function persist(){
+    if (profiles.saveKey() !== key || !ready) return;
+    const position = {x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};
+    if (main) change(s=>{s.alchemistWorkshopPosition=position; return true;});
+    else try {sessionStorage.setItem(positionKey,JSON.stringify(position));} catch {}
   }
-  if(nowTask.text||nowTask.success){dialog.close();return;}
-  const t=nowTask, values=t.kind==='pour'?fills:['dial','drums'].includes(t.kind)?dials:picked;
-  if(values.length!==t.answer.length||values.some(x=>x===null)){feedback('Finish setting each piece first.');return;}
-  if(!S.isCorrect(t,values)){feedback(t.hint);return;}
-  finish(t,values);
- };
- $('close').onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{nowTask=null;feedback('');backFocus?.focus?.({preventScroll:true});ui();});
- addEventListener('keydown',e=>{
-  if(dialog.open)return;
-  if(K[e.key]){e.preventDefault();route=[];keys.add(e.key);}
-  if(e.key==='Enter'&&document.activeElement===canvas&&nearest){e.preventDefault();interact(nearest);}
- });
- addEventListener('keyup',e=>keys.delete(e.key));
- canvas.addEventListener('pointerdown',e=>{if(!dialog.open&&roomReady)pointer={x:e.clientX,y:e.clientY,id:e.pointerId};});
- canvas.addEventListener('pointerup',e=>{
-  if(!pointer||pointer.id!==e.pointerId)return;const start=pointer;pointer=null;
-  if(dialog.open||Math.hypot(start.x-e.clientX,start.y-e.clientY)>14)return;
-  const x=camera.x+(e.clientX-innerWidth/2)/zoom,y=camera.y+(e.clientY-innerHeight/2)/zoom;
-  route=nav.findPath(hero,{x,y})||[];
- });
- canvas.addEventListener('pointercancel',()=>{pointer=null;});
- function frame(time){
-  requestAnimationFrame(frame);
-  if(P.saveKey()!==key){location.replace('/alchemist-workshop/');return;}
-  if(!roomReady||document.hidden)return;
-  const dt=Math.min(.055,(time-(last||time))/1000);last=time;
-  if(!dialog.open){
-   let dx=stick.x,dy=stick.y;for(const k of keys){dx+=K[k][0];dy+=K[k][1];}
-   let length=Math.hypot(dx,dy),stride=0;
-   if(length)stride=224*dt*Math.min(length,1);
-   else if(route.length){
-    dx=route[0].x-hero.x;dy=route[0].y-hero.y;length=Math.hypot(dx,dy);
-    if(length<.2)route.shift();else stride=Math.min(length,238*dt);
-   }
-   if(stride){
-    if(!nav.move(hero,dx/length*stride,dy/length*stride))route=[];
-    hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'west':'east'):(dy<0?'north':'south');
-   }
+  function travel(to){
+    persist();
+    if (to === 'village' || to === 'garden'){
+      location.assign('/village-2d/' + (to === 'garden' ? '?route=garrick-cottage' : '')); return;
+    }
+    if (!state.roomOpen(read(),to)) return;
+    location.assign('./?' + (to === 'workshop' ? '' : 'room='+to+'&') + 'from='+room);
   }
-  const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
-  zoom=w<600?Math.max(.42,Math.min(.70,w/650,h/1400)):Math.max(.63,Math.min(1.02,h/1390));
-  if(annex)zoom=w<600?Math.max(.38,Math.min(.59,w/840)):zoom;
-  const hx=Math.min(nav.W/2,w/(2*zoom)),hy=Math.min(nav.H/2,h/(2*zoom));
-  camera.x=Math.max(hx,Math.min(nav.W-hx,camera.x+(hero.x-camera.x)*Math.min(1,dt*9)));
-  camera.y=Math.max(hy,Math.min(nav.H-hy,camera.y+(hero.y-camera.y)*Math.min(1,dt*9)));
-  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
-  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=annex?'#050506':'#101618';g.fillRect(0,0,w,h);
-  g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-camera.x,-camera.y);
-  g.drawImage(map,0,0,nav.W,nav.H);
-  function creature(behind){
-   const task=S.next(activeSave,room),im=foes[task?.id],point=task?locate(task.id):null;
-   if(task?.alchemist||!point||!im?.complete||!im.naturalWidth||!im.naturalHeight||(point.y<=hero.y)!==behind)return;
-   const tall=task.id==='moth'?166:211,wide=im.naturalWidth/im.naturalHeight*tall;
-   const airborne=task.id==='moth';
-   const lift=airborne?Math.sin(time*.0026)*9:tall*.021;
-   if(!airborne)window.WillowmereAppearance?.floorContact?.(g,point.x,point.y,wide*.28,.19,.26);
-   g.drawImage(im,point.x-wide/2,point.y-tall+lift,wide,tall);
+  const parentRoom = main ? 'village' : room === 'refuge' ? 'cellar' : 'workshop';
+  back.textContent = main ? '↶ Village' : room === 'refuge' ? '↶ Cellar' : '↶ Workshop';
+  back.onclick = ()=>travel(parentRoom);
+  function closeSketch(toGarden){
+    if (state.status(read()).beat === 'sketch' && !change(state.dismissSketch)) return false;
+    if (toGarden) travel('garden');
+    return true;
   }
-  creature(true);
-  const face=faceName[hero.face],appearance=window.WillowmereAppearance;
-  const phase=appearance?.walkFrame?.(hero,236)??(route.length||keys.size||stick.x||stick.y?[1,0,1,2][Math.floor(time/160)%4]:1);
-  const row=face==='up'?2:face==='down'?0:1;
-  appearance?.draw(g,{x:hero.x,y:hero.y,face,row,frame:phase,height:236,fallback:atlas,grounded:true});
-  creature(false);
-  window.WillowmereWorkshopTorch?.draw(g,hero,{width:nav.W,roomHeight:nav.H,height:236,row,frame:phase,face,now:time});
-  canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);
-  // The player position changes continuously, but progress only when a puzzle
-  // succeeds. Keep the objective in sync without reflowing DOM every frame.
-  if(!dialog.open)ui();
- }
- map.onload=()=>{roomReady=true;requestAnimationFrame(frame);};
- map.onerror=()=>{msg('This room did not load. Go back and try again.');};
- msg('Lighting the room…');
- if(annex)window.WillowmereSceneRaster.load(map,scene.art,{cacheArtwork:true});
- else map.src=scene.art;
- const music=window.WillowmereBattleMusic;
- if(music?.scene)music.scene('alchemist-workshop');
+  function openSketch(){
+    stop();
+    reveal.showSketch({actionLabel:'Go to Garrick’s Cottage',onAction:()=>closeSketch(true),onExplore:()=>closeSketch(false)});
+  }
+  garden.onclick = openSketch;
+  function openBell(){
+    stop();
+    reveal.open({
+      gardenReady:true,
+      onRescue:()=>change(s=>{
+        if (!state.rescue(s)) return false;
+        window.WillowmereBadgeProgress?.story(s,'garden-cartographer'); return true;
+      }) || ['sketch','done'].includes(state.status(read()).beat),
+      onHandoff:()=>closeSketch(true), onExplore:()=>closeSketch(false)
+    });
+  }
+  function startPuzzle(beat){
+    stop();
+    puzzles.open(beat,{
+      step:progress.step,
+      onExit:()=>{canvas.focus({preventScroll:true});},
+      onStep:next=>change(s=>state.advanceStep(s,beat,next)),
+      onSuccess:()=>{
+        if (!change(s=>state.solve(s,beat))) return false;
+        actors.escape(beat,progress.beat);
+        return true;
+      }
+    });
+  }
+  function populate(title,text,image){
+    stop();
+    $('discovery-title').textContent = title;
+    $('description').textContent = text;
+    const art = $('detail'); art.hidden = !image;
+    if (image){art.src = image; art.alt = title;}
+    $('vial-chart').hidden = true; $('choices').replaceChildren();
+    if (!panel.open) panel.showModal();
+  }
+  panel.querySelector('.dismiss').onclick=()=>panel.close();
+  panel.addEventListener('close',()=>canvas.focus({preventScroll:true}));
+  function choice(label,act){
+    const button=document.createElement('button'); button.textContent=label; button.onclick=act; $('choices').append(button);
+  }
+  function bench(){
+    if (quest.measured(read())){
+      populate('The measuring bench','Twelve millilitres of blue extract.',objects.props?.find(p=>p.id==='alembic')?.art);
+      return;
+    }
+    populate('Measure the extract','How many mL in all?');
+    const chart=$('vial-chart'); chart.hidden=false; chart.replaceChildren();
+    chart.setAttribute('role','img');chart.setAttribute('aria-label','3 vials, 4 mL in each.');
+    for (let i=0;i<quest.recipe.vials;i++){
+      const unit=document.createElement('span'), vial=document.createElement('i'); unit.className='vial-unit';
+      for (let j=0;j<quest.recipe.volume;j++){const tick=document.createElement('b');tick.className='vial-tick';vial.append(tick);}
+      unit.append(vial,quest.recipe.volume+' mL'); chart.append(unit);
+    }
+    for (const n of quest.recipe.choices) choice(n+' mL',()=>{
+      if (n!==quest.recipe.vials*quest.recipe.volume){$('description').textContent='Try again. Add the three vials.';return;}
+      if (!change(s=>quest.answer(s,n)!=='incorrect')){$('description').textContent='Could not save. Try again.';return;}
+      populate('The measuring bench','Twelve millilitres. The extract turns blue.'); choice('Step back',()=>panel.close());
+    });
+  }
+  const doors={glass:'Enter the glass room',attic:'Climb to the attic',cellar:'Go down to the cellar',refuge:'Enter the hidden room',workshop:'Back to workshop',village:'Leave workshop'};
+  const contactLabel={catch1:'Deflect the vial',catch2:'Catch the alchemist',attic:'Brace the rack',cellar:'Drain the valve',refuge:'Stop the flood',bell:'Ring Ilya’s bell'};
+  const text={
+    glass:main?'Violet light spills through the open door.':'Move your torch past the panes.',
+    catch1:'A blue vial rolls across the workshop.',catch2:'Blue drops lead behind the bench.',
+    attic:room==='attic'?'The bottle rack is tipping.':'The upstairs door swings on its hinges.',
+    cellar:room==='cellar'?'Water pours from the open valve.':'Water runs down the cellar steps.',
+    refuge:room==='refuge'?'The loose chain is blocking the grate.':'Blue water seeps under the hidden door.',bell:'The last vial trembles in his hand.',
+    sketch:'He holds out his sketch.',done:'The alchemist is safe.'
+  };
+  function unlocked(id){
+    if (id==='village' || id==='workshop' || id==='glass') return true;
+    return state.roomOpen(save,id) && actors.doorOpen(id,true)>.65;
+  }
+  function door(id,p){return {...p,id,type:'door',label:doors[id]};}
+  function contacts(){
+    const beat=progress.beat;
+    const available=main ? [
+      door('glass',objects.glass),door('attic',objects.attic),door('cellar',objects.cellar),door('village',objects.exit),
+      {...objects.bench,id:'bench',label:quest.measured(save)?'Inspect the bench':'Measure the extract',type:'bench'},
+      ...(objects.props || []).map(p=>({...p,type:'prop'}))
+    ] : [door(parentRoom,scene.bottom)];
+    if (room==='cellar' && state.roomOpen(save,'refuge')) available.push(door('refuge',cellarDoor));
+    const npcHere = (main && ['catch1','catch2'].includes(beat)) || (room===beat && ['attic','cellar','refuge'].includes(room)) || (room==='refuge' && beat==='bell');
+    if (npcHere && !actors.busy){
+      const feet=actors.target(beat);
+      if (feet) available.unshift({...feet,id:beat,type:'person',label:contactLabel[beat]});
+    }
+    return available;
+  }
+  function nextTarget(all){
+    if (actors.busy) return null;
+    const person=all.find(p=>p.type==='person'); if (person) return person;
+    const beat=progress.beat;
+    if (beat==='done' || beat==='sketch' || (room==='glass' && beat==='glass')) return null;
+    let to=parentRoom;
+    if (main) to=beat==='glass'?'glass':beat==='attic'?'attic':'cellar';
+    if (room==='cellar' && ['refuge','bell'].includes(beat)) to='refuge';
+    return all.find(p=>p.id===to);
+  }
+  function use(p){
+    if (!p || blocked() || !ready) return;
+    cancelRoute();
+    if (p.type==='door'){
+      if (!unlocked(p.id)){note('The door is locked.'); return;}
+      travel(p.id);return;
+    }
+    if (p.type==='bench'){bench();return;}
+    if (p.type==='prop'){populate(p.label,p.text,p.art);return;}
+    if (p.type==='person' && !actors.busy && p.id===state.status(read()).beat){
+      hero.face=Math.abs(hero.x-p.x)>35?(hero.x>p.x?'left':'right'):(hero.y>p.y?'up':'down');
+      if (p.id==='bell') openBell(); else startPuzzle(p.id);
+    }
+  }
+  function approach(p){
+    if (!p || blocked()) return;
+    const person=p.type==='person', distance=Math.hypot(p.x-hero.x,p.y-hero.y);
+    if (person ? distance>70 && distance<=114 && Math.abs(hero.x-p.x)>=60 : distance<76){use(p);return;}
+    // Approach the speaker's side. In the narrow loft a diagonal or a step below
+    // him may be the only spot wide enough for both painted figures.
+    const options=person ? [[-100,10],[100,10],[-78,53],[78,53],[-55,82],[55,82],[0,97],[0,-97]]
+      .map(([dx,dy])=>({x:p.x+dx,y:p.y+dy})).filter(q=>nav.walkable(q.x,q.y))
+      .sort((a,b)=>Math.abs(b.x-p.x)-Math.abs(a.x-p.x) ||
+        Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y)) : [p];
+    for (const stopAt of options){
+      const path=nav.findPath(hero,stopAt);
+      if (path){route=path;destination={point:p,stopAt};return;}
+    }
+    if (distance<117) use(p);
+  }
+  trail.onclick=()=>approach(primary);
+  interact.onclick=()=>{if (nearest?.type==='person') approach(nearest); else use(nearest);};
+  function updateHud(w,h,now){
+    const all=contacts(); primary=nextTarget(all);
+    const near=all.map(p=>({p,d:Math.hypot(p.x-hero.x,p.y-hero.y)})).filter(a=>a.d<=(a.p.type==='person'?115:89));
+    nearest=near.find(a=>a.p.type==='person')?.p || near.sort((a,b)=>a.d-b.d)[0]?.p || null;
+    const busy=blocked(), guide=primary && !busy && nearest?.id!==primary.id;
+    interact.hidden=busy || !nearest;
+    if (nearest){
+      const locked=nearest.type==='door' && ['attic','cellar'].includes(nearest.id) && !unlocked(nearest.id);
+      const label=locked?(nearest.id==='attic'?'Attic · locked':'Cellar · locked'):nearest.label;
+      if(interact.textContent!==label) interact.textContent=label;
+      interact.dataset.place=nearest.id;
+    } else delete interact.dataset.place;
+    trail.hidden=!guide;
+    if (guide){
+      let x=(primary.x-camera.x)*zoom+w/2,y=(primary.y-camera.y)*zoom+h/2+6;
+      let marker=primary.type==='person'?'Alchemist':primary.id==='glass'?'Violet glass':primary.id==='attic'?'Attic stairs':primary.id==='cellar'?'Cellar steps':primary.id==='refuge'?'Hidden door':'Workshop door';
+      const margin=57;
+      if (x<margin) marker='‹ '+marker;
+      else if (x>w-margin) marker+=' ›';
+      else if (y<114) marker='↑ '+marker;
+      else if (y>h-141) marker+=' ↓';
+      if (trailTitle.textContent!==marker) trailTitle.textContent=marker;
+      trail.style.left=Math.max(margin,Math.min(w-margin,x))+'px';
+      trail.style.top=Math.max(112,Math.min(h-141,y))+'px';
+      trail.dataset.place=primary.id; trail.setAttribute('aria-label',primary.label);
+    } else delete trail.dataset.place;
+    const showGarden=!!save.story?.alchemistWorkshopComplete && !!save.inventory?.gardenSurveySketch;
+    garden.hidden=busy || !showGarden || (!main && !(room==='refuge' && progress.beat==='sketch'));
+    const line=now<toastUntil?toastText:actors.busy?'':text[progress.beat];
+    if (hint.textContent!==line) hint.textContent=line;
+  }
+  addEventListener('keydown',e=>{
+    if (blocked()) return;
+    if (direction[e.key]){e.preventDefault();cancelRoute();keys.add(e.key);}
+    if (e.key==='Enter' && document.activeElement===canvas && nearest){e.preventDefault();interact.click();}
+  });
+  addEventListener('keyup',e=>keys.delete(e.key));
+  addEventListener('blur',stop);
+  document.addEventListener('visibilitychange',()=>{stop();if(document.hidden) persist();previous=performance.now();});
+  addEventListener('pagehide',persist);
+  canvas.onpointerdown=e=>{if (!blocked() && ready) pointer={x:e.clientX,y:e.clientY,id:e.pointerId};};
+  canvas.onpointercancel=()=>{pointer=null;};
+  canvas.onpointerup=e=>{
+    const start=pointer;pointer=null;
+    if (!start || e.pointerId!==start.id || blocked() || Math.hypot(start.x-e.clientX,start.y-e.clientY)>14) return;
+    const point={x:camera.x+(e.clientX-innerWidth/2)/zoom,y:camera.y+(e.clientY-innerHeight/2)/zoom};
+    const all=contacts();
+    const clicked=all.find(p=>p.type==='person' && Math.abs(p.x-point.x)<57 && point.y>p.y-height && point.y<p.y+30)
+      || all.find(p=>Math.hypot(p.x-point.x,p.y-point.y)<56);
+    if (clicked){approach(clicked);return;}
+    destination=null;route=nav.findPath(hero,point) || [];
+  };
+  function walk(dt,now){
+    let dx=joystick.x,dy=joystick.y;
+    for (const k of keys){dx+=direction[k][0];dy+=direction[k][1];}
+    let length=Math.hypot(dx,dy), stride=0;
+    if (length) stride=285*dt*Math.min(1,length);
+    else if (route.length){
+      dx=route[0].x-hero.x;dy=route[0].y-hero.y;length=Math.hypot(dx,dy);
+      if (length<.5) route.shift(); else stride=Math.min(length,285*dt);
+    }
+    if (stride){
+      if (!nav.move(hero,dx/length*stride,dy/length*stride)) cancelRoute();
+      hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+      if (now-lastPersist>4500){lastPersist=now;persist();}
+    }
+    if (destination && (!route.length || Math.hypot(hero.x-destination.stopAt.x,hero.y-destination.stopAt.y)<4)){
+      const p=destination.point;cancelRoute();
+      if (Math.hypot(hero.x-p.x,hero.y-p.y)<(p.type==='person'?117:85)) use(p);
+    }
+  }
+  function frame(now){
+    requestAnimationFrame(frame);
+    if (profiles.saveKey()!==key){location.replace('./');return;}
+    if (!ready || document.hidden) return;
+    const dt=Math.max(0,Math.min(.06,(now-(previous||now))/1000));previous=now;
+    const active=!blocked();if (active) walk(dt,now);
+    actors.tick({beat:progress.beat,dt,now,hero,active:active&&!blocked()});
+    const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
+    zoom=main ? Math.min(w/937,h/1420,.88) : Math.max(.39,Math.min(.85,Math.max(w/840,h/1510)));
+    const halfX=Math.min(nav.W/2,w/(2*zoom)),halfY=Math.min(nav.H/2,h/(2*zoom));
+    camera.x=Math.max(halfX,Math.min(nav.W-halfX,camera.x+(hero.x-camera.x)*Math.min(1,dt*10)));
+    camera.y=Math.max(halfY,Math.min(nav.H-halfY,camera.y+(hero.y-camera.y)*Math.min(1,dt*10)));
+    if (canvas.width!==Math.round(w*dpr) || canvas.height!==Math.round(h*dpr)){
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+    }
+    g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#101310';g.fillRect(0,0,w,h);
+    g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-camera.x,-camera.y);
+    g.drawImage(map,0,0,nav.W,nav.H);
+    if (main) foreground.doors(g,layers,{
+      attic:actors.doorOpen('attic',state.roomOpen(save,'attic')),
+      cellar:actors.doorOpen('cellar',state.roomOpen(save,'cellar'))
+    },now);
+    const face=hero.face,row=face==='up'?2:face==='down'?0:1;
+    const pose=window.WillowmereAppearance.walkFrame(hero,height);
+    const view={hero,camera,zoom,time:now,height,face,row,frame:pose,atlas,w,h};
+    actors.behind(g,view);
+    function paintPerson(){
+      actors.actor(g,view);
+      if (main && Number.isFinite(actors.feetY) && actors.position) foreground.draw(g,layers,actors.position,height,height);
+    }
+    if (actors.feetY<=hero.y) paintPerson();
+    const paintedHero={x:hero.x+actors.dodgeX,y:hero.y};
+    window.WillowmereAppearance.draw(g,{...paintedHero,face,row,frame:pose,height,fallback:atlas,grounded:true});
+    if (main) foreground.draw(g,layers,paintedHero,height,height);
+    if (actors.feetY>hero.y) paintPerson();
+    g.save();g.globalAlpha=room==='glass'?.42:main?.35:.7;
+    window.WillowmereWorkshopTorch.draw(g,paintedHero,{width:nav.W,roomHeight:nav.H,height,row,frame:pose,face,now});
+    g.restore();actors.front(g,view);
+    canvas.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);canvas.dataset.camera=Math.round(camera.x)+','+Math.round(camera.y);
+    canvas.dataset.zoom=zoom;canvas.dataset.beat=progress.beat;
+    updateHud(w,h,now);
+  }
+  let paintingRequest, doorRequest;
+  async function loadPainting(){
+    $('retry-painting').hidden=true;hint.textContent='Lighting the room…';
+    // Keep successful artwork while retrying the resource that actually failed.
+    paintingRequest ||= new Promise((resolve,reject)=>{
+      map.onload=resolve;map.onerror=reject;
+      if (main || room==='glass') window.WillowmereSceneRaster.load(map,main?'./scene-raster.json':scene.art,{cacheArtwork:true});
+      else map.src=scene.art;
+    }).catch(error=>{paintingRequest=null;throw error;});
+    if (main) doorRequest ||= foreground.loadDoors().catch(error=>{doorRequest=null;throw error;});
+    try{
+      const [,leaves]=await Promise.all([paintingRequest,doorRequest]);
+      if (ready) return;
+      if (main){layers=foreground.makeLayers(map);layers.leaves=leaves;}
+      ready=true;requestAnimationFrame(frame);
+      if (room==='refuge' && progress.beat==='sketch') openSketch();
+    }catch{
+      hint.textContent='The room didn’t load. Try again or return to the village.';$('retry-painting').hidden=false;
+    }
+  }
+  $('retry-painting').onclick=loadPainting;
+  window.WillowmereBattleMusic?.scene?.('alchemist-workshop');
+  loadPainting();
 })();

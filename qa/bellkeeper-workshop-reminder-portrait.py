@@ -46,8 +46,7 @@ def check(browser, base, width, height, sister, finished):
             localStorage.setItem({json.dumps(KEY)},{json.dumps(json.dumps(state))});
         }}""")
         page.goto(base + '/forest-cottage/', wait_until='domcontentloaded', timeout=45000)
-        clue = ('Ilya is safe.' if finished else 'Find your sister’s sketch at the Workshop.' if sister
-                else 'Take Ilya’s bell to the Workshop.')
+        clue = 'Ilya is safe.' if finished else 'Take Ilya’s bell to the Workshop.'
         expect(page.locator('#hint')).to_have_text(clue, timeout=25000)
         page.get_by_role('button', name='Talk to Ilya Thorn', exact=True).tap()
         dialog = page.locator('#dialog-shade')
@@ -59,8 +58,10 @@ def check(browser, base, width, height, sister, finished):
             expect(workshop).to_be_visible()
             expect(workshop).to_be_in_viewport()
             assert workshop.bounding_box()['height'] >= 44
-            line = 'Your sister left a sketch at the Workshop.' if sister else 'Take my bell to the Workshop.'
-            expect(dialog.get_by_text(line, exact=True)).to_be_visible()
+            expect(dialog.get_by_text('Take my bell to the Workshop.', exact=True)).to_be_visible()
+            if sister:
+                dialog.get_by_role('button', name='Ask about the compass').tap()
+                expect(dialog.get_by_text('Your sister left a sketch at the Alchemist’s Workshop.', exact=True)).to_be_visible()
             if folder := os.getenv('WM_ILYA_SHOTS'):
                 page.screenshot(path=Path(folder) / f'{width}-sister-{sister}.png')
             workshop.tap()

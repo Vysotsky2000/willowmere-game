@@ -1,47 +1,72 @@
-/* Native foreground silhouettes. The base painting is unchanged. These
- * independently transparent canvases never sample the room's open floor. */
+/* Each path is traced on the new native painting and rasterised once to alpha.
+ * Separate walkable floor geometry follows the lower edges in room-layout.js. */
 (function(root){
-'use strict';
-const W=1024,H=1536;
-const p=(id,depth,box,...paths)=>({id,depth,box,paths});
-const CUTOUTS=[
- p('workbench',410,[325,175,692,411],
-   'M 337 243 L 372 242 L 373 236 L 372 208 L 376 201 L 377 190 L 379 181 L 382 192 L 382 201 L 386 208 L 387 231 L 393 236 L 392 243 L 402 243 L 402 234 Q 403 228 407 224 L 406 219 L 409 213 L 420 212 L 422 218 L 420 226 L 426 234 L 426 242 L 458 240 L 457 230 L 462 224 L 460 219 L 462 213 L 471 212 L 475 217 L 473 225 L 478 231 L 478 241 L 493 241 Q 500 232 511 223 L 513 202 L 510 196 L 513 190 L 512 185 L 515 179 L 526 179 L 532 182 L 532 188 L 529 191 L 535 195 L 530 202 L 531 222 Q 543 226 552 240 L 565 240 L 566 227 L 572 220 L 571 214 L 574 208 L 581 209 L 583 214 L 581 220 L 587 227 L 587 241 L 606 242 L 613 235 L 618 233 L 624 237 L 623 242 L 641 242 L 642 218 L 645 212 L 646 202 L 649 192 L 651 203 L 651 213 L 655 216 L 655 242 L 689 242 L 691 311 L 679 315 L 678 404 L 675 409 L 653 410 L 651 367 L 571 367 L 570 374 L 559 375 L 559 367 L 467 367 L 466 375 L 454 375 L 454 367 L 395 367 L 393 373 L 376 366 L 373 409 L 347 409 L 346 355 L 342 354 L 340 350 L 336 352 L 334 347 L 330 347 L 328 343 L 328 316 L 332 290 L 336 284 Z'),
- p('west-pilaster',320,[35,4,138,321],
-   'M 41 7 L 137 8 L 136 316 L 132 319 L 54 319 L 50 314 L 48 287 L 48 268 L 47 247 L 48 224 L 50 217 L 48 206 L 49 166 L 46 142 L 46 118 L 44 102 L 44 80 L 41 71 Z'),
- p('east-pilaster',320,[887,4,987,322],
-   'M 890 8 L 981 7 L 984 33 L 983 83 L 981 119 L 978 150 L 978 178 L 978 218 L 980 244 L 976 255 L 976 278 L 974 312 L 967 317 L 918 318 L 894 318 L 889 313 L 889 87 Z'),
- p('south-wall-west',1536,[24,1419,398,1536],
-   'M 26 1433 L 46 1430 L 69 1432 L 81 1427 L 91 1428 L 98 1425 L 105 1427 L 114 1422 L 122 1425 L 132 1425 L 139 1421 L 145 1426 L 155 1424 L 163 1428 L 174 1427 L 183 1430 L 194 1433 L 224 1433 L 251 1432 L 283 1434 L 315 1433 L 356 1433 L 395 1431 L 397 1536 L 26 1536 Z'),
- p('south-wall-east',1536,[625,1420,994,1536],
-   'M 627 1434 L 675 1432 L 714 1433 L 729 1432 L 755 1433 L 784 1433 L 802 1431 L 816 1427 L 826 1425 L 832 1421 L 844 1424 L 852 1424 L 858 1421 L 869 1424 L 878 1427 L 885 1423 L 899 1425 L 907 1429 L 928 1432 L 951 1432 L 966 1430 L 992 1432 L 992 1536 L 625 1536 Z'),
- p('south-arched-door',1536,[340,1302,679,1536],
-   'M 341 1536 L 341 1446 L 345 1429 L 349 1419 L 357 1410 L 362 1400 L 367 1397 L 370 1386 L 387 1372 L 405 1365 L 417 1358 L 427 1344 L 436 1336 L 450 1326 L 461 1320 L 474 1316 L 487 1308 L 499 1305 L 516 1304 L 533 1307 L 545 1311 L 560 1317 L 573 1324 L 583 1331 L 593 1342 L 606 1355 L 619 1366 L 633 1369 L 645 1378 L 651 1388 L 655 1400 L 664 1407 L 671 1419 L 677 1438 L 678 1536 L 572 1536 L 571 1519 L 451 1519 L 450 1536 Z'),
- p('west-wall',1536,[0,0,53,1536],
-  'M 0 0 L 34 0 L 37 36 L 40 61 L 42 110 L 41 155 L 44 187 L 46 211 L 44 255 L 47 286 L 46 319 L 49 347 L 46 382 L 45 412 L 47 453 L 45 483 L 46 532 L 46 573 L 43 613 L 46 649 L 47 688 L 44 737 L 46 778 L 46 819 L 49 850 L 44 888 L 46 931 L 45 979 L 46 1022 L 44 1068 L 46 1117 L 46 1162 L 45 1201 L 47 1238 L 46 1273 L 47 1311 L 47 1354 L 47 1399 L 48 1429 L 46 1460 L 48 1512 L 46 1536 L 0 1536 Z'),
- p('east-wall',1536,[967,0,1024,1536],
-  'M 990 0 L 1024 0 L 1024 1536 L 977 1536 L 977 1511 L 977 1472 L 977 1433 L 975 1401 L 977 1355 L 974 1311 L 976 1271 L 975 1233 L 974 1190 L 976 1155 L 977 1112 L 978 1071 L 976 1026 L 976 982 L 976 935 L 978 889 L 976 854 L 975 817 L 976 780 L 977 736 L 978 694 L 977 651 L 978 608 L 976 573 L 976 543 L 978 509 L 977 475 L 978 443 L 977 411 L 977 374 L 976 338 L 978 301 L 977 266 L 980 227 L 982 197 L 980 165 L 981 129 L 982 100 L 984 69 L 986 48 L 986 18 Z'),
-];
-function makeLayers(image,factory){
- if(!image||(image.naturalWidth||image.width)!==W||(image.naturalHeight||image.height)!==H)
-  throw new Error('Expected the native Alchemist workshop painting (1024×1536)');
- const canvas=factory||((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
- return CUTOUTS.map(item=>{
-  const [x,y,right,bottom]=item.box,c=canvas(right-x,bottom-y),g=c.getContext('2d');
-  g.translate(-x,-y);
-  g.clip(new Path2D(item.paths.join(' ')),'evenodd');g.drawImage(image,0,0);
-  return {id:item.id,depth:item.depth,x,y,right,bottom,canvas:c};
- }).sort((a,b)=>a.depth-b.depth);
-}
-function canDraw(item,hero,height=270,width=220){
- return hero.y<=item.depth&&hero.y>=item.y&&hero.y-height<=item.bottom&&
-  hero.x+width/2>=item.x&&hero.x-width/2<=item.right;
-}
-function draw(ctx,layers,hero,height,width){
- for(const item of layers)if(canDraw(item,hero,height,width))ctx.drawImage(item.canvas,item.x,item.y);
-}
-function drawMask(ctx,layers){for(const item of layers)ctx.drawImage(item.canvas,item.x,item.y);}
-const api={CUTOUTS,makeLayers,canDraw,draw,drawMask};
-root.WillowmereAlchemistForeground=api;
-if(typeof module==='object'&&module.exports)module.exports=api;
+ 'use strict';
+ const W=1024,H=1536;
+ const cut=(id,depth,box,path)=>({id,depth,box,path});
+ const CUTOUTS=[
+  cut('west-counter-back',841,[52,534,227,842],
+   'M56 542 L219 535 L223 538 L223 550 L220 579 L221 598 L219 625 L216 652 L215 675 L213 693 L211 710 L209 733 L207 746 L205 766 L199 796 L192 835 L180 839 L54 812 Z'),
+  cut('west-counter-middle',1040,[23,774,198,1042],
+   'M26 775 L194 780 L191 802 L188 827 L183 853 L181 876 L177 892 L176 915 L170 940 L165 962 L161 987 L154 1013 L151 1037 L35 1036 Z'),
+  cut('west-counter-end',1261,[22,1008,155,1263],
+   'M24 1010 L152 1014 L148 1036 L145 1061 L139 1089 L134 1112 L130 1136 L124 1161 L120 1189 L115 1210 L112 1232 L106 1251 L103 1261 L87 1259 L72 1249 L68 1237 L55 1225 L46 1208 L37 1178 Z'),
+  cut('front-west-rail',1452,[25,1241,373,1460],
+   'M27 1250 L43 1243 L58 1243 L75 1250 L91 1254 L102 1264 L112 1274 L160 1275 L203 1277 L248 1277 L289 1278 L318 1277 L323 1263 L334 1262 L341 1263 L355 1262 L364 1264 L367 1268 L367 1296 L366 1301 L368 1340 L369 1378 L370 1401 L369 1432 L367 1448 L324 1448 L303 1447 L297 1439 L46 1439 Z'),
+  cut('front-east-rail',1452,[647,1243,994,1460],
+   'M650 1447 L651 1424 L649 1417 L650 1399 L652 1384 L652 1345 L653 1321 L653 1303 L654 1281 L654 1265 L659 1262 L669 1263 L692 1262 L699 1264 L702 1277 L726 1277 L759 1276 L810 1275 L858 1276 L899 1273 L916 1271 L911 1252 L923 1246 L940 1245 L957 1253 L977 1264 L990 1273 L985 1439 L703 1440 L699 1446 Z')
+ ];
+ const leafInfo=[
+  {id:'attic',source:[5,5,125,270],x:217,y:151,hinge:221,far:339,lock:[316,309]},
+  {id:'cellar',source:[177,5,118,280],x:735,y:257,hinge:847,far:740,lock:[758,408]}
+ ];
+ function makeLayers(image,factory){
+  if(!image||(image.naturalWidth||image.width)!==W||(image.naturalHeight||image.height)!==H)
+   throw new Error('Expected the native 1024×1536 workshop painting');
+  const make=factory||((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;});
+  const layers=CUTOUTS.map(({id,depth,box,path})=>{
+   const [x,y,right,bottom]=box,canvas=make(right-x,bottom-y),ctx=canvas.getContext('2d');
+   ctx.translate(-x,-y);ctx.clip(new Path2D(path));ctx.drawImage(image,0,0);
+   return {id,depth,x,y,right,bottom,canvas};
+  });
+  layers.open={};layers.lastTime=0;
+  return layers;
+ }
+ function loadDoors(){
+  return new Promise((resolve,reject)=>{
+   const image=new Image();
+   image.onload=()=>resolve(image);image.onerror=reject;
+   image.src='./chase-door-leaves.svg';
+  });
+ }
+ function doors(ctx,layers,state={},now=0){
+  if(!layers.leaves?.complete||!layers.leaves.naturalWidth)return;
+  const dt=Math.max(0,Math.min(80,now-layers.lastTime))/1000;
+  layers.lastTime=now;
+  for(const p of leafInfo){
+   const target=Math.max(0,Math.min(1,Number(state[p.id])||0));
+   // On initial paint a previously unlocked door is already ajar. During an escape it swings.
+   const was=layers.open[p.id]??target,open=layers.open[p.id]=was+Math.sign(target-was)*Math.min(Math.abs(target-was),dt*2.7);
+   const [sx,sy,w,h]=p.source;
+   ctx.save();ctx.translate(p.hinge,0);
+   ctx.transform(1-open*.79,-open*34/(p.far-p.hinge),0,1,0,0);
+   ctx.drawImage(layers.leaves,sx,sy,w,h,p.x-p.hinge,p.y,w,h);
+   if(open<.15){
+    ctx.globalAlpha*=1-open/.15;
+    ctx.drawImage(layers.leaves,311,15,70,80,p.lock[0]-p.hinge-19,p.lock[1]-8,35,40);
+   }
+   ctx.restore();
+  }
+ }
+ function canDraw(item,hero,height=180,width=105){
+  return hero.y<=item.depth&&hero.y>=item.y&&hero.y-height<item.bottom&&
+   hero.x+width/2>=item.x&&hero.x-width/2<=item.right;
+ }
+ function draw(ctx,layers,hero,height,width){
+  for(const item of layers)if(canDraw(item,hero,height,width))ctx.drawImage(item.canvas,item.x,item.y);
+ }
+ function drawMask(ctx,layers){for(const item of layers)ctx.drawImage(item.canvas,item.x,item.y);}
+ const api={CUTOUTS,makeLayers,loadDoors,canDraw,doors,draw,drawMask};
+ root.WillowmereAlchemistForeground=api;
+ if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

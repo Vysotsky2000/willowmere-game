@@ -160,11 +160,11 @@
         return goal('Read the journal on the workbench.', 'bellRoom',
           'I need to find Ilya’s journal', 'His workbench is at the back left of the cottage. Look there for his book.');
       case 'alchemistWorkshop':
-        return goal('Measure the extract at the bench.', 'alchemist',
-          'I need to measure the extract', 'Count the vials on the bench. Add the amount in each one.');
+        return goal(campaign.workshopLead(save), 'alchemist',
+          'I need to find the alchemist', 'Take Ilya’s little bell with you. The alchemist knows its sound.');
       case 'gardenRoots':
-        if (!campaign.canEnter(save, 'gardenRoots')) return goal('Read the survey sketch at the bench.', 'alchemist',
-          'I need the garden sketch', 'Go back to the alchemist’s bench. You can pick up your sketch there.', 'Alchemist’s Workshop');
+        if (!campaign.canEnter(save, 'gardenRoots')) return goal('Return to the Workshop for the survey sketch.', 'alchemist',
+          'I need the garden sketch', 'Your sketch is still at the Workshop. It shows the way to Garrick’s cottage.', 'Alchemist’s Workshop');
         return goal('Count the root marks under the garden wall.', 'garrick',
           'I need to count the root marks', 'Look for the steps under Garrick’s wall. Down there, count one stone at a time.');
       default:
