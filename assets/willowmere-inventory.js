@@ -8,6 +8,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const STOCK=[
+    {id:'wooden-shield',slot:'shield',name:'Wooden shield',cost:12,picture:'/assets/wooden-shield-v1.svg',detail:'Equip to block attacks with math.'},
     {id:'stone-sword',slot:'weapon',name:'Stone sword',cost:65,rank:1,detail:'Crude but sharper than a wooden practice blade.'},
     {id:'copper-sword',slot:'weapon',name:'Copper sword',cost:115,rank:1,detail:'Soft metal; a little better balanced than stone.'},
     {id:'worn-iron',slot:'weapon',name:'Worn iron sword',cost:190,rank:2,detail:'Pitted, serviceable iron. Torren must repair the rack first.',quest:true},
@@ -46,6 +47,7 @@
     {name:'Mail armour',detail:'Reduces incoming damage by half a heart.',guard:2}
   ];
   const SLOTS=[
+    {id:'shield',name:'Shield',symbol:'⛨'},
     {id:'weapon',name:'Weapon',symbol:'⚔'},
     {id:'torso',name:'Body armour',symbol:'⛨'},
     {id:'helm',name:'Head',symbol:'♜'},
@@ -117,6 +119,9 @@
     const item=itemById(wornId(s,'weapon'));
     return item?.damage??WEAPONS[item?.rank??0].damage;
   }
+  // Possession alone never enables a block. Read both historical equipment
+  // fields through the same ownership-checked rule used by Pack and Torren.
+  function hasEquippedShield(s){return wornId(s,'shield')!==null;}
   function ownedGear(s){
     const gear=[...WEAPONS.map((_,i)=>itemById('legacy-weapon-'+i)).filter(i=>owns(s,i.id)),
       ...ARMOUR.map((_,i)=>itemById('legacy-torso-'+i)).filter(i=>owns(s,i.id)),
@@ -201,5 +206,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,hasEquippedShield,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });

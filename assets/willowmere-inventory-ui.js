@@ -67,7 +67,7 @@
     return '<article class="wmi-slot"><span class="wmi-symbol" aria-hidden="true">'+slot.symbol+'</span><div><small>'+esc(slot.name)+'</small><strong>'+equipped+'</strong></div>'+(empty?'<button type="button" data-wmi-unequip="'+esc(slot.id)+'">Remove</button>':'')+'</article>';
   }
   function gearRow(item,s,c){
-    const badge=item.equipped?'':
+    const badge=item.equipped?(item.slot==='shield'?'<button type="button" data-wmi-unequip="shield">Remove</button>':''):
       '<button type="button" data-wmi-equip="'+esc(item.id)+'">Equip</button>';
     return '<article class="wmi-item wc-gear-row">'+cabinet.tile(item,c.shelf)+badge+'</article>';
   }
@@ -129,7 +129,7 @@
       if(dressingRoom)dressingRoom.show(content,s,I,nameFor(s),dressingFrom);
       else{
         content.textContent='Opening the Dressing Room…';
-        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs?v=greatswords1').then(module=>{
+        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs?v=regular-shields1').then(module=>{
           dressingRoom=module;
           if(!veil.hidden&&tab==='dressing')render();
         }).catch(()=>{
@@ -147,8 +147,8 @@
     }else if(tab==='bag'){
       const sections=I.SLOTS.map(slot=>{
         const items=owned.filter(item=>item.slot===slot.id);
-        if(!items.length)return '';
-        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('');
+        if(!items.length)return slot.id==='shield'?'<h3>Shield</h3>'+slotRow(s,slot)+'<p class="wmi-shield-help">Equip to block attacks with math.</p>':'';
+        return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('')+(slot.id==='shield'?'<p class="wmi-shield-help">Equip to block attacks with math.</p>':'');
       }).join('');
       content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else if(tab==='badges'){

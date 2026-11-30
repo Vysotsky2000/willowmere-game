@@ -76,7 +76,7 @@ test('quest discoveries are passive and unknown future flags remain visible',()=
 
 test('all saved shop items exist in one shared catalogue, with matching slots',()=>{
  const ids=I.STOCK.map(item=>item.id);
- assert.equal(ids.length,16);
+ assert.equal(ids.length,17);
  assert.equal(new Set(ids).size,ids.length);
  for(const item of I.STOCK){
   assert.ok(I.SLOTS.some(slot=>slot.id===item.slot),item.id);
@@ -84,6 +84,51 @@ test('all saved shop items exist in one shared catalogue, with matching slots',(
  }
  assert.match(source('shop/index.html'),/const stock=window.WillowmereInventory.STOCK/);
  assert.match(source('shop/index.html'),/window.WillowmereInventory.equip\(s,id\)/);
+});
+
+test('wooden shield is affordable stock, and only an owned, equipped shield enables blocks',()=>{
+ const shield=I.itemById('wooden-shield');
+ assert.equal(shield.cost,12);
+ assert.equal(shield.quest,undefined,'available without repairing the high-tier racks');
+ assert.equal(shield.slot,'shield');
+ assert.equal(shield.detail,'Equip to block attacks with math.');
+ assert(I.SLOTS.some(slot=>slot.id==='shield'));
+ const save={weapon:2,armor:1,gold:38,shopOwned:{'wooden-shield':true,'hobnail-boots':true},
+  shopEquip:{boots:'hobnail-boots'},equipment:{boots:'hobnail-boots'},story:{outfitterQuestComplete:true},inventory:{lockpickTools:true}};
+ assert.equal(I.hasEquippedShield(save),false,'owning the shield is not enough');
+ assert(I.equip(save,'wooden-shield'));
+ assert.equal(I.hasEquippedShield(save),true);
+ assert.equal(save.shopEquip.shield,'wooden-shield');
+ assert.equal(save.equipment.shield,'wooden-shield');
+ const restored=JSON.parse(JSON.stringify(save));
+ assert.equal(I.hasEquippedShield(restored),true,'shield remains equipped after reloading');
+ assert(I.unequip(restored,'shield'));
+ assert.equal(I.hasEquippedShield(restored),false);
+ assert.equal(I.owns(restored,'wooden-shield'),true,'removing the shield keeps it in Pack');
+ assert.equal(restored.shopEquip.shield,undefined);
+ assert.equal(restored.equipment.shield,undefined);
+ for(const field of ['weapon','armor','gold','story','inventory'])assert.deepEqual(restored[field],save[field],field+' survives shield changes');
+ assert.equal(I.wornId(restored,'boots'),'hobnail-boots');
+ assert(I.equip(restored,'wooden-shield'),'can equip the same shield again without paying');
+ assert.equal(restored.gold,38);
+});
+
+test('old saves and stale shield fields never invent a shield or change existing gear',()=>{
+ const old={weapon:3,armor:2,equipment:{helm:'dented-helm'},shopOwned:{'dented-helm':true},story:{cottageComplete:true}};
+ const before=JSON.stringify(old);
+ assert.equal(I.hasEquippedShield(old),false);
+ assert.equal(I.wornId(old,'helm'),'dented-helm');
+ assert.equal(JSON.stringify(old),before,'reading the new slot does not migrate or rewrite an old save');
+ for(const save of [null,undefined,{},
+  {shopEquip:{shield:'wooden-shield'}},
+  {equipment:{shield:'wooden-shield'}},
+  {shopOwned:{'wooden-shield':true},shopEquip:{shield:'not-a-shield'}},
+  {shopOwned:{'copper-sword':true},shopEquip:{shield:'copper-sword'}}]){
+  assert.equal(I.hasEquippedShield(save),false);
+ }
+ const legacyExtra={shopOwned:{'wooden-shield':true},equipment:{shield:'wooden-shield'}};
+ assert.equal(I.hasEquippedShield(legacyExtra),true,'both supported equipment fields use the same ownership rule');
+ assert.equal(I.equip({},'wooden-shield'),false,'cannot equip an unowned shield');
 });
 
 test('shared inventory controls are available in overworld, interiors, shop and combat',()=>{

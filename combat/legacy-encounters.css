@@ -18,3 +18,29 @@
 .legacy-shield-frame strong{font:700 13px system-ui}
 .legacy-shield-frame p{margin:1px 0;font:800 clamp(28px,8vw,42px)/1.1 Georgia,serif;color:#fff1c5;text-shadow:0 2px 3px #141818}
 .legacy-shield-answers button{border:1px solid #bfa27a;border-radius:9px;background:#293f41;color:#ffebbf;min-height:48px;font:800 22px system-ui;touch-action:manipulation}
+.regular-shield{position:relative;padding:10px 12px 8px;border-color:#b38a55;border-radius:9px;background:linear-gradient(155deg,#291f18f2,#0e191df5);box-shadow:0 7px 25px #03080bc4,inset 0 1px #e2bc7422}
+.regular-shield .legacy-shield-frame{width:100%;padding:0 0 8px;border:0;border-radius:0;box-shadow:none;background:none}
+.regular-shield .legacy-shield-frame strong{display:block;color:#f2ce8e;font:750 18px/1.2 Georgia,serif;margin-bottom:3px}
+.regular-shield .legacy-shield-frame p{font-size:clamp(32px,8.5vw,44px);line-height:1.15}
+.regular-shield .legacy-shield-answers{gap:8px}
+.regular-shield .legacy-shield-answers button{min-height:56px;font-size:28px;background:linear-gradient(160deg,#514333,#272c28);border-color:#bb9968;border-radius:6px}
+.regular-shield .legacy-shield-answers button:not(:disabled):active{background:#6d6748}
+.regular-shield .legacy-settings{font-size:14px;padding-top:6px;gap:6px}
+.regular-shield .legacy-settings button{background:#17272b;font-size:14px;min-height:44px}
+.shield-countdown{height:4px;background:#554631;border-radius:2px;margin-top:5px;overflow:hidden}
+.shield-countdown i{display:block;height:100%;background:#e6bd78;transform-origin:left;transition:transform .12s linear}
+.regular-shield[data-result=blocked]{border-color:#d4dba2;box-shadow:0 0 18px #dcc58b44}
+.regular-shield[data-result=wrong],.regular-shield[data-result=expired]{border-color:#bb795e}
+@media(max-width:359px){
+ body:has(#battle[data-regular=true]:not(.is-rat-pack)) #battle-music-button{top:94px!important;min-height:40px!important;padding:6px 10px!important;font-size:12px!important}
+ .battle[data-regular=true]:not(.is-rat-pack) .battle-message{top:145px!important}
+}
+@media(max-height:720px){
+ .regular-shield{padding:7px 9px 6px}
+ .regular-shield .legacy-shield-frame{padding-bottom:6px}
+ .regular-shield .legacy-shield-frame strong{font-size:16px;margin:0}
+ .regular-shield .legacy-shield-frame p{font-size:32px}
+ .regular-shield .legacy-shield-answers button{min-height:48px;font-size:26px}
+ .regular-shield .legacy-settings{font-size:13px;padding-top:3px}
+ .regular-shield .legacy-settings button{font-size:13px}
+}

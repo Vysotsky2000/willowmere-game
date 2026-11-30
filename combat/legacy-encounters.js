@@ -1,5 +1,5 @@
-/* Optional old-game mechanics, confined to two authored story encounters.
- * These interactions never write saves, award experience or change damage. */
+/* Retained authored mechanics, with the same timed shield interaction shared
+ * by equipped shields. These interactions never write saves or change damage. */
 (function(root,factory){
   const api=factory(root);
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -68,15 +68,18 @@
     });
     render();
   }
-  function askShield(M,b){
+  function askShield(M,b,options={}){
     const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id,'shield');
+    const regular=options.regular===true;
     if(typeof b.legacyUntimed!=='boolean')b.legacyUntimed=reduced();
-    host.innerHTML='<div class="legacy-shield" aria-label="Bellwraith shield challenge">'+
-      '<div class="legacy-shield-frame"><strong>Raise your shield</strong><p>'+M.esc(exercise.question)+'</p></div>'+
-      '<p class="legacy-instructions" role="status">Answer correctly to block the Bellwraith’s strike.</p>'+
+    host.innerHTML='<div class="legacy-shield'+(regular?' regular-shield':'')+'" aria-label="'+(regular?'Block the attack':'Bellwraith shield challenge')+'">'+
+      '<div class="legacy-shield-frame"><strong>'+(regular?'Block!':'Raise your shield')+'</strong><p>'+M.esc(exercise.question)+'</p></div>'+
+      (regular?'':'<p class="legacy-instructions" role="status">Answer correctly to block the Bellwraith’s strike.</p>')+
       '<div class="legacy-shield-answers">'+M.numberChoices(exercise.answer).map(n=>'<button type="button" data-shield-value="'+n+'">'+n+'</button>').join('')+'</div>'+
-      '<div class="legacy-settings"><span aria-hidden="true" data-shield-clock></span><button type="button" aria-label="Untimed shield" data-shield-untimed>Untimed shield</button></div></div>';
+      '<div class="legacy-settings"><span aria-hidden="true" data-shield-clock></span><button type="button" aria-label="Untimed shield" data-shield-untimed>Untimed shield</button></div>'+
+      (regular?'<div class="shield-countdown" aria-hidden="true"><i data-shield-time></i></div>':'')+'</div>';
     const panel=host.querySelector('.legacy-shield'),clock=panel.querySelector('[data-shield-clock]'),toggle=panel.querySelector('[data-shield-untimed]');
+    const track=regular?panel.querySelector('[data-shield-time]'):null;
     const buttons=[...panel.querySelectorAll('[data-shield-value]')];
     return new Promise(resolve=>{
       let last=root.performance.now(),remaining=SHIELD_MS,done=false,timer;
@@ -84,12 +87,14 @@
       function finish(result){
         if(done)return;
         done=true;root.clearInterval(timer);root.document.removeEventListener('visibilitychange',visibility);
+        if(regular)panel.dataset.result=result;
         buttons.forEach(x=>x.disabled=true);toggle.disabled=true;resolve(result);
       }
       function display(){
         clock.textContent=b.legacyUntimed?'No time limit':Math.ceil(Math.max(0,remaining)/1000)+'s remaining';
         toggle.textContent=b.legacyUntimed?'Timed shield':'Untimed shield';
         toggle.setAttribute('aria-pressed',String(b.legacyUntimed));
+        if(track){track.style.transform='scaleX('+(b.legacyUntimed?1:Math.max(0,remaining)/SHIELD_MS)+')';track.parentNode.hidden=b.legacyUntimed;}
       }
       function tick(){
         if(!active()){finish('stale');return;}

@@ -40,11 +40,11 @@
     'dented-helm':['#d6e0da','#83979c','#444b59',
       '<path d="M8 36 11 23l7-11 16-6 16 8 8 14-1 18-13 12-17 1-14-11Z" fill="url(#body)"/><path d="m9 35 45-9 3 7-44 13Z" fill="#c4a07b"/><path d="m10 36 17-4 2 5-17 5m26-12 14-3 3 5-16 4" fill="#182731"/><path d="m33 7 3 20-6 12 6 17m-13-39 8-5 10 4m10 31-8 5m-24-8 4 7" fill="none" stroke="#ecede2"/><path d="m42 17 8 2-5 7-7-1Z" fill="#5c6977"/>']
   };
-  const urls=Object.freeze(Object.fromEntries(Object.entries(art).map(([id,[light,middle,dark,drawing]])=>{
+  const urls=Object.freeze({'wooden-shield':'/assets/wooden-shield-v1.svg',...Object.fromEntries(Object.entries(art).map(([id,[light,middle,dark,drawing]])=>{
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'+
       '<defs><linearGradient id="body" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="'+light+'"/><stop offset=".53" stop-color="'+middle+'"/><stop offset="1" stop-color="'+dark+'"/></linearGradient></defs>'+
       '<ellipse cx="32" cy="58" rx="26" ry="4" fill="#050c0e" opacity=".42"/><g stroke="#241a21" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round">'+drawing+'</g></svg>';
     return [id,'data:image/svg+xml,'+encodeURIComponent(svg)];
-  })));
+  }))});
   return Object.freeze({ids:Object.freeze(Object.keys(urls)),url:id=>Object.hasOwn(urls,id)?urls[id]:null});
 });

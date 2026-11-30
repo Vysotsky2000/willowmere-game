@@ -561,7 +561,7 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 .dialog .weapon-row .badge{width:auto}
 
 </style>
-<link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1">
+<link rel="stylesheet" href="/combat/legacy-encounters.css?v=regular-shields1">
 <!-- Keep the scoped pack overlay with the battle markup. -->
 <style id="rat-pack-style">
 /* Phone-first combat overlays for roaming road rats. Labels follow the same
@@ -747,7 +747,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <!-- Paint and arm battle recovery before waiting on network scripts. -->
 <script src="/battle-music.js?v=score3"></script>
 <script src="/healer/haunt-foes.js?v=2"></script>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=moth-hearth1">
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=regular-shields1">
 <!-- Keep level training styles local so battle startup waits on no training stylesheet. -->
 <style id="level-training-style">
 .dialog:has(.level-training){width:min(100%,440px);padding:16px;overscroll-behavior:contain}
@@ -774,10 +774,10 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 @media(max-width:350px){.overlay:has(.level-training){padding:8px}.dialog:has(.level-training){padding:11px;max-height:calc(100dvh - 24px)}.level-training .lt-choice{padding:6px 8px}.lt-choice em{grid-column:1/-1;text-align:left}.lt-choice span{grid-column:1/-1}.lt-choice strong{font-size:16px}.lt-skill .lt-choice span,.lt-skill .lt-choice em{grid-column:auto}.lt-skill .lt-choice em{text-align:right}}
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js"></script><script src="/combat/level-training.js"></script>
-<script src="/assets/willowmere-inventory.js?v=greatswords1"></script><script src="/assets/willowmere-inventory-ui.js?v=greatswords1" defer></script>
+<script src="/assets/willowmere-inventory.js?v=regular-shields1"></script><script src="/assets/willowmere-inventory-ui.js?v=regular-shields1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk1" data-defer-walking-art></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=bell-arithmetic1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=ready1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=regular-shields1"></script><script src="/combat/regular-shields.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -1180,6 +1180,7 @@ if(M.dismissToast)M.dismissToast();
 clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
+window.WillowmereShields?.choose(M.battle,M.s);
 if(id==='crow'&&source==='roam'&&!M.s.testKit&&window.WillowmereClarity){
  const clarity=window.WillowmereClarity;
  M.battle.clarityToken=clarity.ticket(M.KEY,location.search,sessionStorage);
@@ -1224,6 +1225,7 @@ if(id==='candlegrin'){
 }
 M.$("world").classList.add("hidden");M.$("battle").classList.remove("hidden");
 M.$("battle").dataset.foe=id;
+M.$("battle").dataset.regular=String(!!window.WillowmereShields?.regular(M.battle));
 M.$("fighter").className="combatant fighter";M.$("monster").className="combatant monster";
 M.$("monster-figure").textContent=enemy.icon;M.$("enemy-name").textContent=enemy.name.toUpperCase();
 if(M.battle.shelfShade&&M.s.story.cursedBookCleansed===true)M.fightMessage('“You banished my brother.”',3400);
@@ -1268,6 +1270,12 @@ M.creatureQuestion=function(id,phase){
  const fight=M.battle?.id===id?M.battle:null;
  // A counter from Ilya’s bell asks for subtraction. The hero adds to strike.
  if(id==='bellwraith'&&fight?.source==='cottage')return placeValueQuestion(phase==='shield');
+ // Defense keeps the family identity without advancing the next strike's
+ // arithmetic sequence. The hound's blow is subtraction with a real borrow.
+ if(phase==='shield'&&id==='rat'){
+  b=takeBattleMultiplier(id);return {question:'6 × '+b+' = ?',answer:6*b,kind:'Multiplication',fact:[6,b]};
+ }
+ if(phase==='shield'&&id==='hound')return placeValueQuestion(true);
  // Preserve the first road fight and the opening sixes question in later
  // fights. Alternate place-value moves with the same rat family’s table.
  if(id==='rat'&&fight?.source==='roam'&&!M.s?.testKit&&M.s?.roamWins>0){
@@ -1475,25 +1483,42 @@ await M.enemyStrike();
 };
 M.incomingDamage=function(attack){return Math.max(1,attack-M.ARMOR[M.s.armor||0].guard-M.accessoryGuard(M.s));};
 M.enemyStrike=async function(){
-var b=M.battle;if(!b||M.battleDone)return;
+var b=M.battle;if(!b||M.battleDone||b.incomingPending)return;
 var attacker=b.pack?ratPack.counter(b.pack):b.enemy;
 if(!attacker){M.combatQuestion();return;}
+b.incomingPending=true;
+try{
 if(b.pack)b.pack.message=attacker.name+' lunges!';
 M.fightMessage(attacker.name+" counterattacks!");
 if(b.id==='rat-duke')M.dukeSpeak(b);
 if(b.id==='candlegrin')M.candleSpeak(b);
+var shield=null,regularShield=window.WillowmereShields?.take(b,M.s)===true;
+var bellShield=window.WillowmereLegacyEncounters?.applies(b.id,b.source,M.s.testKit)==='shield';
+if(regularShield){
+ // Hold the actual attacker at its windup. The question replaces this hit;
+ // no extra attack or pack round is created to make a shield appear.
+ b.shieldRaised=true;
+ if(b.pack)b.pack.message=attacker.name+' winds up.';
+ M.animateBattle('shield-ready');
+ M.fightMessage('Block!',950);
+ window.WillowmereShields.armSound();
+ shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true});
+ if(M.battle!==b||M.battleDone||shield==='stale')return;
+}
 M.animateBattle("enemy-attack");
 await M.wait(230);if(M.battle!==b||M.battleDone)return;
-var shield=null;
-if(window.WillowmereLegacyEncounters?.applies(b.id,b.source,M.s.testKit)==='shield'&&window.WillowmereLegacyEncounters.ringAttack(b)){
+if(bellShield&&window.WillowmereLegacyEncounters.ringAttack(b)){
  M.fightMessage("The Bellwraith raises its bell. Raise your shield!",1400);
  shield=await window.WillowmereLegacyEncounters.askShield(M,b);
  if(M.battle!==b||M.battleDone||shield==='stale')return;
 }
-if(shield==='blocked'&&window.WillowmereBadgeProgress?.shield(M.s))M.save();
+if(bellShield&&shield==='blocked'&&window.WillowmereBadgeProgress?.shield(M.s))M.save();
 if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
- var blocked=shield==='blocked'||M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4;
+ var ordinary=window.WillowmereShields?.regular(b);
+ var blocked=shield==='blocked'||(!ordinary&&(M.ARMOR[M.s.armor||0].guard+M.accessoryGuard(M.s)>0||Math.random()<.4));
  M.animateBattle(blocked?"hero-block":"hero-dodge");
+ if(regularShield&&blocked)window.WillowmereShields.impact();
+ if(b.pack)b.pack.message=blocked?'Shield holds!':"You dodge the attack!";
  M.popDamage(blocked?"BLOCK!":"DODGE!","hero");
  M.fightMessage(shield==='blocked'?"Shield holds! No damage taken.":blocked?"Quick guard! No damage taken.":"Quick feet! You dodge the attack!",shield==='blocked'?2200:undefined);
  await M.wait(450);if(M.battle!==b||M.battleDone)return;
@@ -1502,14 +1527,15 @@ if(shield==='blocked'||(shield===null&&Math.random()<M.guardChance(b))){
 M.animateBattle("hero-hit");
 var damage=M.incomingDamage(b.enemy.attack);
 M.s.hp=Math.max(0,M.s.hp-damage);M.save();M.hud();M.battleHearts();
-if(shield==='expired')M.fightMessage("Time ran out. You took "+M.frac(damage)+" damage.",2200);
-if(shield==='wrong')M.fightMessage("Block missed. You took "+M.frac(damage)+" damage.",2200);
+if(shield==='expired'){M.fightMessage("Time ran out. You took "+M.frac(damage)+" damage.",2200);if(b.pack)b.pack.message='Time ran out. −'+M.frac(damage)+'.';}
+if(shield==='wrong'){M.fightMessage("Block missed. You took "+M.frac(damage)+" damage.",2200);if(b.pack)b.pack.message='Block missed. −'+M.frac(damage)+'.';}
 M.popDamage("−"+M.frac(damage),"hero");
 await M.wait(280);if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
 if(M.s.hp<=0){M.defeat();return;}
 if(shield===null)M.fightMessage("Stay focused. Choose the correct answer to attack.");
 M.combatQuestion();
+}finally{b.incomingPending=false;b.shieldRaised=false;}
 };
 M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
@@ -1801,6 +1827,8 @@ B.init=function(){
 };
 B.loadEnemy=function(battle){
  var roam=battle.id,hauntKit=window.WillowmereHauntFoes;
+ if(window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s)&&!B.images.unshielded)
+  image('unshielded','/assets/hero-combat-unshielded-v1.svg');
  // Only foes that actually draw this atlas need to download it.
  if(!B.images.foes&&(Object.hasOwn(foes,roam)||roam==='cellar-rats'))
   image('foes','/assets/asset-bfaaf01d04c7676e.webp');
@@ -1825,6 +1853,11 @@ B.loadEnemy=function(battle){
  if(roam==='rat-duke')image('rat-duke','/tavern/duke-gnaw-v1.webp');
  if(roam==='ink-wraith')image('ink-wraith','/house-books/inkbound-librarian-cutout-v2.svg');
 };
+B.heroImage=function(battle){
+ var bare=window.WillowmereShields?.regular(battle)&&!window.WillowmereShields.equipped(M.s);
+ return bare&&B.images.unshielded?.complete&&B.images.unshielded.naturalWidth?B.images.unshielded:B.images.combat;
+};
+B.heroRect=function(pose,im){return im===B.images.unshielded&&pose===2?[840,0,310,490]:heroRects[pose];};
 function draw(im,r,x,y,width,alpha,flip,rotation){if(!im?.complete||!im.naturalWidth)return;var c=B.ctx,height=width*r[3]/r[2];c.save();c.globalAlpha=alpha;c.translate(x,y);if(flip)c.scale(-1,1);if(rotation)c.rotate(rotation);c.drawImage(im,r[0],r[1],r[2],r[3],-width/2,-height,width,height);c.restore();}
 B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||document.hidden||M.$('battle').classList.contains('hidden'))return;
  // startBattle and resize events size the canvas; avoid a layout read and
@@ -1841,13 +1874,15 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
  var enemyContact=baseEx-w*.06,attackContact=enemyContact-ew*.28-attackHw*.44;
  var guardHx=baseHx+w*.045,guardPoint=guardHx+blockHw*.32,guardEnemy=guardPoint+ew*.30;
  var ease=function(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
- var hit=anim==='enemy-hit',block=anim==='hero-block',dodge=anim==='hero-dodge';
+ var hit=anim==='enemy-hit',block=anim==='hero-block',dodge=anim==='hero-dodge',ready=anim==='shield-ready';
+ var ordinary=window.WillowmereShields?.regular(b),raised=!!b.shieldRaised||!ordinary;
+ var heroImage=B.heroImage(b);
  var strikeDuration=force>=3?245:185,windDuration=force>=3?105:65;
  var step=ease(age/strikeDuration),withdraw=ease((age-(force>=3?75:45))/(force>=3?290:240));
  var enemyReturn=ease((age-110)/320),approach=ease(age/230);
  var hx=baseHx,ex=baseEx,lift=0,hf=0,flip=false,tilt=0;
  if(anim==='windup'){
-  hx-=w*.035*ease(age/windDuration);hf=style==='leap'?2:0;flip=style==='spin';tilt=style==='spin'?.08:0;
+  hx-=w*.035*ease(age/windDuration);hf=style==='leap'&&(!ordinary||window.WillowmereShields.equipped(M.s)||heroImage===B.images.unshielded)?2:0;flip=style==='spin';tilt=style==='spin'?.08:0;
  }else if(anim==='attack'){
   hx=baseHx+(attackContact-baseHx)*step;ex=baseEx+(enemyContact-baseEx)*step;
   lift=style==='leap'?h*.14*Math.sin(Math.PI*Math.min(1,age/strikeDuration)):style==='spin'?h*.022*Math.sin(Math.PI*step):0;
@@ -1857,15 +1892,20 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   hx=attackContact+(baseHx-attackContact)*withdraw;
   ex=enemyContact+(baseEx+w*.05-enemyContact)*withdraw;
   hf=withdraw>.76?0:1;tilt=(style==='leap'?.26:style==='spin'?.19:.14)*(1-withdraw);
+ }else if(ready){
+  // A held anticipation pose: the attacker draws back while the hero lifts
+  // the painted wood-and-iron shield. Nothing has hit the hero yet.
+  var brace=ease(age/240);
+  ex=baseEx+w*.035*brace;hx=baseHx+w*.025*brace;hf=2;tilt=-.025*brace;
  }else if(anim==='enemy-attack'){
   ex=baseEx+(guardEnemy-baseEx)*approach;hx=baseHx+(guardHx-baseHx)*approach;
-  hf=2;
+  hf=raised?2:0;
  }else if(block||dodge||anim==='hero-hit'){
   ex=guardEnemy+(baseEx-guardEnemy)*enemyReturn;
   hx=guardHx+(baseHx-guardHx)*enemyReturn;
   if(dodge)hx-=w*.11*Math.sin(Math.PI*Math.min(1,age/440));
   if(anim==='hero-hit')hx-=w*.05*Math.sin(Math.PI*Math.min(1,age/350));
-  hf=block||anim==='hero-hit'?2:0;
+  hf=block||(!ordinary&&anim==='hero-hit')?2:0;
  }else if(anim==='defeat')hf=3;
  var librarian=b.id==='ink-wraith'?B.images['ink-wraith']:null,librarianWidth=ew*1.18;
  if(librarian?.naturalWidth){
@@ -1879,26 +1919,27 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
  // A field bow keeps its range on ordinary road rats, including solos.
  var soloBow=b.roadBow;
  if(soloBow&&(anim==='windup'||anim==='attack'||hit)){hx=baseHx;lift=0;}
- var hw=hf===1?attackHw:((block||anim==='enemy-attack'||anim==='hero-hit')&&hf===2?blockHw:baseHw);
+ var hw=hf===1?attackHw:((ready||block||anim==='enemy-attack'||anim==='hero-hit')&&hf===2?blockHw:baseHw);
  c.clearRect(0,0,w,h);c.imageSmoothingEnabled=true;
  if(b.id==='candlegrin'){c.fillStyle='rgba(2,3,9,.30)';c.fillRect(0,0,w,h);}
  // Grounding shadows stay on the stones while a leaping adventurer rises above them.
  c.fillStyle='#07101788';
  [hx,ex].forEach(function(x){c.beginPath();c.ellipse(x,floor,w*.085,h*.008,0,0,Math.PI*2);c.fill();});
- if(soloBow&&anim!=='defeat'){
+ if(soloBow&&anim!=='defeat'&&!ready&&!b.shieldRaised&&!block){
   window.WillowmereRatPackView.drawSoloBow(M,B,hx,floor,baseHw,ex,floor-ew*.34,anim==='attack'?step:0);
  }else if(style==='spin'&&anim==='attack'){
   // A readable turning silhouette, never a disappearing paper-thin sprite.
   var turn=Math.cos(Math.PI*2*step);
   c.save();c.translate(hx,floor-lift);c.scale((turn<0?-1:1)*(.5+.5*Math.abs(turn)),1);
-  draw(B.images.combat,heroRects[hf],0,0,hw,1,false,-.10*Math.sin(Math.PI*step));c.restore();
+  draw(heroImage,B.heroRect(hf,heroImage),0,0,hw,1,false,-.10*Math.sin(Math.PI*step));c.restore();
  }else{
-  draw(B.images.combat,heroRects[hf],hx,floor-lift+(anim==='idle'?Math.sin(t/450)*1.4:0),hw,1,flip,tilt);
+  draw(heroImage,B.heroRect(hf,heroImage),hx,floor-lift+(anim==='idle'?Math.sin(t/450)*1.4:0),hw,1,flip,tilt);
  }
- var dead=anim==='victory',ef=dead?3:hit?2:anim==='enemy-attack'||block?1:0;
+ var dead=anim==='victory',ef=dead?3:hit?2:ready||anim==='enemy-attack'||block?1:0;
  c.save();c.translate(ex,floor);
  if(hit)c.scale(1+.07*(1-withdraw),1-.13*(1-withdraw));
  if(anim==='enemy-attack')c.rotate(-.06*approach);
+ if(ready)c.rotate(.07*ease(age/240));
  if(block)c.rotate(.11*(1-enemyReturn));
  if(b.id==='beetle')draw(B.images.combat,beetleRects[ef],0,0,ew,dead?.6:1,false,0);
  else if(b.id==='candlegrin'){

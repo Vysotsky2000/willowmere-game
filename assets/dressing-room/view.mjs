@@ -1,6 +1,6 @@
 // Mounted only after opening the Dressing Room. Gear actions bubble to the Pack,
 // which owns the combat guard, save write, and appearance-change notification.
-import {portraitArt} from './art.mjs?v=greatswords1';
+import {portraitArt} from './art.mjs?v=regular-shields1';
 
 const stylesheet=document.createElement('link');
 stylesheet.rel='stylesheet';
@@ -54,7 +54,8 @@ export function show(content,save,inventory,heroName,from){
     frame.append(image);
   }
   // Long coats fall over shin plates; the weapon hangs over the belt.
-  const depth=['greaves','boots','torso','weapon','helm','ring','gauntlets'];
+  // The strapped shield faces out from the free left forearm, over its glove.
+  const depth=['greaves','boots','torso','weapon','helm','ring','gauntlets','shield'];
   const worn=depth.map(slot=>inventory.itemById(inventory.wornId(save,slot))).filter(Boolean);
   frame.setAttribute('role','img');
   const illustrated=[];

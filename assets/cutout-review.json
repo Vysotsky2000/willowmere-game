@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"assets/wooden-shield-v1.svg","role":"cutout","kind":"prop","usage":"Wooden shield in Torren’s stock and Pack Gear.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted oak planks, iron rim, rivets and boss only. No chain, hands, floor, detached flecks or ground shadow. Reviewed at source scale and 44/90 px; see qa/cutout-audits/regular-shields-art.md."}},
+    {"path":"assets/hero-combat-unshielded-v1.svg","role":"cutout","kind":"character","usage":"Shieldless hero poses in ordinary road/forest combat when no shield is equipped.","review":{"checkerboard":true,"noTerrain":true,"notes":"Original hero identity, cloak, armour and sword, with empty shield hand. True alpha around each pose. Source cells reviewed separately; third cell is [840,0,310,490]. Original beetle art remains unchanged. No terrain or background repaint."}},
     {"path":"shop/sister-compass-back-v1.svg","role":"scene","usage":"Engraved underside of the compass on Torren’s bench.","reason":"Full painted tabletop still shown only in dialogue; never an occluding sprite or obstacle."},
     {"path":"shop/sister-compass-v1.svg","role":"scene","usage":"The broken compass on Torren’s bench in the Worn Shield story scene.","reason":"Full painted tabletop still, not a sprite or collision asset."},
     {"path":"shop/sister-memory-v1.svg","role":"scene","usage":"The hero’s thought bubble remembers giving his sister the compass.","reason":"Complete painted woodland memory, only inside the dialogue panel."},

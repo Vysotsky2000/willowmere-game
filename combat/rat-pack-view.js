@@ -73,6 +73,7 @@
     let hint = api.hint(pack, now);
     if (busy) {
       tell = battle.anim.startsWith('hero-') || battle.anim === 'enemy-attack' ? 'Rat attack' : 'Your turn';
+      if(battle.anim==='shield-ready')tell='Block!';
       hint = tell === 'Rat attack' ? 'Watch the rat lunge.' : (pack.bow ? 'Shooting ' : 'Striking ') + target.name + '.';
       if (battle.anim === 'victory') hint = 'The road is clear.';
       if (battle.anim === 'defeat') hint = 'You retreat.';
@@ -123,7 +124,7 @@
       button.style.setProperty('--tap-height', 'min(' + pos.width * 65 + 'vw, ' + pos.width * 53.3 + 'dvh)');
     }
     const victim = api.target(pack);
-    const damaged = M.battle.anim === 'hero-hit' ? hero : places[victim.id][victim.lane];
+    const damaged = ['hero-hit','hero-block','hero-dodge'].includes(M.battle.anim) ? hero : places[victim.id][victim.lane];
     ui.stage.style.setProperty('--pack-damage-x', damaged.x * 100 + '%');
     ui.stage.style.setProperty('--pack-damage-y', (damaged.y - .09) * 100 + '%');
     cue(M.battle, performance.now(), M.battle.busy || M.battleDone);
@@ -221,15 +222,19 @@
     const step = anim === 'step' && !still ? Math.sin(Math.PI * Math.min(1, age / 500)) : 0;
     const heroX = hx + (tx - heroW * .61 - hx) * melee - startled * scale * .024 + step * scale * .07;
     const heroY = hy + (ty + heroW * .76 - hy) * melee;
-    const pose = anim === 'defeat' ? 3 : startled || anim === 'enemy-attack' ? 2 : travel > .12 && !pack.bow ? 1 : 0;
+    const ready=anim==='shield-ready',blocked=anim==='hero-block',dodge=anim==='hero-dodge';
+    const brace=ready?ease(age/240):0;
+    const pose = anim === 'defeat' ? 3 : ready || blocked || (anim === 'enemy-attack' && b.shieldRaised) ? 2 : travel > .12 && !pack.bow ? 1 : 0;
     function paintHero() {
       ground(c, heroX, heroY, heroW, false);
-      if (pack.bow && pose !== 3) {
+      if (pack.bow && pose !== 3 && !ready && !b.shieldRaised && !blocked) {
         drawArcher(M, c, heroX, heroY, heroW * 1.36, travel);
       } else if (B.images.combat?.naturalWidth) {
-        const r = heroRects[pose], width = heroW * (pose === 1 ? 1.28 : 1);
+        const heroImage=B.heroImage?.(b)||B.images.combat;
+        const r = B.heroRect?.(pose,heroImage)||heroRects[pose], width = heroW * (pose === 1 ? 1.28 : 1);
         const height = width * r[3] / r[2];
-        c.drawImage(B.images.combat, ...r, heroX - width / 2, heroY - height, width, height);
+        const leanBack=dodge&&!still?Math.sin(Math.PI*Math.min(1,age/440))*scale*.07:0;
+        c.drawImage(heroImage, ...r, heroX - width / 2 - leanBack, heroY - height, width, height);
       }
     }
     let heroDrawn = false;
@@ -251,20 +256,30 @@
       const beat = still ? 0 : Math.sin(now / (rush ? 112 : 380 + index * 95) + index);
       const recoil = hit && !still ? 1 - ease(age / 270) : 0;
       const attack = pack.attackerId === rat.id && !still;
-      const lunge = !attack ? 0 : anim === 'enemy-attack' ? ease(age / 220) : anim === 'hero-hit' ? 1 - ease(age / 240) : 0;
-      const x = actor.x + recoil * size * .16 + (hx + scale * .13 - actor.x) * lunge;
+      const lunge = !attack ? 0 : anim === 'enemy-attack' ? ease(age / 220) : anim === 'hero-hit' || blocked || dodge ? 1 - ease(age / 280) : 0;
+      const windback=attack&&ready&&!still?brace*scale*.025:0;
+      const x = actor.x + recoil * size * .16 + (hx + scale * .13 - actor.x) * lunge + windback;
       const y = actor.y + (hy - actor.y) * lunge;
       ground(c, x, y, size, rat.id === aim.id);
       if (!image) continue;
       c.save(); c.translate(x, y);
       c.globalAlpha = rat.hp ? 1 : 1 - Math.min(1, age / 285);
-      const crouch = rush ? .91 + .025 * beat : 1 + .012 * beat;
-      c.rotate(-.13 * recoil + .03 * lunge);
+      const crouch = rush ? .91 + .025 * beat : ready&&attack ? 1-.07*brace : 1 + .012 * beat;
+      c.rotate(-.13 * recoil + .03 * lunge + (blocked&&attack?.14*(1-ease(age/280)):0));
       c.scale(1 + recoil * .06, crouch);
       c.drawImage(image, -size / 2, -size * image.height / image.width, size, size * image.height / image.width);
       c.restore();
     }
     if (!heroDrawn) paintHero();
+    if(blocked&&age<175){
+      const light=1-age/175,x=hx+heroW*.32,y=hy-heroW*.67;
+      c.save();c.strokeStyle='#ffe3ac';c.globalAlpha=light;c.lineWidth=Math.max(1.5,w*.003);
+      for(let i=0;i<5;i++){
+        const a=i*2.51,reach=scale*.025*(1-light*.4);
+        c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*reach,y+Math.sin(a)*reach);c.stroke();
+      }
+      c.restore();
+    }
     if (pack.bow && anim === 'attack') arrow(c, hx + heroW * .26, hy - heroW * .94, tx, ty, travel, scale);
     cue(b, now, b.busy || M.battleDone);
   }
