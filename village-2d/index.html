@@ -2182,8 +2182,11 @@
         // Repeat just the destination from the map. Once a road is in
         // progress, its navigation and resume messages take precedence.
         const next=campaign.chapters.find(chapter=>!state.story[chapter.complete]);
-        return next&&campaign.chapterReady(state,next.id)?
+        if(next)return campaign.chapterReady(state,next.id)?
           'Next: '+next.name+'. Open Village Map.':movement;
+        if(state.testKit||state.story.sluiceWardenDefeated)return movement;
+        if(!state.inventory?.millRootToken)return 'Find the rubbing. Open Village Map.';
+        return (state.story.sisterCompass?'Trail: Old Mill.':'Optional: Old Mill.')+' Open Village Map.';
       }
       if(!pacing.isEarly(state)||campaign.canEnter(state,'healer'))return movement;
       if(state.inventory?.lockpickTools){
