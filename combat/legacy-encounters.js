@@ -91,7 +91,10 @@
         buttons.forEach(x=>x.disabled=true);toggle.disabled=true;resolve(result);
       }
       function display(){
-        clock.textContent=b.legacyUntimed?'No time limit':Math.ceil(Math.max(0,remaining)/1000)+'s remaining';
+        const seconds=Math.max(0,remaining)/1000;
+        const urgent=regular&&!b.legacyUntimed&&remaining<=3000;
+        clock.textContent=b.legacyUntimed?'No time limit':(urgent?(Math.ceil(seconds*10)/10).toFixed(1):Math.ceil(seconds))+'s remaining';
+        if(regular)panel.dataset.urgent=String(urgent);
         toggle.textContent=b.legacyUntimed?'Timed shield':'Untimed shield';
         toggle.setAttribute('aria-pressed',String(b.legacyUntimed));
         if(track){track.style.transform='scaleX('+(b.legacyUntimed?1:Math.max(0,remaining)/SHIELD_MS)+')';track.parentNode.hidden=b.legacyUntimed;}
@@ -115,7 +118,7 @@
         b.legacyUntimed=!b.legacyUntimed;remaining=SHIELD_MS;display();
       });
       root.document.addEventListener('visibilitychange',visibility);
-      timer=root.setInterval(tick,125);
+      timer=root.setInterval(tick,regular?100:125);
       display();
     });
   }

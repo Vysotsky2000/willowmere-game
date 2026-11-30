@@ -29,6 +29,9 @@
 .regular-shield .legacy-settings button{background:#17272b;font-size:14px;min-height:44px}
 .shield-countdown{height:4px;background:#554631;border-radius:2px;margin-top:5px;overflow:hidden}
 .shield-countdown i{display:block;height:100%;background:#e6bd78;transform-origin:left;transition:transform .12s linear}
+.regular-shield [data-shield-clock]{font-variant-numeric:tabular-nums}
+.regular-shield[data-urgent=true]:not([data-result]) [data-shield-clock]{color:#ffc3a6}
+.regular-shield[data-urgent=true]:not([data-result]) .shield-countdown i{background:#ee996d}
 .regular-shield[data-result=blocked]{border-color:#d4dba2;box-shadow:0 0 18px #dcc58b44}
 .regular-shield[data-result=wrong],.regular-shield[data-result=expired]{border-color:#bb795e}
 @media(max-width:359px){

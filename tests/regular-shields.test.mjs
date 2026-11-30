@@ -234,7 +234,7 @@ test('Untimed blocks and app backgrounding preserve the shared timer and leave o
   h.panel.buttons[0].click();
   assert.equal(h.stats.healthWrites, 0, 'background input cannot resolve the hit');
   h.visible(true); await h.advance(7999);
-  assert.equal(h.stats.healthWrites, 0); assert.equal(h.panel.clock.textContent, '1s remaining');
+  assert.equal(h.stats.healthWrites, 0); assert.equal(h.panel.clock.textContent, '0.1s remaining');
   await h.advance(1); await h.settle();
   assert.equal(h.M.s.hp, 6); assert.equal(h.stats.healthWrites, 1);
   for (const motion of [false, true]) {
@@ -244,6 +244,26 @@ test('Untimed blocks and app backgrounding preserve the shared timer and leave o
     await h.advance(60000); assert.equal(h.M.s.hp, 8);
     await h.answer(); assert.equal(h.M.s.hp, 8);
   }
+});
+
+test('The ordinary shield shows an urgent countdown without changing the deadline', async () => {
+  const h = fight(); await h.strike();
+  await h.advance(7999);
+  assert.equal(h.panel.dataset.urgent, 'false');
+  assert.equal(h.panel.clock.textContent, '4s remaining');
+  await h.advance(1);
+  assert.equal(h.panel.dataset.urgent, 'true');
+  assert.equal(h.panel.clock.textContent, '3.0s remaining');
+  await h.advance(260);
+  assert.equal(h.panel.clock.textContent, '2.8s remaining');
+  h.panel.toggle.click();
+  assert.equal(h.panel.dataset.urgent, 'false');
+  assert.equal(h.panel.clock.textContent, 'No time limit');
+  assert.equal(h.panel.querySelector('[data-shield-time]').parentNode.hidden, true);
+  h.panel.toggle.click();
+  assert.equal(h.panel.clock.textContent, '11s remaining');
+  await h.advance(10999); await h.answer();
+  assert.equal(h.M.s.hp, 8);
 });
 
 test('Changing battles during a pending block cannot damage the hero or earn a badge', async () => {
