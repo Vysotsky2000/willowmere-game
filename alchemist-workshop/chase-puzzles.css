@@ -115,3 +115,39 @@ dialog.ac-action::backdrop {background:linear-gradient(180deg,#05090a14 30%,#060
   .ac-action *,.ac-action *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
   .ac-action.ac-solved .ac-hit .ac-shard {animation:none!important;transform:translate(calc(var(--dx)*.55),calc(var(--dy)*.55)) rotate(var(--spin))}
 }
+
+/* Combat shows the attacker, the projectile and the hero's response in the same frame. */
+.ac-battle-stage{height:clamp(90px,18dvh,145px);border:1px solid #78634c80;border-radius:6px;
+  background:radial-gradient(ellipse at 75% 34%,#76644640,transparent 58%),linear-gradient(175deg,#181c1b,#26211e 75%,#131716)}
+.ac-battle-stage .ac-attacker{position:absolute;right:4%;bottom:0;height:100%;width:38%;object-fit:contain;object-position:right bottom}
+.ac-battle-stage .ac-player{position:absolute;left:4%;bottom:0;height:95%;width:36%;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 3px 6px #000b)}
+.ac-taunt{position:absolute;right:13%;top:4%;color:#ffebca;background:#25201bf2;border:1px solid #9a7958;
+  padding:4px 7px;border-radius:7px;max-width:48%;font:600 11px/1.1 system-ui,sans-serif}
+.ac-missiles{position:absolute;inset:23% 29% 15% 23%;display:flex;align-items:center;justify-content:center;gap:4px}
+.ac-missile{height:48%;width:32%;max-width:34px;filter:drop-shadow(0 0 7px #88d9f6);rotate:-33deg;
+  animation:ac-aim 1.5s ease-in-out infinite alternate}
+.ac-missile:nth-child(2){animation-delay:-.28s;translate:0 12px}
+.ac-missile:nth-child(3){animation-delay:-.48s;translate:0 -9px}
+.ac-battle-stage[data-pattern=twins] .ac-missile:nth-child(2){filter:hue-rotate(100deg) drop-shadow(0 0 7px #aee88a)}
+.ac-battle-stage[data-pattern=embers] .ac-missile{filter:hue-rotate(155deg) saturate(1.7) drop-shadow(0 0 9px #f4a35c)}
+.ac-battle-stage[data-pattern=frost] .ac-missile{filter:saturate(.6) brightness(1.55) drop-shadow(0 0 11px #bef6ff)}
+.ac-impact{position:absolute;opacity:0;left:31%;top:34%;width:31%;height:48%;
+  background:radial-gradient(ellipse,#eee4bcb0,transparent 69%);pointer-events:none}
+.ac-fight[data-phase=blocked] .ac-missile{animation:ac-ricochet .65s ease-out both}
+.ac-fight[data-phase=blocked] .ac-impact{animation:ac-flash .65s ease-out both}
+.ac-fight[data-phase=blocked] .ac-attacker{transform:translateX(9px) rotate(4deg);opacity:.69}
+.ac-fight[data-phase=hit] .ac-player{transform:translateX(-8px) rotate(-5deg);filter:drop-shadow(0 0 9px #f28a62)}
+.ac-fight[data-phase=hit] .ac-missile{filter:drop-shadow(0 0 7px #f28a62)}
+.ac-fight .ac-entry{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);background:#131b1aee;padding:4px 8px}
+@keyframes ac-aim{from{transform:translateX(9px)}to{transform:translateX(-9px) scale(1.12)}}
+@keyframes ac-ricochet{0%{transform:translateX(0)}40%{transform:translateX(-32px) rotate(-70deg)}100%{transform:translate(31px,-22px) rotate(100deg);opacity:0}}
+@keyframes ac-flash{0%,100%{opacity:0}40%{opacity:1}72%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){
+  .ac-fight[data-phase=blocked] .ac-missile{animation:none!important;opacity:.22}
+  .ac-fight[data-phase=blocked] .ac-impact{animation:none!important;opacity:.7}
+}
+.ac-battle-stage .ac-shield{position:absolute;left:25%;bottom:3%;height:64%;width:18%;object-fit:contain;opacity:.65;
+  transform:translateX(-6px) rotate(11deg);pointer-events:none}
+.ac-fight[data-phase=blocked] .ac-shield{opacity:1;transform:translate(6px,-7px) rotate(-5deg);
+  filter:drop-shadow(0 0 6px #ead098)}
+.ac-fight[data-phase=blocked] [data-defense=resist] .ac-player{transform:translate(8px,-3px);filter:drop-shadow(0 0 8px #ace5cc)}

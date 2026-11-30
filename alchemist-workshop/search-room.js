@@ -86,6 +86,7 @@
   const panel = $('discovery'), trail = $('trail'), interact = $('interact');
   const trailTitle = document.createElement('span'); trail.append(trailTitle);
   const hint = $('hint'), back = $('leave'), garden = $('find-garden'), replayButton = $('replay-chase');
+  const glassButton = $('go-glass'), helpButton = $('workshop-help');
   const keys = new Set(), direction = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
   let route = [], destination = null, pointer = null, ready = false, previous = 0, zoom = .55;
   let layers = [], nearest = null, primary = null, lastPersist = 0;
@@ -118,7 +119,7 @@
   const parentRoom = main ? 'village' : room === 'refuge' ? 'cellar' : 'workshop';
   back.textContent = main ? '↶ Village' : room === 'refuge' ? '↶ Cellar' : '↶ Workshop';
   back.onclick = ()=>travel(parentRoom);
-  let exitingReplay = false;
+  let exitingReplay = false, openedGlassDuel = false;
   function exitReplay(){
     // pagehide must not write a position after the temporary save is removed.
     exitingReplay = true;
@@ -169,6 +170,7 @@
     stop();
     puzzles.open(beat,{
       step:progress.step,
+      shield:window.WillowmereInventory?.hasEquippedShield(save),
       onExit:()=>{canvas.focus({preventScroll:true});},
       onStep:next=>change(s=>state.advanceStep(s,beat,next)),
       onSuccess:()=>{
@@ -192,6 +194,15 @@
   function choice(label,act){
     const button=document.createElement('button'); button.textContent=label; button.onclick=act; $('choices').append(button);
   }
+  glassButton.onclick = () => approach(door('glass',objects.glass));
+  helpButton.onclick = () => {
+    if (replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued) return;
+    populate('Help the alchemist','Pick a repair to help with.',objects.props?.find(p=>p.id==='alembic')?.art);
+    for (const [label,beat] of [
+      ['Catch the spilled extract','catch2'], ['Brace the attic rack','attic'],
+      ['Drain the cellar valve','cellar'], ['Fix the refuge winch','refuge']
+    ]) choice(label,()=>{panel.close(); puzzles.open(beat,{workshopHelp:true});});
+  };
   function bench(){
     if (quest.measured(read())){
       populate('The measuring bench','Twelve millilitres of blue extract.',objects.props?.find(p=>p.id==='alembic')?.art);
@@ -212,13 +223,13 @@
     });
   }
   const doors={glass:'Enter the glass room',attic:'Climb to the attic',cellar:'Go down to the cellar',refuge:'Enter the hidden room',workshop:'Back to workshop',village:'Leave workshop'};
-  const contactLabel={catch1:'Deflect the vial',catch2:'Catch the alchemist',attic:'Brace the rack',cellar:'Drain the valve',refuge:'Stop the flood',bell:'Ring Ilya’s bell'};
+  const contactLabel={catch1:'Parry his vial',catch2:'Fight the alchemist',attic:'Dodge his volley',cellar:'Block his frost',refuge:'Face the alchemist',bell:'Ring Ilya’s bell'};
   const text={
     glass:main?'Violet light spills through the open door.':'Move your torch past the panes.',
-    catch1:'A blue vial rolls across the workshop.',catch2:'Blue drops lead behind the bench.',
-    attic:room==='attic'?'The bottle rack is tipping.':'The upstairs door swings on its hinges.',
-    cellar:room==='cellar'?'Water pours from the open valve.':'Water runs down the cellar steps.',
-    refuge:room==='refuge'?'The loose chain is blocking the grate.':'Blue water seeps under the hidden door.',bell:'The last vial trembles in his hand.',
+    catch1:main?'He’s in the glass room.':'He raises a blue vial.',catch2:'Blue drops lead behind the bench.',
+    attic:room==='attic'?'He lights an ember vial.':'The upstairs door swings on its hinges.',
+    cellar:room==='cellar'?'He raises a frost vial.':'Frost creeps down the cellar steps.',
+    refuge:room==='refuge'?'He’s cornered. He raises another vial.':'Cold light seeps under the hidden door.',bell:'The last vial trembles in his hand.',
     sketch:'He holds out his sketch.',done:'The alchemist is safe.'
   };
   function unlocked(id){
@@ -234,7 +245,7 @@
       ...(objects.props || []).map(p=>({...p,type:'prop'}))
     ] : [door(parentRoom,scene.bottom)];
     if (room==='cellar' && state.roomOpen(save,'refuge')) available.push(door('refuge',cellarDoor));
-    const npcHere = (main && ['catch1','catch2'].includes(beat)) || (room===beat && ['attic','cellar','refuge'].includes(room)) || (room==='refuge' && beat==='bell');
+    const npcHere = (main && beat==='catch2') || (room==='glass' && beat==='catch1') || (room===beat && ['attic','cellar','refuge'].includes(room)) || (room==='refuge' && beat==='bell');
     if (npcHere && !actors.busy){
       const feet=actors.target(beat);
       if (feet) available.unshift({...feet,id:beat,type:'person',label:contactLabel[beat]});
@@ -247,7 +258,7 @@
     const beat=progress.beat;
     if (beat==='done' || beat==='sketch' || (room==='glass' && beat==='glass')) return null;
     let to=parentRoom;
-    if (main) to=beat==='glass'?'glass':beat==='attic'?'attic':'cellar';
+    if (main) to=(beat==='glass'||beat==='catch1')?'glass':beat==='attic'?'attic':'cellar';
     if (room==='cellar' && ['refuge','bell'].includes(beat)) to='refuge';
     return all.find(p=>p.id===to);
   }
@@ -295,8 +306,11 @@
       if(interact.textContent!==label) interact.textContent=label;
       interact.dataset.place=nearest.id;
     } else delete interact.dataset.place;
-    trail.hidden=!guide;
-    if (guide){
+    const opening = main && ['glass','catch1'].includes(progress.beat);
+    glassButton.hidden = busy || !opening;
+    helpButton.hidden = busy || !main || replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued;
+    trail.hidden=!guide || opening;
+    if (guide && !opening){
       let x=(primary.x-camera.x)*zoom+w/2,y=(primary.y-camera.y)*zoom+h/2+6;
       let marker=primary.type==='person'?'Alchemist':primary.id==='glass'?'Violet glass':primary.id==='attic'?'Attic stairs':primary.id==='cellar'?'Cellar steps':primary.id==='refuge'?'Hidden door':'Workshop door';
       const margin=57;
@@ -362,6 +376,10 @@
     const dt=Math.max(0,Math.min(.06,(now-(previous||now))/1000));previous=now;
     const active=!blocked();if (active) walk(dt,now);
     actors.tick({beat:progress.beat,dt,now,hero,active:active&&!blocked()});
+    if (room==='glass' && progress.beat==='catch1' && active && !actors.busy && !openedGlassDuel){
+      openedGlassDuel = true;
+      startPuzzle('catch1');
+    }
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
     zoom=main ? Math.min(w/937,h/1420,.88) : Math.max(.39,Math.min(.85,Math.max(w/840,h/1510)));
     const halfX=Math.min(nav.W/2,w/(2*zoom)),halfY=Math.min(nav.H/2,h/(2*zoom));
