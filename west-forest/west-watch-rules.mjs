@@ -10,9 +10,9 @@ export const reinRacks = [
   {pegs:[28,16], bundles:[6,17,13,10]}
 ];
 const rootWaves = [
-  {track:[1,3,5], landing:7, hint:'It jumps over one stone each time.'},
-  {track:[8,6,4], landing:2, hint:'It jumps back over one stone each time.'},
-  {track:[1,2,4,5], landing:7, hint:'One step, then two. Look for the pair.'}
+  {stones:[24,45,37,65,43,55,53,56], track:[1,3], steps:[18], landing:6},
+  {stones:[58,91,54,46,76,44,48,52], track:[2,5], steps:[-28], landing:7},
+  {stones:[46,83,67,58,72,71,81,73], track:[1,4], steps:[24,-9], landing:8}
 ];
 export function beginWatch(enemy) {
   return {enemy,round:0,footing:2,phase:'play',pegs:[],ward:null};

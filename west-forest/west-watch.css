@@ -49,8 +49,8 @@
 .wood-peg b {font-size: clamp(1rem, 4vw, 1.2rem); line-height:1.2; overflow-wrap:normal;}
 .wood-peg span:first-child {font-size:.8rem;}
 .root-trace {display:flex;gap:5px;align-items:center;justify-content:center;min-height:35px;color:var(--accent);}
-.root-trace b {display:grid;place-items:center;min-width:26px;min-height:26px;border:1px solid #819b80;border-radius:50%;font-size:1rem;background:#283f38;}
-.tracing .root-trace b,.tracing .root-stone.struck {animation:west-pulse .65s ease both;animation-delay:calc(var(--order,5)*.42s);}
+.root-trace b {display:grid;place-items:center;min-width:26px;min-height:26px;border:1px solid #819b80;border-radius:7px;padding:2px 7px;font-size:1.22rem;background:#283f38;}
+.tracing .root-stone.struck {animation:west-pulse .65s ease both;animation-delay:calc(var(--order,5)*.42s);}
 @keyframes west-pulse {0%,100%{box-shadow:none;}45%{color:#12291d;background:#e1e6b0;box-shadow:0 0 6px #e0d579;}}
 .root-stones {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
 .root-stone {display:grid;place-content:center;justify-items:center;gap:1px;padding:3px 0;min-height:48px;background:linear-gradient(155deg,#56675a,#293b38);border-color:#849785;}
@@ -69,5 +69,5 @@
 .west-audio input {grid-column:1/-1;width:100%;accent-color:#d8c38e;min-height:28px;margin:0;}
 .west-audio button {white-space:nowrap;}
 @media (prefers-reduced-motion:reduce) {
-  .watch-foe,.tracing .root-trace b,.tracing .root-stone.struck {transition:none;animation:none;}
+  .watch-foe,.tracing .root-stone.struck {transition:none;animation:none;}
 }

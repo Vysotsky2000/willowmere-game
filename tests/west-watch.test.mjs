@@ -33,6 +33,8 @@ test('placing a ward can be revised; a wave resolves only at its predicted physi
   let s=beginWatch('ringward');
   for(let r=0;r<3;r++){
     const w=wave(s);assert.equal(playWatch(s,'catch'),s);
+    const result=w.steps.reduce((sum,n)=>sum+n,w.stones[w.track.at(-1)-1]);
+    assert.equal(w.stones[w.landing-1],result);assert.equal(w.stones.filter(n=>n===result).length,1);
     assert.equal(playWatch(s,'ward',w.track[0]),s);
     const wrong=[1,2,3,4,5,6,7,8].find(n=>!w.track.includes(n)&&n!==w.landing);
     s=playWatch(s,'ward',wrong);assert.equal(s.phase,'play');

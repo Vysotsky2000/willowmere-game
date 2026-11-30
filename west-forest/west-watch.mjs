@@ -1,4 +1,4 @@
-import { beginWatch, playWatch, totals, rack, wave } from './west-watch-rules.mjs?v=tack-arithmetic1';
+import { beginWatch, playWatch, totals, rack, wave } from './west-watch-rules.mjs?v=root-arithmetic1';
 import { westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs';
 
 const foes = {
@@ -26,19 +26,21 @@ function tackBoard(state) {
     (live?button('lift','Lift last rein','light-action',spent?'':'disabled'):'');
 }
 function rootBoard(state) {
-  const {track,landing}=wave(state),live=state.phase==='play';
-  const line=track.map((n,i)=>'<b style="--order:'+i+'">'+n+'</b>').join('<span aria-hidden="true"> → </span>');
-  return '<div class="root-trace" aria-label="Root strikes '+track.join(', ')+'">'+line+' <span>→</span> <b>?</b></div>'+
+  const {stones,track,steps,landing}=wave(state),live=state.phase==='play';
+  const start=stones[track.at(-1)-1],answer=stones[landing-1];
+  const equation=String(start)+steps.map(n=>n<0?' − '+(-n):' + '+n).join('')+' =';
+  return '<div class="root-trace"><b>'+equation+'</b> <b>'+(live?'?':answer)+'</b></div>'+
     '<div class="root-stones">'+Array.from({length:8},(_,i)=>{
       const n=i+1,step=track.indexOf(n),chosen=state.ward===n,hit=!live&&n===landing;
       const tag=hit?'Root':chosen?'Ward':step>=0?'Strike '+(step+1):'';
-      return button('ward','<b>'+n+'</b><small>'+tag+'</small>','root-stone'+(step>=0?' struck':'')+(chosen?' warded':'')+(hit?' landed':''),
-        'data-stone="'+n+'" style="--order:'+Math.max(0,step)+'" aria-label="Stone '+n+(tag?', '+tag:'')+'" aria-pressed="'+chosen+'" '+(live&&step<0?'':'disabled'));
+      const mark=stones[i];
+      return button('ward','<b>'+mark+'</b><small>'+tag+'</small>','root-stone'+(step>=0?' struck':'')+(chosen?' warded':'')+(hit?' landed':''),
+        'data-stone="'+n+'" style="--order:'+Math.max(0,step)+'" aria-label="Stone '+mark+(tag?', '+tag:'')+'" aria-pressed="'+chosen+'" '+(live&&step<0?'':'disabled'));
     }).join('')+'</div>'+
     (live?'<div class="watch-row">'+button('trace','Trace again','light-action')+button('catch','Set the ward','primary',state.ward===null?'disabled':'')+'</div>':'');
 }
 function instructions(state) {
-  if(state.enemy==='ringward')return state.ward===null?'Tap the stone the root will reach next.':'Set your ward, or choose another stone.';
+  if(state.enemy==='ringward')return state.ward===null?'Solve it. Tap the matching stone.':'Set the ward, or change stone.';
   const next=rack(state).bundles[state.pegs.length];
   return 'Make both sides equal. Place '+next+'.';
 }
@@ -63,7 +65,7 @@ export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot}) {
       const board=enemy==='tackling'?tackBoard(state):rootBoard(state);
       if(phase==='play')hint=instructions(state);
       else if(phase==='broken')hint=enemy==='tackling'?'Both pegs balance. A buckle falls open.':'Your ward catches the root. A bark ring falls.';
-      else hint=enemy==='tackling'?'The '+(sums[0]>sums[1]?'left':'right')+' peg pulls you off balance.':wave(state).hint;
+      else hint=enemy==='tackling'?'The '+(sums[0]>sums[1]?'left':'right')+' peg pulls you off balance.':'The root hits the marked stone.';
       controls=board+(phase==='play'?'':button('next',phase==='miss'?'Try this attack again':enemy==='tackling'?'Next buckle':'Next root wave','primary'));
     }
     const lean=enemy==='tackling'&&phase!=='play'?Math.max(-9,Math.min(9,(sums[0]-sums[1])*1.3)):0;
