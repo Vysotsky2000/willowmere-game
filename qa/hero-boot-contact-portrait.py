@@ -32,10 +32,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
               const C=CanvasRenderingContext2D.prototype,draw=C.drawImage, create=C.createRadialGradient;
               C.createRadialGradient=function(...a){{
                 const ink=create.apply(this,a),T=this.getTransform();
-                if(this.canvas.id==='scene' && a[0]===0&&a[1]===0&&a[2]===0&&a[3]===0&&a[5]>25&&a[5]<50) {{
+                if(this.canvas.id==='scene' && a[0]===0&&a[1]===0&&a[2]===0&&a[3]===0&&a[5]>8&&a[5]<50) {{
                   const add=ink.addColorStop;const colors=[];
-                  ink.addColorStop=function(x,c){{colors.push(c);return add.call(this,x,c);}};
-                  window.wmBoot.shadow={{y:T.f, x:T.e, ratio:Math.abs(T.d/T.a), colors}};
+                  ink.addColorStop=function(x,c){{
+                    colors.push(c);
+                    if (x===0 && c==='rgba(9,6,4,0.24)') window.wmBoot.shadow={{y:T.f,x:T.e,ratio:Math.abs(T.d/T.a),colors}};
+                    return add.call(this,x,c);
+                  }};
                 }}
                 return ink;
               }};
@@ -45,20 +48,20 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                   const boot=window.wmBoot;
                   boot.frames.push(sx/sw);
                   if(boot.frames.length>200)boot.frames.shift();
-                  boot.d={{frame:sx/sw,row:sy/sh, flatY:T.f, x:T.e, zoom:T.d, drawEnd:dy+h, img: img.src }};
+                  boot.d={{frame:sx/sw,row:sy/sh, flatY:T.f, x:T.e, zoom:T.d, height:h, img: img.src }};
                 }}
                 return draw.call(this,img,...a);
               }};""")
             p.goto(base+'/alchemist-workshop/',wait_until='domcontentloaded',timeout=45000)
-            expect(p.locator('#hint')).to_have_text('Measure the extract at the bench.',timeout=25000)
+            expect(p.locator('#scene')).to_have_attribute('data-room','workshop',timeout=25000)
             p.wait_for_function("wmBoot.d?.img.includes('cloth-v2')&&wmBoot.shadow")
             v=p.evaluate('wmBoot')
-            assert v['d']['row']==v['d']['frame']==1, v
-            planted=v['d']['flatY']-.052*290*v['d']['zoom']
+            assert v['d']['frame']==1, v
+            idle_margin = [.047, .052, .028][v['d']['row']]
+            planted=v['d']['flatY']-idle_margin*v['d']['height']*v['d']['zoom']
             assert abs(planted-v['shadow']['y'])<1, (v,planted)
             assert v['shadow']['ratio']<.20 and v['shadow']['colors'][0].endswith(',0.24)'),v
             if folder:=os.getenv('WM_BOOT_SHOTS'):
-                p.wait_for_function("!document.querySelector('#note').classList.contains('show')")
                 p.screenshot(path=Path(folder)/f'{w}-grounded.png')
             p.evaluate('wmBoot.frames.length=0')
             box=p.locator('#joystick').bounding_box()

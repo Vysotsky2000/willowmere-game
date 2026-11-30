@@ -52,7 +52,7 @@
     'roadwarden':'Defeat '+(remaining===1?'one more kind':remaining+' different kinds')+' of roaming creatures. '+(onMap?'Choose Battle now on the Village Map.':'Look for roaming foes.'),
     'friend-of-moth':'Drive out the shades in the Healer’s Cottage, then return to Moth.',
     'riddlekeeper':story.healerCatFreed?'Try a fresh riddle from Alden’s notes below.':'Choose Talk to Moth, then ask for a riddle.',
-    'garden-cartographer':'Measure the extract at the Alchemist’s Workshop bench.',
+    'garden-cartographer':'Find the alchemist in his workshop.',
     'bellbreaker':story.cottageShadeDefeated?'Practise blocking another heavy strike with the echo below.':'Block the Bellwraith’s heavy strikes during the fight.'
    };
    const fact=P.missing(save,x.id)[0];

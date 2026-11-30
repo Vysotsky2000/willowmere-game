@@ -48,7 +48,7 @@ test('Practice completes into an earned moment without XP, rerolls, or a daily r
  assert.match(host.innerHTML,/Badge unlocked.*Sevens Scout/);
  press('dismiss-earned');assert.doesNotMatch(host.innerHTML,/Badge unlocked/);
  assert.equal(s.xp,11);
- assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=roadwarden-map1/);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=alchemist-chase1/);
  assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge5/);
 });
 

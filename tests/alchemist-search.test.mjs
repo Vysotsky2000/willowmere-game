@@ -1,56 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import search from '../alchemist-workshop/alchemist-search.js';
-import workshop from '../alchemist-workshop/quest.js';
+import chase from '../alchemist-workshop/chase-state.js';
+import bench from '../alchemist-workshop/quest.js';
 import movement from '../alchemist-workshop/movement.js';
 import scenes from '../alchemist-workshop/search-room-layout.js';
 import campaign from '../village-campaign.js';
 
-const open=()=>({started:true,story:{cottageComplete:true},inventory:{},gold:10,xp:11});
-const solve=(state,room)=>{
- for(const task of search.roomTasks(room)){
-  assert.equal(search.next(state,room).id,task.id);
-  assert.equal(search.solve(state,room,task.id,[-1]),false);
-  assert.equal(search.solve(state,room,task.id,task.answer),true);
-  assert.equal(search.solve(state,room,task.id,task.answer),false);
+const fresh=()=>({started:true,story:{cottageComplete:true},inventory:{bellkeeperCharm:true},gold:10,xp:11});
+test('doors open in pursuit order and a reloaded refuge resumes its last solved action',()=>{
+ let save=fresh();
+ assert.equal(chase.roomOpen(save,'glass'),true);
+ assert.equal(chase.roomOpen(save,'attic'),false);
+ assert.equal(chase.solve(save,'cellar'),false);
+ for(const beat of ['glass','catch1','catch2','attic','cellar']){
+  assert.equal(chase.status(save).beat,beat);
+  if(['attic','cellar'].includes(beat))assert.equal(chase.roomOpen(save,beat),true);
+  assert.equal(chase.solve(save,beat),true);
+  assert.equal(chase.solve(save,beat),false);
+  save=JSON.parse(JSON.stringify(save));
  }
-};
-test('both wings are visitable in either order, with two different refuge conflicts and one rescue prize',()=>{
- for(const order of [['attic','cellar'],['cellar','attic']]){
-  const state=open();
-  assert.equal(search.roomOpen(state,'attic'),false);
-  assert.equal(search.start(state),true);
-  assert.equal(search.start(state),false);
-  assert.equal(search.roomOpen(state,'attic'),true);
-  assert.equal(search.roomOpen(state,'cellar'),true);
-  assert.equal(search.roomOpen(state,'refuge'),false);
-  solve(state,order[0]);
-  assert.equal(search.roomOpen(state,'refuge'),false);
-  assert.equal(search.solve(state,order[1],search.roomTasks(order[1])[1].id,[0,0,0]),false);
-  solve(state,order[1]);
-  assert.equal(search.roomOpen(state,'refuge'),true);
-  assert.equal(search.rescue(state),false);
-  const tasks=search.roomTasks('refuge');
-  assert.notEqual(tasks[0].kind,tasks[1].kind);
-  solve(state,'refuge');
-  assert.equal(search.rescue(state),true);
-  assert.equal(search.rescue(state),false);
-  assert.equal(search.status(state).rescued,true);
-  assert.deepEqual({gold:state.gold,xp:state.xp},{gold:18,xp:23});
+ assert.equal(chase.roomOpen(save,'refuge'),true);
+ assert.equal(chase.solve(save,'refuge'),false);
+ assert.equal(chase.advanceStep(save,'refuge',2),false);
+ assert.equal(chase.advanceStep(save,'refuge',1),true);
+ save=JSON.parse(JSON.stringify(save));
+ assert.deepEqual(chase.status(save),{beat:'refuge',step:1});
+ assert.equal(chase.advanceStep(save,'refuge',1),false);
+ assert.equal(chase.advanceStep(save,'refuge',2),true);
+ assert.equal(chase.solve(save,'refuge'),true);
+ assert.equal(chase.rescue(save),true);
+ save=JSON.parse(JSON.stringify(save));
+ assert.equal(chase.status(save).beat,'sketch');
+ assert.equal(chase.rescue(save),false);
+ assert.equal(chase.dismissSketch(save),true);
+ assert.equal(chase.status(save).beat,'done');
+ assert.equal(campaign.canEnter(save,'gardenRoots'),true);
+ assert.deepEqual([save.xp,save.gold],[23,18]);
+ assert.equal(bench.answer(save,12),'solved');
+ assert.equal(bench.answer(save,12),'complete');
+ assert.deepEqual([save.xp,save.gold],[23,18]);
+});
+test('existing heroes resume from clue bits and keep independently earned garden, bench and rescue',()=>{
+ for(const [clues,beat,step] of [[0,'catch1',0],[2,'attic',0],[15,'cellar',0],[16,'cellar',0],[255,'refuge',0],[511,'refuge',1],[1023,'bell',0]]){
+  const save=fresh();save.story.alchemistSearch={started:true,clues};
+  assert.deepEqual(chase.status(save),{beat,step});
  }
+ const paid=fresh();paid.story.alchemistSearch={started:true,clues:1023,rescued:true};
+ assert.equal(chase.status(paid).beat,'done');
+ assert.equal(chase.recoverSketch(paid),true);
+ assert.equal(chase.recoverSketch(paid),false);
+ assert.equal(chase.rescue(paid),false);
+ assert.deepEqual([paid.xp,paid.gold],[11,10]);assert.equal(campaign.canEnter(paid,'gardenRoots'),true);
+ const oldBench=fresh();oldBench.story.alchemistWorkshopComplete=true;oldBench.inventory.gardenSurveySketch=true;
+ assert.equal(bench.measured(oldBench),true);assert.equal(campaign.canEnter(oldBench,'gardenRoots'),true);
+ assert.equal(chase.status(oldBench).beat,'glass');
+ const testHero=fresh();testHero.testKit=true;testHero.story.alchemistChase={beat:'bell',step:0};
+ assert.equal(chase.rescue(testHero),true);assert.deepEqual([testHero.xp,testHero.gold],[11,10]);
 });
-test('working search saves do not replace old campaign book, vial procedure, sketch or chapter flags',()=>{
- const old=open();old.story.alchemistWorkshopComplete=true;old.story.gardenRootsComplete=true;
- old.inventory={gardenSurveySketch:true,gardenRoot:true};
- assert.equal(campaign.canEnter(old,'gardenRoots'),true);
- const oldStory={...old.story},oldInv={...old.inventory};
- search.start(old);solve(old,'attic');solve(old,'cellar');solve(old,'refuge');search.rescue(old);
- assert.deepEqual(Object.fromEntries(Object.keys(oldStory).map(k=>[k,old.story[k]])),oldStory);
- assert.deepEqual(old.inventory,oldInv);
- const fresh=open();assert.equal(workshop.answer(fresh,12),'solved');
- assert.equal(campaign.canEnter(fresh,'gardenRoots'),true);
- assert.equal(search.status(fresh).started,false);
-});
+
 test('door and walk points match clear floor in all workshop layouts',()=>{
  for(const room of Object.values(scenes)){
   const nav=movement.create(room.layout);

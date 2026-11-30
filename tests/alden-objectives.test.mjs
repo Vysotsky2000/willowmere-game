@@ -60,7 +60,7 @@ test('Alden follows the saved chapter and the next unfinished interaction in eac
     ['cottageMirrorHeard', 'Bellkeeper’s Cottage', /handbell by the door/],
     ['cottageBellTuned', 'Bellkeeper’s Cottage', /handbell again/],
     ['cottageShadeDefeated', 'Bellkeeper’s Cottage', /Talk to Ilya/],
-    ['cottageComplete', 'Alchemist’s Workshop', /Measure the extract/],
+    ['cottageComplete', 'Alchemist’s Workshop', /violet glass room/],
     ['alchemistWorkshopComplete', 'Alchemist’s Workshop', /survey sketch/]
   ];
   for (const [flag, place, words] of transitions) {

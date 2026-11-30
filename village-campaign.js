@@ -11,7 +11,7 @@
     {id:'library',name:'House of Books',complete:'libraryQuestComplete',lead:'Recover the Root Map from the Inkbound Librarian. The trail leads to Torren.',gate:'Finish the Last Candle and report back to Mara.'},
     {id:'shop',name:'Worn Shield',complete:'outfitterQuestComplete',lead:'Help Torren repair the Missing Buckles. He points you to the Bellkeeper.',gate:'Recover the Root Map in the House of Books first.'},
     {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Investigate Ilya’s stolen name in the southern woods.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'},
-    {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Measure an ingredient to uncover a clue beneath Garrick’s garden.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
+    {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Enter the violet glass room on the right.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
     {id:'gardenRoots',name:'Beneath Garrick’s Garden',complete:'gardenRootsComplete',lead:'Use the survey sketch to inspect the root markings beneath the stone wall.',gate:'Recover the Garden Survey Sketch from the Alchemist’s Workshop.'}
   ].map(Object.freeze));
   const savedAccess={
@@ -87,6 +87,13 @@
     if(f.outfitterQuestComplete)return 'Find your sister. Ask Ilya where she went.';
     return 'Find your sister. Finish Torren’s repairs to reach Ilya.';
   }
+  function workshopLead(save){
+    const story=save?.story||{},beat=story.alchemistChase?.beat;
+    if(story.alchemistSearch?.rescued||beat==='sketch'||beat==='done')return 'Ask the alchemist for his survey sketch.';
+    const inPursuit=beat?beat!=='glass':story.alchemistSearch?.started||story.alchemistSearch?.clues>0;
+    if(inPursuit)return 'Follow the alchemist’s trail inside the workshop.';
+    return chapter('alchemistWorkshop').lead;
+  }
   function describe(save){
     const story=save?.story||{};
     const next=chapters.find(c=>!story[c.complete])?.id||null;
@@ -99,9 +106,10 @@
     return {next,sisterLead:sisterLead(save),testKit:false,houses:chapters.map((c,i)=>{
       const enter=canEnter(save,c.id),ready=chapterReady(save,c.id),completed=!!story[c.complete],current=next===c.id;
       const status=completed?'Completed':enter?'Open':ready?(current?'Next':'Barred'):'Locked';
-      const detail=completed?'Quest complete. You can revisit.':enter?c.lead:ready?details[c.id]:c.gate;
+      const lead=c.id==='alchemistWorkshop'?workshopLead(save):c.lead;
+      const detail=completed?'Quest complete. You can revisit.':enter?lead:ready?details[c.id]:c.gate;
       return {...c,number:i+1,enter,ready,completed,current,status,detail};
     })};
   }
-  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,compassAvailable,keepSisterCompass,sisterLead,describe});
+  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,compassAvailable,keepSisterCompass,sisterLead,workshopLead,describe});
 });

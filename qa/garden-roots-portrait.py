@@ -75,7 +75,7 @@ def road_arrival(page, xy):
     }""", arg=xy, timeout=55000).json_value()
 
 
-def finish_beetle(page):
+def finish_road_encounter(page):
     # Answer the arithmetic shown in the actual road encounter.
     end = button(page, 'Continue the adventure')
     for _ in range(15):
@@ -88,11 +88,16 @@ def finish_beetle(page):
         if end.is_visible():
             continue
         line = question.inner_text()
-        match = re.search(r'(\d+)\s*([×x*+−-])\s*(\d+)', line)
-        assert match, line
-        left, op, right = match.groups()
-        a, b = int(left), int(right)
-        answer = a+b if op=='+' else a-b if op in ('−','-') else a*b
+        missing = re.fullmatch(r'(\d+)\s*×\s*\?\s*=\s*(\d+)', line)
+        if missing:
+            factor,total=map(int,missing.groups())
+            answer=total//factor
+        else:
+            match = re.search(r'(\d+)\s*([×x*+−-])\s*(\d+)', line)
+            assert match, line
+            left, op, right = match.groups()
+            a, b = int(left), int(right)
+            answer = a+b if op=='+' else a-b if op in ('−','-') else a*b
         old_question = question.element_handle()
         button(page, str(answer)).tap()
         page.wait_for_function("""old=>!old.isConnected||!!document.querySelector('[data-action="end-battle"]')""",
@@ -106,17 +111,8 @@ def follow(page, chapter, xy):
         if road_arrival(page, xy) == 'arrived':
             page.locator('#interact').tap()
             return
-        finish_beetle(page)
+        finish_road_encounter(page)
     raise AssertionError('The garden road did not reach its door')
-
-
-def tap_point(page, canvas, x, y):
-    sx, sy = page.locator(canvas).evaluate("""(c,p)=>{
-        const q=c.getContext('2d').getTransform().transformPoint({x:p[0],y:p[1]});
-        return [q.x*c.clientWidth/c.width,q.y*c.clientHeight/c.height];
-    }""", [x, y])
-    assert 0 < sx < page.viewport_size['width'] and 0 < sy < page.viewport_size['height']
-    page.touchscreen.tap(sx, sy)
 
 
 def room_marks(page):
@@ -127,18 +123,26 @@ def room_marks(page):
 
 
 def chapter(page, base):
-    seed(page, [1215, 354])
-    page.goto(base + '/village-2d/', wait_until='domcontentloaded')
-    follow(page, 'Workshop', [1215, 354])
-    button(page, 'Enter the workshop').tap()
-    expect(page.locator('#hint')).to_contain_text('Measure the extract', timeout=20000)
-    tap_point(page, '#scene', 512, 449)
-    button(page, 'Measure the extract').tap()
-    button(page, '12 mL').tap()
-    expect(page.get_by_role('heading', name='The garden survey sketch')).to_be_visible()
-    button(page, 'Find Garrick’s garden').tap()
-    expect(page.get_by_label('Current objective')).to_contain_text('Beneath Garrick’s Garden')
-    follow(page, 'Garden', [926, 721])
+    # A sketch earned under the old bench rules still opens Garrick’s garden.
+    seed(page, [1215, 354], {'alchemistWorkshopComplete': True}, {'gardenSurveySketch': True})
+    page.goto(base + '/alchemist-workshop/', wait_until='domcontentloaded')
+    page.locator('#find-garden').tap()
+    page.get_by_role('dialog').get_by_role('button',name='Go to Garrick’s Cottage').tap()
+    expect(page.locator('#message')).to_have_text('Following the road to Garrick’s Cottage…',timeout=20000)
+    if page.viewport_size['width']==393:
+        page.wait_for_function('document.querySelector("#world").dataset.route>0')
+        page.reload(wait_until='domcontentloaded')
+        button(page, 'Resume to Garrick’s Cottage').tap(timeout=25000)
+    for _ in range(6):
+        reached=page.wait_for_function('''()=>{
+            if(location.pathname==='/combat/')return 'battle';
+            if(document.querySelector('#sheet-content .garden-visit'))return 'door';
+            return false;
+        }''',timeout=55000).json_value()
+        if reached=='door':break
+        finish_road_encounter(page)
+        button(page,'Resume to Garrick’s Cottage').tap(timeout=25000)
+    else: raise AssertionError('The sketch road did not reach Garrick.')
     expect(page.get_by_role('img', name='The survey sketch shows stairs under the wall.')).to_be_visible()
     page.locator('.garden-painting img').evaluate('(image)=>image.decode()')
     shot(page, 'garden-wall')
@@ -223,9 +227,26 @@ def chapter(page, base):
     expect(button(page, 'Listen at the shutters · Spot check')).to_be_visible()
     expect(page.locator('#sheet-content .skill-actions button').first).to_have_text('Take the stairs under the waterwheel')
     shot(page, 'mill-handoff')
+    # The road may have paid a real battle reward on the way here. Entering the
+    # mill itself must not pay the garden reward again or change that balance.
+    arrived=save(page)
     button(page, 'Take the stairs under the waterwheel').tap()
     expect(page).to_have_url(base + '/sluice-warden/')
-    assert save(page)['gold'] == solved['gold'] and save(page)['xp'] == solved['xp']
+    assert save(page)['gold'] == arrived['gold'] and save(page)['xp'] == arrived['xp']
+
+
+def sketch_revisit(page, base):
+    # Completed garden, hero already at the target. No extra walk or repeat reward.
+    seed(page,[926,721],{'alchemistWorkshopComplete':True,'gardenRootsComplete':True},
+         {'gardenSurveySketch':True,'millRootToken':True})
+    page.goto(base+'/village-2d/?route=garrick-cottage',wait_until='domcontentloaded')
+    expect(button(page,'Enter beneath the garden')).to_be_visible(timeout=25000)
+    expect(page.get_by_text('“The wheel on your rubbing belongs to the Old Mill.”')).to_be_visible()
+    stored=save(page)
+    assert stored['gold']==17 and stored['xp']==14 and stored['inventory']['millRootToken']
+    button(page,'Leave the garden').tap()
+    page.reload()
+    expect(button(page,'Enter beneath the garden')).to_have_count(0)
 
 
 def gate(page, base):
@@ -328,7 +349,7 @@ def flowers(page, base):
     for _ in range(6):
         if road_arrival(page, [201, 429]) == 'arrived':
             break
-        finish_beetle(page)
+        finish_road_encounter(page)
         map_open(page)
         button(page, 'Take flower to Nell · Optional').tap()
     else:
@@ -362,7 +383,7 @@ if __name__ == '__main__':
         base = f'http://127.0.0.1:{host.server_port}'
         browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
         for width, height in ((393, 852), (320, 680)):
-            for test in (chapter, gate, older, flowers):
+            for test in (chapter, sketch_revisit, gate, older, flowers):
                 with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True,
                                          has_touch=True, reduced_motion='reduce' if width == 320 else 'no-preference') as ctx:
                     page = ctx.new_page()

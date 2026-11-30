@@ -36,33 +36,41 @@ def test(browser,base,width,height):
         if out:=os.getenv('WM_GLASS_SHOTS'):
             page.screenshot(path=f'{out}/{width}-{name}.png')
     page.goto(base+'/alchemist-workshop/')
-    tap('Walk to the glass room')
-    expect(b('Enter the glass room')).to_be_visible(timeout=15000)
-    screen('door')
     tap('Enter the glass room')
-    expect(page).to_have_url(base+'/alchemist-workshop/search.html?room=glass')
-    expect(page.locator('#room-name')).to_have_text('Glass room')
+    expect(page.locator('#room-name')).to_have_text('Glass room',timeout=15000)
     close_to(192,1147)
     screen('inside')
-    tap('Walk there')
-    expect(b('Inspect the violet glass')).to_be_visible(timeout=16000)
+    # Walk out into the panes' light before the alchemist arrives.
+    view=page.locator('#scene').evaluate("""c=>{
+      const [x,y]=c.dataset.camera.split(',').map(Number),z=Number(c.dataset.zoom);
+      return [(408-x)*z+innerWidth/2,(1030-y)*z+innerHeight/2];
+    }""")
+    page.touchscreen.tap(*view)
+    close_to(408,1030)
     screen('windows')
-    tap('Inspect the violet glass')
-    expect(page.get_by_role('heading',name='The night garden')).to_be_visible()
-    tap('Continue exploring')
-    page.reload()
-    expect(b('Inspect the violet glass')).to_be_visible(timeout=15000)
-    tap('Back to workshop')
-    expect(page).to_have_url(base+'/alchemist-workshop/')
-    close_to(827,801)
+    speech=page.get_by_text('A monster! Get away!',exact=True)
+    expect(speech).to_be_visible(timeout=22000)
+    screen('alarm')
+    assert save()['story']['alchemistChase']['beat']=='catch1'
+    tap('↶ Workshop')
+    expect(page.locator('#scene')).to_have_attribute('data-room','workshop',timeout=15000)
+    close_to(875,865)
+    screen('door')
     tap('Enter the glass room')
     close_to(192,1147)
-    tap('Return to workshop')
-    close_to(827,801)
+    page.reload()
+    close_to(192,1147)
+    # Standing here longer than the original start delay cannot replay the alarm.
+    page.wait_for_timeout(14000)
+    expect(speech).to_have_count(0)
+    expect(page.locator('#scene')).to_have_attribute('data-beat','catch1')
+    tap('Back to workshop')
+    close_to(875,865)
     actual=save()
-    assert actual['story']==seed['story'] and all(actual[k]==seed[k] for k in ('inventory','gold','xp')) and not errors,errors
+    assert all(actual['story'][k]==v for k,v in seed['story'].items())
+    assert all(actual[k]==seed[k] for k in ('inventory','gold','xp')) and not errors,errors
     ctx.close()
-    print(f'PASS {width}×{height}: right-hand entrance, short room interaction, reload, both returns and no quest or reward changes.',flush=True)
+    print(f'PASS {width}×{height}: walked through the panes, saw the alarm, returned twice, and reloaded without replay or reward.',flush=True)
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as server,sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()

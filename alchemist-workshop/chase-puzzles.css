@@ -1,0 +1,117 @@
+/* A low work surface keeps the alchemist and the real doorway in view. */
+dialog.ac-action {
+  --gold:#c8a06a; --parchment:#ffe5b6; --rail:#806343;
+  box-sizing:border-box; position:fixed; inset:auto 0 max(8px,env(safe-area-inset-bottom));
+  width:min(430px,calc(100% - 14px)); max-width:none; max-height:72dvh; margin:0 auto;
+  padding:0; border:1px solid #aa865c; border-radius:12px; color:var(--parchment);
+  background:radial-gradient(ellipse at 50% 6%,#56412b44,transparent 65%),linear-gradient(145deg,#2c2a22fa,#141d20fc 68%);
+  box-shadow:0 12px 40px #000b,inset 0 0 0 3px #312c24; overflow:auto;
+}
+dialog.ac-action::backdrop {background:linear-gradient(180deg,#05090a14 30%,#06090c44 61%,#050809a8);backdrop-filter:none}
+.ac-frame {padding:12px 13px 9px;position:relative;text-align:center;isolation:isolate}
+.ac-title {margin:1px 35px 2px;color:#ffe7c0;font:700 clamp(16px,4.7vw,21px)/1.18 Georgia,serif;text-wrap:balance}
+.ac-title:focus {outline:0}
+.ac-action button {min-width:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;color:var(--parchment);font-family:Georgia,serif}
+.ac-action .ac-back {position:absolute;z-index:2;right:4px;top:3px;min-height:44px;width:40px;padding:0;border:0;border-radius:4px;background:none;color:#cbb799;font:24px/1 Georgia,serif}
+.ac-action .ac-math {font:700 clamp(24px,7vw,32px)/1.15 Georgia,serif;letter-spacing:.015em;margin:4px 0;color:#ffe1a1;font-variant-numeric:lining-nums tabular-nums}
+.ac-stage {position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;isolation:isolate;height:clamp(75px,13.3dvh,118px);margin:2px 0 5px;overflow:hidden}
+.ac-stage[hidden] {display:none}
+.ac-prop {display:block;position:relative;max-width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+.ac-choices {display:flex;align-items:stretch;justify-content:center;gap:6px;max-width:370px;margin:0 auto}
+.ac-action .ac-key,.ac-action .ac-turn,.ac-action .ac-pour,.ac-action .ac-digit {
+  flex:1;min-height:45px;padding:4px;border:1px solid var(--rail);border-radius:8px;
+  color:#ffe7bb;background:linear-gradient(165deg,#57442e,#2c322e 70%);box-shadow:inset 0 1px #e4c38928,0 2px 3px #0007
+}
+.ac-action button:focus-visible {outline:2px solid #ffe4a3;outline-offset:-2px}
+.ac-key strong,.ac-key small {display:block}
+.ac-key strong,.ac-setting,.ac-entry {font:700 clamp(23px,6.8vw,32px)/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.ac-key small {font:600 11px/1.05 system-ui,sans-serif;color:#e3c9a6;margin:2px auto}
+.ac-key[aria-pressed=true],.ac-action .ac-hit {border-color:#e4c48f;background:linear-gradient(145deg,#79592f,#324440)}
+.ac-feedback {min-height:1.24em;margin:5px 0 0;color:#f0bb9d;font:600 13px/1.24 system-ui,sans-serif}
+.ac-feedback[data-ok=true] {color:#bde2d1}
+.ac-flasks {margin-top:5px;gap:2px}
+.ac-action .ac-flasks .ac-key {position:relative;border:0;box-shadow:none;background:radial-gradient(ellipse at bottom,#70513342,transparent 72%);padding:0 1px 3px}
+.ac-flasks .ac-key strong {font-size:clamp(24px,7.2vw,32px)}
+.ac-flasks .ac-key small {display:inline}
+.ac-bottle {display:block;position:relative;height:clamp(68px,11dvh,104px);max-width:115px;margin:0 auto 2px;transform-origin:50% 80%;pointer-events:none}
+.ac-bottle .ac-prop {position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 4px #0008)}
+.ac-action[data-kind=deflect] .ac-bottle {animation:ac-throw 2s ease-in-out infinite alternate}
+.ac-action[data-kind=deflect] .ac-key:nth-child(2) .ac-bottle {animation-delay:-.65s}
+.ac-action[data-kind=deflect] .ac-key:nth-child(3) .ac-bottle {animation-delay:-1.25s}
+.ac-bottle .ac-shard {display:none}
+.ac-action.ac-solved .ac-bottle {animation:none}
+.ac-action.ac-solved .ac-flasks .ac-key:not(.ac-hit) {opacity:.36}
+.ac-action[data-kind=deflect].ac-solved .ac-hit .ac-whole {opacity:0}
+.ac-action.ac-solved .ac-hit .ac-shard {display:block;animation:ac-break .65s ease-in both}
+.ac-shard.s0 {clip-path:polygon(0 0,100% 0,98% 43%,38% 36%,0 58%);--dx:28px;--dy:-25px;--spin:49deg}
+.ac-shard.s1 {clip-path:polygon(0 58%,38% 36%,56% 65%,16% 90%,0 100%);--dx:-29px;--dy:16px;--spin:-35deg}
+.ac-shard.s2 {clip-path:polygon(38% 36%,98% 43%,100% 76%,56% 65%);--dx:32px;--dy:13px;--spin:42deg}
+.ac-shard.s3 {clip-path:polygon(56% 65%,100% 76%,100% 100%,0 100%);--dx:9px;--dy:37px;--spin:-22deg}
+.ac-pour-stream {position:absolute;pointer-events:none}
+.ac-mix {position:relative;width:170px;height:100%}
+.ac-mix .ac-prop {position:absolute;height:55%;top:0}
+.ac-source-left {right:62%;rotate:123deg}
+.ac-source-right {left:62%;rotate:-123deg;filter:hue-rotate(135deg)}
+.ac-flow-left,.ac-flow-right {position:absolute;top:36%;width:2.5px;height:63%;border-radius:50%;transform-origin:top;background:linear-gradient(#8fbee7,#75c2dedc 70%,transparent);animation:ac-trickle .65s ease infinite alternate}
+.ac-flow-left {left:34%;rotate:-19deg}
+.ac-flow-right {right:34%;rotate:19deg;background:linear-gradient(#cbc78f,#dec069da 70%,transparent);animation-delay:-.3s}
+.ac-mix .ac-catch-pot {left:50%;top:auto;bottom:-4%;height:49%;translate:-50% 130%}
+.ac-solved .ac-catch-pot {animation:ac-catch .55s both}
+.ac-solved .ac-flow-left,.ac-solved .ac-flow-right {animation:ac-stream .85s both}
+.ac-rack-set {position:relative;height:90%;width:180px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
+.ac-rack {height:100%;transform-origin:19% 98%;animation:ac-tip 1.45s ease-in-out infinite alternate}
+.ac-beam {position:absolute;left:8%;bottom:3%;width:70%;height:8px;border:1px solid #b5874c;border-radius:3px;background:linear-gradient(#433022,#8b6240,#2c2119);opacity:0}
+.ac-solved .ac-rack {animation:ac-steady .5s both}
+.ac-solved .ac-beam {animation:ac-brace .45s both}
+.ac-action[data-kind=drain] .ac-stage {border-radius:4px;border-block:1px solid #74877775;background:linear-gradient(#0b181e40,#16333595)}
+.ac-water {position:absolute;inset:64% -5% -45%;border-top:2px solid #a7cfbfaa;border-radius:45% 44% 0 0;background:linear-gradient(#729999c7,#235569db 20%,#123c4ce8);animation:ac-rise 5s ease-out both}
+.ac-valve {height:86%;aspect-ratio:1;object-fit:contain}
+.ac-gauge {position:absolute;left:calc(50% + 45px);bottom:20%;font:700 14px/1 Georgia,serif;padding:5px;border-radius:3px;color:#dbdac2;background:#101b1bec}
+.ac-solved .ac-valve {animation:ac-open .7s both}
+.ac-solved .ac-water {animation:ac-drain .65s both}
+.ac-gate {height:100%;aspect-ratio:239/246;position:relative;display:block}
+.ac-posts,.ac-gate-slot,.ac-iron {position:absolute;inset:0;width:100%;height:100%}
+.ac-posts {clip-path:polygon(0 0,100% 0,100% 100%,69.8% 100%,69.8% 20.5%,24.7% 20.5%,24.7% 100%,0 100%)}
+.ac-gate-slot {clip-path:inset(20.5% 30.2% 0 24.7%)}
+.ac-iron {clip-path:inset(20.5% 30.2% 10% 24.7%)}
+.ac-winch {height:100%}
+.ac-action[data-kind=weights] .ac-key {border-radius:20px 20px 5px 5px;background:linear-gradient(145deg,#716044,#42392c 57%,#222c2a);border-bottom-width:3px}
+.ac-action[data-kind=weights] .ac-key[aria-pressed=true] {translate:0 -4px;box-shadow:0 3px 0 #d9b677}
+.ac-solved[data-kind=weights] .ac-iron {animation:ac-lift .7s both}
+.ac-action[data-kind=wind] .ac-iron {transform:translateY(-21%)}
+.ac-solved[data-kind=wind] .ac-iron {animation:ac-clear .75s both}
+.ac-winch {translate:16% 0}
+.ac-steam {position:absolute;left:48%;top:4%;width:36px;height:47%;border-radius:50%;filter:blur(4px);background:radial-gradient(ellipse at 38% 85%,#d1cdba9c 4%,transparent 60%);animation:ac-smoke 1.6s ease infinite}
+.ac-pour-bottle {position:absolute;top:14%;right:56%;height:64%;rotate:12deg;transform-origin:50% 35%}
+.ac-pour-stream {left:44%;top:37%;width:20%;height:3px;background:#a0dedb;opacity:0;rotate:26deg;transform-origin:left}
+.ac-solved .ac-pour-bottle {animation:ac-pour .62s both}
+.ac-solved .ac-pour-stream {animation:ac-stream .62s both}
+.ac-solved .ac-steam {animation:ac-steam-out .6s both}
+.ac-water-dial {align-items:center}
+.ac-action .ac-turn {flex:0 1 46px;font-size:23px}
+.ac-action .ac-pour {flex:0 1 85px;font-size:19px}
+.ac-setting {min-width:60px;color:#d4e4d7}
+.ac-action[data-kind=wind] .ac-stage {height:65px;display:flex;align-items:center;justify-content:center;gap:12px}
+.ac-entry {padding:7px 10px;border-bottom:2px solid var(--rail);letter-spacing:.12em;color:#d4e4d7}
+.ac-digits {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;max-width:300px}
+.ac-action .ac-digit {font:700 21px/1 Georgia,serif}
+@keyframes ac-throw {from{transform:translate(1px,1px) rotate(-17deg)}to{transform:translate(-3px,-3px) rotate(12deg)}}
+@keyframes ac-break {0%{transform:translate(0) rotate(0)}35%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--spin));opacity:.05}}
+@keyframes ac-catch {from{translate:-50% 130%;rotate:-15deg}65%{translate:-50% -3%;rotate:2deg}to{translate:-50% 0;rotate:0deg}}
+@keyframes ac-trickle {from{opacity:.55;scale:.7 1}to{opacity:1;scale:1.2 1}}
+@keyframes ac-stream {0%,100%{opacity:0}25%,80%{opacity:1}}
+@keyframes ac-tip {from{rotate:-12deg}to{rotate:-6deg}}
+@keyframes ac-steady {from{rotate:-11deg}55%{rotate:2deg}to{rotate:0deg}}
+@keyframes ac-brace {from{opacity:0;transform:translateX(65px) rotate(-23deg)}to{opacity:1;transform:rotate(-23deg)}}
+@keyframes ac-rise {from{transform:translateY(0)}to{transform:translateY(-44%)}}
+@keyframes ac-open {to{transform:rotate(146deg)}}
+@keyframes ac-drain {from{transform:translateY(-44%)}to{transform:translateY(49%)}}
+@keyframes ac-lift {from{transform:translateY(0)}to{transform:translateY(-21%)}}
+@keyframes ac-clear {from{transform:translateY(-21%)}to{transform:translateY(-65%)}}
+@keyframes ac-smoke {from{transform:translateY(2px);opacity:.5}to{transform:translate(4px,-12px);opacity:.95}}
+@keyframes ac-pour {0%{rotate:12deg}45%,82%{rotate:66deg}to{rotate:23deg}}
+@keyframes ac-steam-out {from{opacity:.9}to{opacity:0;transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce) {
+  .ac-action *,.ac-action *::after {animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
+  .ac-action.ac-solved .ac-hit .ac-shard {animation:none!important;transform:translate(calc(var(--dx)*.55),calc(var(--dy)*.55)) rotate(var(--spin))}
+}

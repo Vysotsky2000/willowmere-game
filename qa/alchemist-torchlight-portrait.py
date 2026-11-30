@@ -31,7 +31,7 @@ def run(base,w,h):
         const C=CanvasRenderingContext2D.prototype,radial=C.createRadialGradient;
         C.createRadialGradient=function(...a){{
           const grad=radial.apply(this,a);
-          if(this.canvas.id==='scene'&&a[5]>320){{
+          if(this.canvas.id==='scene'&&a[2]===0&&a[5]>240&&a[5]<360){{
            const T=this.getTransform();
            window.wmTorch.fire={{x:a[0],y:a[1],r:a[5],sx:a[0]*T.a+T.e,sy:a[1]*T.d+T.f}};
            window.wmTorch.seen++;
@@ -51,7 +51,7 @@ def run(base,w,h):
             assert after['near']>after['far']+12,(w,room,after)
             if os.getenv('WM_TORCH_SHOTS'):
                 page.screenshot(path=Path(os.environ['WM_TORCH_SHOTS'])/f'{w}-{room}.png')
-            page.keyboard.down('ArrowLeft');page.wait_for_timeout(350);page.keyboard.up('ArrowLeft')
+            page.keyboard.down('ArrowRight');page.wait_for_timeout(350);page.keyboard.up('ArrowRight')
             page.wait_for_function('x=>Math.abs(x-wmTorch.fire.x)>15',arg=before['x'])
             assert not errors,errors
             print(f'PASS {w} {room}: live light pool, deep peripheral shadow and moving torch',flush=True)

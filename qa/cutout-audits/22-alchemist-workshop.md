@@ -27,3 +27,22 @@ These are complete room paintings, not cutouts. Exact stepped floor contours liv
 
 - `alchemist-workshop/glass/scene-raster.json` is the full painted violet conservatory, not an overlay. The accessible floor curves from the left threshold toward the river-facing panes. Standing planters, the right bench base and the sill stay outside the walking contour.
 - `alchemist-workshop/glass-door-v1.svg` contains only the painted stone arch, leaded pane, jambs and narrow built-in sill. The open center and surroundings have real alpha. Its opening looks toward the annex and its workshop approach stays in front of its measured base.
+
+### Playable chase
+
+The main Workshop painting in `alchemist-workshop/scene-raster.json` contains the cabinets, floor, walls and open door recesses. The rails and counter faces are drawn from individually traced alpha layers at foot depth. Painted shadows stay on the ground. The room geometry follows each cabinet base, the stair treads and the inside face of the entrance sill.
+
+| Artwork | Layer and contents |
+| --- | --- |
+| `alchemist-workshop/chase-alchemist.svg` | Transparent standing, recoil and running poses. Boots meet the separately rendered contact shadow. |
+| `alchemist-workshop/chase-door-leaves.svg` | Isolated attic and cellar door leaves and their lock hardware. Door recesses belong to the background. |
+| `alchemist-workshop/chase-sluice-door.svg` | Rear cellar door and its reveal at the stairs. |
+| `alchemist-workshop/chase-flask.svg` | A single glass flask and stopper, drawn in flight and in the potion close-up. |
+| `alchemist-workshop/chase-rack.svg` | Bottles and their wooden rack, tilted together in the attic encounter. |
+| `alchemist-workshop/chase-wheel.svg` | The pressure valve wheel. Spaces between spokes stay transparent. |
+| `alchemist-workshop/chase-grate.svg` | The winch and iron grate used during the refuge encounter. |
+| `alchemist-workshop/chase-inspect-alembic.svg`, `alchemist-workshop/chase-inspect-herbarium.svg`, `alchemist-workshop/chase-inspect-mortar.svg` | Native Workshop prop close-ups. Full picture frames appear inside discoveries. |
+| `alchemist-workshop/chase-room-preview.svg` | Full-room painting at the village entrance. |
+| `alchemist-workshop/chase-listening-bell.svg` | Ilya’s little bell, drawn at the hero’s hand. |
+| `alchemist-workshop/chase-vial-raised.svg`, `alchemist-workshop/chase-vial-lowered.svg` | Matched refuge close-up paintings for the reaction. The moving hero and reflected silhouettes are separate. |
+| `alchemist-workshop/chase-survey-cottage.svg` | Full-frame survey picture of the riverside cottage and the alchemist’s pointing finger. |
