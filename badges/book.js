@@ -19,7 +19,7 @@
   const label='Favorite badge: '+escape(P.catalog.find(b=>b.id===id).name);
   return '<span class="badge-favorite" role="img" aria-label="'+label+'" title="'+label+'">'+icon(id,'badge-pin-image')+'</span>';
  }
- function mount({root:host,read,write,onExit,onChange=()=>{},name='Hero'}){
+ function mount({root:host,read,write,onExit,onMap,onChange=()=>{},name='Hero'}){
   let justEarned=[],alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='';
   const item=id=>P.catalog.find(x=>x.id===id);
   function commit(change){
@@ -49,7 +49,7 @@
   function suggestion(save,x){
    const story=save.story||{},remaining=x.goal-x.count;
    const clues={
-    'roadwarden':'Defeat '+(remaining===1?'one more kind':remaining+' different kinds')+' of roaming creatures. '+(story.healerRescued?'Patrol the western outskirts.':'Try Find battles on the Village Map.'),
+    'roadwarden':'Defeat '+(remaining===1?'one more kind':remaining+' different kinds')+' of roaming creatures. '+(onMap?'Choose Battle now on the Village Map.':'Look for roaming foes.'),
     'friend-of-moth':'Drive out the shades in the Healer’s Cottage, then return to Moth.',
     'riddlekeeper':story.healerCatFreed?'Try a fresh riddle from Alden’s notes below.':'Choose Talk to Moth, then ask for a riddle.',
     'garden-cartographer':'Measure the extract at the Alchemist’s Workshop bench.',
@@ -84,7 +84,8 @@
       '<p role="status">'+escape(notice)+'</p>'+button('Back to badges','back')+'</section>';
    }else{
     const recommended=recommendation(save,state.items);
-    const tryNow=recommended?.kind==='Math'?button('Practise now','practice-'+recommended.id):
+    const tryNow=recommended?.id==='roadwarden'&&onMap?button('Open Village Map','roadwarden-map'):
+     recommended?.kind==='Math'?button('Practise now','practice-'+recommended.id):
      recommended?.id==='riddlekeeper'&&save.story?.healerCatFreed?button('Practise now','riddle-start'):
      recommended?.id==='bellbreaker'&&save.story?.cottageShadeDefeated?button('Practise now','echo'):'';
     const next=recommended?'<section class="badge-next" aria-label="Suggested next badge"><small>Next badge to try</small><strong tabindex="-1">'+escape(recommended.name)+
@@ -134,6 +135,7 @@
     root.WillowmereInventoryUI?.open('hero',()=>{if(alive){render();host.querySelector('[data-badge-action="showcase"]')?.focus();}});
     return;
    }
+   if(action==='roadwarden-map'){if(onMap&&!read().testKit){destroy();onMap();}return;}
    if(action==='exit'){destroy();onExit?.();return;}
    if(action==='dismiss-earned'){
     commit(s=>{

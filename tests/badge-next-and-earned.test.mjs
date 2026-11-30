@@ -5,18 +5,18 @@ import {readFileSync} from 'node:fs';
 import P from '../badges/progress.js';
 import moth from '../healer/moth-dialogue.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-function show(hero){
+function show(hero,onMap){
  const listeners={};
  const host={innerHTML:'',querySelector:()=>null,addEventListener(k,v){listeners[k]=v;},removeEventListener(){}};
  const win={WillowmereBadgeProgress:P,WillowmereMothDialogue:moth};
  vm.runInNewContext(read('badges/book.js'),{window:win});
- win.WillowmereBadgeBook.mount({root:host,read:()=>structuredClone(hero),write:s=>Object.assign(hero,s)});
+ win.WillowmereBadgeBook.mount({root:host,read:()=>structuredClone(hero),write:s=>Object.assign(hero,s),onMap});
  return {host,press:a=>listeners.click({target:{closest:()=>({dataset:{badgeAction:a}})}}),
   card:()=>host.innerHTML.match(/<section class="badge-next"[\s\S]+?<\/section>/)?.[0]};
 }
 test('Suggestion starts reachable, then follows genuine progress and does not expose the later story',()=>{
  const s={};
- assert.match(show(s).card(),/Roadwarden.*Find battles.*0 \/ 3/);
+ assert.match(show(s).card(),/Roadwarden.*Look for roaming foes.*0 \/ 3/);
  P.roamWin(s,'slime',true);P.roamWin(s,'rat',true);
  assert.match(show(s).card(),/one more kind.*2 \/ 3/);
  assert.doesNotMatch(show({...s,story:{healerRescued:true}}).card(),/Find battles/);
@@ -48,7 +48,7 @@ test('Practice completes into an earned moment without XP, rerolls, or a daily r
  assert.match(host.innerHTML,/Badge unlocked.*Sevens Scout/);
  press('dismiss-earned');assert.doesNotMatch(host.innerHTML,/Badge unlocked/);
  assert.equal(s.xp,11);
- assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=bell-replay1/);
+ assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=roadwarden-map1/);
  assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge5/);
 });
 
@@ -71,4 +71,16 @@ test('Bellwraith practice stays available after earning Bellbreaker, without rev
  assert.match(show(s).host.innerHTML,action);
  assert.doesNotMatch(show({...s,story:{}}).host.innerHTML,action);
  assert.doesNotMatch(show({...s,testKit:true}).host.innerHTML,action);
+});
+
+test('Roadwarden opens the real map connection when available, never in Test Kit',()=>{
+ const s={};let opens=0;
+ const view=show(s,()=>opens++);
+ assert.match(view.card(),/Roadwarden.*Battle now.*Open Village Map/);
+ view.press('roadwarden-map');
+ assert.equal(opens,1);
+ const kit=show({testKit:true},()=>opens++);
+ assert.doesNotMatch(kit.host.innerHTML,/Open Village Map/);
+ kit.press('roadwarden-map');
+ assert.equal(opens,1);
 });
