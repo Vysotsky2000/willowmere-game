@@ -777,7 +777,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/assets/willowmere-inventory.js?v=regular-shields1"></script><script src="/assets/willowmere-inventory-ui.js?v=regular-shields1" defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk1" data-defer-walking-art></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=regular-shields1"></script><script src="/combat/regular-shields.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/combat/legacy-encounters.js?v=regular-shields1"></script><script src="/combat/regular-shields.js?v=1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -1180,6 +1180,8 @@ if(M.dismissToast)M.dismissToast();
 clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
+if(id==='rat'&&source==='roam'&&!M.s.testKit&&M.s.roamWins>0)
+ try{M.battle.ratReviewTicket=window.WillowmereRatReview?.ticket(M.KEY,location.search,sessionStorage);}catch(e){}
 window.WillowmereShields?.choose(M.battle,M.s);
 if(id==='crow'&&source==='roam'&&!M.s.testKit&&window.WillowmereClarity){
  const clarity=window.WillowmereClarity;
@@ -1281,6 +1283,11 @@ M.creatureQuestion=function(id,phase){
  if(id==='rat'&&fight?.source==='roam'&&!M.s?.testKit&&M.s?.roamWins>0){
   const turn=fight.roadMathTurn||0;
   fight.roadMathTurn=turn+1;
+  const review=turn===0?window.WillowmereRatReview?.due(M.s,fight):null;
+  if(review){
+   fight.lastTableMultiplier=review;
+   return {question:'6 × '+review+' = ?',answer:6*review,kind:'Multiplication',fact:[6,review],ratReview:true};
+  }
   if(turn%2)return placeValueQuestion((M.s.roamWins+Math.floor(turn/2))%2===0);
  }
  const pattern=battleTables[id];
@@ -1321,7 +1328,7 @@ M.combatQuestion=function(){
 if(!M.battle||M.battleDone)return;
 if(M.battle.pack)ratPack.beginRound(M.battle.pack,performance.now(),document.hidden);
 var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
-M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.busy=false;M.animateBattle("idle");
+M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.ratReviewQuestion=exercise.ratReview===true;M.battle.busy=false;M.animateBattle("idle");
 var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
 M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equippedWeaponName(M.s))+combo+'</div>'+
 '<div class="question">'+M.esc(exercise.question)+'</div>'+
@@ -1415,6 +1422,7 @@ if(Number(value)===b.answer){
 b.streak++;b.chain++;b.lastAnswerCorrect=true;
 // Tempo affects presentation and defense, not weapon damage or unlocked feats.
 b.impactForce=Math.min(4,1+(b.responseMs<=3900?1:0)+(b.responseMs<=2200?1:0)+(b.chain>=3?1:0));
+if(b.ratReviewQuestion&&interaction?.answerTap)window.WillowmereRatReview?.clear(M.s,b,b.badgeFact?.[1]);
 if(b.badgeFact)window.WillowmereBadgeProgress?.math(M.s,...b.badgeFact);
 M.gainXP(1);
 if(b.pack){
@@ -1428,6 +1436,13 @@ if(b.pack){
 M.fightMessage(b.roadBow?"You loose an arrow.":b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
 }else{
 b.streak=0;b.chain=0;b.comboActive=false;b.lastAnswerCorrect=false;b.impactForce=1;
+const review=window.WillowmereRatReview;
+if(interaction?.answerTap&&review?.eligible(M.s,b)&&b.badgeFact?.[0]===6){
+ const n=b.badgeFact[1];
+ if(review.miss(M.s,b,n))M.save();
+ const equation=M.$("combat-question").querySelector(".question");
+ if(equation){equation.textContent='6 × '+n+' = '+6*n;equation.setAttribute('role','status');}
+}
 M.fightMessage("Incorrect. "+b.enemy.name+" takes the opening!");
 M.enemyStrike();
 }
@@ -2055,7 +2070,7 @@ case "reset":M.reset();break;
 }
 document.addEventListener("click",function(e){
 var combat=e.target.closest("[data-combat-answer]");
-if(combat){M.answerCombat(combat.getAttribute("data-combat-answer"));return;}
+if(combat){M.answerCombat(combat.getAttribute("data-combat-answer"),{answerTap:true});return;}
 var quiz=e.target.closest("[data-quiz-answer]");
 if(quiz){M.answerQuiz(quiz.getAttribute("data-quiz-answer"));return;}
 var btn=e.target.closest("[data-action]");
