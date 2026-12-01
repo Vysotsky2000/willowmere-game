@@ -8,7 +8,6 @@
     dialog.className = 'brew-book';
     dialog.setAttribute('aria-labelledby','brew-title');
     document.body.append(dialog);
-    let pouring = false;
     function frame(title){
       dialog.innerHTML = '<header><h2 id="brew-title"></h2><button aria-label="Close brewing" class="brew-close">×</button></header><main></main>';
       dialog.querySelector('h2').textContent = title;
@@ -42,6 +41,8 @@
       const b = A.batch(read(),id);
       if (!b || A.unavailable(read(),b)){menu();return;}
       const r = A.recipes[id], page = frame(r.name);
+      let pouring = false;
+      const active = () => dialog.open && page.isConnected;
       const words = b.guided?'“I’ll bring both extracts. You finish the vial.”':
         b.divided?'“An equal share for every vial.”':'“Bring the two extracts up to the mark.”';
       page.innerHTML = '<div class="brew-master"><img src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><p>'+words+'</p></div>'+
@@ -56,7 +57,7 @@
         '<div class="brew-amounts"></div><p class="brew-feedback" role="status">'+(b.guided?'First batch · on the house':'Choose your pour.')+'</p>';
       const bench = page.querySelector('.brew-bench'), feedback = page.querySelector('.brew-feedback');
       for (const n of b.choices) button(page.querySelector('.brew-amounts'),n+' mL',async()=>{
-        if (pouring || !dialog.open) return;
+        if (pouring || !active()) return;
         if (n !== b.answer){
           bench.dataset.stage = 'miss';
           bench.getAnimations({subtree:true}).forEach(anim=>{anim.currentTime=0;});
@@ -65,9 +66,9 @@
         }
         pouring = true;
         let saved;
-        try { saved = await A.transaction(key,()=>dialog.open && change(s=>A.brew(s,b,n))); }
+        try { saved = await A.transaction(key,()=>active() && change(s=>A.brew(s,b,n))); }
         finally { pouring = false; }
-        if (!dialog.open) return;
+        if (!active()) return;
         if (!saved){menu();const status=dialog.querySelector('main');if(status)status.append('The batch changed or could not be saved. Check your recipe.');return;}
         bench.dataset.stage = 'filled';
         if (!b.divided) page.querySelector('.second strong').textContent = n+' mL';
