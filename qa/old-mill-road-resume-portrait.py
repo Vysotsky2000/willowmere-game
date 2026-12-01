@@ -26,6 +26,7 @@ def visit(browser, base, size, state, marker=None):
     w, h = size
     ctx = browser.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True)
     page = ctx.new_page()
+    page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
     page.add_init_script(f"""if (!sessionStorage.wmMillFixture){{
       sessionStorage.wmMillFixture=1;
       localStorage.setItem('willowmere-selected-character-v1','1');
@@ -47,7 +48,6 @@ def play(browser, base, size, revisit=False):
         state['story']['sisterCompass'] = True
     ctx, page = visit(browser, base, size, state)
     with ctx:
-        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         source = (ROOT / 'village-2d/encounter-pacing.js').read_text()
@@ -123,7 +123,6 @@ def reload_while_walking(browser, base, size):
                  villagePosition=dict(x=787, y=544, face='left'))
     ctx, page = visit(browser, base, size, state)
     with ctx:
-        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
         source = (ROOT / 'village-2d/encounter-pacing.js').read_text()
         # Isolate a reload during travel from a reload after a fight.
         page.route('**/village-2d/encounter-pacing.js*',
@@ -142,6 +141,10 @@ def reload_while_walking(browser, base, size):
         resume.tap()
         inspect = page.get_by_role('button', name='Inspect the Old Mill', exact=True)
         expect(inspect).to_be_in_viewport(timeout=35000)
+        # The door button appears within reach just before guided travel ends.
+        # Reload only after the actual arrival; an earlier reload should resume.
+        expect(world).to_have_attribute('data-route', '0', timeout=35000)
+        expect(page.locator('#message')).to_have_text('Tap Inspect the Old Mill.')
         page.reload(wait_until='domcontentloaded')
         expect(resume).to_be_hidden()
         expect(inspect).to_be_in_viewport(timeout=35000)
