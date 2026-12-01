@@ -30,6 +30,12 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                                   has_touch=True, reduced_motion='no-preference' if width == 393 else 'reduce')
         page = ctx.new_page()
         page.set_default_timeout(12000)
+        # This suite checks the indoor handoffs and their scripted encounters.
+        # The roaming-road suite separately forces and plays a real interruption.
+        pacing = (ROOT / 'village-2d' / 'encounter-pacing.js').read_text()
+        page.route('**/village-2d/encounter-pacing.js*',
+                   lambda route: route.fulfill(content_type='application/javascript', body=pacing +
+                   '\nwindow.WillowmereEncounterPacing = {...window.WillowmereEncounterPacing, nextDistance: () => 999999};'))
         seed = {'started': True, 'className': 'Fighter', 'level': 1, 'hp': 4, 'maxHp': 4,
                 'stats': {'STR': 14, 'DEX': 12}, 'skills': {'Spot': 1}, 'feats': [],
                 'inventory': {'lockpickTools': True, 'healerCottageMap': True},
@@ -143,11 +149,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 if victory.is_visible():
                     break
                 expression = question.locator('.question').inner_text()
-                a, b = map(int, re.findall(r'\d+', expression))
-                answer = b // a if expression.startswith('?') else a * b
+                a, b, *tail = map(int, re.findall(r'\d+', expression))
+                if expression.lstrip().startswith('?'):
+                    answer = b // a
+                elif '×' in expression:
+                    answer = a * b
+                    if tail:
+                        answer += -tail[0] if '−' in expression else tail[0]
+                else:
+                    answer = a - b if '−' in expression else a + b if '+' in expression else a // b
                 question.get_by_role('button', name=str(answer), exact=True).tap()
             expect(victory).to_be_visible()
-            expect(page.get_by_text(victory_text, exact=True)).to_be_visible()
+            expect(page.get_by_role('figure', name=victory_text, exact=True)).to_be_visible()
             victory.tap()
             expect(page).to_have_url(re.compile(r'/house-books/'))
 
@@ -210,7 +223,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         button('Skip scare').tap()
         expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=moonshade'))
         assert page.evaluate("sessionStorage.getItem('willowmere-library-foe')") == 'library-cursed-book'
-        fight('moonshade', 'You found a Silver Bookmark. Check your next step in the House of Books.')
+        fight('moonshade', 'The book gives up a silver bookmark.')
         objective(book_hint, 'book-after-optional-victory')
         assert read()['inventory']['silverBookmark'] and not read()['story'].get('libraryPageRead')
 
@@ -323,7 +336,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         assert not page.evaluate("sessionStorage.getItem('willowmere-library-foe')")
         assert not read()['inventory'].get('libraryRootMap')
         start_boss()
-        fight('ink-wraith', 'You found the Root Map. Find Torren at the Worn Shield next.')
+        fight('ink-wraith', 'Root Map found. Find Torren at the Worn Shield.')
         exit_objective()
         reward = read()
         assert not reward.get('testKit') and reward['story']['libraryQuestComplete'] and reward['inventory']['libraryRootMap']
