@@ -48,7 +48,7 @@
     if(!fallback){fallback=new Image();fallback.decoding='async';fallback.src='/assets/hero-walk-painterly-v1.webp';}
     return fallback;
   }
-  if(!inVillage)previewFallback();
+  if(!inVillage&&!document.currentScript?.hasAttribute('data-defer-pack-preview'))previewFallback();
   const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='Pack';button.setAttribute('aria-label','Open hero collection and equipment');
   (anchor || document.querySelector('#leave')).after(button);
   const veil=document.createElement('div');veil.className='wmi-veil';veil.hidden=true;

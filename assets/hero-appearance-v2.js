@@ -20,9 +20,11 @@
  // Begin the saved outfit while the scenery loads, not the two unworn versions.
  // The regular combat scene has its own atlas. Rat bow animations still
  // benefit from waking the existing walking atlas before the first shot.
+ const enteredFoe=typeof location!=='undefined'&&new URLSearchParams(location.search).get('villageEncounter');
+ const gear=window.WillowmereInventory;
+ const usesRatBow=enteredFoe==='rat'&&(!gear||gear.itemById(gear.wornId(state(),'weapon'))?.attackMode==='ranged');
  const deferWalkArt=typeof document!=='undefined'&&document.currentScript?.hasAttribute('data-defer-walking-art')&&
-  document.documentElement.classList.contains('encounter-route')&&
-  new URLSearchParams(location.search).get('villageEncounter')!=='rat';
+  document.documentElement.classList.contains('encounter-route')&&!usesRatBow;
  if(!deferWalkArt)loadOutfit(outfit(state()));
  function atlas(s,fallback){const i=loadOutfit(outfit(s||state()));return i&&i.complete&&i.naturalWidth?i:typeof fallback==='function'?fallback():fallback;}
  // Anchors measured on the painted poses in a 150-unit square, relative to
