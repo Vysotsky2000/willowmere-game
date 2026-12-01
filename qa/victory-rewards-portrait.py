@@ -222,6 +222,29 @@ def exercise(browser, base, width, case):
         assert after['xp'] == settled['xp'] - (130 if level else 0)
         for name in ('winCount', 'gold', 'silver', 'copper', 'jobProgress'):
             assert after[name] == settled[name], (name, after[name], settled[name])
+        if bell:
+            # Follow the real next objective after reloading the victory receipt.
+            expect(page.locator('#hint')).to_have_text('Talk to Ilya Thorn.')
+            approach = page.get_by_role('button', name='Walk there', exact=True)
+            if approach.is_visible():
+                approach.tap()
+            page.get_by_role('button', name='Talk to Ilya Thorn', exact=True).tap(timeout=25000)
+            ilya = page.get_by_role('dialog')
+            reward_line = ilya.inner_text()
+            assert 'I’m Ilya Thorn again!' in reward_line and '+12 XP · +8 gold · Listening Bell' in reward_line, reward_line
+            workshop = ilya.get_by_role('button', name='Find the Workshop', exact=True)
+            expect(workshop).to_be_in_viewport()
+            if SHOTS:
+                page.screenshot(path=SHOTS/f'ilya-after-bellwraith-{width}.png')
+            claimed = save()
+            assert claimed['story']['cottageComplete'] and claimed['inventory']['bellkeeperCharm']
+            assert claimed['xp'] == after['xp'] + 12 and claimed['gold'] == after['gold'] + 8
+            assert claimed['winCount'] == after['winCount']
+            workshop.tap()
+            page.wait_for_url(re.compile(r'/village-2d/(?:\?|$)'), wait_until='domcontentloaded', timeout=12000)
+            expect(page.get_by_role('button', name='Follow road to Alchemist’s Workshop', exact=True)).to_be_visible(timeout=25000)
+            assert all(save()[key] == claimed[key] for key in ('xp','gold','winCount','inventory'))
+            print(f'PASS {width}×{height}: Ilya’s separate reward and Workshop objective follow the real battle', flush=True)
         if mill:
             page.locator('#interact').tap()
             bell = page.get_by_role('button',name='Pick up the cracked bell',exact=True)
