@@ -80,7 +80,8 @@
     .save-card {border:1px solid #927d598c;border-radius:12px;padding:12px 13px;margin:10px 0;background:#09192388;}
     .save-card.active {border-color:#e3ba70;background:#39402b6b;}
     .sheet button.danger {background:#49272d;color:#ffe1d4;border-color:#c2827e;}
-    .sheet .save-confirm {color:#f6d4bf;}
+    .sheet .save-confirm,.sheet .save-feedback {color:#f6d4bf;}
+    .sheet .save-feedback:empty {margin:0;}
     .sheet .slot-row .delete-save {margin-left:auto;}
     .save-card h3 {margin:0 0 5px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
     .save-card h3 span {font:650 10px system-ui,sans-serif;letter-spacing:.07em;color:#e5c582;text-transform:uppercase;}
@@ -588,7 +589,7 @@
         '<p>Choose a hero to continue, or begin another adventure. Each has separate XP, health, equipment, skills, quests and village position.</p>';
       for(const slot of profiles.listSlots()){
         const state=profiles.readSlot(slot),isActive=profiles.selectedExplicitly()&&profiles.activeSlot()===slot;
-        html+='<div class="save-card'+(isActive?' active':'')+'"><h3>Slot '+slot+
+        html+='<div class="save-card'+(isActive?' active':'')+'" data-save-card="'+slot+'"><h3>Slot '+slot+
           (isActive?' <span>Playing now</span>':'')+'</h3>';
         if(state){
           html+='<strong>'+escapeText(profiles.displayName(slot))+'</strong>'+
@@ -611,12 +612,20 @@
             '</select></label></div><div class="slot-row"><button class="primary" data-sheet-action="create-character" data-slot="'+slot+
             '">Create and play</button></div>';
         }
-        html+='</div>';
+        html+='<p class="save-feedback" role="status" aria-atomic="true"></p></div>';
       }
       html+='<p><small>Saves stay in this browser on this device. Clearing browser data removes them. A new slot appears when the others are full.</small></p>';
       if(!mustChoose)html+='<div class="skill-actions"><button data-sheet-action="close">Return to the village</button></div>';
       openSheet(html);
       if(mustChoose){sheetShade.dataset.required='character';sheetClose.hidden=true;}
+    }
+    function showSaveFeedback(slot,text,focusPlay=false){
+      const card=sheetContent.querySelector('[data-save-card="'+slot+'"]');
+      const status=card?.querySelector('.save-feedback');
+      if(!status)return;
+      status.textContent=text;
+      if(focusPlay)card.querySelector('[data-sheet-action="select-character"]')?.focus({preventScroll:true});
+      status.scrollIntoView({block:'nearest'});
     }
     function cancelDeleteSave(){
       const slot=pendingDelete?.slot;
@@ -1075,7 +1084,8 @@
         if(profiles.activate(Number(button.dataset.slot))){
           changingCharacter=true;location.replace('/village-2d/');
         }
-        else toast('Could not open this saved character.');
+        else showSaveFeedback(Number(button.dataset.slot),'Could not open this hero. Try again.');
+        return;
       }
       if(action==='create-character'){
         const slot=Number(button.dataset.slot);
@@ -1085,8 +1095,17 @@
           saveVillagePosition();
           if(profiles.activate(slot)){
             changingCharacter=true;location.replace('/village-2d/');
+          }else{
+            // The character exists even if the browser refused the selection.
+            // Replace the stale creation action with a way to open that save.
+            openCharacters();
+            showSaveFeedback(slot,'Hero saved. Tap Play this character to try again.',true);
           }
-        }else toast('This slot is occupied or the browser could not save it.');
+        }else if(profiles.occupied(slot)){
+          openCharacters();
+          showSaveFeedback(slot,'This slot already has a save.',true);
+        }else showSaveFeedback(slot,'Could not save this hero. Try again.');
+        return;
       }
       if(action==='ask-delete-save'){confirmDeleteSave(Number(button.dataset.slot));return;}
       if(action==='keep-save'){cancelDeleteSave();return;}
