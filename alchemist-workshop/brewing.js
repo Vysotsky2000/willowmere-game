@@ -48,7 +48,10 @@
         '<div class="brew-bench" data-stage="ready" style="--brew-hue:'+r.hue+'deg">'+
         measure(b.divided?'Extract':'First extract',(b.divided?b.target:b.first)+' mL','first')+
         (b.divided?'<div class="brew-measure"><span class="brew-set">'+ '<img alt="" src="./chase-flask.svg">'.repeat(b.first)+'</span><strong>'+b.first+'</strong><small>Equal vials</small></div>':measure('Your pour','? mL','second'))+
-        '<div class="brew-finished"><span class="brew-bottle"><span class="brew-vial"><i></i></span><img src="./chase-flask.svg" alt=""></span><small>Your vial</small></div></div>'+
+        '<div class="brew-finished"><span class="brew-output'+(b.bottles>1?' is-double':'')+'">'+
+        '<span class="brew-bottle"><span class="brew-vial"><i></i></span><img src="./chase-flask.svg" alt=""></span>'+
+        (b.bottles>1?'<img class="brew-extra-bottle" src="./chase-flask.svg" alt="">':'')+
+        '</span><small class="brew-output-label">Your vial</small></div></div>'+
         '<p class="brew-question">'+(b.divided?'Share '+b.target+' mL among '+b.first+' vials. How much in each?':'Make '+b.target+' mL. How much more?')+'</p>'+
         '<div class="brew-amounts"></div><p class="brew-feedback" role="status">'+(b.guided?'First batch · on the house':'Choose your pour.')+'</p>';
       const bench = page.querySelector('.brew-bench'), feedback = page.querySelector('.brew-feedback');
@@ -68,12 +71,14 @@
         if (!saved){menu();const status=dialog.querySelector('main');if(status)status.append('The batch changed or could not be saved. Check your recipe.');return;}
         bench.dataset.stage = 'filled';
         if (!b.divided) page.querySelector('.second strong').textContent = n+' mL';
+        if (b.bottles>1) bench.querySelector('.brew-output-label').textContent = '2 bottles';
         feedback.textContent = r.name+' bottled. '+(b.bottles>1?'Two doses':'One dose')+' in Pack.';
         page.querySelector('.brew-amounts').replaceChildren();
+        page.querySelector('.brew-return')?.remove();
         button(page.querySelector('.brew-amounts'),'Open Pack · Potions',()=>{
           dialog.close();
           window.WillowmereInventoryUI.open('potions');
-        },'brew-primary');
+        },'brew-primary').focus({preventScroll:true});
         button(page.querySelector('.brew-amounts'),'Back to recipes',menu);
       });
       if (!b.guided) button(page,'‹ Recipes',menu,'brew-return');

@@ -29,7 +29,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         ((393, 852), 1, 3, 'Mending', 'gardenVegetables'),
         ((320, 680), 2, 5, 'Frostward', 'wildMint'),
     ]:
-        with browser.new_context(viewport=dict(width=size[0], height=size[1]), has_touch=True, is_mobile=True) as ctx:
+        with browser.new_context(viewport=dict(width=size[0], height=size[1]), has_touch=True, is_mobile=True, reduced_motion='reduce' if rank==2 else 'no-preference') as ctx:
             p = ctx.new_page()
             p.on('response', lambda r: os._exit(49) if r.status == 429 else None)
             state = dict(started=True, className='Fighter', hp=5, maxHp=10, xp=0, level=level,
@@ -58,10 +58,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             if shots := os.getenv('WM_QA_SHOTS'):
                 p.screenshot(path=str(Path(shots)/f'{size[0]}-brew.png'))
             brew.tap()
+            extra = p.locator('.brew-extra-bottle')
+            expect(extra).to_have_css('opacity','0')
             target=int(re.search(r'\d+',p.locator('.brew-question').inner_text()).group())
             initial=int(re.search(r'\d+',p.locator('.brew-measure.first strong').inner_text()).group())
             p.get_by_role('button',name=f'{target-initial} mL',exact=True).tap()
             expect(p.locator('.brew-feedback')).to_contain_text('Two doses in Pack')
+            expect(p.locator('.brew-output-label')).to_have_text('2 bottles')
+            expect(p.get_by_role('button',name='Open Pack · Potions',exact=True)).to_be_focused()
+            expect(p.locator('.brew-return')).to_have_count(0)
+            expect(extra).to_have_css('opacity','1',timeout=4000)
+            extra.evaluate('img => img.decode()')
+            primary = p.locator('.brew-bottle img')
+            expect(primary).to_have_css('opacity','1',timeout=4000)
+            bounds, first, second = p.locator('.brew-bench').bounding_box(), primary.bounding_box(), extra.bounding_box()
+            assert bounds['x'] <= first['x'] < second['x'] and second['x']+second['width'] <= bounds['x']+bounds['width']
+            if shots:
+                p.screenshot(path=str(Path(shots)/f'{size[0]}-bottled.png'))
             p.get_by_role('button',name='Open Pack · Potions',exact=True).tap()
             expect(p.locator('[data-wmi-drink="'+recipe.lower()+'"]')).to_be_visible()
             assert ingredient not in save()['inventory']
