@@ -1,4 +1,7 @@
-import './hero-training.js';
+const retry = new URL(import.meta.url).searchParams.get('pack-retry');
+if (!globalThis.WillowmereTraining) {
+  await import('./hero-training.js' + (retry ? '?pack-retry=' + encodeURIComponent(retry) : ''));
+}
 // Presentation only. Collection membership always comes from the existing game models.
 const studies = new Map([
   ['legacy-torso-0', 0], ['legacy-weapon-0', 1], ['worn-iron', 2], ['legacy-weapon-2', 2],

@@ -13,13 +13,34 @@
   let dressingRoom, dressingLoad, dressingRetry='', dressingFrom='hero';
   const dressingButton='<button type="button" data-wmi-tab="dressing">Dressing Room</button>';
   const inVillage=!!document.querySelector('#village-map');
+  let cabinetAttempt=0;
   async function loadCabinet(){
-    const [view]=await Promise.all([import('./collection-view.mjs?v=road-finds1'),
-      window.WillowmereAlchemy || import('./alchemy.js'),
-      window.WillowmereClarity || import('./clarity-potion.js'),
-      window.WillowmereLetters || import('../village-2d/letters.js'),
-      window.WillowmereBadgeProgress || import('../badges/progress.js?v=trail-rider1')]);
-    cabinet=view;
+    // A failed import stays failed at the same URL for this page session.
+    const extra=cabinetAttempt ? 'pack-retry='+Date.now()+'-'+cabinetAttempt : '';
+    const load=url=>import(url+(extra?(url.includes('?')?'&':'?')+extra:''));
+    try{
+      const [view]=await Promise.all([load('./collection-view.mjs?v=road-finds2'),
+        window.WillowmereAlchemy || load('./alchemy.js'),
+        window.WillowmereClarity || load('./clarity-potion.js'),
+        window.WillowmereLetters || load('../village-2d/letters.js'),
+        window.WillowmereBadgeProgress || load('../badges/progress.js?v=trail-rider1')]);
+      cabinet=view;
+    }catch(error){cabinetAttempt++;loading=null;throw error;}
+  }
+  async function showCabinet(retry=false){
+    if(!cabinet){
+      if(retry)veil.querySelector('.wmi-close').focus({preventScroll:true});
+      content.textContent='Opening your collection…';
+      try{await (loading||=loadCabinet());}
+      catch{
+        if(!veil.hidden){
+          content.innerHTML='<p role="status">Your collection could not load.</p><button class="wc-back" type="button" data-wmi-action="retry-pack">Try again</button>';
+          if(retry)content.querySelector('button').focus({preventScroll:true});
+        }
+        return;
+      }
+    }
+    if(!veil.hidden)navigate(tab);
   }
   const faces=[{id:'down',label:'Front'},{id:'right',label:'Right'},{id:'up',label:'Back'},{id:'left',label:'Left'}];
   let fallback;
@@ -187,12 +208,7 @@
     afterClose=onReturn;openKey=profiles.saveKey();
     previousFocus=document.activeElement;selected=null;tab=typeof initial==='string'?initial:'hero';notice='';faceIndex=0;
     veil.hidden=false;veil.querySelector('.wmi-close').focus();
-    if(!cabinet){
-      content.textContent='Opening your collection…';
-      try{await (loading||=loadCabinet());}
-      catch{loading=null;content.textContent='Your collection could not load. Close the pack and try again.';return;}
-    }
-    if(!veil.hidden)navigate(tab);
+    await showCabinet();
   }
   function close(){veil.hidden=true;notice='';if(previewRaf){cancelAnimationFrame(previewRaf);previewRaf=0;}if(previousFocus?.isConnected)previousFocus.focus();const callback=afterClose;afterClose=null;callback?.();}
   button.addEventListener('click',open);
@@ -200,6 +216,7 @@
     if(event.target===veil){close();return;}
     const target=event.target.closest('button');if(!target)return;
     if(target.dataset.wmiAction==='close'){close();return;}
+    if(target.dataset.wmiAction==='retry-pack'){showCabinet(true);return;}
     if(openKey!==profiles.saveKey()){openKey=profiles.saveKey();navigate('hero');return;}
     if(target.dataset.wmiDrink){
       const id=target.dataset.wmiDrink,key=openKey,A=window.WillowmereAlchemy;
