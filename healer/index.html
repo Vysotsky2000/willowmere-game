@@ -230,6 +230,8 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="./foreground-alpha.js"></script>
 <script src="./moth-dialogue.js?v=3"></script>
 <script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/players/firebase.js"></script>
+<script src="/players/sync.js"></script>
 <script src="./moth-hearth-art.js?v=yarn2"></script>
 <script src="./moth-thread-hunt.js?v=yarn2"></script>
 <script src="./moth-hearth.js?v=yarn2"></script>
@@ -251,7 +253,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
  const read=()=>{if(cachedProgress)return cachedProgress;rescuedHint='';let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){};
    s.story={healerShades:0,healerCatFreed:false,healerBarricadeRemoved:false,healerInnerLockOpened:false,healerRescued:false,healerDoorOpen:false,...(s.story||{})};
    s.inventory={lockpickTools:false,...(s.inventory||{})};cachedProgress=s;return s;};
- const save=s=>{rescuedHint='';try{localStorage.setItem(key,JSON.stringify(s));cachedProgress=s;return true;}catch(e){cachedProgress=null;return false;}};
+ const save=s=>{rescuedHint='';try{localStorage.setItem(key,JSON.stringify(s));cachedProgress=s;window.WillowmerePlayers?.saved(key,s);return true;}catch(e){cachedProgress=null;return false;}};
  addEventListener('storage',e=>{if(e.key===key)cachedProgress=null;});
  // The Bag writes directly to the active save. Refresh the healer's cached
  // snapshot after an equipment swap so a later quest save cannot undo it.

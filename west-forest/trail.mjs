@@ -90,6 +90,7 @@ function record(action, id) {
   }
   try {
     localStorage.setItem(key, JSON.stringify(save));
+    window.WillowmerePlayers?.saved(key,save);
   } catch {
     notice('Saving failed. Try again here.');
     return false;

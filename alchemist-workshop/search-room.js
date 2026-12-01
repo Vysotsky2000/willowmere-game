@@ -44,7 +44,10 @@
     if (!action(s)){refresh(s); return false;}
     try {
       if (replayMode){s.alchemistReplayRoom=room;sessionStorage.setItem(replayKey,JSON.stringify(s));}
-      else localStorage.setItem(key,JSON.stringify(s));
+      else {
+        localStorage.setItem(key,JSON.stringify(s));
+        window.WillowmerePlayers?.saved(key,s);
+      }
       refresh(s); return true;
     } catch {return false;}
   }

@@ -194,5 +194,5 @@
   host.addEventListener('click',action);render();
   return {destroy};
  }
- root.WillowmereBadgeBook=Object.freeze({mount,pinnedMarkup});
+ root.WillowmereBadgeBook=Object.freeze({mount,pinnedMarkup,study});
 })(window);

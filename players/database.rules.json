@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "players": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['displayName'])",
+        "displayName": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 22 && !newData.val().contains('@')"
+        },
+        "achievements": {
+          "$id": {
+            ".validate": "$id.matches(/^(riddlekeeper|friend-of-moth|thread-hunter|garden-cartographer|sevens-scout|table-explorer|roadwarden|bellbreaker|mill-gatekeeper|west-trail-rider)$/) && newData.val() === true"
+          },
+          ".validate": "newData.hasChildren()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
