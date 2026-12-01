@@ -168,8 +168,9 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
         await expect(page.locator('#village-map')).to_be_enabled(timeout=35000)
         if clarity:
             await page.get_by_role('button', name='Open hero collection and equipment').tap()
-            await page.get_by_role('button', name='Finds', exact=True).tap()
-            await page.get_by_role('button', name='Drink', exact=True).tap()
+            await page.get_by_role('button', name='Potions', exact=True).tap()
+            await page.locator('[data-wmi-drink="clarity"]').tap()
+            await page.get_by_role('button', name='Back to Potions', exact=True).tap()
             await expect(page.get_by_text('Ready for your next Dusk Crow fight.', exact=True)).to_be_visible()
             await page.get_by_role('button', name='Close inventory').tap()
         if case in ('shelf','book'):
