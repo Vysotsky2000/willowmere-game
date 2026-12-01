@@ -44,3 +44,9 @@
 .brew-recipe em{display:flex;align-items:center;gap:6px}.brew-herb{width:32px;height:32px;flex:none;background:url(./brewing-ingredients.svg) no-repeat;background-size:300% 100%}
 
 body:has(#ac-combat) .heading .wmi-open{display:none}
+
+.brew-output{display:block;position:relative}
+.brew-output.is-double{width:72px}
+.brew-output.is-double .brew-bottle{position:relative;z-index:1}
+.brew-extra-bottle{position:absolute;height:63px;width:40px;object-fit:contain;right:0;bottom:2px;opacity:0;filter:hue-rotate(var(--brew-hue));transform:translateY(4px)}
+.brew-bench[data-stage=filled] .brew-extra-bottle{opacity:1;transform:translateY(0);transition:opacity .28s .78s,transform .28s .78s}
