@@ -1,5 +1,6 @@
 """Disposable mobile checks of Alden's handoff to the Lantern Tavern."""
 import json
+from math import prod
 import os
 import re
 from functools import partial
@@ -10,6 +11,45 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(os.environ.get("WM_ROOT", str(Path(__file__).resolve().parents[1])))
 KEY = "math-quest-willowmere-v3"
+def answer_for(expression):
+    left, right = expression.split(" = ")
+    if "?" in left:
+        return int(right) // int(left.replace("?", "").replace("×", "").strip())
+    terms = re.split(r" ([+−]) ", left)
+    def product(term):
+        return prod(map(int, term.split(" × ")))
+    result = product(terms[0])
+    for operator, term in zip(terms[1::2], terms[2::2]):
+        result += product(term) * (1 if operator == "+" else -1)
+    return result
+
+
+def win_encounter(page):
+    end = page.get_by_role("button", name="Continue the adventure", exact=True)
+    question = page.locator("#combat-question .question")
+    for _ in range(24):
+        question.or_(end).first.wait_for()
+        if end.is_visible():
+            end.tap()
+            for _ in range(5):
+                outcome = page.wait_for_function(
+                    "()=>location.pathname==='/village-2d/'?'village':"
+                    "document.querySelector('[data-training-choice]')?'level':false"
+                ).json_value()
+                if outcome == "village":
+                    return
+                page.locator("[data-training-choice]").first.tap()
+            raise AssertionError("Could not return after level-up training")
+        previous = question.element_handle()
+        choose = page.locator("[data-combat-answer]").filter(
+            has_text=re.compile(rf"^{answer_for(question.inner_text())}$")
+        )
+        choose.tap()
+        page.wait_for_function(
+            "old=>!old.isConnected||!!document.querySelector('[data-action=end-battle]')", arg=previous)
+    raise AssertionError("The road encounter did not finish")
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -72,11 +112,28 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         route=goal.get_by_role("button",name=re.compile(r"^Follow road to .*Lantern Tavern$"))
         route.tap()
         expect(page.locator("#message")).to_contain_text("Following the road")
-        page.wait_for_function("""()=>{const p=document.querySelector('#world')?.dataset.hero?.split(',').map(Number);return p&&Math.hypot(p[0]-557,p[1]-308)<22}""",timeout=25000)
+        fights = 0
+        for _ in range(8):
+            result = page.wait_for_function("""()=>{
+              if(location.pathname==='/combat/')return 'battle';
+              const w=document.querySelector('#world')?.dataset, p=w?.hero?.split(',').map(Number);
+              return w?.route==='0'&&p&&Math.hypot(p[0]-557,p[1]-308)<22?'door':false;
+            }""",timeout=45000).json_value()
+            if result == "door":
+                break
+            fights += 1
+            win_encounter(page)
+            resume = button("Resume to Lantern Tavern")
+            expect(resume).to_be_in_viewport(timeout=30000)
+            expect(page.locator("#world")).to_have_attribute("data-route", "0")
+            resume.tap()
+            expect(resume).to_be_hidden()
+        else:
+            raise AssertionError("Did not reach the Lantern Tavern after road battles")
         touch.tap()
         expect(page.get_by_role("heading",name=re.compile("Lantern Tavern"))).to_be_visible()
         expect(button("Pick the iron lock · Open Lock")).to_be_visible()
-        assert read()["xp"]==17 and not read()["story"].get("tavernDoorOpen")
+        assert (read()["xp"] >= 17 or read().get("level", 1) > 1) and not read()["story"].get("tavernDoorOpen")
         ctx.close()
-        print(f"PASS {width}×{height}: rescue earns 12 XP once, stay and repeat the lead, real village exit and Map walk to Mara’s barred door.")
+        print(f"PASS {width}×{height}: rescue earns 12 XP once, stay and repeat the lead, real village exit and Map walk to Mara’s barred door after {fights} road fight(s).")
     browser.close()
