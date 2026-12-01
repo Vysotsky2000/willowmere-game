@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'math-quest-willowmere-v3'
+FIREFOX = os.getenv('WM_ENGINE') == 'firefox'
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -21,7 +22,7 @@ def unoverlapped(page, selector, width):
     expect(toggle).to_be_visible(timeout=18000)
     mark = toggle.bounding_box()
     assert mark['width'] >= 44 and mark['height'] >= 44 and mark['x'] >= 0 and mark['x']+mark['width'] <= width+1
-    for other in ('#leave','#battle-music-button','#music-toggle','#leave-duel'):
+    for other in ('#leave','#battle-music-button','#music-toggle','#leave-duel','.heading .wmi-open'):
         a = page.locator(other)
         if not a.is_visible():
             continue
@@ -32,21 +33,25 @@ def unoverlapped(page, selector, width):
     return toggle
 
 
+def press(control):
+    control.click() if FIREFOX else control.tap()
+
+
 def switch(page, toggle, active):
-    toggle.tap()
+    press(toggle)
     expect(toggle).to_have_attribute('aria-pressed','true' if active else 'false')
     page.wait_for_function('a=>!!document.fullscreenElement===a', arg=active)
 
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host, sync_playwright() as pw:
     Thread(target=host.serve_forever,daemon=True).start()
-    launch=dict(executable_path=os.getenv('WM_CHROME'))
+    launch={} if FIREFOX else dict(executable_path=os.getenv('WM_CHROME'))
     if trust:=os.getenv('WM_TRUST_HOME'):
         launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
-    browser=pw.chromium.launch(**launch)
+    browser=(pw.firefox if FIREFOX else pw.chromium).launch(**launch)
     base=os.getenv('WM_ROOM_FULLSCREEN_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
     for w,h in ((393,852),(320,680)):
-        with browser.new_context(viewport=dict(width=w,height=h),has_touch=True,is_mobile=True,reduced_motion='reduce') as ctx:
+        with browser.new_context(viewport=dict(width=w,height=h),has_touch=True,is_mobile=not FIREFOX,reduced_motion='reduce') as ctx:
             p=ctx.new_page()
             errors=[]
             p.on('pageerror',lambda e:errors.append(str(e)))
@@ -63,13 +68,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             p.goto(base+'/village-2d/',wait_until='domcontentloaded',timeout=30000)
             expect(p.locator('#world')).to_have_attribute('data-hero','602,803',timeout=30000)
             switch(p,p.locator('#village-fullscreen'),True)
-            p.locator('#interact').tap()
+            press(p.locator('#interact'))
             expect(p).to_have_url(base+'/shop/',timeout=30000)
             assert not p.evaluate('!!document.fullscreenElement')
             toggle=unoverlapped(p,'.wm-room-fullscreen',w)
             switch(p,toggle,True)
             switch(p,toggle,False)
-            p.locator('#leave').tap()
+            press(p.locator('#leave'))
             expect(p).to_have_url(base+'/village-2d/',timeout=30000)
             expect(p.locator('#village-fullscreen')).to_be_visible()
             print(f'PASS {w}: real village fullscreen, normal shop doorway, one-tap re-entry and exit',flush=True)
@@ -78,7 +83,15 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 if not room: continue
                 p.goto(base+'/'+room+'/',wait_until='domcontentloaded',timeout=30000)
                 expect(p).to_have_url(base+'/'+room+'/',timeout=15000)
-                unoverlapped(p,'.wm-room-fullscreen',w)
+                if room=='alchemist-workshop':
+                    expect(p.locator('.heading .wmi-open')).to_be_visible(timeout=18000)
+                toggle=unoverlapped(p,'.wm-room-fullscreen',w)
+                if room=='alchemist-workshop':
+                    if shots:=os.getenv('WM_ROOM_FULLSCREEN_SHOTS'):
+                        p.screenshot(path=f'{shots}-{w}.png')
+                    switch(p,toggle,True)
+                    switch(p,toggle,False)
+                    print(f'PASS {w}: Workshop fullscreen toggles with Pack still visible',flush=True)
             assert not errors,errors
             print(f'PASS {w}: room controls do not cover Return or Music',flush=True)
     browser.close()
