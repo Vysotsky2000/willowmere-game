@@ -66,7 +66,7 @@ test('hero card retains surplus XP, pending rolls, zero ranks and separate equip
 });
 
 test('all earned badges have artwork, optional unknown finds keep readable escaped names',()=>{
-  for(const b of P.catalog)assert.match(art({...b,kind:'badge'}),b.id==='west-trail-rider'?/west-trail-rider\.svg/:/wc-medal/);
+  for(const b of P.catalog)assert.match(art({...b,kind:'badge'}),b.picture?new RegExp('src="'+b.picture+'"'):/wc-medal/);
   const c=view({inventory:{'<rare>Token':true}});
   assert.match(detail(c.finds[0],c.shelf,false),/&lt;rare&gt;/);
 });

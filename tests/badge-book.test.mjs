@@ -6,10 +6,10 @@ import badges from '../badges/progress.js';
 import art from '../badges/art.js';
 const source=file=>readFileSync(new URL('../'+file,import.meta.url),'utf8');
 const state=(s,id)=>badges.describe(s).items.find(b=>b.id===id);
-test('Ten badges with unique thresholds; only earned badges pin and reveal',()=>{
+test('Thirteen badges with unique thresholds; only earned badges pin and reveal',()=>{
  const s={story:{healerCatFreed:true,alchemistWorkshopComplete:true},inventory:{gardenSurveySketch:true}};
- assert.equal(badges.catalog.length,10);
- for(const type of ['Story','Math','Battle'])assert.equal(badges.catalog.filter(x=>x.kind===type).length,({Story:5,Math:2,Battle:3})[type]);
+ assert.equal(badges.catalog.length,13);
+ for(const type of ['Story','Math','Battle','Streak'])assert.equal(badges.catalog.filter(x=>x.kind===type).length,({Story:5,Math:2,Battle:3,Streak:3})[type]);
  assert.equal(badges.sync(s),true);assert.equal(badges.sync(s),false);
  assert(state(s,'friend-of-moth').earned);assert(state(s,'garden-cartographer').earned);
  assert.equal(badges.pin(s,'sevens-scout'),false);

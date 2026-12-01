@@ -35,7 +35,7 @@ test('Real village launch authorizes only matching combat/character, and victory
  const section=combat.split('M.victory=function(){')[1].split('M.defeat=function(){')[0];
  assert.match(section,/encounterParams\.get\('villageEncounter'\)===b\.id/);
  assert.match(section,/origin\[0\]===M\.KEY&&origin\[1\]===b\.id&&origin\[2\]===adventure/);
- assert.match(section,/awardFirstBattle[\s\S]+M\.save\(\);[\s\S]+M\.open\(/);
+ assert.match(section,/awardFirstBattle[\s\S]+const saved=M\.save\([\s\S]+if\(!saved\)[\s\S]+M\.open\(/);
  assert.match(combat,/M\.defeat=function\(\)\{[\s\S]{1,120}removeItem\('willowmere-first-battle-origin'\)/);
  assert.match(village,/developerMode\|\|readProgress\(\)\.testKit/);
  assert.match(village,/const natural=typeof forcedFoe!=='string';/);
