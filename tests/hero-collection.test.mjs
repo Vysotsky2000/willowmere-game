@@ -58,7 +58,8 @@ test('hero card retains surplus XP, pending rolls, zero ranks and separate equip
   const s={level:2,xp:141,skills:{Climb:0,Spot:3},shopOwned:{'whisper-ring':true}};
   I.equip(s,'whisper-ring');const h=describeHero(s,defaults);
   assert.deepEqual([h.level,h.xp,h.target,h.ready,h.pending],[2,141,130,true,false]);
-  assert.deepEqual(h.skills.map(x=>x.rank),[0,1,1,0,3,0]);
+  assert.deepEqual(h.skills.map(x=>x.rank),[0,1,1,0,3,0,0]);
+  assert.equal(h.skills.find(k=>k.name==='Alchemy').bonus,null);
   assert.equal(I.skillBonus(s,'Spot'),1);
   assert.equal(describeHero({...s,xp:0,pendingLevel:{roll:5}},defaults).pending,true);
   assert.equal(describeHero({},defaults).target,100);

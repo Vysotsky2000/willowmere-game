@@ -55,3 +55,23 @@ test('full health, a second active ward and replay never consume a dose',()=>{
   s.testKit=true;assert.equal(A.absorb(s,2),2);
   assert.equal(A.drink(s,'frostward'),false);assert.equal(A.count(s,'frostward'),2);
 });
+
+test('Alchemy training makes two Mending and then Frostward bottles for one ingredient without doubling Clarity or the free lesson',()=>{
+  const counts=[{mending:1,frostward:1},{mending:2,frostward:1},{mending:2,frostward:2}];
+  for(const [rank,expected] of counts.entries()){
+    const s=saved();s.skills={Alchemy:rank};
+    const lesson=A.batch(s,'mending');
+    assert.equal(lesson.bottles,1);assert(A.brew(s,lesson,lesson.answer));
+    for(const [id,yieldCount] of Object.entries({...expected,clarity:1})){
+      const offer=A.batch(s,id), key=A.recipes[id].need, before=A.count(s,id);
+      assert.equal(offer.bottles,yieldCount);
+      assert(!A.brew(s,{...offer,bottles:yieldCount+1},offer.answer));
+      assert(!A.brew(s,offer,offer.answer+1));
+      assert.equal(A.count(s,id),before);
+      assert(A.brew(s,offer,offer.answer));
+      assert.equal(A.count(s,id),before+yieldCount);
+      assert.equal(s.inventory[key],undefined);
+      assert(!A.brew(s,offer,offer.answer));
+    }
+  }
+});

@@ -21,6 +21,11 @@
     const n = s?.alchemy?.bottles?.[id];
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   }
+  function bottlesPerBrew(s,id){
+    if (!s?.alchemy?.taught) return 1;
+    const rank = Number(s.skills?.Alchemy) || 0;
+    return (id === 'mending' && rank >= 1) || (id === 'frostward' && rank >= 2) ? 2 : 1;
+  }
   function batch(s,id){
     if (!trusted(s) || !Object.hasOwn(recipes,id)) return null;
     const guided = !s.alchemy?.taught;
@@ -33,7 +38,7 @@
     const answer = divided ? target / first : target - first;
     const choices = [answer, answer + (divided ? 2 : 10), answer - (divided ? 3 : 8)];
     const rotate = (revision + 1) % choices.length;
-    return {id,guided,revision,target,first,answer,divided,choices:[...choices.slice(rotate),...choices.slice(0,rotate)]};
+    return {id,guided,revision,target,first,answer,divided,bottles:bottlesPerBrew(s,id),choices:[...choices.slice(rotate),...choices.slice(0,rotate)]};
   }
   function unavailable(s,b){
     if (!b) return 'Return after the rescue.';
@@ -47,10 +52,10 @@
   function brew(s,offer,amount){
     const b = batch(s,offer?.id);
     if (!b || b.revision !== offer.revision || b.guided !== offer.guided ||
-        amount !== b.answer || unavailable(s,b)) return false;
+        b.bottles !== offer.bottles || amount !== b.answer || unavailable(s,b)) return false;
     if (b.id === 'clarity' && !clarity().earn(s)) return false;
     const a = s.alchemy ||= {};
-    if (b.id !== 'clarity') (a.bottles ||= {})[b.id] = count(s,b.id) + 1;
+    if (b.id !== 'clarity') (a.bottles ||= {})[b.id] = count(s,b.id) + b.bottles;
     if (!b.guided) bag.changeIngredient(s,recipes[b.id].need,-1);
     a.taught = true;
     a.batches = b.revision + 1;

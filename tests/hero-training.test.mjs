@@ -50,7 +50,7 @@ test('each missing old score or skill reads its own class baseline and Constitut
   for(const name of Object.keys(profiles.classes)){
     const s=hero(name);s.stats={CHA:14};s.skills={};
     for(const [key,value] of Object.entries(profiles.classes[name].stats))assert.equal(T.score(s,key),key==='CHA'?14:value);
-    for(const row of T.skillChoices(s))assert.equal(row.value,profiles.classes[name].skills[row.name]);
+    for(const row of T.skillChoices(s))assert.equal(row.value,profiles.classes[name].skills[row.name] ?? 0);
   }
   const s=hero('Cleric');s.xp=230;assert(level(s,3));assert.equal(s.pendingLevel.con,1);assert.equal(s.maxHp,5);
   assert(T.spend(s,2,'attribute/CON'));assert.equal(s.maxHp,5);assert.equal(s.stats.CON,14);
@@ -109,4 +109,24 @@ test('Strength and Wisdom feed their own skills and Charisma changes Alden’s a
   assert.equal(alden.answer(reload(s),1,()=>.35).total,11);
   assert(T.spend(s,2,'attribute/CHA'));const result=alden.answer(s,1,()=>.35);
   assert.equal(result.status,'success');assert.equal(result.total,12);assert.equal(s.xp,3);
+});
+
+test('Alchemy is an unmodified rank-zero skill that spends one skill award per rank and caps at two',()=>{
+  let s=hero();
+  const alchemy=()=>T.skillChoices(s).find(row=>row.name==='Alchemy');
+  assert.equal(alchemy().value,0);
+  assert.equal(alchemy().bonus,null);
+  for(const [rank,level] of [[1,3],[2,5]]){
+    s.level=level;s.pendingLevel={training:'alternating'};
+    assert.match(T.choices(s).find(row=>row.id==='skill/Alchemy').help,rank===1?/Mending/:/Frostward/);
+    assert(T.spend(s,level,'skill/Alchemy'));
+    assert.equal(s.skills.Alchemy,rank);
+    assert(!T.spend(s,level,'skill/Alchemy'));
+    s=reload(s);
+  }
+  assert.equal(alchemy().value,2);
+  s.level=7;s.pendingLevel={training:'alternating'};
+  assert(!T.choices(s).some(row=>row.id==='skill/Alchemy'));
+  assert(!T.spend(s,7,'skill/Alchemy'));
+  assert(s.pendingLevel);
 });

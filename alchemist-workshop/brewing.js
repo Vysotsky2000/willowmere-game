@@ -29,10 +29,10 @@
       if (!s.alchemy?.taught){mix('mending');return;}
       const page = frame('Brew a potion');
       for (const [id,r] of Object.entries(A.recipes)){
-        const ingredient = A.ingredients[r.need], missing = A.unavailable(s,A.batch(s,id));
+        const offer = A.batch(s,id), ingredient = A.ingredients[r.need], missing = A.unavailable(s,offer);
         const b = button(page,'',()=>mix(id),'brew-recipe');
         b.disabled = !!missing;
-        b.innerHTML = '<img alt="" src="./chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><span><strong>'+r.name+'</strong><small>'+r.effect+'</small><em><i class="brew-herb" aria-hidden="true" style="background-position:'+ingredient.tile*50+'% center"></i>'+(missing || '1 '+ingredient.name.toLowerCase())+'</em></span>';
+        b.innerHTML = '<img alt="" src="./chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><span><strong>'+r.name+'</strong><small>'+r.effect+(offer.bottles>1?' · Makes 2 bottles':'')+'</small><em><i class="brew-herb" aria-hidden="true" style="background-position:'+ingredient.tile*50+'% center"></i>'+(missing || '1 '+ingredient.name.toLowerCase())+'</em></span>';
       }
     }
     function measure(label,value,cls){
@@ -68,7 +68,7 @@
         if (!saved){menu();const status=dialog.querySelector('main');if(status)status.append('The batch changed or could not be saved. Check your recipe.');return;}
         bench.dataset.stage = 'filled';
         if (!b.divided) page.querySelector('.second strong').textContent = n+' mL';
-        feedback.textContent = r.name+' bottled. One dose in Pack.';
+        feedback.textContent = r.name+' bottled. '+(b.bottles>1?'Two doses':'One dose')+' in Pack.';
         page.querySelector('.brew-amounts').replaceChildren();
         button(page.querySelector('.brew-amounts'),'Open Pack · Potions',()=>{
           dialog.close();
