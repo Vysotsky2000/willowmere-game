@@ -3474,9 +3474,15 @@
     });
     let gesture=[];
     function worldPoint(clientX,clientY){const rect=canvas.getBoundingClientRect();return{x:(clientX-rect.left-view.w/2)/zoom+camera.x,y:(clientY-rect.top-view.h/2)/zoom+camera.y};}
-    canvas.addEventListener('pointerdown',e=>{if(!ready)return;gesture.push({id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener('pointerdown',e=>{
+      if(!ready)return;
+      gesture.push({id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
+      // Neither finger of a pinch becomes a tap when the other lifts first.
+      if(gesture.length>1)for(const g of gesture)g.pinched=true;
+      canvas.setPointerCapture(e.pointerId);
+    });
     canvas.addEventListener('pointermove',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;if(gesture.length===2){const other=gesture.find(x=>x.id!==e.pointerId);if(other){const old=Math.hypot(g.x-other.x,g.y-other.y),next=Math.hypot(e.clientX-other.x,e.clientY-other.y);if(old>15)zoom=Math.max(.42,Math.min(2.6,zoom*next/old));}}g.x=e.clientX;g.y=e.clientY;});
-    canvas.addEventListener('pointerup',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;const wasSingle=gesture.length===1;gesture=gesture.filter(x=>x.id!==e.pointerId);if(wasSingle&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<13)walkTo(worldPoint(e.clientX,e.clientY));});
+    canvas.addEventListener('pointerup',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;const wasSingle=gesture.length===1;gesture=gesture.filter(x=>x.id!==e.pointerId);if(wasSingle&&!g.pinched&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<13)walkTo(worldPoint(e.clientX,e.clientY));});
     canvas.addEventListener('pointercancel',e=>{gesture=gesture.filter(x=>x.id!==e.pointerId);});
     canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.42,Math.min(2.6,zoom*(e.deltaY<0?1.09:.92)));},{passive:false});
     // Along these shallow, surveyed edges a cardinal stick can meet a new
