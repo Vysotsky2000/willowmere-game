@@ -19,7 +19,7 @@
     const extra=cabinetAttempt ? 'pack-retry='+Date.now()+'-'+cabinetAttempt : '';
     const load=url=>import(url+(extra?(url.includes('?')?'&':'?')+extra:''));
     try{
-      const [view]=await Promise.all([load('./collection-view.mjs?v=road-finds2'),
+      const [view]=await Promise.all([load('./collection-view.mjs?v=alchemy-rank1'),
         window.WillowmereAlchemy || load('./alchemy.js'),
         window.WillowmereClarity || load('./clarity-potion.js'),
         window.WillowmereLetters || load('../village-2d/letters.js'),

@@ -12,7 +12,8 @@
   const skills = [
     ['Climb','STR','Scale walls.'], ['Swim','STR','Cross water and learn dives.'],
     ['Ride','DEX','Balance on horseback.'], ['Open Lock','DEX','Pick locked doors.'],
-    ['Spot','WIS','Find hidden things.'], ['Hide','DEX','Slip out of sight.']
+    ['Spot','WIS','Find hidden things.'], ['Hide','DEX','Slip out of sight.'],
+    ['Alchemy',null,'Brew more potions from one ingredient.']
   ];
   const vitality='Vitality', combination='Combat Combination';
   const signed = value => (value < 0 ? '−' : '+') + Math.abs(value);
@@ -72,6 +73,9 @@
     return rows.map(([key,stat,help])=>{
       const value=whole(s.skills?.[key],defaults?.[key] ?? rank(s,key));
       const bonus=stat ? value+modifier(score(s,stat))+(root.WillowmereInventory?.skillBonus(s,key)||0) : null;
+      if(key==='Alchemy')return {id:'skill/Alchemy',name:key,value,bonus,max:2,
+        help:value===0?'Rank 1: brew two Mending bottles at once.':
+          value===1?'Rank 2: brew two Frostward bottles at once.':'Brew two Mending or Frostward bottles at once.'};
       return {id:'skill/'+key,name:key,value,help,bonus};
     });
   }
@@ -79,7 +83,7 @@
     const kind=award(s);
     if(!kind)return [];
     if(kind==='attribute')return attributeRows(s).map(row=>({...row,id:'attribute/'+row.key}));
-    const rows=skillChoices(s),old=kind==='legacy',level=levelOf(s),feat=featRank(s);
+    const rows=skillChoices(s).filter(row=>row.max==null||row.value<row.max),old=kind==='legacy',level=levelOf(s),feat=featRank(s);
     rows.push({id:'vitality',name:vitality,value:old?null:rank(s,vitality),special:true,help:'Gain one whole heart.'});
     if((feat===0&&level>=3)||(feat===1&&level>=5)){
       rows.push({id:feat===0?'combo':'combo2',name:feat===0?combination:'Improved Combination',
