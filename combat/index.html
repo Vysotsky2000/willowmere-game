@@ -779,7 +779,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy-rank1-lazy-preview1" data-defer-pack-preview defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=alchemy1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=regular-shields1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=alchemy1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=case-atlas1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
 <script>
 
 (function () {
@@ -1875,15 +1875,17 @@ var heroRects=[[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
 var beetleRects=[[0,550,385,420],[390,550,430,420],[825,550,330,420],[1160,550,376,420]];
 var foes={slime:[0,190,420,370],rat:[385,250,465,310],goblin:[855,40,399,520],bandit:[0,610,420,590],knight:[385,590,475,610],guardian:[865,590,389,610]};
 function artUnavailable(){M.toast('Battle art unavailable. You can keep answering.',3000);}
-function image(name,path){
- var im=new Image();B.images[name]=im;im.onerror=artUnavailable;im.src=path;
+function image(name,path,onerror=artUnavailable){
+ var im=new Image();B.images[name]=im;im.onerror=onerror;im.src=path;
+}
+function defaultAtlas(){
+ if(!B.images.combat)image('combat','/assets/asset-7e8e866e56555c1b.webp');
 }
 B.pixelRatio=function(){var mobile=window.innerWidth<700||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);return Math.min(window.devicePixelRatio||1,mobile?1.5:2);};
 B.resize=function(){if(!B.canvas)return;var box=B.canvas.getBoundingClientRect(),d=B.pixelRatio();B.w=Math.round(box.width*d);B.h=Math.round(box.height*d);B.canvas.width=B.w;B.canvas.height=B.h;};
 B.init=function(){
  B.canvas=M.$('battle-canvas');if(!B.canvas||!B.canvas.getContext)return;
  B.ctx=B.canvas.getContext('2d');
- image('combat','/assets/asset-7e8e866e56555c1b.webp');
  window.addEventListener('resize',B.resize);requestAnimationFrame(B.frame);
 };
 B.loadEnemy=function(battle){
@@ -1891,8 +1893,13 @@ B.loadEnemy=function(battle){
  var shieldId=window.WillowmereInventory?.wornId(M.s,'shield');
  battle.shieldArt=battle.id!=='bellwraith' && ['buckler','runed-shield'].includes(shieldId)?shieldId:null;
  if(battle.shieldArt && !B.images[shieldId])image(shieldId,window.WillowmereInventory.itemById(shieldId).picture);
- if(window.WillowmereInventory && battle.id!=='bellwraith' && shieldId!=='wooden-shield' && !B.images.unshielded)
-  image('unshielded','/assets/hero-combat-unshielded-v1.svg');
+ const useBare=window.WillowmereInventory && roam!=='bellwraith' && shieldId!=='wooden-shield';
+ // The shared atlas supplies the beetle and wooden shield, not ordinary melee.
+ if(roam==='beetle' || !useBare)defaultAtlas();
+ if(useBare && !B.images.unshielded)image('unshielded','/assets/hero-combat-unshielded-v1.svg',()=>{
+  defaultAtlas();
+  artUnavailable();
+ });
  // Only foes that actually draw this atlas need to download it.
  if(!B.images.foes&&(Object.hasOwn(foes,roam)||roam==='cellar-rats'))
   image('foes','/assets/asset-bfaaf01d04c7676e.webp');

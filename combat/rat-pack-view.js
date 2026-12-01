@@ -229,8 +229,9 @@
       ground(c, heroX, heroY, heroW, false);
       if (pack.bow && pose !== 3 && !ready && !b.shieldRaised && !blocked) {
         drawArcher(M, c, heroX, heroY, heroW * 1.36, travel);
-      } else if (B.images.combat?.naturalWidth) {
+      } else {
         const heroImage=B.heroImage?.(b)||B.images.combat;
+        if (!(heroImage?.tagName==='CANVAS' || heroImage?.naturalWidth)) return;
         const r = B.heroRect?.(pose,heroImage)||heroRects[pose], width = heroW * (pose === 1 ? 1.28 : 1);
         const height = width * r[3] / r[2];
         const leanBack=dodge&&!still?Math.sin(Math.PI*Math.min(1,age/440))*scale*.07:0;
