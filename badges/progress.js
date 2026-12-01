@@ -40,7 +40,11 @@
   {id:'roadwarden',name:'Roadwarden',kind:'Battle',goal:3,description:'Defeat three different kinds of roaming creatures.'},
   {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'},
   {id:sluiceId,name:'Mill Gatekeeper',kind:'Battle',goal:1,description:'Open the water gate beneath the Old Mill.'},
-  {id:riderId,name:'West Trail Rider',kind:'Story',goal:4,description:'Bring all three horses home. Finish the riding lesson.',picture:'/badges/west-trail-rider.svg'}
+  {id:riderId,name:'West Trail Rider',kind:'Story',goal:4,description:'Bring all three horses home. Finish the riding lesson.',picture:'/badges/west-trail-rider.svg'},
+  ...[[3,'Candle Keeper'],[7,'Lantern Bearer'],[14,'Dawn Warden']].map(([goal,name])=>({
+    id:'six-win-'+goal,name,kind:'Streak',goal,picture:'/badges/six-win-'+goal+'.svg',
+    description:'Defeat six enemies a day for '+goal+' days in a row.'
+  }))
  ].map(Object.freeze));
  const ids=new Set(catalog.map(x=>x.id).filter(id=>!milestones.has(id))),storyIds=new Set(['friend-of-moth','garden-cartographer','thread-hunter']);
  const riddleIds=new Set(['bell','whiskers','candle','comb','footprints']);
@@ -60,6 +64,7 @@
  const foundSevens=state=>new Set(factPairs(state).filter(pair=>pair.includes(7)).map(([a,b])=>a===7?b:a));
  const foundTables=state=>new Set(factPairs(state).flat());
  function count(state,id,save){
+  if(id.startsWith('six-win-'))return save.sixWinStreak?.best || 0;
   if(id==='riddlekeeper')return solvedRiddles(save).length;
   if(storyIds.has(id))return Number(state.earned.includes(id));
   if(id==='sevens-scout')return foundSevens(state).size;

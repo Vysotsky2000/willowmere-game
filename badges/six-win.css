@@ -1,0 +1,8 @@
+.six-win{display:flex;align-items:center;gap:8px;margin:6px 0;padding:7px 10px;border:1px solid #6c6045;border-radius:6px;color:#f6e8cb;background:#282c25;text-align:left}
+.six-win div{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;font:600 14px/1.35 system-ui,sans-serif}
+.six-win strong,.six-win small{flex-basis:100%}.six-win strong{font:700 18px/1.2 Georgia,serif;color:#ffdd86}
+.six-win small{color:#d7cba8;font-size:12px}.six-win img{object-fit:contain;flex:none}
+.six-win-lit{border-color:#be9850;background:#3a3523}
+@media(prefers-reduced-motion:no-preference){.six-win-lit{animation:six-win-glow .72s ease-out}.six-win-lit img{animation:six-win-medal .55s ease-out}}
+@keyframes six-win-glow{0%{box-shadow:inset 0 0 22px #ecb554,0 0 8px #f7c55b}100%{box-shadow:inset 0 0 0 transparent}}
+@keyframes six-win-medal{from{transform:rotate(-13deg) scale(.65)}65%{transform:rotate(3deg) scale(1.09)}to{transform:none}}
