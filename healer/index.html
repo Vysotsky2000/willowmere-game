@@ -631,8 +631,10 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
        const updated=read();
        if(isStrength){updated.story.healerBarricadeRemoved=true;save(updated);
          openDialog('The barricade gives way','With a splintering crack, you tear the wooden beams loose. Behind them sits a locked iron latch.',[{label:'Try the lock',primary:true,act:()=>skillCheck('lock')}]);
-       }else{updated.story.healerInnerLockOpened=true;save(updated);
-         toast('Alden calls from behind the door.');}
+       }else{updated.story.healerInnerLockOpened=true;
+         if(!save(updated)){toast('Could not save. Try the lock again.');return;}
+         openDialog('Lock opens','The lock clicks open. Alden is inside.',
+           [{label:'Open Alden’s door',primary:true,immediate:true,act:talkHealer}],'./lockpicks-discovery-v1.webp');}
      }});
  }
  const bedside=window.WillowmereAldenBedside.create({
