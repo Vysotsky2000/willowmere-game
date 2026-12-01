@@ -780,6 +780,9 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=alchemy1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=case-atlas1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
+<link rel="stylesheet" href="/badges/six-win.css"><script src="/badges/six-win.js"></script>
+<script src="/players/firebase.js"></script>
+<script src="/players/sync.js"></script>
 <script>
 
 (function () {
@@ -840,7 +843,16 @@ s.shopEquip=s.shopEquip&&typeof s.shopEquip==="object"?s.shopEquip:{};
 return s;}catch(e){return M.newSave();}
 };
 M.s=M.load();
-M.save=function(){try{localStorage.setItem(M.KEY,JSON.stringify(M.s));return true;}catch(e){return false;}};
+M.save=function(stageStreak){
+ try{
+  const latest=JSON.parse(localStorage.getItem(M.KEY)||'null');
+  if(latest?.sixWinStreak || typeof stageStreak==='function')M.s.sixWinStreak=latest?.sixWinStreak;
+  if(typeof stageStreak==='function')stageStreak();
+  localStorage.setItem(M.KEY,JSON.stringify(M.s));
+  window.WillowmerePlayers?.saved(M.KEY,M.s);
+  return true;
+ }catch(e){return false;}
+};
 M.xpTarget=function(){return 70+M.s.level*30;};
 M.mod=function(stat){return Math.floor((M.s.stats[stat]-10)/2);};
 M.signed=function(n){return (n>=0?"+":"")+n;};
@@ -1183,6 +1195,23 @@ clearTimeout(M._battleMessageTimer);
 M.close();M.pendingQuiz=null;M.battleDone=false;
 M.battle={id:id,enemy:enemy,hp:enemy.hp,source:source||"",busy:false,answer:0,streak:0,chain:0,comboActive:false,lastAnswerCorrect:false,responseMs:Infinity,impactForce:1};
 M.battle.startXP=M.s.xp;
+if(window.WillowmereSixWin?.gameMode(location.search)){
+ const params=new URLSearchParams(location.search);
+ if(params.get('villageEncounter')===id){
+   if(source==='roam'){
+     try{
+       const ticket=JSON.parse(sessionStorage.getItem('willowmere-first-battle-origin')||'null');
+       if(ticket?.[0]===M.KEY&&ticket[1]===id&&ticket[2]===params.get('adventure'))
+         M.battle.sixWinId='road:'+ticket[2];
+     }catch{}
+   }else if(['healer','tavern','library','cottage','healer-ambush'].includes(source)){
+     const prior=history.state?.sixWinFight;
+     const fight=prior?.key===M.KEY&&prior.foe===id ? prior : {key:M.KEY,foe:id,id:crypto.randomUUID()};
+     history.replaceState({...history.state,sixWinFight:fight},'');
+     M.battle.sixWinId=fight.id;
+   }
+ }
+}
 if(id==='rat'&&source==='roam'&&!M.s.testKit&&M.s.roamWins>0)
  try{M.battle.ratReviewTicket=window.WillowmereRatReview?.ticket(M.KEY,location.search,sessionStorage);}catch(e){}
 window.WillowmereShields?.choose(M.battle,M.s);
@@ -1664,6 +1693,9 @@ var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,
 if(firstBattleLoot?.lockpicks)itemNotice+='<span>Found: Leather roll of lockpicks</span>';
 if(firstBattleLoot?.map)itemNotice+='<span>Found: Map to the Healer’s Cottage</span>';
 if(dagger)itemNotice+='<span>'+M.esc(dagger.name)+' is in your Bag.</span>';
+var sixWin=window.WillowmereSixWin;
+var realFight=firstBattleEligible||healerFoe||tavernFoe||libraryFoe||cottageFoe||b.source==='healer-ambush';
+var streak=null,winTime=new Date();
 var resultClue=rewards.clue(priorStory,M.s,b,firstBattleLoot);
 if(cat)resultClue=['/healer/moth-freed-portrait-v1.webp','Bramble is safe. Return to Mara.'];
 var title=tavernFoe==='tavern-rat-duke'?'Rat King defeated!':cat?'Bramble is found!':
@@ -1674,7 +1706,9 @@ function settle(){
  if(window.WillowmereProfiles.saveKey()!==M.KEY){location.replace('/village-2d/');return;}
  // XP, coins, loot and the quest change commit together. Retrying a failed
  // write uses the same staged result without running the payout again.
- const saved=M.save();
+ const saved=M.save(()=>{
+  if(realFight&&b.sixWinId&&sixWin)streak=sixWin.record(M.s,b.sixWinId,sixWin.countBattle(b),winTime);
+ });
  if(!saved){
   M.open('<h2>Couldn’t save the win</h2><p>Make room on this device, then try again.</p><button type="button" data-retry-win>Retry save</button>',false);
   M.$('dialog').querySelector('[data-retry-win]').onclick=settle;
@@ -1687,7 +1721,7 @@ function settle(){
  M.hud();M.battleHearts();
  var clue=resultClue?'<figure class="vr-clue"><img alt="" src="'+resultClue[0]+'"><figcaption>'+M.esc(resultClue[1])+'</figcaption></figure>':'';
  M.open('<section class="vr-card" aria-label="Victory"><div class="vr-head"><small>'+M.esc(b.enemy.name)+'</small><h2>'+title+'</h2></div>'+
-  clue+rewards.panel(before,rewards.snapshot(M.s))+
+  clue+rewards.panel(before,rewards.snapshot(M.s))+(sixWin?.panel(streak)||'')+
   (starterBonus?'<small class="vr-bonus">Includes +'+starterBonus+' XP for early practice.</small>':'')+
   (itemNotice||flavor?'<div class="vr-loot">'+itemNotice+(flavor?'<span>'+M.esc(flavor)+'</span>':'')+'</div>':'')+
   M.options([{text:button,action:'end-battle'}])+'</section>',false);
@@ -1724,6 +1758,7 @@ if(witness){
 }else if(healerSafe){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><img class="reward-art reward-portrait" src="/healer/healer-portrait-v1.webp" alt="Alden the healer" width="126" height="112"><p>He carries you back to his cottage.</p><div class="warning">You lost '+loss+' gold. You keep your XP. Your health is full.</div></div>'+M.options([{text:"Wake at the healer’s house",action:"end-battle"}]),false);
 }else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":b.source==='healer-ambush'?"You stumble back from the step. The rat disappears into the weeds.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
+if(b.sixWinId)M.$('dialog').querySelector('[data-action="end-battle"]')?.parentElement?.insertAdjacentHTML('beforebegin',window.WillowmereSixWin.panel(window.WillowmereSixWin.status(M.s)));
 };
 M.endBattle=function(){
 window.WillowmereBattleMusic?.stop();

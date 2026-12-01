@@ -90,6 +90,7 @@ function record(action, id) {
   }
   try {
     localStorage.setItem(key, JSON.stringify(save));
+    window.WillowmerePlayers?.saved(key,save);
   } catch {
     notice('Saving failed. Try again here.');
     return false;
@@ -171,14 +172,24 @@ async function prepareBale(resume, id) {
     sync();
   } catch { /* The stable and all horse actions remain usable if this optional art or storage fails. */ }
 }
+function recordWestVictory(id){
+  if(roamQuiet || !window.WillowmereSixWin?.gameMode(location.search) || profiles.saveKey()!==key)return null;
+  const save=read();
+  if(!save || save.testKit)return null;
+  const receipt=window.WillowmereSixWin.record(save,id,1);
+  localStorage.setItem(key,JSON.stringify(save));
+  window.WillowmerePlayers?.saved(key,save);
+  return receipt;
+}
 function settleBale(id, status) {
   if (profiles.activeSlot() !== slot || scene !== 'inside') return false;
   const next = finishBale(readBale(), id, status);
   if (!next) return false;
+  const receipt=status==='won' ? recordWestVictory('bale-'+id) : null;
   localStorage.setItem(baleKey, JSON.stringify(next));
   setBale(next.fight);
   remember();
-  return true;
+  return receipt || true;
 }
 let enteringRoom = false;
 async function goInside(opening) {
@@ -513,7 +524,7 @@ function act(id, crossedRoad = false) {
       if (scene !== room || sheet.open || !nearby(places[id]) || profiles.activeSlot() !== slot) return;
       selected = null;
       sheet.classList.add('watch-dialog');
-      inspectWatch(watchSites[id], { show, close, panel, slotKey:key, sameSlot:()=>profiles.activeSlot()===slot,
+      inspectWatch(watchSites[id], { show, close, panel, slotKey:key, sameSlot:()=>profiles.saveKey()===key, onFirstWin:recordWestVictory,
         paint:(scene==='forest'&&lighting==='moonlit'?images.moonlit:images[scene]).src });
     }).catch(() => notice('The encounter could not open. Try again.'));
     return;
@@ -939,15 +950,18 @@ function beginRoam(ticket){
   liveRoam={controller,ticket,paint};stop();
   try{localStorage.setItem(roamKey,JSON.stringify(roam.snapshot()));}catch{}
   notice('Something moves between the trees.');
+  const streakTicket=crypto.randomUUID();
   function win(){
     if(liveRoam?.ticket!==ticket||profiles.activeSlot()!==slot||scene!==mode)return null;
     const latest=read();
-    if(!latest||latest.testKit)return null;
+    if(!latest||latest.testKit||profiles.saveKey()!==key)return null;
     const before=WillowmereVictoryRewards.snapshot(latest);
     latest.xp=before.xp+3;
+    const streak=window.WillowmereSixWin?.gameMode(location.search) ? window.WillowmereSixWin.record(latest,streakTicket,1) : null;
     try{
       localStorage.setItem(key,JSON.stringify(latest));
-      return {before,after:WillowmereVictoryRewards.snapshot(latest)};
+      window.WillowmerePlayers?.saved(key,latest);
+      return {before,after:WillowmereVictoryRewards.snapshot(latest),streak};
     }catch{
       notice('The trail is clear. XP could not be saved.');
       return null;
