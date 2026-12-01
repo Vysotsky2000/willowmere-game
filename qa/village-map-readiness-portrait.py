@@ -27,6 +27,7 @@ async def exercise(browser, base, returned):
         flags = ('healerRescued', 'tavernQuestComplete', 'libraryQuestComplete',
                  'outfitterQuestComplete', 'cottageComplete', 'alchemistWorkshopComplete')
         state['story'] = dict.fromkeys(flags, True)
+        state['story']['alchemistSearch'] = {'rescued': True}
         state['inventory']['gardenSurveySketch'] = True
     await page.add_init_script(f"""if(!sessionStorage.wmSeeded){{
       sessionStorage.wmSeeded=1;
@@ -35,7 +36,8 @@ async def exercise(browser, base, returned):
     }}""")
     if returned:
         await page.goto(base + '/alchemist-workshop/')
-        await expect(page.locator('#hint')).to_have_text('Tap “Find the garden”.')
+        await expect(page.locator('#hint')).to_have_text('The alchemist is safe.')
+        await expect(page.get_by_role('button', name='View survey sketch', exact=True)).to_be_visible()
 
     campaign_seen, campaign_release = asyncio.Event(), asyncio.Event()
     artwork_seen, artwork_release = asyncio.Event(), asyncio.Event()
