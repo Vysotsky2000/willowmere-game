@@ -276,7 +276,13 @@ function clock(){const s=read(),f=s.story;
   onProgress:keepClockCatch,onTurnKey:turnClockKey,onComplete:followMirror,onClose:()=>interact.focus({preventScroll:true})});
 }
 function mirror(){const s=read();if(s.story.cottageComplete||s.story.cottageShadeDefeated){openDialog('The empty mirror','Only the room is reflected now. Ilya is free.',[{label:'Step away'}],art.room);return;}
- if(!s.story.cottageClockSet){openDialog('The covered mirror','Three faint taps. The clock is still stopped.',[{label:'Step back'}],art.room);return;}
+ if(!s.story.cottageClockSet){
+  const journalRead=s.story.cottageJournalRead, target=journalRead?'clock':'journal';
+  const clue=journalRead?'Examine the stopped clock.':'Read the journal on the workbench.';
+  openDialog('The covered mirror',clue,[
+   {label:journalRead?'Go to the clock':'Go to the journal',primary:true,act:()=>walkToObjective(target)},
+   {label:'Step back'}],art.room,true);return;
+ }
  if(!s.story.cottageMirrorHeard){s.story.cottageMirrorHeard=true;save(s);}
  const go={label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')};
  openDialog('A face in the dark glass','The shadow in the blue bell took my name.',[
