@@ -13,15 +13,15 @@ const code=html.slice(start,end);
 function fixture(overrides={}){
   let state={level:2,xp:0,stats:{STR:14},skills:{'Open Lock':1},inventory:{lockpickTools:true},
     story:{healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false},completed:{},...overrides};
-  let panel=null,check=null,saves=0;
+  let panel=null,check=null,saves=0,writeBlocked=false;
   const context={
-    campaign,readProgress:()=>state,saveProgress:s=>{state=s;saves++;},closeSheet:()=>{},
+    campaign,readProgress:()=>structuredClone(state),saveProgress:s=>{if(writeBlocked)return false;state=s;saves++;return true;},closeSheet:()=>{},
     questPanel:(...args)=>{panel=args;},enterTavern:()=>{panel='entered tavern';},
     window:{WillowmereSkillChallenge:{open:c=>{check=c;}}},
     skillBonus:()=>3,statNumber:(n,fallback=0)=>Number.isFinite(Number(n))?Math.floor(Number(n)):fallback
   };
   vm.runInNewContext(`${code};globalThis.underTest={boardedDoors,houseChapterReady,doorIsOpen,inspectBoardedDoor,startBoardedDoorCheck,finishBoardedDoorCheck}`,context);
-  return {api:context.underTest,state:()=>state,panel:()=>panel,check:()=>check,saves:()=>saves};
+  return {api:context.underTest,state:()=>state,panel:()=>panel,check:()=>check,saves:()=>saves,blockWrite:on=>{writeBlocked=on;}};
 }
 
 test('new heroes find both tavern and shop barricaded; neither door can be entered',()=>{
@@ -118,6 +118,24 @@ test('failed checks preserve closed doors and player progress',()=>{
   assert.equal(f.panel()[3][0].action,'door-force-shop');
   f.api.inspectBoardedDoor('shop');
   assert.equal(f.panel()[3][0].action,'door-pick-shop');
+});
+
+test('a passed roll does not announce entry or award XP until the write succeeds',()=>{
+  for(const [id,method] of [['tavern','pick'],['shop','force']]){
+    const f=fixture({story:{healerRescued:true,...(id==='shop'?{tavernQuestComplete:true,libraryQuestComplete:true}:{})}});
+    f.blockWrite(true);
+    f.api.finishBoardedDoorCheck(id,method,{success:true});
+    assert.equal(f.api.doorIsOpen(f.state(),id),false);
+    assert.equal(f.state().xp,0);
+    assert.equal(f.saves(),0);
+    assert.equal(f.panel()[1],'Could not save your progress. Try again.');
+    assert.deepEqual(Array.from(f.panel()[3],choice=>choice.action),['door-'+method+'-'+id,'close']);
+    f.blockWrite(false);
+    f.api.finishBoardedDoorCheck(id,method,{success:true});
+    assert.equal(f.api.doorIsOpen(f.state(),id),true);
+    assert.equal(f.state().xp,2);
+    assert.equal(f.panel()[3][0].action,'enter-unsealed-'+id);
+  }
 });
 
 test('old saves with started tavern or outfitter quests are never re-locked',()=>{

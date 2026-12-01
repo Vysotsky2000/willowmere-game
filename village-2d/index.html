@@ -1239,7 +1239,12 @@
         const key='boardedDoor-'+id;
         let gained=0;
         if(!s.completed[key]){s.completed[key]=true;gained=2;s.xp=Math.max(0,statNumber(s.xp))+gained;}
-        saveProgress(s);
+        if(!saveProgress(s)){
+          questPanel(door.name+' · Progress not saved','Could not save your progress. Try again.',
+            door.art,[{label:'Try again',action:'door-'+method+'-'+id,primary:true},
+              {label:'Leave',action:'close'}],{door:true,roll:true,immediate:true});
+          return;
+        }
         questPanel(door.name+' · The way is clear',
           (method==='pick'?door.picked:door.forced)+(gained?' You gain '+gained+' XP.':''),
           door.art,[{label:'Enter '+(id==='tavern'?'the tavern':'the outfitter'),action:'enter-unsealed-'+id,primary:true},

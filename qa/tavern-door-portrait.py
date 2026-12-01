@@ -31,6 +31,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             ctx = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True, reduced_motion='reduce')
             page = ctx.new_page()
             page.set_default_timeout(12000)
+            page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
             seed = dict(started=True, story={'healerRescued': True}, inventory={'lockpickTools': has_picks},
                         xp=17, hp=4, maxHp=6, level=1, horrorQuiet=True,
                         villagePosition={'x': 557, 'y': 308, 'face': 'up'})
@@ -58,36 +59,62 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 expect(pick).to_be_in_viewport()
                 expect(sheet.locator('.quest-speech')).to_have_text('Pick the lock or break the planks to reach Mara.')
                 pick.tap()
-                expect(page.locator('.wm-check-overlay')).to_contain_text('Open Lock')
-                assert read()['xp'] == 17 and not read()['story'].get('tavernDoorOpen')
             else:
                 expect(pick).to_have_count(0)
                 expect(force).to_have_class('primary')
                 expect(sheet.locator('.quest-speech')).to_have_text('No lockpicks? Break the planks to reach Mara.')
                 if shots := os.getenv('WM_TAVERN_SHOTS'):
                     page.screenshot(path=f'{shots}-{width}.png')
-
-                def roll(test_random):
-                    panel = page.locator('.wm-check-overlay')
-                    expect(panel).to_contain_text('Strength')
-                    page.evaluate('(n)=>{window.testRandom=Math.random;Math.random=()=>n}', test_random)
-                    for q in panel.locator('[data-q]').all():
-                        a, b = map(int, re.findall(r'\d+', q.inner_text()))
-                        q.tap()
-                        panel.get_by_role('button', name=f'Answer {a * b}', exact=True).tap()
-                    page.evaluate('()=>{Math.random=window.testRandom;delete window.testRandom}')
-                    expect(panel).to_have_count(0)
-
                 force.tap()
-                roll(0.001)
-                expect(button('Try the other method')).to_have_count(0)
-                assert read()['xp'] == 17 and not read()['story'].get('tavernDoorOpen')
-                page.locator('#interact').tap()
-                force.tap()
+
+            def roll(test_random):
+                panel = page.locator('.wm-check-overlay')
+                expect(panel).to_contain_text('Open Lock' if has_picks else 'Strength')
+                page.evaluate('(n)=>{window.testRandom=Math.random;Math.random=()=>n}', test_random)
+                for q in panel.locator('[data-q]').all():
+                    a, b = map(int, re.findall(r'\d+', q.inner_text()))
+                    q.tap()
+                    panel.get_by_role('button', name=f'Answer {a * b}', exact=True).tap()
+                page.evaluate('()=>{Math.random=window.testRandom;delete window.testRandom}')
+                expect(panel).to_have_count(0)
+
+            def still_barred():
+                saved = read()
+                assert saved['xp'] == 17 and not saved['story'].get('tavernDoorOpen')
+                assert not saved.get('completed', {}).get('boardedDoor-tavern')
+
+            roll(0.001)
+            expect(sheet.get_by_role('heading', name='The Lantern Tavern · Still barred')).to_be_visible()
+            expect(button('Try the other method')).to_have_count(int(has_picks))
+            still_barred()
+
+            if not has_picks:
+                page.evaluate("""() => {
+                    window.wmDoorWrite = Storage.prototype.setItem;
+                    Storage.prototype.setItem = function(key, value) {
+                        if (this === localStorage && key === 'math-quest-willowmere-v3' &&
+                            JSON.parse(value).story?.tavernDoorOpen)
+                            throw new DOMException('Simulated blocked save write', 'QuotaExceededError');
+                        return window.wmDoorWrite.call(this, key, value);
+                    };
+                }""")
+                button('Try again').tap()
                 roll(0.999)
-                page.locator('#interact').tap()
-                expect(page).to_have_url(re.compile(r'/tavern/\?build='))
-                assert read()['xp'] == 19 and read()['story']['tavernDoorOpen']
+                expect(sheet.locator('.quest-speech')).to_have_text('Could not save your progress. Try again.')
+                expect(button('Enter the tavern')).to_have_count(0)
+                still_barred()
+                page.evaluate('Storage.prototype.setItem=window.wmDoorWrite;delete window.wmDoorWrite')
+
+            retry = button('Try again')
+            expect(retry).to_be_in_viewport()
+            retry.tap()
+            roll(0.999)
+            enter = button('Enter the tavern')
+            expect(enter).to_be_in_viewport()
+            assert read()['xp'] == 19 and read()['story']['tavernDoorOpen']
+            enter.tap()
+            expect(page).to_have_url(re.compile(r'/tavern/\?build='))
+            assert read()['xp'] == 19 and read()['completed']['boardedDoor-tavern']
             ctx.close()
             print(f'PASS {width}×{height}, lockpicks={has_picks}: real tavern door, available actions, shared checks.')
     browser.close()
