@@ -4039,8 +4039,9 @@
     villageMapButton.disabled=false;
     window.addEventListener('pagehide',()=>{
       clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
-      if(destination?.campaignId===sketchRoadId){
-        try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id:sketchRoadId,save:saveKey,at:Date.now()}));}catch(e){}
+      const id=destination?.campaignId;
+      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId)){
+        try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now()}));}catch(e){}
       }
       saveVillagePosition();
     });

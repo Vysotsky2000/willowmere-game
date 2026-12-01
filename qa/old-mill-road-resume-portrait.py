@@ -116,6 +116,39 @@ def play(browser, base, size, revisit=False):
     print(f'PASS {size[0]}: actual math fight → reload → Resume to Old Mill → door.', flush=True)
 
 
+def reload_while_walking(browser, base, size):
+    state = dict(started=True, hp=12, maxHp=12, horrorQuiet=True,
+                 story=dict.fromkeys(FLAGS, True),
+                 inventory={'millRootToken': True},
+                 villagePosition=dict(x=787, y=544, face='left'))
+    ctx, page = visit(browser, base, size, state)
+    with ctx:
+        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
+        source = (ROOT / 'village-2d/encounter-pacing.js').read_text()
+        # Isolate a reload during travel from a reload after a fight.
+        page.route('**/village-2d/encounter-pacing.js*',
+                   lambda route: route.fulfill(content_type='application/javascript', body=source +
+                   '\nwindow.WillowmereEncounterPacing = {...window.WillowmereEncounterPacing, nextDistance: () => 999999};'))
+        page.goto(base + '/village-2d/', wait_until='domcontentloaded')
+        world = page.locator('#world')
+        expect(world).to_have_attribute('data-ready-ms', re.compile(r'\d+'), timeout=45000)
+        page.locator('#village-map').tap()
+        page.get_by_role('button', name=re.compile('^Follow road to the Old Mill')).tap()
+        page.wait_for_function('()=>window.willowmereDiagnostics.routePoints > 0')
+        page.reload(wait_until='domcontentloaded')
+        resume = page.get_by_role('button', name='Resume to Old Mill', exact=True)
+        expect(resume).to_be_in_viewport(timeout=9000)
+        expect(page.locator('#message')).to_have_text('Road to Old Mill paused.')
+        resume.tap()
+        inspect = page.get_by_role('button', name='Inspect the Old Mill', exact=True)
+        expect(inspect).to_be_in_viewport(timeout=35000)
+        page.reload(wait_until='domcontentloaded')
+        expect(resume).to_be_hidden()
+        expect(inspect).to_be_in_viewport(timeout=35000)
+        assert page.evaluate('key=>sessionStorage.getItem(key)', MARKER) is None
+    print(f'PASS {size[0]}: reload during travel → Resume to Old Mill → reload at the doorstep.', flush=True)
+
+
 def no_unlock(browser, base):
     for missing in ('rubbing', 'chapter'):
         state = dict(started=True, hp=12, maxHp=12, story=dict.fromkeys(FLAGS, True))
@@ -139,7 +172,10 @@ if __name__ == '__main__':
             launch.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': trust})
         browser = pw.chromium.launch(**launch)
         base = os.getenv('WM_MILL_ROAD_URL', f'http://127.0.0.1:{host.server_port}').rstrip('/')
-        play(browser, base, (393, 852))
-        play(browser, base, (320, 680), revisit=True)
-        no_unlock(browser, base)
+        reload_while_walking(browser, base, (393, 852))
+        reload_while_walking(browser, base, (320, 680))
+        if not os.getenv('WM_MILL_RELOAD_ONLY'):
+            play(browser, base, (393, 852))
+            play(browser, base, (320, 680), revisit=True)
+            no_unlock(browser, base)
         browser.close()
