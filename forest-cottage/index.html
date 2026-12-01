@@ -235,8 +235,10 @@ function showNameMemory(step){
  actions.querySelector('.primary')?.focus({preventScroll:true});
 }
 function journal(){const s=read();if(!s.story.cottageJournalRead){s.story.cottageJournalRead=true;s.xp=(Number(s.xp)||0)+2;save(s);}
+ const saved=read().story, goClock=saved.cottageJournalRead&&!clockPassed(saved);
  openDialog('Ilya’s journal · The last night','“The clock stopped at midnight, but the bells kept ringing. I put the winding key under the crooked gear.”',
- [{label:'Watch the shadow',primary:true,act:()=>showNameMemory(1)},{label:'Close the journal'},{label:'Turn the page',act:()=>openDialog('A final warning','“The mirror began to speak with my voice. If I disappear, listen for the bell that makes no sound.”\n\n“A stolen name can be returned only when the clock is wound, the cloth is lifted, and the blue handbell remembers its note. Whatever lives in the bell does not like to be named.”',[{label:'Close the journal'}],art.room)}],null,true,null,()=>makeNameMemory(0));
+ [...(goClock?[{label:'Go to the clock',primary:true,act:()=>walkToObjective('clock')}]:[]),
+  {label:'Watch the shadow',primary:!goClock,act:()=>showNameMemory(1)},{label:'Close the journal'},{label:'Turn the page',act:()=>openDialog('A final warning','“The mirror began to speak with my voice. If I disappear, listen for the bell that makes no sound.”\n\n“A stolen name can be returned only when the clock is wound, the cloth is lifted, and the blue handbell remembers its note. Whatever lives in the bell does not like to be named.”',[{label:'Close the journal'}],art.room)}],null,true,null,()=>makeNameMemory(0));
 }
 function clockPassed(f){return !!(f.cottageClockSet||f.cottageMirrorHeard||f.cottageBellTuned||f.cottageShadeDefeated||f.cottageComplete);}
 function validEcho(p){
