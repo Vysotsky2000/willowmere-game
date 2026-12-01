@@ -677,11 +677,17 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
        const progress=read();if(progress.story.healerChestSearched)return;
        progress.story.healerChestSearched=true;
        const found=window.WillowmereLoot.award(progress,window.WillowmereLoot.FIXED.healerChest);
-       save(progress);
+       if(!save(progress)){
+         openDialog('The old medicine chest','Could not save your find. Try the drawer again.',
+           [{label:'Try again',primary:true,immediate:true,act:examineMedicineChest},{label:'Leave it alone'}]);
+         return;
+       }
+       const keepExploring={label:'Continue exploring',immediate:true};
        openDialog('An old pair of boots',found?
-         'You loosen the drawer and uncover patched leather boots, carefully resoled and still sturdy. You put them in your Bag. Open Bag → Equipped to wear them.':
-         'Inside is another pair of patched boots, just like those you already own. You leave them for someone who needs them.',
-         [{label:'Continue exploring',primary:true}],'./healer-house-v1.webp');
+         'Patched boots found. Open Gear to put them on.':
+         'You already own these boots. You leave them in the drawer.',
+         found?[{label:'Open Gear',primary:true,immediate:true,act:()=>window.WillowmereInventoryUI?.open('bag',()=>interact.focus())},keepExploring]:
+          [{...keepExploring,primary:true}],'./healer-house-v1.webp');
      }},{label:'Leave it alone'}],'./healer-house-v1.webp');
  }
  let fighting=false;
