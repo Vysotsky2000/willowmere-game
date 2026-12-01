@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 CLUES = ('Look for the flower beside the bed.', 'Count the embers in the hearth on the right.',
          'Set the candle beside the bed.', 'Watch the window on the back wall.',
-         'Dawn letter collected. Find it in your Bag.')
+         'Dawn letter saved · Pack → Finds → Letters.')
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -102,7 +102,6 @@ def play(browser, base, width, height, first):
         action.tap()
         expect(page.get_by_role('heading', name='The Last Morning')).to_be_visible()
         btn('Keep the letter').tap()
-        expect(tip).to_have_text('Dawn letter added to your Bag.')
         visible_clue(4)
         if directory := os.getenv('WM_DAWN_SHOTS'):
             page.screenshot(path=Path(directory) / f'dawn-{width}-done.png')
@@ -112,6 +111,18 @@ def play(browser, base, width, height, first):
         assert saved['inventory']['lastMorningLetter'] is True
         assert saved['story']['lastMorningStage'] == 4
         assert saved['hp'] == 6 and saved['gold'] == 9
+        # The persistent objective names the actual controls for the saved item.
+        pack = page.get_by_role('button', name='Open hero collection and equipment')
+        expect(pack).to_be_in_viewport()
+        pack.tap()
+        btn('Finds').tap()
+        btn('Letters').tap()
+        page.locator('[data-wc-kind="letter"][data-wc-id="lastMorningLetter"]').tap()
+        expect(page.get_by_role('heading', name='Letter from the Last Morning')).to_be_visible()
+        expect(page.locator('.wc-detail')).to_contain_text('We heard the first bell as the sun rose.')
+        page.get_by_role('button', name='Close inventory').tap()
+        visible_clue(4)
+        assert page.evaluate("JSON.parse(localStorage.getItem('math-quest-willowmere-v3'))") == saved
         assert not errors, errors
         print(f'PASS {width}×{height} from stage {first}: persistent clues, arithmetic retry, dawn, reload and one letter.', flush=True)
 

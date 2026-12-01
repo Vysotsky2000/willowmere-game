@@ -18,7 +18,7 @@
  function showObjective(){
   clearTimeout(timer);
   tip.textContent=['Look for the flower beside the bed.','Count the embers in the hearth on the right.',
-   'Set the candle beside the bed.','Watch the window on the back wall.','Dawn letter collected. Find it in your Bag.'][objective];
+   'Set the candle beside the bed.','Watch the window on the back wall.','Dawn letter saved · Pack → Finds → Letters.'][objective];
  }
  function notify(msg,ms=5000){clearTimeout(timer);tip.textContent=msg;timer=setTimeout(showObjective,ms);}
  function persistOutcome(id,input){
@@ -65,7 +65,7 @@
   }
  }
  function showMorning(first=false){const task=M.stages[3];
-  panel(task.heading,task.line,[[first?'Keep the letter':'Close',()=>{finishDialog();if(first)notify('Dawn letter added to your Bag.');},true],['Read the letter',readLetter]],null,true);
+  panel(task.heading,task.line,[[first?'Keep the letter':'Close',()=>{finishDialog();if(first)showObjective();},true],['Read the letter',readLetter]],null,true);
  }
  function readLetter(){panel(M.letter.title,M.letter.text,[['Close',finishDialog,true]]);}
  $('#leave').onclick=leave;action.onclick=()=>objective===4?showMorning():begin();
