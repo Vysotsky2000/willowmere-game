@@ -34,6 +34,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         with browser.new_context(viewport=dict(width=width, height=height), has_touch=True, is_mobile=True,
                                  reduced_motion='reduce' if width == 320 else 'no-preference') as ctx:
             page = ctx.new_page()
+            page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             state = dict(started=True, horrorQuiet=True, gold=14, xp=12, inventory={'libraryRootMap': True},
@@ -72,12 +73,18 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             tap_center(page, target)
             for label in ('28 buckles', '18 buckles', 'Return the buckles'):
                 bench.get_by_role('button', name=label, exact=True).tap()
-            page.get_by_role('button', name='Got it', exact=True).tap()
-            expect(guide).to_have_text('Inspect the old armour on the right.')
-            page.reload(wait_until='domcontentloaded')
-            expect(guide).to_have_text('Inspect the old armour on the right.')
+            next_bench = page.get_by_role('button', name='Go to the old armour', exact=True)
+            expect(next_bench).to_be_in_viewport()
+            if width == 393:
+                next_bench.tap()
+            else:
+                page.get_by_role('button', name='Close', exact=True).tap()
+                page.reload(wait_until='domcontentloaded')
+                expect(guide).to_have_text('Inspect the old armour on the right.')
+                guide.tap()
+            expect(bench.locator('#repair-title')).to_have_text('Mend the chain shirt', timeout=20000)
             after = page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
             assert after['story']['outfitterStage'] == 1 and after['gold'] == 14 and after['xp'] == 12
             assert not errors, errors
-            print(f'PASS {width} repair miss clue, reduced-motion behavior, no lost progress, successful retry', flush=True)
+            print(f'PASS {width} repair miss clue, reduced-motion behavior, no lost progress, next armour bench', flush=True)
     browser.close()

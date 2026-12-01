@@ -310,7 +310,7 @@
   if(place==='racks'){
    f.outfitterStage=1;write(s);
    say('Torren Ash','The rivets fit. Inspect the old armour on the right.',
-    [{text:'Got it',primary:true,do:close}],'Sword stand repaired');return;
+    [repairDirections(f)],'Sword stand repaired');return;
   }
   f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';
   s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;write(s);
