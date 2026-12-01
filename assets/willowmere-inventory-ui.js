@@ -10,7 +10,7 @@
   if ((!anchor && !workshop) || (workshop && new URLSearchParams(location.search).get('replay')==='1')) return;
   let tab='hero',previousFocus=null,notice='',faceIndex=0,previewFrame=0,previewRaf=0,lastPreviewPaint=0;
   let cabinet, loading, openKey='', afterClose=null, selected=null, returnScroll=0, returnFocus=null;
-  let dressingRoom, dressingLoad, dressingFrom='hero';
+  let dressingRoom, dressingLoad, dressingRetry='', dressingFrom='hero';
   const dressingButton='<button type="button" data-wmi-tab="dressing">Dressing Room</button>';
   const inVillage=!!document.querySelector('#village-map');
   async function loadCabinet(){
@@ -132,13 +132,19 @@
       if(dressingRoom)dressingRoom.show(content,s,I,nameFor(s),dressingFrom);
       else{
         content.textContent='Opening the Dressing Room…';
-        if(!dressingLoad)dressingLoad=import('./dressing-room/view.mjs?v=alchemy1').then(module=>{
-          dressingRoom=module;
-          if(!veil.hidden&&tab==='dressing')render();
-        }).catch(()=>{
-          dressingLoad=null;
-          if(!veil.hidden&&tab==='dressing')content.innerHTML='<p>The portrait could not load.</p><button data-wmi-tab="dressing">Try again</button> <button data-wmi-tab="bag">Open Gear</button>';
-        });
+        if(!dressingLoad){
+          const suffix=dressingRetry?'&retry='+dressingRetry:'';
+          dressingLoad=import('./dressing-room/view.mjs?v=portrait-retry1'+suffix).then(module=>{
+            dressingRoom=module;
+            if(!veil.hidden&&tab==='dressing')render();
+          }).catch(()=>{
+            // The browser keeps failed imports in this document's module map.
+            // A stable URL is fine normally; after a fault request a fresh URL.
+            dressingRetry=String(Date.now());
+            dressingLoad=null;
+            if(!veil.hidden&&tab==='dressing')content.innerHTML='<p role="status">The portrait could not load.</p><button data-wmi-tab="dressing">Try again</button> <button data-wmi-tab="bag">Open Gear</button>';
+          });
+        }
       }
     }else if(tab==='hero'){
       content.innerHTML=cabinet.heroView(s,(profiles.classes[s.className]||profiles.classes.Fighter).skills,c,inVillage,portrait(s));

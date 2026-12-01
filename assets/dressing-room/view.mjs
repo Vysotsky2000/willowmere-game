@@ -1,6 +1,10 @@
 // Mounted only after opening the Dressing Room. Gear actions bubble to the Pack,
 // which owns the combat guard, save write, and appearance-change notification.
-import {portraitArt} from './art.mjs?v=alchemy1';
+const artURL=new URL('./art.mjs?v=alchemy1',import.meta.url);
+const retry=new URL(import.meta.url).searchParams.get('retry');
+// Retry the small layer catalogue too if it was the failed request.
+if(retry)artURL.searchParams.set('retry',retry);
+const {portraitArt}=await import(artURL);
 
 const stylesheet=document.createElement('link');
 stylesheet.rel='stylesheet';
