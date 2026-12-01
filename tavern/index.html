@@ -24,6 +24,10 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 @media(max-width:410px){.dialog{padding:12px}.portrait{width:85px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}}
 #hint.tavern-next{position:fixed!important;top:calc(62px + env(safe-area-inset-top));left:12px;width:max-content;max-width:min(330px,calc(100% - 24px));height:auto;clip:auto;margin:0;padding:8px 10px;z-index:2;background:#10202aed;border:1px solid #cfaa62;border-radius:9px;color:#ffe5a8;font:700 13px system-ui,sans-serif;pointer-events:none}
 body:has(#hint.tavern-next) .note{top:calc(116px + env(safe-area-inset-top))}
+/* Keep the persistent destination above the optional roll receipt. */
+body:has(#hint.tavern-next) .wm-die-receipt:not(.wm-die-inset){top:calc(120px + env(safe-area-inset-top))}
+body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset)) .note{top:calc(214px + env(safe-area-inset-top))}
+body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset) details[open]) .note{top:calc(268px + env(safe-area-inset-top))}
 #tavern-marker{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:34px;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
 #tavern-marker[hidden],#retry-painting[hidden]{display:none}
 #retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%);white-space:nowrap}

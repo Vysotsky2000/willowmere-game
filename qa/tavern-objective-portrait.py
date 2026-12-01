@@ -114,6 +114,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         button('Go to the last candle').tap()
         objective('Inspect the candle on the middle table.')
         assert read()['xp'] == 24 and read()['story']['tavernClueRead']
+        receipt = page.locator('.wm-die-receipt')
+        expect(receipt).to_be_visible()
+        rect = receipt.bounding_box()
+        clue = hint.bounding_box()
+        assert rect['y'] >= clue['y'] + clue['height'] + 4, (rect, clue)
+        receipt.get_by_text('Roll details', exact=True).tap()
+        expect(receipt.locator('details[open]')).to_be_visible()
+        assert receipt.bounding_box()['y'] >= clue['y'] + clue['height'] + 4
+        receipt.get_by_text('Roll details', exact=True).tap()
         if shots := os.getenv('WM_TAVERN_OBJECTIVE_SHOTS'):
             page.screenshot(path=f'{shots}-{width}.png')
 
