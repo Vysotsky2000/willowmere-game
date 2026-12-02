@@ -185,7 +185,7 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=road-finds1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy-rank1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=road-finds1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy-rank1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=daily-hunt1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
@@ -603,6 +603,7 @@
             '<div class="slot-row"><button class="primary" data-sheet-action="'+(isActive?'close':'select-character')+
             '" data-slot="'+slot+'">'+(isActive?'Continue':'Play this character')+'</button>'+
             '<button class="delete-save" data-sheet-action="ask-delete-save" data-slot="'+slot+'" aria-label="Delete save in slot '+slot+'">Delete save</button></div>'+
+            '<div class="slot-row"><button type="button" data-sheet-action="copy-save" data-slot="'+slot+'" data-source="'+escapeText(profiles.saveKey(slot))+'">Copy save</button></div>'+
             '<div class="slot-row"><label>Rename character<input maxlength="22" data-rename-slot="'+slot+
             '" value="'+escapeText(profiles.displayName(slot))+'" aria-label="Rename character in slot '+slot+
             '"></label><button data-sheet-action="rename-character" data-slot="'+slot+'">Save name</button></div>';
@@ -1118,6 +1119,23 @@
           openCharacters();
           showSaveFeedback(slot,'This slot already has a save.',true);
         }else showSaveFeedback(slot,'Could not save this hero. Try again.');
+        return;
+      }
+      if(action==='copy-save'){
+        const source=Number(button.dataset.slot);
+        const duplicate=()=>{
+          if(!button.isConnected)return;
+          const result=profiles.copy(source,button.dataset.source);
+          if(result.slot){
+            openCharacters();showSaveFeedback(result.slot,'Copy saved. The original is unchanged.',true);
+          }else{
+            showSaveFeedback(source,result.error==='full'?'No space for another save.':
+              result.error==='missing'?'This save changed. Close Saves and try again.':'Could not save the copy. The original is unchanged.');
+          }
+        };
+        // Serialize two copy taps in different tabs where Web Locks are available.
+        if(navigator.locks?.request)navigator.locks.request('willowmere-copy-save',duplicate).catch(()=>showSaveFeedback(source,'Could not save the copy. Try again.'));
+        else duplicate();
         return;
       }
       if(action==='ask-delete-save'){confirmDeleteSave(Number(button.dataset.slot));return;}
