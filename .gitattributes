@@ -1,0 +1,2 @@
+# Lossless text packaging of binary audio; keep review diffs readable.
+assets/music/*/*.b64 -diff

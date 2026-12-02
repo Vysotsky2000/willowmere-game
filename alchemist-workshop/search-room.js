@@ -111,6 +111,13 @@
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
   function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || bellCheck || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
+  let musicScene='';
+  function updateMusicScene(combat){
+    const next=puzzles.active&&!combat?'puzzle':'alchemist-workshop';
+    const music=window.WillowmereBattleMusic;
+    if(!music||next===musicScene)return;
+    musicScene=next;music.start(next);
+  }
   function cancelRoute(){route = []; destination = null;}
   function stop(){cancelRoute(); keys.clear(); joystick.reset(); pointer = null;}
   function note(message){toastText = message; toastUntil = performance.now() + 2300;}
@@ -496,6 +503,7 @@
     actors.tick({beat:phase?.beat || progress.beat,dt,now,hero,active:active&&!blocked(),fight:phase});
     if (active) readyAttack(now);
     const fight=puzzles.combat;
+    updateMusicScene(fight);
     const w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
     const exploring=main ? Math.min(w/937,h/1420,.88) : Math.max(.39,Math.min(.85,Math.max(w/840,h/1510)));
     const who=actors.position, framingFight=who && (fight || queuedAttack===progress.beat);
@@ -573,6 +581,6 @@
     }
   }
   $('retry-painting').onclick=loadPainting;
-  window.WillowmereBattleMusic?.scene?.('alchemist-workshop');
+  updateMusicScene(puzzles.combat);
   loadPainting();
 })();

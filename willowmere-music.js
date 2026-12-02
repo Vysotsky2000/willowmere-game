@@ -1,4 +1,4 @@
-/* Willowmere's original overworld theme. Music is local to the village map;
+/* Willowmere's uploaded overworld theme. Music is local to the village map;
    settings and playback position survive navigation without touching saves. */
 (() => {
   'use strict';
@@ -7,7 +7,7 @@
 
   const preferenceKey = 'willowmere-overworld-music-enabled-v1';
   const positionKey = 'willowmere-overworld-music-position-v1';
-  const theme = '/assets/willowmere-overworld-theme.mp3';
+  const fallbackTheme = '/assets/willowmere-overworld-theme.mp3';
   const audio = new Audio();
   audio.loop = true;
   // Do not compete with the map for bandwidth before playback can begin.
@@ -25,6 +25,7 @@
   let pending = false;
   let scene = '';
   let userGestureSeen = false;
+  let pageActive = true, requestVersion = 0, sourceRequest = null;
   let sourceAssigned = false, metadataReady = false;
   const previousPosition = Number(read(sessionStorage, positionKey));
 
@@ -48,8 +49,10 @@
     targetVolume = scene ? 0 : (isScareVisible() ? 0.06 : 0.52)*(1-horrorDuck);
   }
   window.WillowmereMusic={
+    refreshButton:updateButton,
     scene(value){
       if(scene===value)return;
+      cancelPending();
       scene=value;updateVolume();updateButton();
       if(!scene&&userGestureSeen)void play();
     },
@@ -60,32 +63,55 @@
     }
   };
   audio.volume=.52;
+  function cancelPending() {
+    requestVersion++;
+    sourceRequest?.abort();
+    sourceRequest=null;
+    pending=false;
+  }
+  const mayPlay=()=>!scene&&enabled&&!document.hidden&&pageActive&&userGestureSeen;
   function updateButton() {
     const playing = enabled && (scene ? !!window.WillowmereBattleMusic?.status().unlocked : !audio.paused);
-    button.textContent = !enabled ? '♫ Off' : playing ? '♫ On' : '♫ Play';
+    const loading = enabled && (scene ? !!window.WillowmereBattleMusic?.status().loading : pending);
+    button.textContent = !enabled ? '♫ Off' : playing ? '♫ On' : loading ? '♫ Loading' : '♫ Play';
     button.setAttribute('aria-pressed', String(playing));
     button.setAttribute('aria-label', !enabled ? 'Turn on village music' :
-      playing ? 'Turn off village music' : 'Play village music');
+      playing||loading ? 'Turn off village music' : 'Play village music');
   }
   async function play() {
-    if (scene || !enabled || document.hidden || pending || !audio.paused) return;
+    if (!mayPlay() || pending || !audio.paused) return;
+    const version=requestVersion;
     pending = true;
     updateVolume();
+    updateButton();
     try {
-      if (!sourceAssigned) { audio.src = theme; sourceAssigned = true; }
+      if (!sourceAssigned) {
+        let source=fallbackTheme;
+        if(window.WillowmereRecordedMusic){
+          const controller=new AbortController();sourceRequest=controller;
+          try { source=await window.WillowmereRecordedMusic.load('village1',{signal:controller.signal}); }
+          catch(error){if(error.name==='AbortError')return;}
+        }
+        if(version!==requestVersion||!mayPlay())return;
+        audio.src=source;sourceAssigned=true;
+      }
+      if(version!==requestVersion||!mayPlay())return;
+      audio.volume=0;
       await audio.play();
+      if(!mayPlay())audio.pause();
     } catch {
       // Android and iOS may require a tap after returning from an interior.
     } finally {
-      pending = false;
+      if(version===requestVersion){pending=false;sourceRequest=null;}
       updateButton();
     }
   }
 
   button.addEventListener('click', () => {
     userGestureSeen = true;
-    if (enabled && (scene ? window.WillowmereBattleMusic?.status().unlocked : !audio.paused)) {
+    if (enabled && (scene ? (window.WillowmereBattleMusic?.status().unlocked||window.WillowmereBattleMusic?.status().loading) : (pending||!audio.paused))) {
       enabled = false;
+      cancelPending();
       audio.pause();
     } else {
       enabled = true;
@@ -118,11 +144,14 @@
     if (metadataReady && Number.isFinite(audio.currentTime)) write(sessionStorage, positionKey, audio.currentTime);
   }
   window.addEventListener('pagehide', () => {
+    pageActive=false;
+    cancelPending();
     rememberPosition();
     audio.pause();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      cancelPending();
       rememberPosition();
       audio.pause();
     } else if (enabled && userGestureSeen) {
@@ -130,10 +159,11 @@
     }
     updateButton();
   });
-  window.addEventListener('pageshow',()=>{if(userGestureSeen)void play();});
+  window.addEventListener('pageshow',()=>{pageActive=true;if(userGestureSeen)void play();});
   audio.addEventListener('play', updateButton);
   audio.addEventListener('pause', updateButton);
   audio.addEventListener('error', () => {
+    sourceAssigned=false;
     button.textContent = '♫ Error';
     button.setAttribute('aria-label', 'Village music could not be loaded');
   });
