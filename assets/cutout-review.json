@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"badges/village-regular.svg","role":"cutout","kind":"prop","usage":"Village Regular weekly lantern badge.","review":{"checkerboard":true,"noTerrain":true,"notes":"Bronze medallion with village windows inside the rim and clear outer edges."}},
     {"path":"badges/six-win-14.svg","role":"cutout","kind":"prop","usage":"Dawn Warden medal in Players, Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},
     {"path":"badges/six-win-7.svg","role":"cutout","kind":"prop","usage":"Lantern Bearer medal in Players, Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},
     {"path":"badges/six-win-3.svg","role":"cutout","kind":"prop","usage":"Candle Keeper medal in Players, Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},

@@ -5,27 +5,45 @@
   function dayNumber(now){
     return Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000;
   }
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const monday=day=>day-(day+3)%7;
+  function weekLights(s,start){
+    if(s.weekStart===start)return s.lights;
+    // #406 stored the last completed date and consecutive run. Each date in
+    // that run is known, even if the hero last played in a different week.
+    return days.map((_,i)=>start+i<=s.completedDay && start+i>s.completedDay-s.current);
+  }
   function status(save,now=new Date()){
     const s=save.sixWinStreak || {};
-    const day=Math.max(dayNumber(now),s.day || 0);
+    const day=Math.max(dayNumber(now),s.day || 0),weekStart=monday(day);
     const victories=s.day===day ? s.victories : 0;
     const current=s.completedDay>=day-1 ? s.current : 0;
-    return {day,victories,current,best:s.best || 0};
+    const lights=weekLights(s,weekStart),weeklyDays=lights.filter(Boolean).length;
+    // Nine consecutive days always include five in a single calendar week.
+    const lastWeek=monday(s.completedDay);
+    const regularEarned=!!s.regularEarned || s.best>=9 || weeklyDays>=5 ||
+      (s.weekStart===undefined && Number.isInteger(lastWeek) &&
+       [lastWeek,lastWeek-7].some(start=>weekLights(s,start).filter(Boolean).length>=5));
+    const hunt=s.hunt?.day===day?s.hunt:null;
+    return {day,victories,current,best:s.best || 0,weekStart,lights,weeklyDays,regularEarned,hunt};
   }
-  function record(save,id,defeated,now=new Date()){
+  function record(save,id,defeated,now=new Date(),credit=null){
     if(save.testKit || !id || !Number.isInteger(defeated) || defeated<1 || defeated>3)return null;
-    const previous=save.sixWinStreak || {};
-    const today=status(save,now);
-    if(today.victories===6 || previous.recent?.includes(id))return {...today,completed:false};
+    const previous=save.sixWinStreak || {},today=status(save,now);
+    if(previous.recent?.includes(id))return {...today,completed:false};
     const victories=Math.min(6,today.victories+defeated);
-    const completed=victories===6;
-    const current=today.current+Number(completed);
-    const best=Math.max(today.best,current);
-    save.sixWinStreak={day:today.day,victories,current,best,
+    const completed=today.victories<6 && victories===6;
+    const current=today.current+Number(completed),best=Math.max(today.best,current);
+    const lights=today.lights.slice();
+    if(completed)lights[today.day-today.weekStart]=true;
+    const regularEarned=today.regularEarned||lights.filter(Boolean).length>=5;
+    const hunt=root.WillowmereHunt?.settle(today,credit)??today.hunt;
+    save.sixWinStreak={day:today.day,victories,current,best,weekStart:today.weekStart,lights,regularEarned,hunt,
       completedDay:completed ? today.day : previous.completedDay,
+      stamps:hunt?.stamped&&!today.hunt?.stamped ? {...previous.stamps,[today.day]:hunt.id} : previous.stamps,
       recent:[...(previous.recent || []).slice(-11),id]};
     if(completed)root.WillowmereBadgeProgress?.sync(save);
-    return {day:today.day,victories,current,best,completed,newBest:best>today.best};
+    return {...status(save,now),completed,newBest:best>today.best,newRegular:regularEarned&&!today.regularEarned};
   }
   function countBattle(battle){
     if(!(battle.hp<=0))return 0;
@@ -37,17 +55,25 @@
     const params=new URLSearchParams(search);
     return !['debug','qa','test','testKit','tutorial','practice','replay'].some(key=>params.has(key));
   }
-  function panel(state,showBest=false){
+  function panel(state,huntMarkup=''){
     if(!state)return '';
-    const {victories,current,best,completed}=state;
-    const badge=completed && [3,7,14].includes(current) && state.newBest ?
-      root.WillowmereBadgeProgress.catalog.find(item=>item.id==='six-win-'+current) : null;
-    return '<section class="six-win'+(completed?' six-win-lit':'')+'" data-six-win-day="'+state.day+'" aria-label="Six-Win Streak">'+
-      (badge?'<img src="'+badge.picture+'" width="42" height="42" alt="">':'')+
-      '<div>'+(completed?'<strong>'+(badge?badge.name:'Six victories!')+'</strong>':'')+
-      '<span>'+victories+'/6 victories today</span><span>'+current+(current===1?' day':' days')+
-      ' in a row</span>'+(showBest?'<small>Best streak · '+best+(best===1?' day':' days')+'</small>':'')+
-      '</div></section>';
+    const {victories,current,best,completed,weekStart,day}=state;
+    const awards=[];
+    if(completed && [3,7,14].includes(current) && state.newBest)awards.push('six-win-'+current);
+    if(state.newRegular)awards.push('village-regular');
+    const medals=awards.map(id=>root.WillowmereBadgeProgress.catalog.find(item=>item.id===id)).filter(Boolean);
+    const lanterns=days.map((label,i)=>{
+      const today=weekStart+i===day,lit=state.lights[i];
+      return '<li'+(today?' aria-current="date"':'')+' class="'+(lit?'lit':'unlit')+'" aria-label="'+
+        label+(today?', today':'')+(lit?', lit':', unlit')+'"><i aria-hidden="true"></i><b>'+(today?'Today':label)+'</b></li>';
+    }).join('');
+    const stamp=state.hunt?.stamped?'<span class="hunt-stamp">✓ Hunt stamped</span>':'';
+    return '<section class="six-win'+(completed?' six-win-lit':'')+'" data-six-win-day="'+day+'" aria-label="Daily lanterns">'+
+      '<strong>'+victories+'/6 enemies defeated</strong><span class="six-run">'+current+(current===1?' day':' days')+
+      ' in a row</span><ol class="six-lanterns" aria-label="Monday to Sunday">'+lanterns+'</ol>'+
+      '<div class="six-records"><span>'+Math.min(5,state.weeklyDays)+'/5 days this week</span><small>Best streak · '+best+(best===1?' day':' days')+'</small></div>'+
+      medals.map(b=>'<div class="six-medal"><img src="'+b.picture+'" width="38" height="38" alt=""><b>'+b.name+'</b></div>').join('')+
+      (typeof huntMarkup==='string'?huntMarkup:'')+stamp+'</section>';
   }
   if(root.document){
     let timer;
@@ -58,8 +84,11 @@
         const save=profiles?.readSlot(profiles.activeSlot());
         if(!save)continue;
         const today=status(save);
-        if(Number(row.dataset.sixWinDay)!==today.day)
-          row.outerHTML=panel(today,!!row.querySelector('small'));
+        if(Number(row.dataset.sixWinDay)!==today.day){
+          const detail={row,handled:false};
+          row.dispatchEvent(new CustomEvent('willowmere-new-day',{bubbles:true,detail}));
+          if(!detail.handled)row.outerHTML=panel(today);
+        }
       }
       const midnight=new Date();
       midnight.setHours(24,0,0,0);

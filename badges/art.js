@@ -2,6 +2,7 @@
 (function(root){
 "use strict";
 const images=Object.freeze({
+ "village-regular":"/badges/village-regular.svg",
  "six-win-14":"/badges/six-win-14.svg",
  "six-win-7":"/badges/six-win-7.svg",
  "six-win-3":"/badges/six-win-3.svg",
