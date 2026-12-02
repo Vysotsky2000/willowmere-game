@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 
 const source=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
-function loaderFixture(){
-  const requests=[],blobs=[],window={};
+function loaderFixture({opus=false}={}){
+  const requests=[],blobs=[],window=opus?{document:{createElement:()=>({canPlayType:()=> 'probably'})}}:{};
   vm.runInNewContext(source('recorded-music.js'),{window,AbortController,Blob,Uint8Array,atob,
     URL:{createObjectURL(blob){blobs.push(blob);return 'blob:track-'+blobs.length;}},
     fetch(path,options){const task=deferred();requests.push({path,options,...task});return task.promise;}});
@@ -52,6 +53,48 @@ test('network and decode errors are retryable and never poison the cache',async(
   const invalid=f.api.load('alchemist1');f.respondParts(6,6,'%broken%');await assert.rejects(invalid);
   const good=f.api.load('alchemist1');f.respond(12,6);assert.equal(await good,'blob:track-1');
   assert.equal(f.requests.length,18);assert.equal(f.blobs.length,1);
+});
+
+test('compact audio is selected only when supported and does not request the original',async()=>{
+  const f=loaderFixture({opus:true});
+  assert.equal(f.requests.length,0);
+  const loaded=f.api.load('birds');
+  assert.equal(f.requests.length,2);
+  assert.ok(f.requests.every(r=>r.path.includes('/birds-loop/')));
+  f.respond(0,2,'OggS compact bytes');
+  assert.equal(await loaded,'blob:track-1');
+  assert.equal(f.blobs[0].type,'audio/ogg');
+  assert.equal(f.requests.length,2);
+});
+
+test('missing or malformed compact audio falls back to original MP3',async()=>{
+  for(const missing of [true,false]){
+    const f=loaderFixture({opus:true});
+    const loaded=f.api.load('birds');
+    if(missing)f.requests[0].resolve({ok:false});
+    else f.respond(0,2,'not an Ogg file');
+    await flush();
+    assert.equal(f.requests.length,6);
+    assert.ok(f.requests.slice(2).every(r=>r.path.includes('/birds/')));
+    f.respond(2,4);
+    assert.equal(await loaded,'blob:track-1');
+    assert.equal(f.blobs[0].type,'audio/mpeg');
+  }
+});
+
+test('all compact renditions match their manifest and preserve the original source mapping',()=>{
+  const orig=JSON.parse(source('assets/music/sources.json'));
+  const manifest=JSON.parse(source('assets/music/loops.json'));
+  assert.equal(manifest.tracks.length,orig.length);
+  for(const t of manifest.tracks){
+    const original=orig.find(s=>s.chunks[0].startsWith(t.id+'/'));
+    assert.equal(t.sourceSha256,original.sha256);
+    const bytes=Buffer.from(t.parts.map(p=>source('assets/music/'+p).trim()).join(''),'base64');
+    assert.equal(bytes.length,t.bytes);
+    assert.ok(bytes.length<original.bytes);
+    assert.equal(bytes.subarray(0,4).toString(),'OggS');
+    assert.equal(createHash('sha256').update(bytes).digest('hex'),t.sha256);
+  }
 });
 
 function battleFixture({path='/alchemist-workshop/',muted=false,bridge=true,blocked=false}={}){

@@ -1,0 +1,67 @@
+{
+  "codec": "Ogg Opus",
+  "seamCrossfadeMs": 30,
+  "tracks": [
+    {
+      "id": "village1",
+      "sourceSha256": "0427dc28f9c86f75484104f5c1045646c58995c1fc72d23cf9794d9a8cdcc199",
+      "sha256": "e5cb7aec16244943b9d439d81b42e941c9efb54d43c6afbfe2011127ac60842d",
+      "bytes": 2185636,
+      "durationSeconds": 143.97,
+      "parts": [
+        "village1-loop/part-01.b64",
+        "village1-loop/part-02.b64",
+        "village1-loop/part-03.b64",
+        "village1-loop/part-04.b64",
+        "village1-loop/part-05.b64",
+        "village1-loop/part-06.b64"
+      ]
+    },
+    {
+      "id": "birds",
+      "sourceSha256": "e61e0920f9d8d69c96ed1f1baedbb57de1c1e02482f8696588a61b7a22d7118e",
+      "sha256": "e6747900a3e00bfbbb358cd9b8be6cdbaf925d494726b20b251d2cc6494908de",
+      "bytes": 658370,
+      "durationSeconds": 47.97,
+      "parts": [
+        "birds-loop/part-01.b64",
+        "birds-loop/part-02.b64"
+      ]
+    },
+    {
+      "id": "puzzle1",
+      "sourceSha256": "72d2585b88b78a566ceca43a9b2c13dbe3c93fb65c254bfd83fd1cf225ee9f5c",
+      "sha256": "b77be6ac633ad27432e524922a9e621924313c59ddf9c3a623223fc887e661ea",
+      "bytes": 431419,
+      "durationSeconds": 31.97,
+      "parts": [
+        "puzzle1-loop/part-01.b64",
+        "puzzle1-loop/part-02.b64"
+      ]
+    },
+    {
+      "id": "alchemist1",
+      "sourceSha256": "022d710f4cf497bef224237f68f38282f1e02cb81deee074988eb375d79f24e9",
+      "sha256": "dfb23c96313dcf867440506ec2e3fe274475258f6591a6e2d8fa22d4b43fca71",
+      "bytes": 1310897,
+      "durationSeconds": 90.47,
+      "parts": [
+        "alchemist1-loop/part-01.b64",
+        "alchemist1-loop/part-02.b64",
+        "alchemist1-loop/part-03.b64",
+        "alchemist1-loop/part-04.b64"
+      ]
+    },
+    {
+      "id": "strange1",
+      "sourceSha256": "4227e5f698fa0a073d885b4dcbee16b81547fc02a3eca1ae32a6cbfcca12721d",
+      "sha256": "615d7e7accb9b0923e3ef3b77dc81856adb508e7f0afe9e57e4379b5afbc2ec5",
+      "bytes": 662214,
+      "durationSeconds": 47.97,
+      "parts": [
+        "strange1-loop/part-01.b64",
+        "strange1-loop/part-02.b64"
+      ]
+    }
+  ]
+}
