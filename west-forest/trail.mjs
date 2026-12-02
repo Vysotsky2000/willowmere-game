@@ -5,13 +5,14 @@ import { showSurvival } from './survival.mjs?v=oak1';
 import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=return-apron1';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
+import { rowanHay, rowanFeet, rowanArt, rowanStage, advanceRowan, drawRowan, rowanDuel } from './stable-boy.mjs?v=1';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
 import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
 import { watchSites } from './west-watch-rules.mjs?v=root-arithmetic1';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs?v=roam1';
-const places = { ...trailPlaces, ...watchSites };
+const places = { ...trailPlaces, ...watchSites, rowanHay };
 const forestAnchors=Object.values(places).filter(p=>p.map==='forest');
 const $ = (id) => document.getElementById(id);
 const canvas = $('trail'),
@@ -27,6 +28,7 @@ const profiles = window.WillowmereProfiles,
 if (!profiles.readSlot(slot) || !profiles.selectedExplicitly()) location.replace('/village-2d/');
 const read = () => profiles.readSlot(slot);
 const startingSave = read();
+let rowanStatus = rowanStage(startingSave), rowanSearching = false;
 const roamKey=key+'-west-roam-v1';
 let roamHistory={};
 try { roamHistory=JSON.parse(localStorage.getItem(roamKey)||'{}')||{}; } catch {}
@@ -139,6 +141,10 @@ function loadRoom() {
   }
   return roomArt;
 }
+let rowanPicture;
+function loadRowan() {
+  rowanPicture ??= image('rowan',rowanArt).catch(() => { rowanPicture=null; });
+}
 let baleArt;
 function setBale(fight) {
   roomBale = fight?.status === 'ready' || fight?.status === 'won' ? fight : null;
@@ -202,6 +208,7 @@ async function goInside(opening) {
       entryOpening = opening;
       enterScene('inside', roomSpawn);
       void prepareBale(false);
+      loadRowan();
     }
   } catch {
     notice('The stable could not open. Try the doorway again.');
@@ -313,6 +320,7 @@ function footprints() {
   const bases = horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
   savedBaleId = roomBale?.id;
   if (roomBale?.status === 'ready') bases.push(baleFoot);
+  if (scene==='inside' && rowanStatus!=='hidden' && images.rowan && distance(hero,rowanFeet)>14) bases.push(rowanFeet);
   return bases;
 }
 function active() {
@@ -341,6 +349,7 @@ function targetId() {
   // At the threshold, offer the door even if the herd quest points elsewhere.
   if (scene === 'stable' && nearby(places.doorway)) return 'doorway';
   if (places.hayBale && nearby(balePlace)) return 'hayBale';
+  if (scene==='inside' && nearby(rowanHay)) return 'rowanHay';
   if (!main) return Object.keys(places).find(id => places[id].map === scene && nearby(places[id])) || null;
   return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
 }
@@ -350,6 +359,7 @@ function nearby(place) {
 }
 function verb(id) {
   if (id === 'hayBale') return 'Face the bale';
+  if (id === 'rowanHay') return rowanStatus==='hidden'?'Search the hay':rowanStatus==='found'?'Face the stable boy':'Talk to Rowan';
   if (watchSites[id]) return watchSites[id].verb;
   if ((id === 'stalls' || id === 'innerStalls') && delivery === 'ready') return 'Pack feed';
   if (id === 'stalls' || id === 'innerStalls')
@@ -392,7 +402,7 @@ function sync() {
   }
   const dayButton = $('forest-daylight');
   if (dayButton) dayButton.setAttribute('aria-pressed', String(lighting === 'daylight'));
-  hudText($('clue'), selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1]);
+  hudText($('clue'), id==='rowanHay' && rowanStatus==='hidden' ? 'Something rustles in the hay.' : selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1]);
   const tally = $('herd-progress');
   const showTally = quest.started && !quest.trained;
   if(tally.hidden===showTally)tally.hidden=!showTally;
@@ -498,8 +508,41 @@ function packRideFeed() {
     notice('Feed packed. Ride to the forester’s hut.');
   };
 }
+function changeRowan(previous,next) {
+  if(profiles.saveKey()!==key || scene!=='inside')return false;
+  const save=read(),current=rowanStage(save);
+  if(current===next)return 'existing';
+  if(!advanceRowan(save,previous,next))return false;
+  try { localStorage.setItem(key,JSON.stringify(save)); } catch { return false; }
+  rowanStatus=next;
+  return 'new';
+}
+function meetRowan() {
+  if(rowanSearching||sheet.open||profiles.saveKey()!==key||scene!=='inside')return;
+  loadRowan();
+  rowanStatus=rowanStage(read());
+  if(rowanStatus!=='hidden'){
+    return rowanDuel({show,panel,stage:rowanStatus,art:!!images.rowan,saveTrust:()=>changeRowan('found','trusted')});
+  }
+  stop();
+  rowanSearching=true;
+  const state=read(), wis=Number(state.stats?.WIS??10),rank=Number(state.skills?.Search??0);
+  const end=()=>{rowanSearching=false;stop();sync();go.focus({preventScroll:true});};
+  window.WillowmereSkillChallenge.open({
+    title:'Search the hay',description:'Something moved under the straw.',
+    skillName:'Search',skillBonus:(Number.isFinite(wis)?Math.floor((wis-10)/2):0)+(Number.isFinite(rank)?rank:0),dc:11,
+    labels:['You found someone in the hay.','The straw goes still.'],
+    onCancel:end,onComplete(result){
+      end();
+      if(!result.success || scene!=='inside' || !nearby(rowanHay))return;
+      if(changeRowan('hidden','found')){rowanStatus='found';meetRowan();}
+      else notice('Could not save your discovery. Search again.');
+    }
+  });
+}
 function act(id, crossedRoad = false) {
-  if (!id) return;
+  if (!id || rowanSearching) return;
+  if (id === 'rowanHay'){if(scene==='inside'&&nearby(rowanHay))meetRowan();return;}
   if (id === 'horse') {
     const horse = nearbyHorse();
     if (horse) { selected = null; meetHorse(horse, ui); }
@@ -601,7 +644,7 @@ $('saddle').onclick = () => {
   sync();
 };
 $('routes').onclick = () => {
-  const here = Object.entries(places).filter(([, p]) => p.map === scene);
+  const here = Object.entries(places).filter(([id, p]) => p.map === scene && id!=='rowanHay');
   show(
     '<h2>Paths</h2><p>Choose where to ' + (mounted ? 'ride' : 'walk') + '.</p><div class="list">' +
       here
@@ -648,7 +691,7 @@ const directions = {
   s: [0, 1]
 };
 addEventListener('keydown', (e) => {
-  if (!liveRoam && !sheet.open && directions[e.key]) {
+  if (!liveRoam && !sheet.open && !rowanSearching && directions[e.key]) {
     e.preventDefault();
     keys.add(e.key);
     route = [];
@@ -680,6 +723,7 @@ addEventListener('storage', (e) => {
   else if (e.key === lightKey) void setForestLight(travel.lightMode(key), false);
   else if (e.key === key) {
     const saved = read();
+    rowanStatus = rowanStage(saved);
     opened = openedPassages(saved);
     pendingCrossing = null;
     squeeze = null;
@@ -693,7 +737,7 @@ addEventListener('storage', (e) => {
   }
 });
 canvas.addEventListener('pointerup', (e) => {
-  if (sheet.open||liveRoam) return;
+  if (sheet.open||liveRoam||rowanSearching) return;
   const pt = {
     x: (e.clientX - innerWidth / 2) / zoom + camera.x,
     y: (e.clientY - innerHeight / 2) / zoom + camera.y
@@ -712,7 +756,7 @@ canvas.addEventListener('pointerup', (e) => {
   // Forest landmarks also have a Paths entry. A tap on the turf beside one
   // should reach that patch of turf.
   const landmarkRadius = scene === 'forest' ? 9 : 27;
-  const landmark = Object.entries(places).find(([, p]) => p.map === scene && distance(pt, p) < landmarkRadius);
+  const landmark = Object.entries(places).find(([id, p]) => id !== 'rowanHay' && p.map === scene && distance(pt, p) < landmarkRadius);
   if (landmark) {
     const [id, p] = landmark;
     selected = id;
@@ -1044,6 +1088,7 @@ function render(now) {
   }
   drawTracks();
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
+  if (scene==='inside') actors.push({...rowanFeet,draw:brush=>drawRowan(brush,images.rowan,rowanStatus,now)});
   if (roomBale) {
     const fallen = roomBale.status === 'won';
     actors.push({ ...baleFoot, draw: brush => drawRoomBale(brush, images[fallen ? 'bale-fallen' : 'bale-bound'], now, fallen) });
@@ -1094,7 +1139,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
   lastTime = now;
   const prior={x:hero.x,y:hero.y};
-  walking = !liveRoam && !sheet.open && !document.hidden && move(dt);
+  walking = !liveRoam && !sheet.open && !rowanSearching && !document.hidden && move(dt);
   if(walking&&safeForRoam()){
     const ticket=roam.step({zone:scene,distance:distance(hero,prior),now:Date.now(),eligible:true,mounted});
     if(ticket)beginRoam(ticket);
@@ -1132,6 +1177,7 @@ async function start() {
     if (scene === 'inside') {
       try {
         await loadRoom();
+        loadRowan();
         await prepareBale(true, savedBaleId);
       } catch {
         goOutside();

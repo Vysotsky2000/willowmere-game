@@ -1,0 +1,28 @@
+.rowan-card{text-align:center}
+.rowan-picture{
+  height:clamp(137px,26dvh,232px);
+  display:flex;
+  justify-content:center;
+  border:1px solid #6c583e;
+  border-radius:12px;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 68% 84%,#67502d,#25211a 46%,#101817 99%);
+}
+.rowan-picture img{height:100%;width:auto;max-width:100%;object-fit:contain}
+.rowan-card .rowan-speech{
+  font-size:clamp(1rem,4vw,1.17rem);
+  margin:12px auto;
+  padding:8px;
+  border-radius:8px;
+  background:#242b24;
+  border:1px solid #756342;
+}
+.rowan-answers{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.rowan-answers button,.rowan-card .rowan-wide{min-width:47px;min-height:44px;font-weight:700}
+.rowan-card .rowan-wide{padding-inline:14px}
+.rowan-card .rowan-guard,.rowan-card .rowan-feedback,.rowan-card .rowan-xp{margin:5px 0;color:#ead19a;font-size:.95rem}
+.rowan-equation{display:block;font-size:1.75rem;line-height:1.13}
+.rowan-feedback:empty{display:none}
+.rowan-recoil .rowan-picture img{animation:rowan-recoil .29s ease-out}
+@keyframes rowan-recoil{25%{transform:translateX(-5px)}65%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){.rowan-recoil .rowan-picture img{animation:none}}

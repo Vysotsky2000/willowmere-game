@@ -7,6 +7,7 @@ The lane sign opens a separate stable yard. The western gate opens the forest. E
 | `west-forest/forest-art/scene-raster.json` | Fixed scene. The split oak, hut, glade and slate pool use the reviewed forest painting. |
 | `west-forest/stable-art/scene-raster.json` | Fixed scene. Three stalls face the open yard. |
 | `west-forest/bridle-sign.svg` | Raised cutout. Only the plank, horseshoe, post and lamp are visible. The village blocks the post’s foot. |
+| `west-forest/stable-boy.svg` | Painterly Rowan actor with separate contact shadow and light. Clear space surrounds the tines, lantern handle and boots; no ground. The stable draws him at his feet only after a successful Search. |
 | `west-forest/pony.svg` | Actor cutout. Air shows through the legs and around the mane and tail. Physical contact uses a shallow ellipse at the hooves. |
 | `west-forest/west-rail.svg` | Raised cutout from the west paddock rail. The two boards and four posts retain the paint from the yard. The space below and between the boards is transparent. |
 | `west-forest/east-rail.svg` | Raised cutout from the east paddock rail. Its foot line follows the rise towards the eastern post. |
