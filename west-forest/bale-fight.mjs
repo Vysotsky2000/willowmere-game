@@ -152,8 +152,10 @@ export function faceBale({ fight, sheet, panel, show, close, settle, paint }) {
     if (won || !button || disposed) return;
     select(null);
     if (Number(button.dataset.baleAnswer) === volume) {
+      let receipt;
       try {
-        if (!settle(fight.id, 'won')) { dispose(); close(); return; }
+        receipt=settle(fight.id, 'won');
+        if (!receipt) { dispose(); close(); return; }
       } catch {
         status.textContent = 'Saving failed. Try again.';
         status.classList.add('bale-save-error');
@@ -162,6 +164,7 @@ export function faceBale({ fight, sheet, panel, show, close, settle, paint }) {
       won = true;
       status.classList.remove('bale-save-error');
       status.textContent = 'The twine snaps. The bale collapses.';
+      if(typeof receipt==='object')arena.querySelector('.bale-tray').insertAdjacentHTML('afterend',window.WillowmereSixWin.panel(receipt));
       stopScatter = scatter(arena.querySelector('canvas'), arena.querySelector('.bale-body'), reduced);
       arena.classList.remove('bale-miss');
       arena.classList.add('bale-won');

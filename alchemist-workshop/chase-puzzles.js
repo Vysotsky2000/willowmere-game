@@ -158,6 +158,10 @@
         const guard=ok && blocked && hooks.runeReady?.();
         const splash=!ok && hooks.onSplash?.(step);
         feedback.textContent=ok ? (guard?'Runes lit. The next splash is weaker.':t.win) : t.miss+' '+(splash || 'Try again.');
+        if(ok && last && hooks.streakPanel){
+          const result=hooks.streakPanel();
+          if(result)feedback.insertAdjacentHTML('afterend',result);
+        }
         document.dispatchEvent(new CustomEvent('willowmere-chase-impact',{detail:{beat,step,correct:ok}}));
         if(!ok){
           clearPicks();locked=false;
