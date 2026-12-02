@@ -1,5 +1,5 @@
-/* Original procedural dark-fantasy score. No network audio files, autoplay
-   assumptions or additional animation loops; audio starts on a user gesture. */
+/* Willowmere's procedural and uploaded scores. Music starts on a player
+   gesture; recorded cues share the existing mute, effects and fade bus. */
 (()=>{'use strict';
   const root=window;
   const battleKey='willowmere-battle-music-enabled-v2';
@@ -7,29 +7,48 @@
   let context=null,compressor=null,master=null,echoInput=null;
   let battle='',step=0,nextTime=0,clock=null,button=null,unlocked=false;
   let kind='battle',embedded=false,mix=1;
+  let gestureSeen=false,pageActive=true,playbackVersion=0,resumeRequest=null,recordedPlayer=null;
+  const recordedTracks={'alchemist-workshop':'alchemist1',crow:'birds',puzzle:'puzzle1',mystery:'strange1'};
+  const recordedLevels={'alchemist-workshop':.68,crow:.76,puzzle:.4,mystery:.62};
+  const recordedPositions=new Map();
+  const MediaAudio=root.Audio||(typeof Audio==='function'?Audio:null);
+  const recordedTrack=()=>MediaAudio&&root.WillowmereRecordedMusic?recordedTracks[battle]:null;
   const noteHz=midi=>440*Math.pow(2,(midi-69)/12);
   const key=()=>kind==='battle'&&!embedded?battleKey:ambientKey;
   function preference(){try{return localStorage.getItem(key())!=='0';}catch{return true;}}
   let enabled=preference();
-  const quiet=()=>document.hidden||!battle||!enabled;
+  const quiet=()=>document.hidden||!pageActive||!battle||!enabled;
   function interfaceButton(){
     if(embedded||button||!document.body)return;
     button=document.createElement('button');button.id='battle-music-button';button.type='button';
     button.style.cssText='position:fixed;z-index:28;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:44px;padding:7px 10px;border-radius:9px;border:1px solid #d2ad72;background:#18272df2;color:#f4ddb7;font:650 13px system-ui,sans-serif;touch-action:manipulation;';
     button.onclick=()=>{
-      if(enabled&&!unlocked){void resume();return;}
+      gestureSeen=true;
+      if(enabled&&!unlocked&&!resumeRequest){void resume();return;}
       setEnabled(!enabled);
     };
-    document.body.append(button);updateButton();
+    document.body.append(button);
+    if(room==='alchemist-workshop'){
+      // Share the room's header flow with Fullscreen, Village and Pack. A
+      // fixed centred control can cover Village on a 320px portrait screen.
+      button.style.position='static';button.style.transform='none';
+      button.style.flex='0 0 auto';button.style.pointerEvents='auto';button.style.padding='7px 8px';
+      const place=()=>document.getElementById?.('leave')?.before(button);
+      place();
+      if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',place,{once:true});
+    }
+    updateButton();
   }
   function updateButton(){
+    root.WillowmereMusic?.refreshButton?.();
     if(!button)return;
     button.hidden=!battle||embedded;
-    button.textContent=!enabled?'♫ Off':!unlocked?'♫ Play music':'♫ Music on';
+    button.textContent=!enabled?'♫ Off':resumeRequest&&recordedTrack()?'♫ Loading':!unlocked?
+      (room==='alchemist-workshop'?'♫ Play':'♫ Play music'):(room==='alchemist-workshop'?'♫ On':'♫ Music on');
     const label=battle==='duke'?'Duke Gnaw':battle==='shades'?'Moon Shade':cues[battle]?.title||'Battle';
     button.title=label;
     if(room==='sluice-warden')button.style.top='auto',button.style.bottom='max(8px,env(safe-area-inset-bottom))';
-    button.setAttribute('aria-label',(!enabled||!unlocked?'Play ':'Turn off ')+label+' music');
+    button.setAttribute('aria-label',(!enabled||(!unlocked&&!resumeRequest)?'Play ':'Turn off ')+label+' music');
     button.setAttribute('aria-pressed',String(enabled&&unlocked));
   }
   function fadeBus(){
@@ -41,8 +60,22 @@
     setTimeout(()=>old.disconnect?.(),240);
     master=null;echoInput=null;
   }
-  function silence(){
+  function stopRecorded(immediately){
+    const player=recordedPlayer;
+    if(!player)return;
+    recordedPlayer=null;player.closed=true;
+    if(Number.isFinite(player.audio.currentTime))recordedPositions.set(player.track,player.audio.currentTime);
+    const release=()=>{
+      player.audio.pause();player.node?.disconnect?.();player.bus?.disconnect?.();
+      player.audio.removeAttribute?.('src');player.audio.load?.();
+    };
+    if(immediately||!player.node)release();else setTimeout(release,200);
+  }
+  function silence(immediately=false){
+    playbackVersion++;
+    resumeRequest?.controller?.abort();resumeRequest=null;
     if(clock){clearInterval(clock);clock=null;}
+    stopRecorded(immediately);
     fadeBus();nextTime=0;
   }
   function setup(){
@@ -159,9 +192,13 @@
     guardian:cue('Ancient Stone',64,8,[36,37,39,35],[[60,0,67,0,0,66,0,0],[61,0,68,0,0,67,0,0],[63,0,70,0,0,69,0,0],[59,0,66,0,0,62,0,0]],'strings','bell',[0,4])
   };
   const cueBookmarks=new Map();
+  cues.puzzle={...cues['house-books'],title:'Puzzle'};
+  cues.mystery={...cues['sluice-chamber'],title:'Something Hidden'};
   function level(){return (kind==='battle'?.88:.42)*mix*(getCue()?.level?.()??1);}
+  function mediaLevel(){return recordedLevels[battle]*mix*(getCue()?.level?.()??1);}
   function refreshLevel(){
-    if(master&&unlocked&&enabled)master.gain.setTargetAtTime(level(),context.currentTime,.12);
+    if(master&&context?.state==='running'&&!quiet())master.gain.setTargetAtTime(level(),context.currentTime,.12);
+    if(recordedPlayer&&!recordedPlayer.node)recordedPlayer.audio.volume=Math.max(0,Math.min(1,mediaLevel()));
   }
   const colors={voice,strike};
   const getCue=()=>Object.hasOwn(cues,battle)?cues[battle]:null;
@@ -229,29 +266,72 @@
     }
   }
   function scheduleAhead(){
-    if(quiet()||!context||context.state!=='running')return;
+    if(quiet()||recordedTrack()||!context||context.state!=='running')return;
     if(nextTime<context.currentTime-.2)nextTime=context.currentTime+.05;
     const spacing=pulse();
     for(let limit=0;nextTime<context.currentTime+.30&&limit<3;limit++){
       schedule(step++,nextTime);nextTime+=spacing;
     }
   }
-  async function resume(){
-    if(quiet())return;
-    const requested=battle;
-    try{
-      setup();if(!context){updateButton();return;}
-      if(context.state!=='running')await context.resume();
-      if(quiet()||requested!==battle||!master)return;
-      unlocked=context.state==='running';
-      if(unlocked){
-        refreshLevel();
-        nextTime=Math.max(nextTime,context.currentTime+.045);
-        if(!clock)clock=setInterval(scheduleAhead,100);
-        scheduleAhead();
-      }
-    }catch{unlocked=false;}
+  function resume(){
+    if(quiet())return Promise.resolve();
+    if(root.navigator?.userActivation?.isActive||root.navigator?.userActivation?.hasBeenActive)gestureSeen=true;
+    const track=recordedTrack();
+    // A scene selected by boot or an async quest callback must not fetch audio
+    // until this page has actually received a player gesture.
+    if(track&&!gestureSeen)return Promise.resolve();
+    if(resumeRequest)return resumeRequest.promise;
+    const request={version:playbackVersion,controller:null,promise:null};
+    resumeRequest=request;
+    const current=()=>request.version===playbackVersion&&!quiet();
+    request.promise=(async()=>{
+      try{
+        setup();
+        // Resume Web Audio while activation is still live, before fetching.
+        if(context&&context.state!=='running')await context.resume();
+        if(!current())return;
+        if(track){
+          // Effects remain available while the compressed music is loading.
+          refreshLevel();
+          let player=recordedPlayer;
+          if(!player){
+            request.controller=new AbortController();
+            const source=await root.WillowmereRecordedMusic.load(track,{signal:request.controller.signal});
+            if(!current())return;
+            const audio=new MediaAudio();
+            audio.preload='none';audio.loop=true;audio.setAttribute?.('playsinline','');
+            player={audio,track,node:null,bus:null,closed:false};recordedPlayer=player;
+            audio.addEventListener('loadedmetadata',()=>{
+              const position=recordedPositions.get(track);
+              if(!player.closed&&Number.isFinite(position)&&position>0&&Number.isFinite(audio.duration)&&audio.duration>0)
+                audio.currentTime=Math.min(position,Math.max(0,audio.duration-.25));
+            },{once:true});
+            audio.addEventListener('error',()=>{if(recordedPlayer===player){unlocked=false;updateButton();}});
+            audio.src=source;
+            if(context?.createMediaElementSource&&master){
+              player.node=context.createMediaElementSource(audio);player.bus=context.createGain();
+              player.bus.gain.value=0;player.node.connect(player.bus);player.bus.connect(master);audio.volume=1;
+            }else audio.volume=Math.max(0,Math.min(1,mediaLevel()));
+          }
+          await player.audio.play();
+          if(!current()||recordedPlayer!==player||player.closed){player.audio.pause();return;}
+          unlocked=!player.audio.paused;
+          if(player.bus)player.bus.gain.setTargetAtTime(recordedLevels[battle]/(kind==='battle'?.88:.42),context.currentTime,.12);
+          refreshLevel();
+        }else if(context&&master){
+          unlocked=context.state==='running';
+          if(unlocked){
+            refreshLevel();
+            nextTime=Math.max(nextTime,context.currentTime+.045);
+            if(!clock)clock=setInterval(scheduleAhead,100);
+            scheduleAhead();
+          }
+        }
+      }catch{if(current())unlocked=false;}
+      finally{if(resumeRequest===request)resumeRequest=null;updateButton();}
+    })();
     updateButton();
+    return request.promise;
   }
   function select(id,isEmbedded=false){
     const selected=id==='rat-duke'?'duke':id==='moonshade'||id==='shade-bed'?'shades':
@@ -264,36 +344,40 @@
     if(bookmark)cueBookmarks.set(bookmark,step);
     silence();battle=selected;step=cueBookmarks.get(getCue()?.resumeKey)||0;embedded=isEmbedded;mix=1;
     kind=sceneIds.has(selected)?'ambient':'battle';
-    enabled=preference();unlocked=!!context&&context.state==='running';
+    enabled=preference();unlocked=!!context&&context.state==='running'&&!recordedTrack();
     if(battle)interfaceButton();
     updateButton();
-    if(enabled&&(unlocked||root.navigator?.userActivation?.isActive))void resume();
+    if(enabled&&(gestureSeen||unlocked||root.navigator?.userActivation?.isActive))void resume();
   }
   function setEnabled(value){
     enabled=!!value;
     try{localStorage.setItem(key(),enabled?'1':'0');}catch{}
-    if(enabled)void resume();else silence();
+    if(enabled)void resume();else{silence(true);unlocked=false;}
     updateButton();
   }
   function sync(){
     enabled=preference();
-    if(!enabled)silence();else void resume();
+    if(!enabled){silence(true);unlocked=false;}else void resume();
     updateButton();
   }
   function stop(){silence();battle='';step=0;updateButton();}
-  function onGesture(e){if(e.target!==button&&!e.target?.closest?.('#music-toggle,[data-west-mute]')&&battle&&enabled&&!unlocked)void resume();}
+  function onGesture(e){
+    if(e.target===button||e.target?.closest?.('#music-toggle,[data-west-mute]'))return;
+    gestureSeen=true;
+    if(battle&&enabled&&!unlocked)void resume();
+  }
   document.addEventListener('pointerdown',onGesture,{capture:true,passive:true});
   document.addEventListener('click',onGesture,{capture:true,passive:true});
   document.addEventListener('keydown',onGesture);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){silence();unlocked=false;updateButton();}
-    else if(context?.state==='running'&&battle&&enabled)void resume();
+    if(document.hidden){silence(true);unlocked=false;updateButton();}
+    else if((gestureSeen||context?.state==='running')&&battle&&enabled)void resume();
   });
   // Don't lose cue selection when mobile restores this page from back/forward cache.
-  root.addEventListener('pagehide',()=>{silence();unlocked=false;});
-  root.addEventListener('pageshow',()=>{if(context?.state==='running'&&battle&&enabled)void resume();});
+  root.addEventListener('pagehide',()=>{pageActive=false;silence(true);unlocked=false;});
+  root.addEventListener('pageshow',()=>{pageActive=true;if((gestureSeen||context?.state==='running')&&battle&&enabled)void resume();});
   const sceneIds=new Set(['healer','healer-haunted','tavern','mara-counter','shop','forest-cottage','house-books',
-    'west-cottage','alchemist-workshop','garden-roots','sluice-chamber','forest','fishing','swimming','diving','moth-talk']);
+    'west-cottage','alchemist-workshop','garden-roots','sluice-chamber','forest','fishing','swimming','diving','moth-talk','puzzle','mystery']);
   root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,setEnabled,
     registerScores(scores){
       for(const score of scores){
@@ -312,8 +396,9 @@
       if(Math.abs(next-mix)<.025&&!(next===1&&mix!==1))return;
       mix=next;
       if(master&&unlocked&&enabled)master.gain.setTargetAtTime(level(),context.currentTime,.16);
+      if(recordedPlayer&&!recordedPlayer.node)recordedPlayer.audio.volume=Math.max(0,Math.min(1,mediaLevel()));
     },
-    status:()=>({battle,enabled,unlocked,contextState:context?.state||'none'})};
+    status:()=>({battle,enabled,unlocked,track:recordedTrack()||'',loading:!!resumeRequest&&!!recordedTrack(),contextState:context?.state||'none'})};
   const room=(root.location?.pathname||'').split('/')[1];
   const boot=()=>{
     if(battle) return;

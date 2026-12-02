@@ -1,0 +1,66 @@
+[
+  {
+    "source": "village1.mp3",
+    "bytes": 3115009,
+    "duration": 144.039184,
+    "sha256": "0427dc28f9c86f75484104f5c1045646c58995c1fc72d23cf9794d9a8cdcc199",
+    "chunks": [
+      "village1/part-01.b64",
+      "village1/part-02.b64",
+      "village1/part-03.b64",
+      "village1/part-04.b64",
+      "village1/part-05.b64",
+      "village1/part-06.b64",
+      "village1/part-07.b64",
+      "village1/part-08.b64"
+    ]
+  },
+  {
+    "source": "birds.mp3",
+    "bytes": 1499074,
+    "duration": 48.039184,
+    "sha256": "e61e0920f9d8d69c96ed1f1baedbb57de1c1e02482f8696588a61b7a22d7118e",
+    "chunks": [
+      "birds/part-01.b64",
+      "birds/part-02.b64",
+      "birds/part-03.b64",
+      "birds/part-04.b64"
+    ]
+  },
+  {
+    "source": "puzzle1_001(1).mp3",
+    "bytes": 956961,
+    "duration": 32.026122,
+    "sha256": "72d2585b88b78a566ceca43a9b2c13dbe3c93fb65c254bfd83fd1cf225ee9f5c",
+    "chunks": [
+      "puzzle1/part-01.b64",
+      "puzzle1/part-02.b64",
+      "puzzle1/part-03.b64"
+    ]
+  },
+  {
+    "source": "alchemist1_003.mp3",
+    "bytes": 2025790,
+    "duration": 90.540408,
+    "sha256": "022d710f4cf497bef224237f68f38282f1e02cb81deee074988eb375d79f24e9",
+    "chunks": [
+      "alchemist1/part-01.b64",
+      "alchemist1/part-02.b64",
+      "alchemist1/part-03.b64",
+      "alchemist1/part-04.b64",
+      "alchemist1/part-05.b64",
+      "alchemist1/part-06.b64"
+    ]
+  },
+  {
+    "source": "strange1.mp3",
+    "bytes": 1057980,
+    "duration": 48.039184,
+    "sha256": "4227e5f698fa0a073d885b4dcbee16b81547fc02a3eca1ae32a6cbfcca12721d",
+    "chunks": [
+      "strange1/part-01.b64",
+      "strange1/part-02.b64",
+      "strange1/part-03.b64"
+    ]
+  }
+]

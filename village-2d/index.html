@@ -220,8 +220,9 @@
   <script src="/horror/horror-hide.js?v=grain1"></script>
   <script src="/horror/bridge-horror.js?v=visibility2"></script>
   <script src="/horror/scarecrow-haunting.js?v=straw1"></script>
-  <script src="/battle-music.js?v=score3"></script>
-  <script src="/willowmere-music.js?v=play-on-tap1" defer></script>
+  <script src="/recorded-music.js?v=uploaded1"></script>
+  <script src="/battle-music.js?v=uploaded1"></script>
+  <script src="/willowmere-music.js?v=uploaded1" defer></script>
   <script src="/village-2d/fullscreen.js?v=fs1" defer></script>
   <script>
   (() => {
@@ -831,10 +832,13 @@
       if(!engine||!window.WillowmereMusic)return;
       const event=wraithRun?.stage==='fight'?'river-wraith':wraithRun||divePlaying?'diving':
         fishingCheck?'fishing':swimChecking||riverSwim.isActive()?'swimming':'';
-      const next=event||(forestHere?'forest':'');
+      const cave=sheetContent.firstElementChild;
+      const caveMusic=cave?.classList.contains('rg-room')?
+        (['drift','load','drift-result','bell-result'].includes(cave.dataset.phase)?'puzzle':'mystery'):'';
+      const next=event||caveMusic||(forestHere?'forest':'');
       if(next!==pendingMusicZone){pendingMusicZone=next;musicZoneSince=now;}
       // Briefly debounce only boundary crossings, not deliberate activities.
-      if(next!==musicZone&&(event||!['','forest'].includes(musicZone)||now-musicZoneSince>650)){
+      if(next!==musicZone&&(event||caveMusic||!['','forest'].includes(musicZone)||now-musicZoneSince>650)){
         musicZone=next;
         engine.scene(next);
         window.WillowmereMusic.scene(next);

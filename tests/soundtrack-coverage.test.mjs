@@ -58,7 +58,7 @@ test('every actual combat enemy and alternate duel has a distinct scheduled scor
 test('each live interior loads its score and every activity has a different cue',async()=>{
   const scores=new Set();
   for(const room of rooms){
-    assert.match(file(room+'/index.html'),/battle-music\.js\?v=(?:score3|mara1)/,room);
+    assert.match(file(room+'/index.html'),/battle-music\.js\?v=(?:score3|mara1|uploaded1)/,room);
     const f=mock('/'+room+'/');
     assert.ok(f.api.status().battle,room);
     assert.equal(f.api.status().contextState,'none','no automatic audio');
