@@ -201,6 +201,29 @@ test('Correct shared shield answer prevents one real hit, never grants Bellbreak
   assert.equal(stats.prompts, 1); assert.equal(M.s.hp, 6); assert.equal(stats.healthWrites, 1);
 });
 
+test('Garden attackers use the equipped shield and keep their own arithmetic on defense', async () => {
+  for (const id of ['briar-husk', 'seedglass-spider']) {
+    const h = fight({id, source: 'garden'});
+    assert.equal(h.M.battle.regularShieldSelected, true);
+    const model = selectionModel();
+    assert.equal(model.eligible({id, source: 'roam'}, h.M.s), false);
+    assert.equal(model.eligible({id, source: 'garden'}, hero({equipped: false})), false);
+    await h.strike();
+    assert.equal(h.stats.prompts, 1);
+    const equation = h.host.innerHTML.match(/(\d+) ([−×]) (\d+) = \?/);
+    assert.ok(equation);
+    const [,left,op,right] = equation;
+    if (id === 'briar-husk') {
+      assert.equal(op, '−'); assert.ok(left % 10 < right % 10);
+    } else {
+      assert.equal(op, '×'); assert.equal(Number(left), 7);
+    }
+    await h.answer();
+    assert.equal(h.M.s.hp, 8);
+    assert.ok(h.stats.animations.includes('hero-block'));
+  }
+});
+
 test('A selected fight keeps its normal retaliation rules and waits for an actual incoming hit', async () => {
   const h = fight({save: hero({roamWins: 1})}), {M} = h;
   M.answerCombat(M.battle.answer); await h.settle();

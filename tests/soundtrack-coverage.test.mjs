@@ -43,7 +43,7 @@ function mock(path='/combat/',store={}){
 }
 
 test('every actual combat enemy and alternate duel has a distinct scheduled score',async()=>{
-  assert.equal(foes.length,22);
+  assert.equal(foes.length,24);
   const f=mock(),scores=new Set();
   for(const id of [...foes,'sluice-warden','moth-scratch','river-wraith']){
     f.api.start(id);

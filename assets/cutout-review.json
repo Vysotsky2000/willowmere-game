@@ -1,6 +1,13 @@
 {
   "version": 1,
   "assets": [
+    {"path":"garden-roots/art/briar-husk.svg","role":"cutout","kind":"character","usage":"Briar Husk on the west path and in battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the twisted roots, bark, thorns and blossoms. The holes between limbs remain open."}},
+    {"path":"garden-roots/art/seedglass-spider.svg","role":"cutout","kind":"character","usage":"Seedglass Spider on the east path and in battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the eight legs and glass seed abdomen. Transparent gaps between legs."}},
+    {"path":"garden-roots/art/silk-moth.svg","role":"cutout","kind":"character","usage":"Numbered moths that follow the lantern.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated painted wings and body with a clear margin."}},
+    {"path":"garden-roots/art/hand-lantern.svg","role":"cutout","kind":"prop","usage":"Handheld light in the nursery.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only flame, glass and brass frame, with transparent handle opening."}},
+    {"path":"garden-roots/art/willow-cage.svg","role":"cutout","kind":"prop","usage":"Willow cage around the captured moths.","review":{"checkerboard":true,"noTerrain":true,"notes":"Brass base and domed willow frame. Open space between the bars."}},
+    {"path":"garden-roots/art/root-chamber.svg","role":"scene","kind":"interior","usage":"Shared battle backdrop beneath Garrick’s garden.","reason":"Reduced copy of the existing painted room."},
+    {"path":"garden-roots/art/moonflowers.svg","role":"scene","kind":"interior","usage":"Painted flower bed in the moth game.","reason":"The arch, moss, flowers and bench are background scenery."},
     {"path":"badges/village-regular.svg","role":"cutout","kind":"prop","usage":"Village Regular weekly lantern badge.","review":{"checkerboard":true,"noTerrain":true,"notes":"Bronze medallion with village windows inside the rim and clear outer edges."}},
     {"path":"badges/six-win-14.svg","role":"cutout","kind":"prop","usage":"Dawn Warden medal in Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},
     {"path":"badges/six-win-7.svg","role":"cutout","kind":"prop","usage":"Lantern Bearer medal in Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},

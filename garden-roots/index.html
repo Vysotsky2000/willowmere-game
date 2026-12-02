@@ -26,6 +26,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 .mill-rubbing figcaption strong{font-size:16px}.mill-rubbing figcaption small{font:700 12px/1.3 system-ui,sans-serif;color:#3e3026}
 </style><link rel="stylesheet" href="./root-wall.css?v=1">  <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" defer></script>
+<link rel="stylesheet" href="./lantern.css">
 </head>
 <body>
 <canvas id="scene" aria-label="Walk in the chamber beneath Garrick’s garden with the joystick, arrow keys, or by tapping the floor."></canvas>
@@ -34,7 +35,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <div class="heading"><button id="leave">↶ Village</button></div>
 <button id="retry-painting" type="button" hidden>Retry garden</button>
 <div id="note" class="note" role="status"></div>
-<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="find-mill" hidden>Find the Old Mill</button><button id="interact" hidden>Inspect</button></div></div>
+<div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="moth-lamp" hidden>Light the moth lantern</button><button id="find-mill" hidden>Find the Old Mill</button><button id="interact" hidden>Inspect</button></div></div>
 <div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><h2 id="dialog-title" tabindex="-1"></h2>
 <div class="wall-detail" id="wall-detail" hidden><canvas id="wall-view" width="748" height="478" role="img" aria-label="The root wall"></canvas><div id="root-buttons"></div></div>
 <div id="root-key" hidden><span><i class="root-drop" aria-hidden="true"></i>Dry</span><span><i class="root-drop wet" aria-hidden="true"></i>Wet</span></div>
@@ -47,10 +48,17 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <path d="M200 23v40m-20-20h40m-34-14 28 28m0-28-28 28m30 7h-15v5h-14v5h-12m-12-1h-6m64-4h13"/>
 <path stroke="#315964" stroke-width="1.6" d="M226 58q-8 7-13 8m0-4v4l4 1"/>
 </g></svg><figcaption><strong>Old Mill rubbing</strong><small>Quest item · In your Bag</small></figcaption></figure><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<dialog id="moth-nursery" aria-labelledby="moth-clue">
+ <header class="moth-header"><div><span class="moth-round"></span><span class="moth-count" aria-label="Moths caught this round"></span></div><h2 id="moth-clue" tabindex="-1"></h2></header>
+ <div class="moth-field"><div class="moth-swarm"></div><span class="hand-lantern" aria-hidden="true"></span><span class="willow-cage" role="img" aria-label="Willow moth cage"></span></div>
+ <footer class="moth-foot"><p role="status" aria-live="polite"></p><button class="moth-back" type="button">Step back</button></footer>
+ <button class="moth-next" type="button" hidden></button>
+</dialog>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy-rank1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/village-campaign.js?v=healerLock1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
+<script src="./lantern.js"></script><script src="./encounters.js"></script>
 <script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=five-marks1"></script><script src="./root-wall.js?v=five-marks1"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
 <script>
 (()=>{'use strict';
@@ -172,6 +180,26 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   if(!store(s)){inspectRoots('Could not save. Try your number again.');return;}
   completed=true;hasRubbing=true;guideMill=canGuideToMill(s);openedAt=performance.now();waterSound(220);showStone();
  }
+ const nursery=$('moth-nursery'),lampButton=$('moth-lamp');
+ function lightMarks(){
+  const s=read();
+  if(s.story?.gardenRootsComplete)return {saved:true,title:'The moths settle',clue:'The wheel on the wall points to the Old Mill.',action:'Read the Old Mill mark',open:walkToRing};
+  // Mothlight reveals the same four knots. Watering the wall still earns the rubbing.
+  for(let i=0;i<quest.puzzle.groups;i++)quest.brush(s,i);
+  if(!store(s))return {saved:false,title:'The moths settle',clue:'The catch could not be saved.',action:'Retry save'};
+  mask=quest.brushed(s);
+  return {saved:true,title:'The root marks glow',clue:'The mothlight reveals dry marks on the wall.',action:'Water the roots',open:walkToRing};
+ }
+ lampButton.onclick=()=>{disableMotion();window.WillowmereMothLantern.open(lightMarks);};
+ const gardenFoes=window.WillowmereGardenEncounters;
+ let goingToBattle=false,packVeil;
+ addEventListener('DOMContentLoaded',()=>{packVeil=document.querySelector('.wmi-veil');});
+ function encounter(id){
+  const ticket={key,id,nonce:crypto.randomUUID()};
+  try{sessionStorage.setItem('willowmere-garden-fight',JSON.stringify(ticket));}catch(e){return;}
+  goingToBattle=true;gardenFoes.rest();disableMotion();persist();
+  location.assign('/combat/?villageEncounter='+id+'&gardenFight='+ticket.nonce);
+ }
  function walkToRing(){
   if(!ready||!shade.hidden)return;
   if(near?.id==='roots'){inspectRoots();return;}
@@ -185,6 +213,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  }
  interact.onclick=doInteract;
  addEventListener('keydown',e=>{
+  if(nursery.open)return;
   if(e.key==='Escape'&&!shade.hidden){close();return;}
   if(!shade.hidden){
    if(e.key==='Tab'){
@@ -212,13 +241,19 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   requestAnimationFrame(frame);if(document.hidden||!ready)return;
   const dt=Math.min(.055,(now-last)/1000||0);last=now;
   let walking=false;
-  if(shade.hidden){
+  const roomFree=shade.hidden&&!nursery.open&&!goingToBattle&&(!packVeil||packVeil.hidden);
+  if(roomFree){
    let dx=joystick.x,dy=joystick.y;for(const k of pressed){dx+=keys[k][0];dy+=keys[k][1];}
    let distance=Math.hypot(dx,dy),step=0;
    if(distance)step=166*dt*Math.min(1,distance);
    else if(route.length){dx=route[0].x-hero.x;dy=route[0].y-hero.y;distance=Math.hypot(dx,dy);if(distance<.003)route.shift();else step=Math.min(distance,153*dt);}
    if(step>0){
+    const beforeX=hero.x,beforeY=hero.y;
     walking=movement.move(hero,dx/distance*step,dy/distance*step);
+    if(walking&&!ringWalk){
+      const id=gardenFoes.step(hero,Math.hypot(hero.x-beforeX,hero.y-beforeY));
+      if(id){encounter(id);return;}
+    }
     if(!walking)route=[];
     hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
     if(walking&&now-lastSave>4500){lastSave=now;persist();}
@@ -239,24 +274,27 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   wall.paint(g,mask,watered,lift);
   const ringX=(512-camera.x)*zoom+w/2,ringY=((completed?411:369)-camera.y)*zoom+h/2;
   const row=hero.face==='up'?2:hero.face==='down'?0:1;
+  gardenFoes.draw(g,hero,true);
   window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:window.WillowmereAppearance.walkFrame(hero,290),height:290,fallback:atlas,grounded:true});
+  gardenFoes.draw(g,hero,false);
   foreground.draw(g,layers,hero,290,257);
   let best=null,dist=110;for(const item of items){const d=Math.hypot(hero.x-item.x,hero.y-item.y);if(d<dist){dist=d;best=item;}}
   near=best;
+  lampButton.hidden=!roomFree||ringWalk;
   const markOnScreen=ringY>112&&ringY<h-58&&ringX>=22&&ringX<=w-22;
   // The ring's painted hit area has no visible label. Keep the matching
   // action reachable as a button even before walking up to the wall.
-  interact.hidden=!shade.hidden||(!near&&ringWalk);
+  interact.hidden=!roomFree||(!near&&ringWalk);
   if(!interact.hidden){
     const action=near?.id==='exit'?'Return to Garrick':completed?'Read the Old Mill mark':'Inspect the copper ring';
     if(interact.textContent!==action)interact.textContent=action;
   }
-  wallTarget.hidden=!shade.hidden||!markOnScreen;
+  wallTarget.hidden=!roomFree||!markOnScreen;
   if(!wallTarget.hidden){
     wallTarget.style.left=ringX+'px';wallTarget.style.top=ringY+'px';
     wallTarget.setAttribute('aria-label',completed?'Inspect the Old Mill mark':'Touch the copper ring');
   }
-  const hideMillGuide=!guideMill||!shade.hidden;
+  const hideMillGuide=!guideMill||!roomFree;
   if(millGuide.hidden!==hideMillGuide)millGuide.hidden=hideMillGuide;
   const hintText=completed&&hasRubbing?(guideMill?(hasSisterLead?'Follow her trail to the Old Mill.':'Optional: Explore the Old Mill.'):'Read the rubbing or return to Garrick.'):
     !markOnScreen?(near?.id==='roots'?'Inspect the mark on the wall.':'Walk to the root wall.'):completed?'Tap the Old Mill mark.':mask===quest.allRoots?'Tap the ring to add water.':'Tap the copper ring.';
@@ -287,5 +325,6 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  loadPainting();
  document.addEventListener('visibilitychange',()=>{if(document.hidden){disableMotion();persist();}last=performance.now();});
  addEventListener('pagehide',persist);
+ addEventListener('pageshow',e=>{if(e.persisted&&goingToBattle)location.reload();});
 })();
 </script></body></html>

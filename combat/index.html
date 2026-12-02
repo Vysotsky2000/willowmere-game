@@ -12,12 +12,16 @@
 var entryParams=new URLSearchParams(location.search);
 // This retained page supplies only the shared battle/level engine. The
 // obsolete overworld is no longer an entry point to the game.
-if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith','forge-raiders'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','briar-husk','seedglass-spider','bellwraith','forge-raiders'].includes(entryParams.get('villageEncounter'))&&entryParams.get('villageLevel')!=='1')
  location.replace('/village-2d/');
-if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith','forge-raiders'].includes(entryParams.get('villageEncounter')))
+if(['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','briar-husk','seedglass-spider','bellwraith','forge-raiders'].includes(entryParams.get('villageEncounter')))
  document.documentElement.classList.add('encounter-route');
 else if(entryParams.get('villageLevel')==='1')
  document.documentElement.classList.add('village-level-route');
+const gardenFoe=['briar-husk','seedglass-spider'].includes(entryParams.get('villageEncounter'));
+if(gardenFoe){
+ document.documentElement.classList.add('garden-encounter');
+}
 if(entryParams.get('villageBiome')==='forest'||['veilmoth','briar-revenant'].includes(entryParams.get('villageEncounter')))
  document.documentElement.classList.add('forest-encounter');
 if(entryParams.get('villageEncounter')==='ink-wraith')document.documentElement.classList.add('inkbound-encounter');
@@ -508,6 +512,11 @@ html.indoor-encounter .battle:not(.hidden){background-image:url('/healer/healer-
 html.tavern-encounter .battle:not(.hidden){background-image:url('/tavern/tavern-battle-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
 html.library-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#09101db8,#0b1016b5),url('/house-books/library-interior-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
 html[data-library-shade] .battle:not(.hidden){background-image:linear-gradient(180deg,#08111b60 0%,#08111b20 58%,#08111b94 100%),url('/house-books/library-battle-hall-v1.svg')!important}
+html.garden-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#0715114f,transparent 58%,#06100fde),url('/garden-roots/art/root-chamber.svg')!important;background-size:cover!important;background-position:center 57%!important}
+html.garden-encounter .battle .pod-web{position:absolute;z-index:3;top:17%;left:13%;width:78%;height:28%;margin:0;pointer-events:none;color:#f7efce;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 3px #102923)}
+.pod-web figcaption{display:flex;gap:12px;padding:3px 10px;border:1px solid #a79868;border-radius:12px;background:#1a2a23e8;font:650 clamp(14px,4vw,17px)/1.2 system-ui}.pod-web svg{width:100%;height:calc(100% - 25px);overflow:visible}.pod-web.web-broken svg{opacity:.15;transform:translateY(12px) rotate(3deg);transition:transform .26s,opacity .26s}.garden-encounter .battle-math-hint{margin:2px 0 4px}.garden-encounter .battle .battle-message{top:11.5%}
+@media(max-width:370px){html.garden-encounter .battle .pod-web{top:max(145px,22%);height:21%}html.garden-encounter .battle .battle-message{top:43%}}
+@media(prefers-reduced-motion:reduce){.pod-web.web-broken svg{transform:none;transition:none}}
 html.forest-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#06101a38,#020a13a0),url('/assets/forest-battle-clearing-v1.svg')!important;background-size:cover!important;background-position:center 53%!important}
 html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#06101baa,#07101f9b),url('/forest-cottage/cottage-room-v1.svg')!important;background-size:cover!important;background-position:center 41%!important}
 /* The visitor brings a pocket of unnatural darkness to the normally moonlit road. */
@@ -779,7 +788,8 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy-rank1-lazy-preview1" data-defer-pack-preview defer></script>
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=alchemy1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=case-atlas1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
+<script src="/garden-roots/battle-art.js"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=case-atlas1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=daily-hunt1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
 
@@ -1152,6 +1162,8 @@ rat:{name:"Forest rat",icon:"🐀",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"Sque
 crow:{name:"Dusk Crow",icon:"🐦‍⬛",hp:3,attack:1,armor:0,xp:8,gold:3,taunt:"The crow shrieks toward the shuttered mill."},
 hound:{name:"Shadow Hound",icon:"🐺",hp:8,attack:2,armor:0,xp:14,gold:4,taunt:"The hound unravels into wisps of living darkness."},
 veilmoth:{name:"Veilmoth",icon:"🦋",hp:5,attack:1,armor:0,xp:10,gold:3,taunt:"Its tattered wings conceal a thousand tiny moonlit eyes."},
+'briar-husk':{name:'Briar Husk',icon:'',hp:6,attack:1,armor:0,xp:13,gold:4,taunt:'The roots loosen around your boots.'},
+'seedglass-spider':{name:'Seedglass Spider',icon:'',hp:6,attack:1,armor:0,xp:13,gold:4,taunt:'The web gives way in a shower of seeds.'},
 'briar-revenant':{name:"Briar Revenant",icon:"🌿",hp:8,attack:1,armor:0,xp:15,gold:5,taunt:"The roots whisper your name in a voice borrowed from the earth."},
 candlegrin:{name:"The Candlegrin",icon:"🎭",hp:6,attack:1,armor:0,xp:17,gold:6,taunt:"You cannot shut a smile behind a door. I know the way through the roots."},
 'cellar-rats':{name:"Cellar Rats",icon:"🐀",hp:7,attack:1,armor:0,xp:9,gold:3,taunt:"Duke Gnaw will avenge us!"},
@@ -1204,7 +1216,7 @@ if(window.WillowmereSixWin?.gameMode(location.search)){
        if(ticket?.[0]===M.KEY&&ticket[1]===id&&ticket[2]===params.get('adventure'))
          M.battle.sixWinId='road:'+ticket[2];
      }catch{}
-   }else if(['healer','tavern','library','cottage','healer-ambush'].includes(source)){
+   }else if(['healer','tavern','library','cottage','garden','healer-ambush'].includes(source)){
      const prior=history.state?.sixWinFight;
      const fight=prior?.key===M.KEY&&prior.foe===id ? prior : {key:M.KEY,foe:id,id:crypto.randomUUID()};
      history.replaceState({...history.state,sixWinFight:fight},'');
@@ -1322,6 +1334,14 @@ M.creatureQuestion=function(id,phase){
    b=takeBattleMultiplier(id);return {question:'6 × '+b+' = ?',answer:6*b,kind:'Multiplication',fact:[6,b]};
   }
  }
+ if(id==='briar-husk'){
+  const cut=placeValueQuestion(true);cut.hint='Cut the root around your boots.';return cut;
+ }
+ if(id==='seedglass-spider'){
+  b=takeBattleMultiplier(id);
+  if(phase==='shield')window.WillowmereGardenBattleArt?.pods(M.$('battle'),7,b);
+  return {question:'7 × '+b+' = ?',answer:7*b,kind:'Multiplication',fact:[7,b],hint:'Break the web. How many pods?'};
+ }
  if(id==='bellwraith'&&fight?.source==='cottage')return placeValueQuestion(phase==='shield');
  // Defense keeps the family identity without advancing the next strike's
  // arithmetic sequence. The hound's blow is subtraction with a real borrow.
@@ -1386,6 +1406,7 @@ M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equipped
 '<div class="question">'+M.esc(exercise.question)+'</div>'+
 (exercise.hint?'<p class="battle-math-hint">'+M.esc(exercise.hint)+'</p>':'');
 var panel=M.$("combat-question");
+if(M.battle.id==='seedglass-spider')window.WillowmereGardenBattleArt?.pods(M.$("battle"),...exercise.fact);
 if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
  window.WillowmereCrowNest(M, panel, exercise);
 }else if(window.WillowmereLegacyEncounters?.applies(M.battle.id,M.battle.source,M.s.testKit)==='mice'){
@@ -1489,7 +1510,8 @@ if(b.pack){
  }
  M.attackSequence();return;
 }
-M.fightMessage(b.roadBow?"You loose an arrow.":b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
+if(b.id==='seedglass-spider')M.$('battle').querySelector('.pod-web')?.classList.add('web-broken');
+M.fightMessage(b.id==='briar-husk'?'Your blade cuts the root.':b.id==='seedglass-spider'?'The silk snaps. The pods fall!':b.roadBow?"You loose an arrow.":b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
 }else{
 b.streak=0;b.chain=0;b.comboActive=false;b.lastAnswerCorrect=false;b.impactForce=1;
 const review=window.WillowmereRatReview;
@@ -1566,7 +1588,7 @@ if(!attacker){M.combatQuestion();return;}
 b.incomingPending=true;
 try{
 if(b.pack)b.pack.message=attacker.name+' lunges!';
-M.fightMessage(attacker.name+" counterattacks!");
+M.fightMessage(b.id==='briar-husk'?'The roots tighten!':b.id==='seedglass-spider'?'The web draws tight!':attacker.name+" counterattacks!");
 if(b.id==='rat-duke')M.dukeSpeak(b);
 if(b.id==='candlegrin')M.candleSpeak(b);
 var shield=null,missedEquation="",regularShield=window.WillowmereShields?.take(b,M.s)===true;
@@ -1719,7 +1741,7 @@ if(firstBattleLoot?.lockpicks)itemNotice+='<span>Found: Leather roll of lockpick
 if(firstBattleLoot?.map)itemNotice+='<span>Found: Map to the Healer’s Cottage</span>';
 if(dagger)itemNotice+='<span>'+M.esc(dagger.name)+' is in your Bag.</span>';
 var sixWin=window.WillowmereSixWin;
-var realFight=firstBattleEligible||healerFoe||tavernFoe||libraryFoe||cottageFoe||b.source==='healer-ambush';
+var realFight=firstBattleEligible||healerFoe||tavernFoe||libraryFoe||cottageFoe||b.source==='healer-ambush'||b.source==='garden';
 var streak=null,winTime=new Date();
 var resultClue=rewards.clue(priorStory,M.s,b,firstBattleLoot);
 if(cat)resultClue=['/healer/moth-freed-portrait-v1.webp','Bramble is safe. Return to Mara.'];
@@ -1739,6 +1761,7 @@ function settle(){
   M.$('dialog').querySelector('[data-retry-win]').onclick=settle;
   return;
  }
+ if(b.source==='garden')try{sessionStorage.removeItem('willowmere-garden-fight');}catch{}
  if(firstBattleEligible)try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
  if(encounterParams?.has('villageEncounter')){
   history.replaceState({...history.state,victoryFor:M.KEY,victorySource:b.source},'', '?villageLevel=1');
@@ -1979,6 +2002,7 @@ B.loadEnemy=function(battle){
  if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');
  if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');
  if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');
+ if(battle.source==='garden')image(roam,'/garden-roots/art/'+roam+'.svg');
  if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');
  if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');
  if(roam==='bellwraith')image('bellwraith','/forest-cottage/bellwraith-v1.svg');
@@ -2089,7 +2113,9 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
  if(anim==='enemy-attack')c.rotate(-.06*approach);
  if(ready)c.rotate(.07*ease(age/240));
  if(block)c.rotate(.11*(1-enemyReturn));
- if(b.id==='beetle')draw(B.images.combat,beetleRects[ef],0,0,ew,dead?.6:1,false,0);
+ if(b.source==='garden'){
+  const enemy=B.images[b.id];if(enemy?.naturalWidth)draw(enemy,[0,0,enemy.naturalWidth,enemy.naturalHeight],0,0,Math.min(ew*1.1,w*.44),dead?.22:1,false,dead?-.2:0);
+ }else if(b.id==='beetle')draw(B.images.combat,beetleRects[ef],0,0,ew,dead?.6:1,false,0);
  else if(b.id==='candlegrin'){
   var masked=B.images.candlegrin;
   if(masked?.naturalWidth)draw(masked,[0,0,masked.naturalWidth,masked.naturalHeight],0,0,ew,dead?.16:1,false,dead?-.24:0);
@@ -2137,6 +2163,7 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   for(var k=0;k<count;k++)draw(B.images.foes,foes.rat,(k-(count-1)/2)*ew*.55,0,ew*.62,dead?.24:1,k%2===1,dead?-.15:0);
  }else if(foes[b.id])draw(B.images.foes,foes[b.id],0,0,ew,dead?.35:1,false,dead?-.22:0);
  c.restore();
+ if(b.id==='briar-husk')window.WillowmereGardenBattleArt?.coils(c,hx,floor,ex,baseHw,anim,t,matchMedia('(prefers-reduced-motion: reduce)').matches);
  if(hit&&!soloBow&&age<230){
   // The sword stays buried briefly, then pulls free as the creature recoils.
   var tipDx=hw*.49,tipDy=-hw*.66;
@@ -2231,6 +2258,10 @@ if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.ca
 // system. Use its same character save, rewards, learning XP and defeat rules,
 // then return to the walkable map without resetting the overworld position.
 var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
+if(gardenFoe){
+ let ticket;try{ticket=JSON.parse(sessionStorage.getItem('willowmere-garden-fight'));}catch{}
+ if(!ticket||ticket.key!==M.KEY||ticket.id!==villageEncounter||ticket.nonce!==entryParams.get('gardenFight')||!window.WillowmereCampaign.canEnter(M.s,'gardenRoots')){location.replace('/village-2d/');return;}
+}
 if(villageEncounter==='forge-raiders'){
  if(!window.WillowmereCampaign.canEnter(M.s,'shop')){location.replace('/village-2d/');return;}
  const css=document.createElement('link');css.rel='stylesheet';css.href='/shop/forge-battle.css';document.head.append(css);
@@ -2239,7 +2270,7 @@ if(villageEncounter==='forge-raiders'){
  });
  return;
 }
-if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','bellwraith'].includes(villageEncounter))villageEncounter=null;
+if(!['slime','rat','beetle','crow','hound','candlegrin','moonshade','shadecat','cottage-wisp','cursed-hairball','cellar-rats','rat-duke','ink-wraith','listener','night-witness','veilmoth','briar-revenant','briar-husk','seedglass-spider','bellwraith'].includes(villageEncounter))villageEncounter=null;
 if(window.WillowmereHauntFoes?.known(villageEncounter)){
  let inHut=false;
  try{inHut=sessionStorage.getItem('willowmere-healer-combat')==='1'&&sessionStorage.getItem('willowmere-healer-monster')===villageEncounter;}catch(e){}
@@ -2288,7 +2319,9 @@ if(villageEncounter||villageLevel){
   if(returnQueued)return;
   returnQueued=true;
   const rescued=encounterOutcome==='defeat'&&M.s.story?.healerRescued;
-  if(encounterOutcome&&!rescued)try{
+  const gardenOrigin=gardenFoe||history.state?.victorySource==='garden';
+  if(gardenOrigin)try{sessionStorage.removeItem('willowmere-garden-fight');}catch{}
+  if(encounterOutcome&&!rescued&&!gardenOrigin)try{
    sessionStorage.setItem('willowmere-2d-encounter-result',encounterOutcome);
   }catch(e){}
   var healerOrigin=false,tavernOrigin=false,libraryOrigin=false,cottageOrigin=false;
@@ -2332,6 +2365,8 @@ if(villageEncounter||villageLevel){
     sessionStorage.setItem('willowmere-healer-wake','1');
    }catch(e){}
    location.replace('/healer/');
+  }else if(gardenOrigin){
+   location.replace('/garden-roots/');
   }else if(encounterOutcome==='victory'&&healerOrigin){
    location.replace('/healer/');
   }else if(encounterOutcome==='victory'&&tavernOrigin){
@@ -2367,7 +2402,7 @@ if(villageEncounter){
   document.documentElement.classList.add('encounter-ready');
  }else {
   var fromHealer=false,fromTavern=false,fromLibrary=false,fromCottage=false;try{fromHealer=sessionStorage.getItem('willowmere-healer-combat')==='1';fromTavern=sessionStorage.getItem('willowmere-tavern-combat')==='1';fromLibrary=sessionStorage.getItem('willowmere-library-combat')==='1';fromCottage=sessionStorage.getItem('willowmere-cottage-combat')==='1';}catch(e){}
-  var source=healerAmbush?'healer-ambush':entryParams.has('adventure')?'roam':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam';
+  var source=healerAmbush?'healer-ambush':gardenFoe?'garden':entryParams.has('adventure')?'roam':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam';
   var begin=function(){
    M.startBattle(villageEncounter,source,packSize);
    document.documentElement.classList.add('encounter-ready');
