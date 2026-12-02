@@ -308,7 +308,8 @@
   glassButton.onclick = () => approach(door('glass',objects.glass));
   helpButton.onclick = () => {
     if (replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued) return;
-    populate('Help the alchemist','Pick a repair to help with.',objects.props?.find(p=>p.id==='alembic')?.art);
+    populate('Help the alchemist','Pick a repair or ask about his antidote.',objects.props?.find(p=>p.id==='alembic')?.art);
+    choice('Antidote recipe',()=>{panel.close();approach({...objects.bench,type:'antidote'});});
     for (const [label,beat] of [
       ['Catch the spilled extract','catch2'], ['Brace the attic rack','attic'],
       ['Drain the cellar valve','cellar'], ['Fix the refuge winch','refuge']
@@ -316,9 +317,9 @@
   };
   const alchemy = window.WillowmereAlchemy;
   const canBrew = () => main && !replayMode && alchemy.trusted(save);
-  function openBrewing(){
+  function openBrewing(recipe){
     stop();
-    if (canBrew()) window.WillowmereBrewing.open({key,read,change});
+    if (canBrew()) window.WillowmereBrewing.open({key,read,change},recipe);
   }
   brewButton.onclick = () => approach({...objects.bench,type:'brew'});
   function bench(){
@@ -389,7 +390,7 @@
       if (!unlocked(p.id)){note('The door is locked.'); return;}
       travel(p.id);return;
     }
-    if (p.type==='brew'){openBrewing();return;}
+    if (p.type==='brew' || p.type==='antidote'){openBrewing(p.type);return;}
     if (p.type==='bench'){bench();if(canBrew()) choice('Brew a potion',()=>{panel.close();openBrewing();});return;}
     if (p.type==='prop'){populate(p.label,p.text,p.art);return;}
     if (p.type==='person' && !actors.busy && p.id===state.status(read()).beat){
