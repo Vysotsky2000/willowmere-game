@@ -4,11 +4,36 @@
   'use strict';
   const api = root.WillowmereRatPack;
   const hero = {x: .18, y: .69};
-  const places = {
-    biter: {near: {x: .51, y: .685, width: .34}},
-    runner: {far: {x: .55, y: .505, width: .215}, near: {x: .80, y: .621, width: .30}},
-    lurker: {far: {x: .84, y: .51, width: .195}, near: {x: .80, y: .742, width: .285}}
+  // Every slot keeps space for a 44px tap and its health/range label after
+  // an approach. Leave the lower quarter free for the open shield prompt.
+  const duoPlaces = {
+    biter:  {near:{x:.50, y:.655, width:.31}},
+    runner: {far:{x:.65, y:.505, width:.24}, near:{x:.805, y:.598, width:.285}}
   };
+  const fourPlaces = {
+    biter:  {near:{x:.49, y:.655, width:.29}},
+    runner: {far:{x:.52, y:.479, width:.22}, near:{x:.46, y:.492, width:.255}},
+    lurker: {far:{x:.835, y:.479, width:.215}, near:{x:.785, y:.502, width:.25}},
+    brute:  {far:{x:.845, y:.637, width:.232}, near:{x:.81, y:.661, width:.287}}
+  };
+  const trioPlaces = {
+    biter:fourPlaces.biter,
+    runner:fourPlaces.lurker,
+    lurker:{far:fourPlaces.runner.far, near:fourPlaces.brute.near}
+  };
+  const formations = {2:duoPlaces, 3:trioPlaces, 4:fourPlaces};
+  const attackNames = {lean:'Scratch', big:'Bite', sickly:'Venom bite'};
+  const roleArt = new Map();
+  function fieldPlace(pack, rat, lane = rat.lane) {
+    const slots = formations[pack.members.length];
+    return slots[rat.id][lane] || slots[rat.id].near;
+  }
+  function loadRatArt(role) {
+    if (!['lean', 'sickly'].includes(role) || roleArt.has(role)) return;
+    const sprite = new Image();
+    sprite.src = '/combat/' + role + '-road-rat.svg';
+    roleArt.set(role, sprite);
+  }
   const heroRects = [[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
   const quiet = root.matchMedia('(prefers-reduced-motion: reduce)');
   const buttons = new Map();
@@ -33,15 +58,18 @@
     lastCue = null;
     buttons.clear();
     ui.field.replaceChildren();
+    ui.field.dataset.packSize = String(pack.members.length);
     for (const rat of pack.members) {
+      loadRatArt(rat.role);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'pack-target';
       button.dataset.ratTarget = rat.id;
+      button.dataset.role = rat.role || 'big';
       button.addEventListener('click', () => {
         if (!button.disabled) M.aimRat(rat.id);
       });
-      button.innerHTML = '<span class="pack-tag"><small></small><b></b><span class="pack-pips" aria-hidden="true"></span></span>';
+      button.innerHTML = '<span class="pack-tag"><b></b><small></small><span class="pack-pips" aria-hidden="true"></span></span>';
       button.querySelector('b').textContent = rat.name;
       const pips = button.querySelector('.pack-pips');
       for (let i = 0; i < rat.maxHp; i++) pips.appendChild(document.createElement('i'));
@@ -71,10 +99,19 @@
     else if (rush && !busy && !left) tell = 'Rush passed';
     const target = api.target(pack);
     let hint = api.hint(pack, now);
+    const attacker = pack.members.find(rat => rat.id === pack.attackerId);
+    const defending = !!attacker && ['shield-ready', 'dodge-ready', 'enemy-attack', 'hero-hit', 'hero-block', 'hero-dodge', 'con-save'].includes(battle.anim);
     if (busy) {
-      tell = battle.anim.startsWith('hero-') || battle.anim === 'enemy-attack' ? 'Rat attack' : 'Your turn';
-      if(battle.anim==='shield-ready')tell='Block!';
-      hint = tell === 'Rat attack' ? 'Watch the rat lunge.' : (pack.bow ? 'Shooting ' : 'Striking ') + target.name + '.';
+      if (defending) {
+        const name = attackNames[attacker.role] || 'Bite';
+        tell = attacker.name + ' · ' + name;
+        hint = battle.anim === 'shield-ready' ? 'Raise your shield.' :
+          battle.anim === 'dodge-ready' ? 'Dodge the ' + name.toLowerCase() + '.' :
+          battle.anim === 'con-save' ? 'Constitution save' : 'Watch ' + attacker.name + '.';
+      } else {
+        tell = 'Your turn';
+        hint = (pack.bow ? 'Shooting ' : 'Striking ') + target.name + '.';
+      }
       if (battle.anim === 'victory') hint = 'The road is clear.';
       if (battle.anim === 'defeat') hint = 'You retreat.';
     }
@@ -83,12 +120,16 @@
       const feedback = document.getElementById('battle-message');
       if (feedback.classList.contains('is-visible') && feedback.textContent !== 'Tap a rat to aim.') hint = feedback.textContent;
     }
-    const key = [tell, hint, pack.chargeId, active, timed].join('|');
+    const key = [tell, hint, pack.chargeId, active, timed, defending && attacker.id].join('|');
     if (key !== lastCue) {
       ui.tell.textContent = tell;
       ui.hint.textContent = hint;
       ui.cue.dataset.timed = String(timed);
-      for (const [id, button] of buttons) button.dataset.charge = String(active && id === pack.chargeId);
+      ui.field.dataset.defending = String(defending);
+      for (const [id, button] of buttons) {
+        button.dataset.charge = String(active && id === pack.chargeId);
+        button.dataset.incoming = defending && id === attacker.id ? attackNames[attacker.role] || 'Bite' : '';
+      }
       lastCue = key;
     }
     if (timed) ui.track.style.transform = 'scaleX(' + left / api.WINDOW_MS + ')';
@@ -110,13 +151,16 @@
     ui.pace.setAttribute('aria-pressed', String(pack.untimed));
     ui.pace.disabled = M.battle.busy || M.battleDone;
     for (const rat of pack.members) {
-      const button = buttons.get(rat.id), pos = places[rat.id][rat.lane];
+      const button = buttons.get(rat.id), pos = fieldPlace(pack, rat);
+      const reachable = pack.bow || rat.lane === 'near';
+      const reachText = pack.bow ? 'Bow reach' : reachable ? 'Sword reach' : 'Step closer';
       button.hidden = rat.hp <= 0;
       button.disabled = M.battle.busy || M.battleDone || rat.hp <= 0;
       button.dataset.lane = rat.lane;
+      button.dataset.reachable = String(reachable);
       button.setAttribute('aria-pressed', String(pack.targetId === rat.id));
-      button.setAttribute('aria-label', rat.name + ', ' + rat.lane + ', ' + rat.hp + ' of ' + rat.maxHp + ' health. Aim.');
-      button.querySelector('small').textContent = rat.lane;
+      button.setAttribute('aria-label', rat.name + ', ' + rat.lane + ', ' + reachText + ', ' + rat.hp + ' of ' + rat.maxHp + ' health. Aim.');
+      button.querySelector('small').textContent = reachText;
       button.querySelectorAll('i').forEach((pip, i) => pip.classList.toggle('full', rat.hp > i));
       button.style.left = pos.x * 100 + '%';
       button.style.top = pos.y * 100 + '%';
@@ -124,7 +168,7 @@
       button.style.setProperty('--tap-height', 'min(' + pos.width * 65 + 'vw, ' + pos.width * 53.3 + 'dvh)');
     }
     const victim = api.target(pack);
-    const damaged = ['hero-hit','hero-block','hero-dodge'].includes(M.battle.anim) ? hero : places[victim.id][victim.lane];
+    const damaged = ['hero-hit','hero-block','hero-dodge'].includes(M.battle.anim) ? hero : fieldPlace(pack, victim);
     ui.stage.style.setProperty('--pack-damage-x', damaged.x * 100 + '%');
     ui.stage.style.setProperty('--pack-damage-y', (damaged.y - .09) * 100 + '%');
     cue(M.battle, performance.now(), M.battle.busy || M.battleDone);
@@ -225,7 +269,7 @@
     c.clearRect(0, 0, w, h);
     c.imageSmoothingEnabled = true;
     const still = quiet.matches, anim = b.anim || 'idle', age = Math.max(0, now - b.animAt);
-    const aim = api.target(pack), pos = places[aim.id][aim.lane];
+    const aim = api.target(pack), pos = fieldPlace(pack, aim);
     const hx = hero.x * w, hy = hero.y * h, heroW = scale * .33;
     const tx = pos.x * w, ty = pos.y * h - pos.width * scale * .34;
     const travel = anim === 'attack' ? ease(age / (b.impactForce >= 3 ? 245 : 185))
@@ -236,7 +280,8 @@
     const heroX = hx + (tx - heroW * .61 - hx) * melee - startled * scale * .024 + step * scale * .07;
     const heroY = hy + (ty + heroW * .76 - hy) * melee;
     const ready=anim==='shield-ready',blocked=anim==='hero-block',dodge=anim==='hero-dodge';
-    const brace=ready?ease(age/240):0;
+    const dodgeReady = anim === 'dodge-ready';
+    const brace = ready || dodgeReady ? ease(age / 240) : 0;
     const pose = anim === 'defeat' ? 3 : ready || blocked || (anim === 'enemy-attack' && b.shieldRaised) ? 2 : travel > .12 && !pack.bow ? 1 : 0;
     function paintHero() {
       ground(c, heroX, heroY, heroW, false);
@@ -255,9 +300,9 @@
     // Depth-sort at the painted feet. Each active rat has its own breathing
     // rhythm; the rush tell crouches the body without moving its tap region.
     const actors = pack.members.map((rat, index) => {
-      const p = places[rat.id][rat.lane];
+      const p = fieldPlace(pack, rat);
       const t = still || rat.approachAt == null ? 1 : ease((now - rat.approachAt) / 360);
-      const start = places[rat.id].far || p;
+      const start = fieldPlace(pack, rat, 'far');
       return {rat, index, x:(start.x + (p.x - start.x) * t) * w, y:(start.y + (p.y - start.y) * t) * h,
         size:(start.width + (p.width - start.width) * t) * scale};
     }).sort((a, d) => a.y - d.y);
@@ -269,19 +314,31 @@
       const rush = rat.id === pack.chargeId && api.remaining(pack, now) > 0 && !b.busy;
       const beat = still ? 0 : Math.sin(now / (rush ? 112 : 380 + index * 95) + index);
       const recoil = hit && !still ? 1 - ease(age / 270) : 0;
-      const attack = pack.attackerId === rat.id && !still;
-      const lunge = !attack ? 0 : anim === 'enemy-attack' ? ease(age / 220) : anim === 'hero-hit' || blocked || dodge ? 1 - ease(age / 280) : 0;
-      const windback=attack&&ready&&!still?brace*scale*.025:0;
+      const attacker = pack.attackerId === rat.id;
+      const moving = attacker && !still;
+      const scratch = rat.role === 'lean';
+      const contact = anim === 'hero-hit' || blocked || dodge;
+      const lunge = !moving ? 0 : anim === 'enemy-attack' ? ease(age / (scratch ? 150 : 220)) :
+        contact ? 1 - ease(age / 280) : 0;
+      // The scratch cuts sideways on a curved, low path. A biting rat gathers
+      // itself on its haunches, then bounds straight towards the raised guard.
+      const windback = moving ? brace * scale * (scratch ? .055 : .027) : 0;
+      const arc = Math.sin(lunge * Math.PI);
       const x = actor.x + recoil * size * .16 + (hx + scale * .13 - actor.x) * lunge + windback;
-      const y = actor.y + (hy - actor.y) * lunge;
+      const y = actor.y + (hy - actor.y) * lunge + (scratch ? arc * scale * .095 : 0);
       ground(c, x, y, size, rat.id === aim.id);
-      if (!image) continue;
-      c.save(); c.translate(x, y);
+      const variant = roleArt.get(rat.role);
+      const sprite = variant?.complete && variant.naturalWidth ? variant : image;
+      if (!sprite) continue;
+      c.save();
+      const lift = scratch ? 0 : arc * size * .14;
+      c.translate(x, y - lift);
       c.globalAlpha = rat.hp ? 1 : 1 - Math.min(1, age / 285);
-      const crouch = rush ? .91 + .025 * beat : ready&&attack ? 1-.07*brace : 1 + .012 * beat;
-      c.rotate(-.13 * recoil + .03 * lunge + (blocked&&attack?.14*(1-ease(age/280)):0));
+      const crouch = rush ? .91 + .025 * beat : moving && brace ? 1 - (scratch ? .12 : .08) * brace : 1 + .012 * beat;
+      c.rotate(-.13 * recoil + (scratch ? -.04 : .06) * lunge + (blocked && attacker ? .14 * (1 - ease(age / 280)) : 0));
       c.scale(1 + recoil * .06, crouch);
-      c.drawImage(image, -size / 2, -size * image.height / image.width, size, size * image.height / image.width);
+      const height = size * sprite.height / sprite.width;
+      c.drawImage(sprite, -size / 2, -height, size, height);
       c.restore();
     }
     if (!heroDrawn) paintHero();

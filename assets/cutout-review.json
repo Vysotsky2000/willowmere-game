@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"combat/lean-road-rat.svg","role":"cutout","kind":"character","usage":"Lean scratching rats in travelling packs.","review":{"checkerboard":true,"noTerrain":true,"notes":"A low-running rat, whiskers, extended paw and tail with a transparent surround. Its shadow is drawn separately on the battle road."}},
+    {"path":"combat/sickly-road-rat.svg","role":"cutout","kind":"character","usage":"Rare venomous rat in veteran packs.","review":{"checkerboard":true,"noTerrain":true,"notes":"Pale hunched fur, amber eye, incisors and curled tail only. Open alpha under the belly and inside the tail, without any ground pixels."}},
     {"path":"combat/road-rat-v1.svg","role":"cutout","kind":"character","usage":"Road-rat solo and pack battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Lossless extraction of the existing live crop, with the same transparent corner and no background."}},
     {"path":"garden-roots/art/briar-husk.svg","role":"cutout","kind":"character","usage":"Briar Husk on the west path and in battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the twisted roots, bark, thorns and blossoms. The holes between limbs remain open."}},
     {"path":"garden-roots/art/seedglass-spider.svg","role":"cutout","kind":"character","usage":"Seedglass Spider on the east path and in battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the eight legs and glass seed abdomen. Transparent gaps between legs."}},

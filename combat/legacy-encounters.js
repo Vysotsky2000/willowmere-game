@@ -69,15 +69,18 @@
     render();
   }
   function askShield(M,b,options={}){
-    const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id,'shield');
+    const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id,options.attack || 'shield');
     const regular=options.regular===true;
+    const defense=options.dodge?'dodge':'block';
+    const paceLabel=options.attack?'defense':'shield';
     const limit=regular ? (options.limit || SHIELD_MS) : SHIELD_MS;
     if(typeof b.legacyUntimed!=='boolean')b.legacyUntimed=reduced();
-    host.innerHTML='<div class="legacy-shield'+(regular?' regular-shield':'')+'" aria-label="'+(regular?'Block the attack':'Bellwraith shield challenge')+'">'+
+    const choices=options.attack==='scratch'?M.shuffled([exercise.answer-6,exercise.answer,exercise.answer+6]):M.numberChoices(exercise.answer);
+    host.innerHTML='<div class="legacy-shield'+(regular?' regular-shield':'')+'" data-defense="'+defense+'" data-attack="'+(options.attack||'')+'" aria-label="'+(regular?(options.dodge?'Dodge the attack':'Block the attack'):'Bellwraith shield challenge')+'">'+
       '<div class="legacy-shield-frame"><strong>'+(regular?M.esc(options.name || 'Block!'):'Raise your shield')+'</strong><p>'+M.esc(exercise.question)+'</p></div>'+
       (regular?'':'<p class="legacy-instructions" role="status">Answer correctly to block the Bellwraith’s strike.</p>')+
-      '<div class="legacy-shield-answers">'+M.numberChoices(exercise.answer).map(n=>'<button type="button" data-shield-value="'+n+'">'+n+'</button>').join('')+'</div>'+
-      '<div class="legacy-settings"><span aria-hidden="true" data-shield-clock></span><button type="button" aria-label="Untimed shield" data-shield-untimed>Untimed shield</button></div>'+
+      '<div class="legacy-shield-answers">'+choices.map(n=>'<button type="button" data-shield-value="'+n+'">'+n+'</button>').join('')+'</div>'+
+      '<div class="legacy-settings"><span aria-hidden="true" data-shield-clock></span><button type="button" data-shield-untimed>Untimed '+paceLabel+'</button></div>'+
       (regular?'<div class="shield-countdown" aria-hidden="true"><i data-shield-time></i></div>':'')+'</div>';
     const panel=host.querySelector('.legacy-shield'),clock=panel.querySelector('[data-shield-clock]'),toggle=panel.querySelector('[data-shield-untimed]');
     const track=regular?panel.querySelector('[data-shield-time]'):null;
@@ -100,7 +103,8 @@
         const urgent=regular&&!b.legacyUntimed&&remaining<=3000;
         clock.textContent=b.legacyUntimed?'No time limit':(urgent?(Math.ceil(seconds*10)/10).toFixed(1):Math.ceil(seconds))+'s remaining';
         if(regular)panel.dataset.urgent=String(urgent);
-        toggle.textContent=b.legacyUntimed?'Timed shield':'Untimed shield';
+        toggle.textContent=(b.legacyUntimed?'Timed ':'Untimed ')+paceLabel;
+        toggle.setAttribute('aria-label','Untimed '+paceLabel);
         toggle.setAttribute('aria-pressed',String(b.legacyUntimed));
         if(track){track.style.transform='scaleX('+(b.legacyUntimed?1:Math.max(0,remaining)/limit)+')';track.parentNode.hidden=b.legacyUntimed;}
       }
@@ -120,7 +124,7 @@
       toggle.addEventListener('click',()=>{
         if(done)return;
         tick();if(done)return;
-        b.legacyUntimed=!b.legacyUntimed;remaining=limit;display();
+        b.legacyUntimed=!b.legacyUntimed;remaining=limit;options.onPace?.(b.legacyUntimed);display();
       });
       root.document.addEventListener('visibilitychange',visibility);
       timer=root.setInterval(tick,regular?100:125);

@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import inventory from '../assets/willowmere-inventory.js';
 import packs from '../combat/rat-pack.js';
 import badges from '../badges/progress.js';
+import alchemy from '../assets/alchemy.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const combatScript = [...read('combat/index.html').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
@@ -28,7 +29,7 @@ function element() {
   const events = new Map(), classes = new Set(), descendants = new Map(), children = [];
   return {
     dataset: {}, style: {setProperty(name, value) { this[name] = String(value); }}, disabled: false, textContent: '',
-    children, appendChild(child) { children.push(child); }, replaceChildren() { children.length = 0; },
+    children, appendChild(child) { children.push(child); }, append(child) {children.push(child);child.parentElement=this;}, replaceChildren() { children.length = 0; },
     classList: {add: (...names) => names.forEach(name => classes.add(name)),
       remove: (...names) => names.forEach(name => classes.delete(name)),
       contains: name => classes.has(name),
@@ -49,11 +50,11 @@ function element() {
 
 // Exercise the real incoming-hit controller and shared shield prompt together.
 // Only the browser shell and passage of time are supplied by this fixture.
-function fight({id = 'rat', source = 'roam', size = 1, roll = .1, motion = false,
+function fight({id = 'rat', source = 'roam', size = 1, roll = .1, motion = false, conRoll = 10,
   save = hero(), damage = 2} = {}) {
   let now = 1000, intervalId = 0, panel = null, markup = '';
   const elements = new Map(), listeners = new Map(), intervals = new Map(), waits = [];
-  const stats = {prompts: 0, saves: 0, healthWrites: 0, animations: [], defeats: 0, victories: 0};
+  const stats = {prompts: 0, saves: 0, healthWrites: 0, animations: [], defeats: 0, victories: 0, conRolls:0, receipts:[]};
   let hp = save.hp;
   Object.defineProperty(save, 'hp', {enumerable: true, configurable: true,
     get: () => hp, set: value => { hp = value; stats.healthWrites++; }});
@@ -75,7 +76,8 @@ function fight({id = 'rat', source = 'roam', size = 1, roll = .1, motion = false
         querySelectorAll: () => buttons};
     }
   });
-  host.querySelector = () => panel;
+  const child=host.querySelector;
+  host.querySelector = selector => selector==='.legacy-shield'?panel:child(selector);
   host.querySelectorAll = () => panel?.buttons || [];
   const document = {hidden: false, documentElement: {dataset: {}},
     addEventListener(name, fn) {
@@ -89,7 +91,9 @@ function fight({id = 'rat', source = 'roam', size = 1, roll = .1, motion = false
     accessoryGuard: () => 0, close() {}, hearts() {}, hud() {},
     save() { stats.saves++; }, esc: text => text, frac: value => value,
     equippedWeaponName: () => 'Wooden sword', answerButtons: () => '',
-    shuffled: values => [...values], dice: sides => Math.ceil(sides / 2),
+    shuffled: values => [...values], dice: sides => {if(sides!==20)return Math.ceil(sides/2);stats.conRolls++;return conRoll;},
+    mod: stat => Math.floor(((save.stats?.[stat]??10)-10)/2),
+    loadCombatDice: async () => ({preload(){},present(host,result,config,done){stats.receipts.push(config.outcome);done();}}),
     numberChoices: answer => [answer - 6, answer, answer + 6],
     gainXP(amount) { this.s.xp += amount; },
     wait() { return new Promise(resolve => waits.push(resolve)); },
@@ -100,7 +104,8 @@ function fight({id = 'rat', source = 'roam', size = 1, roll = .1, motion = false
     }
   };
   const context = {MQ: M, document, Math: random, performance: {now: () => now},
-    WillowmereInventory: inventory, WillowmereRatPack: packs, WillowmereBadgeProgress: badges,
+    WillowmereInventory: inventory, WillowmereRatPack: {...packs,create:(...args)=>packs.create(...args,()=>roll)},
+    WillowmereBadgeProgress: badges, WillowmereAlchemy: alchemy,
     matchMedia: () => ({matches: motion}),
     setInterval(fn) { intervals.set(++intervalId, fn); return intervalId; },
     clearInterval: id => intervals.delete(id), setTimeout() {}, clearTimeout() {}};
@@ -335,7 +340,7 @@ test('Shield questions retain the rat sixes family and hound borrowing without a
   }
 });
 
-test('Rat pack practice, target selection and the selected attacker remain intact through a block', async () => {
+test('A pack scratch uses sixes to dodge, then a different rat bites through a missed subtraction block', async () => {
   const h = fight({size: 3}), {M} = h, pack = M.battle.pack;
   M.aimRat('lurker');
   await h.strike();
@@ -346,24 +351,56 @@ test('Rat pack practice, target selection and the selected attacker remain intac
   const enemyHP = pack.members.map(rat => rat.hp);
   await h.strike();
   assert.equal(h.stats.prompts, 1); assert.equal(pack.attackerId, 'runner');
+  assert.match(h.host.innerHTML,/data-defense="dodge" data-attack="scratch"/);
+  assert.match(h.host.innerHTML,/6 × \d+ = \?/);
   M.aimRat('biter');
   assert.equal(pack.targetId, 'lurker', 'taps during defense cannot change the player target');
   assert.equal(pack.attackerId, 'runner', 'the pending counter stays with the same rat');
   await h.answer();
   assert.equal(M.s.hp, 8); assert.equal(pack.targetId, 'lurker');
+  assert(h.stats.animations.includes('hero-dodge'));
   assert.deepEqual(pack.members.map(rat => rat.hp), enemyHP);
   await h.strike();
-  assert.equal(h.stats.prompts, 1); assert.equal(M.s.hp, 6);
+  assert.equal(h.stats.prompts, 2); assert.equal(pack.attackerId, 'biter');
+  assert.match(h.host.innerHTML,/data-defense="block" data-attack="bite"/);
+  const [,left,right]=h.host.innerHTML.match(/(\d+) − (\d+) = \?/);
+  assert(Number(left)%10 < Number(right)%10);
+  await h.answer(false);
+  assert.equal(M.s.hp, 6);
 });
 
-test('A selected rat pack can be won without a prompt when the rats never get an attack', async () => {
+test('A selected rat pack can be won at full health by stopping rushes and defending the rest', async () => {
   const h = fight({size: 3}), {M} = h;
   for (let turn = 0; !M.battleDone && turn < 15; turn++) {
+    const rushing=M.battle.pack.members.find(rat=>rat.id===M.battle.pack.chargeId);
+    if(rushing && rushing.lane==='near')M.aimRat(rushing.id);
     M.answerCombat(M.battle.answer); await h.settle();
+    if(h.panel)await h.answer();
   }
-  assert.equal(h.stats.victories, 1); assert.equal(h.stats.prompts, 0);
+  assert.equal(h.stats.victories, 1);
   assert.equal(h.stats.healthWrites, 0); assert.equal(M.s.hp, 8);
   assert(M.battle.pack.members.every(rat => rat.hp === 0));
+});
+
+test('Only a landed venomous bite rolls CON once and only a failed save poisons the hero',async()=>{
+  for(const [equipped,defended,die,turns] of [[true,true,1,0],[false,true,1,0],[true,false,15,0],[false,false,2,3]]){
+    const h=fight({size:4,save:hero({equipped,level:6,stats:{CON:14}}),conRoll:die}), {M}=h;
+    M.answerCombat(M.battle.answer);await h.settle();
+    assert.equal(M.battle.pack.chargeId,'brute');
+    // Strike another visible rat correctly and the warned bite still happens.
+    M.answerCombat(M.battle.answer);await h.settle();
+    assert.match(h.host.innerHTML,new RegExp('data-defense="'+(equipped?'block':'dodge')+'" data-attack="venom"'));
+    assert.equal(h.stats.conRolls,0);
+    await h.answer(defended);
+    assert.equal(h.stats.conRolls,defended?0:1);
+    assert.equal(M.s.hp,defended?8:6);assert.equal(alchemy.poisonTurns(M.s),turns);
+    if(!defended){
+      assert.deepEqual(h.stats.receipts,[die+' + 2 CON = '+(die+2)+' · '+(turns?'Poisoned':'Resisted')]);
+      assert.match(h.host.innerHTML,/data-con-continue/);
+      h.host.querySelector('[data-con-continue]').click();await new Promise(setImmediate);
+    }
+    assert.equal(M.battle.pack.round,3);
+  }
 });
 
 test('Bellwraith remains a self-contained every-third-hit shield encounter without owned gear', async () => {
