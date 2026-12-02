@@ -81,3 +81,8 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 
 - `combat/victory-purse.svg` is a complete painted tabletop scene inside the battle result. The purse mouth receives the animated coins.
 - `combat/mill-bell-clue.svg` shows the cracked bell on the mill doorstep as a complete story illustration.
+
+## Road-rat battle painting
+
+- `combat/road-rat-v1.svg` is the same 478 × 307 lossless crop used by the road-rat canvas, including the transparent lower-left corner that excludes the neighboring slime. It has transparent surroundings, no terrain or ground shadow, and keeps the original painted edges and attachment position.
+- Only normal road-rat encounters load it in place of the shared foe sheet. Solo and packs use the same picture; the sheet remains the fallback if the crop fails and the primary source for legacy encounters.

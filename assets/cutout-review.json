@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"combat/road-rat-v1.svg","role":"cutout","kind":"character","usage":"Road-rat solo and pack battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Lossless extraction of the existing live crop, with the same transparent corner and no background."}},
     {"path":"garden-roots/art/briar-husk.svg","role":"cutout","kind":"character","usage":"Briar Husk on the west path and in battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the twisted roots, bark, thorns and blossoms. The holes between limbs remain open."}},
     {"path":"garden-roots/art/seedglass-spider.svg","role":"cutout","kind":"character","usage":"Seedglass Spider on the east path and in battle.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the eight legs and glass seed abdomen. Transparent gaps between legs."}},
     {"path":"garden-roots/art/silk-moth.svg","role":"cutout","kind":"character","usage":"Numbered moths that follow the lantern.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated painted wings and body with a clear margin."}},
