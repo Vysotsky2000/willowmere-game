@@ -34,7 +34,8 @@
   if (!window.WillowmereCampaign.canEnter(original,'alchemistWorkshop')){
     location.replace('/village-2d/'); return;
   }
-  if ((!main && !Object.hasOwn(levels,room)) || !state.roomOpen(save,room)){
+  const escapedFromRefuge=room==='refuge'&&progress.beat==='cellar'&&state.bellRetries(save);
+  if ((!main && !Object.hasOwn(levels,room)) || (!escapedFromRefuge&&!state.roomOpen(save,room))){
     location.replace(roomURL('workshop')); return;
   }
   function refresh(s){save = s; progress = state.status(s);}
@@ -102,14 +103,14 @@
   let route = [], destination = null, pointer = null, ready = false, previous = 0, zoom = .55;
   let layers = [], nearest = null, primary = null, lastPersist = 0;
   let queuedAttack = null, readyToCastAt = null, followRetreat = false;
-  let toastUntil = 0, toastText = '';
+  let toastUntil = 0, toastText = '', bellCheck = false, pendingBellSave = null;
   const joystick = window.WillowmereIndoorJoystick.attach($('joystick'),(x,y)=>{if (x || y) cancelRoute();});
   const locationName = main ? 'Alchemist’s Workshop' : scene.name;
   $('room-name').textContent = locationName + (replayMode ? ' · Replay' : '');
   replayButton.textContent = replayMode ? 'Exit replay' : parkedReplay ? 'Resume the chase' : 'Replay the chase';
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
-  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
+  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || bellCheck || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
   function cancelRoute(){route = []; destination = null;}
   function stop(){cancelRoute(); keys.clear(); joystick.reset(); pointer = null;}
   function note(message){toastText = message; toastUntil = performance.now() + 2300;}
@@ -147,7 +148,8 @@
     const draft=replaySave();
     if (state.canResumeReplay(s,draft)){
       const lastRoom=draft.alchemistReplayRoom;
-      const resumeIn=Object.hasOwn(levels,lastRoom) && state.roomOpen(draft,lastRoom) ? lastRoom : 'workshop';
+      const resumeIn=lastRoom==='refuge'&&state.status(draft).beat==='cellar'&&state.bellRetries(draft)?'cellar':
+        Object.hasOwn(levels,lastRoom) && state.roomOpen(draft,lastRoom) ? lastRoom : 'workshop';
       exitingReplay=true;
       location.replace('./?replay=1' + (resumeIn==='workshop'?'':'&room='+resumeIn));
       return;
@@ -173,17 +175,49 @@
     reveal.showSketch({actionLabel:'Go to Garrick’s Cottage',onAction:()=>closeSketch(true),onExplore:()=>closeSketch(false)});
   }
   garden.onclick = openSketch;
+  const bellHandoff={
+    sketchActionLabel:replayMode?'Finish replay':undefined,
+    onHandoff:()=>closeSketch(true),onExplore:()=>closeSketch(false)
+  };
   function openBell(){
     stop();
-    reveal.open({
-      gardenReady:true,
-      sketchActionLabel:replayMode ? 'Finish replay' : undefined,
-      onRescue:()=>change(s=>{
-        if (!state.rescue(s)) return false;
-        if (!replayMode) window.WillowmereBadgeProgress?.story(s,'garden-cartographer');
+    if(pendingBellSave){pendingBellSave();return;}
+    reveal.open({...bellHandoff,onOffer:tryTrust});
+  }
+  function tryTrust(){
+    const initial=read(), attempt=state.bellRetries(initial);
+    if(bellCheck||state.status(initial).beat!=='bell')return;
+    bellCheck=true;
+    const bonus=Math.floor(((Number(initial.stats?.CHA)||10)-10)/2)+(Number(initial.skills?.Diplomacy)||0);
+    function settle(result){
+      const live=read();
+      if(profiles.saveKey()!==key||state.status(live).beat!=='bell'||state.bellRetries(live)!==attempt){
+        bellCheck=false;pendingBellSave=null;refresh(live);if(panel.open)panel.close();return;
+      }
+      const accepted=change(s=>{
+        if(state.bellRetries(s)!==attempt)return false;
+        if(!result.success)return state.failBell(s,attempt);
+        if(!state.rescue(s))return false;
+        if(!replayMode)window.WillowmereBadgeProgress?.story(s,'garden-cartographer');
         return true;
-      }) || ['sketch','done'].includes(state.status(read()).beat),
-      onHandoff:()=>closeSketch(true), onExplore:()=>closeSketch(false)
+      });
+      if(!accepted){
+        pendingBellSave=()=>settle(result);
+        populate('Could not save the check','Try again to keep this roll.');
+        choice('Retry save',pendingBellSave);return;
+      }
+      bellCheck=false;pendingBellSave=null;
+      if(panel.open)panel.close();
+      if(result.success)reveal.showThanks(bellHandoff);
+      else {
+        actors.escape('bell','cellar');followRetreat=actors.busy;
+        note('He bolts! Follow him to the cellar.');
+      }
+    }
+    window.WillowmereSkillChallenge.openQuick({
+      title:'Charisma · Earn his trust',description:'Solve the math to help him trust you.',
+      skillName:'Charisma',skillBonus:bonus,dc:11,labels:['He trusts you','He bolts again'],
+      onComplete:settle,onCancel:()=>{bellCheck=false;canvas.focus({preventScroll:true});}
     });
   }
   function startPuzzle(beat){
@@ -223,7 +257,7 @@
       onStep:(next,blocked)=>change(s=>advance(s,hero=>state.advanceStep(hero,beat,next),blocked)),
       saveWin:blocked=>change(s=>{
         if(!advance(s,hero=>state.solve(hero,beat),blocked))return false;
-        if(!replayMode && window.WillowmereSixWin?.gameMode(location.search))
+        if(!replayMode && !state.bellRetries(s) && window.WillowmereSixWin?.gameMode(location.search))
           streak=window.WillowmereSixWin.record(s,'chase-'+beat,1);
         return true;
       }),
@@ -260,7 +294,7 @@
     if (!panel.open) panel.showModal();
   }
   panel.querySelector('.dismiss').onclick=()=>panel.close();
-  panel.addEventListener('close',()=>canvas.focus({preventScroll:true}));
+  panel.addEventListener('close',()=>{if(pendingBellSave)bellCheck=false;canvas.focus({preventScroll:true});});
   function choice(label,act){
     const button=document.createElement('button'); button.textContent=label; button.onclick=act; $('choices').append(button);
   }
@@ -337,7 +371,9 @@
     let to=parentRoom;
     if (main) to=(beat==='glass'||beat==='catch1')?'glass':beat==='attic'?'attic':'cellar';
     if (room==='cellar' && ['refuge','bell'].includes(beat)) to='refuge';
-    return all.find(p=>p.id===to);
+    const target=all.find(p=>p.id===to);
+    if(target&&room==='refuge'&&beat==='cellar'&&state.bellRetries(save)) return {...target,label:'Follow him to the cellar'};
+    return target;
   }
   function use(p){
     if (!p || blocked() || !ready) return;
@@ -406,7 +442,8 @@
     const showGarden=!!save.story?.alchemistWorkshopComplete && !!save.inventory?.gardenSurveySketch;
     replayButton.hidden=busy || (!replayMode && (!main || !eligible(save)));
     garden.hidden=replayMode || busy || !showGarden || (!main && !(room==='refuge' && progress.beat==='sketch'));
-    const line=puzzles.combat?'':now<toastUntil?toastText:actors.busy?'':text[progress.beat];
+    const rematch=state.bellRetries(save)&&room==='refuge'&&progress.beat==='cellar';
+    const line=puzzles.combat?'':now<toastUntil?toastText:actors.busy?'':rematch?'Follow him to the cellar.':text[progress.beat];
     if (hint.textContent!==line) hint.textContent=line;
   }
   addEventListener('keydown',e=>{

@@ -8,7 +8,7 @@
  const mark=(x,y)=>({x,y});
  const fixed={attic:mark(517,657),cellar:mark(478,502),refuge:mark(515,886)};
  const entrances={glass:mark(122,1137),attic:mark(526,1241),cellar:mark(442,1298),refuge:mark(505,1330)};
- const thresholds={glass:mark(69,1125),attic:mark(526,1391),cellar:mark(235,432)};
+ const thresholds={glass:mark(69,1125),attic:mark(526,1391),cellar:mark(235,432),refuge:mark(505,1416)};
  const cellarDoor=mark(252,491);
  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
  const casts={windup:0,release:1,recoil:2};
@@ -196,6 +196,7 @@
    if(room==='workshop'&&previous==='catch2'){door='attic';p=mainDoor(door);threshold=deep(door);}
    if(room==='attic'&&previous==='attic'){p=entrances.attic;threshold=thresholds.attic;}
    if(room==='cellar'&&previous==='cellar'){door='refuge';p=cellarDoor;threshold=thresholds.cellar;}
+   if(room==='refuge'&&previous==='bell'&&b==='cellar'){p=entrances.refuge;threshold=thresholds.refuge;}
    if(p){spillStart=distance;opening=door||null;openTime=0;start([run(p),doorDelay(door),cross(threshold),{done:()=>{opening=null;settle(b);}}]);return;}
    settle(b);
   }
@@ -211,7 +212,7 @@
    }else if(room==='workshop'&&from==='attic'&&b==='cellar'){
     opening='cellar';openTime=0;spillStart=distance;place(mainDoor('attic'));start([run(mainDoor('cellar')),doorDelay('cellar'),cross(deep('cellar')),{done:()=>{opening=null;settle(b);}}]);
    }else if(from&&b===room&&targets[b]&&doors[room]){
-    place(doors[room]);start([run(targets[b],274),{done:()=>settle(b)}]);
+    place(room==='cellar'&&from==='refuge'?cellarDoor:doors[room]);start([run(targets[b],274),{done:()=>settle(b)}]);
    }
   }
   function alarm(){

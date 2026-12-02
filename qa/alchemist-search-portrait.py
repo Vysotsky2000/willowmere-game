@@ -320,11 +320,41 @@ def play(browser, base, width, height, replay=False):
         beat('bell')
         before = save()
         assert (before['xp'], before['gold']) == purse
-        cue('bell')
         reveal = page.locator('#chase-reveal')
-        button(page, 'Move your torch').tap()
-        expect(reveal).to_contain_text('It was your torch.')
-        button(page, 'Offer your hand').tap()
+        def ring_and_roll(success):
+            cue('bell')
+            button(page, 'Move your torch').tap()
+            expect(reveal).to_contain_text('It was your torch.')
+            button(page, 'Offer your hand').tap()
+            check=page.get_by_role('dialog',name='Charisma · Earn his trust')
+            expect(check).to_be_in_viewport()
+            a,b=map(int,re.findall(r'\d+',check.locator('.wm-quick-equation').inner_text()))
+            page.evaluate("passRoll=>{window.qaBellRandom=Math.random;Math.random=()=>passRoll?.999:.001}",success)
+            check.get_by_role('button',name=str(a*b),exact=True).tap()
+            page.evaluate('Math.random=window.qaBellRandom')
+            expect(check).to_be_hidden()
+        ring_and_roll(False)
+        beat('cellar')
+        assert save()['story']['alchemistBellRetries']==1
+        assert not save().get('inventory',{}).get('gardenSurveySketch') or replay
+        assert (save()['xp'],save()['gold'])==purse
+        streak_before=save().get('sixWinStreak')
+        if width==320:
+            page.reload(wait_until='domcontentloaded')
+            room('refuge')
+            beat('cellar')
+        visit('cellar')
+        fight('cellar')
+        solve('refuge',14)
+        visit('refuge')
+        fight('refuge')
+        expect(puzzle).to_have_attribute('data-step','2')
+        for n in ('4','5'):
+            puzzle.locator(f'[data-digit="{n}"]').tap()
+        beat('bell')
+        assert save().get('sixWinStreak')==streak_before
+        assert (save()['xp'],save()['gold'])==purse
+        ring_and_roll(True)
         expect(reveal).to_contain_text('Thank you.')
         button(page, 'Take the sketch').tap()
         expect(reveal).to_contain_text('Garrick’s Cottage')

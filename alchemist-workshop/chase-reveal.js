@@ -107,14 +107,20 @@
     beat(c,'recognition','','It was your torch.');
     c.canvas.setAttribute('aria-label','The alchemist lowers his last vial and looks at you.');
     button(c,'Offer your hand', () => {
-      if (!c.callbacks.onRescue?.()) {
-        c.line.hidden=false; c.line.textContent='Couldn’t save. Try again.'; return;
-      }
-      c.offered=true;
-      beat(c,'thanks','','You stayed. Thank you.');
-      c.canvas.setAttribute('aria-label','The alchemist sets down his vial and leans towards your open hand.');
-      button(c, 'Take the sketch', () => sketch(c, {actionLabel:c.callbacks.sketchActionLabel,onAction:c.callbacks.onHandoff, onExplore:c.callbacks.onExplore}));
+      const offer=c.callbacks.onOffer;
+      close();offer?.();
     });
+  }
+  function thanks(c) {
+    c.offered=true;
+    beat(c,'thanks','','You stayed. Thank you.');
+    c.canvas.setAttribute('aria-label','The alchemist sets down his vial and leans towards your open hand.');
+    button(c,'Take the sketch',()=>sketch(c,{actionLabel:c.callbacks.sketchActionLabel,onAction:c.callbacks.onHandoff,onExplore:c.callbacks.onExplore}));
+  }
+  function showThanks(callbacks={}) {
+    const c=create(callbacks);
+    prepareArt(c);c.position=1;c.reflected.fill(1);
+    thanks(c);c.raf=requestAnimationFrame(t=>frame(c,t));
   }
   function drawHero(g, x, y, height, face, frame=1) {
     return window.WillowmereAppearance?.draw(g, {x,y,height,face,frame,row:1,fallback:art.hero,grounded:true});
@@ -190,7 +196,8 @@
         beat(c,'unloaded','The picture could not load.');
         button(c,'Try again',()=>{
           for(const id of ['raised','lowered','bell']) if(!ready(art[id])) delete art[id];
-          const callbacks=c.callbacks; close(); open(callbacks);
+          const callbacks=c.callbacks; const saved=c.offered; close();
+          if(saved)showThanks(callbacks);else open(callbacks);
         });
         button(c,'Back to the room',close,true);
       }
@@ -208,13 +215,15 @@
     for(let i=0;i<3;i++) c.reflected[i]+=(c.position-c.reflected[i])*Math.min(1,dt*(8-i*1.35));
     draw(c);
   }
-  function open(callbacks={}) {
-    if(current) return;
-    const c=create(callbacks);
+  function prepareArt(c) {
     loadArt('raised',base+'chase-vial-raised.svg'); loadArt('lowered',base+'chase-vial-lowered.svg');
     loadArt('bell',base+'chase-listening-bell.svg'); loadArt('hand','/tavern/mara-hand.svg');
     loadArt('hero','/assets/hero-walk-painterly-v1.webp');
     c.reflectionCanvas=document.createElement('canvas'); c.reflectionCanvas.width=164; c.reflectionCanvas.height=164;
+  }
+  function open(callbacks={}) {
+    if(current) return;
+    const c=create(callbacks); prepareArt(c);
     beat(c,'bell');
     button(c,'Move your torch', () => { c.torchQueued=true; });
     c.canvas.setAttribute('aria-label','Ilya’s blue bell rings. The alchemist holds still.');
@@ -232,5 +241,5 @@
     c.canvas.addEventListener('pointercancel', ()=>{c.drag=null;});
     ring(); c.raf=requestAnimationFrame(t=>frame(c,t));
   }
-  window.WillowmereChaseReveal=Object.freeze({open,showSketch,get active(){return !!current?.dialog.open;}});
+  window.WillowmereChaseReveal=Object.freeze({open,showThanks,showSketch,get active(){return !!current?.dialog.open;}});
 })();
