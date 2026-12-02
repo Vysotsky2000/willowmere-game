@@ -17,7 +17,7 @@ function mounted(hero){
 test('Already-cured hero can earn Riddlekeeper without being scratched or gaining XP',()=>{
  const hero={story:{healerCatFreed:true},hp:3,xp:2};
  const {host,click}=mounted(hero);
- assert.match(host.innerHTML,/1 \/ 10 earned/);
+ assert.match(host.innerHTML,/1 \/ 14 earned/);
  assert.match(host.innerHTML,/Try Moth’s riddles/);
  click('riddle-start');assert.match(host.innerHTML,/Alden’s notes · 0 \/ 3/);
  click('riddle-answer-1');assert.match(host.innerHTML,/Not quite/);

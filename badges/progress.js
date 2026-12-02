@@ -40,7 +40,13 @@
   {id:'roadwarden',name:'Roadwarden',kind:'Battle',goal:3,description:'Defeat three different kinds of roaming creatures.'},
   {id:'bellbreaker',name:'Bellbreaker',kind:'Battle',goal:3,description:'Block three heavy strikes from the Bellwraith or its echo. Timed or untimed.'},
   {id:sluiceId,name:'Mill Gatekeeper',kind:'Battle',goal:1,description:'Open the water gate beneath the Old Mill.'},
-  {id:riderId,name:'West Trail Rider',kind:'Story',goal:4,description:'Bring all three horses home. Finish the riding lesson.',picture:'/badges/west-trail-rider.svg'}
+  {id:riderId,name:'West Trail Rider',kind:'Story',goal:4,description:'Bring all three horses home. Finish the riding lesson.',picture:'/badges/west-trail-rider.svg'},
+  {id:'village-regular',name:'Village Regular',kind:'Streak',goal:5,localOnly:true,picture:'/badges/village-regular.svg',
+    description:'Light five lanterns in one Monday–Sunday week.'},
+  ...[[3,'Candle Keeper'],[7,'Lantern Bearer'],[14,'Dawn Warden']].map(([goal,name])=>({
+    id:'six-win-'+goal,name,kind:'Streak',goal,picture:'/badges/six-win-'+goal+'.svg',
+    description:'Defeat six enemies a day for '+goal+' days in a row.'
+  }))
  ].map(Object.freeze));
  const ids=new Set(catalog.map(x=>x.id).filter(id=>!milestones.has(id))),storyIds=new Set(['friend-of-moth','garden-cartographer','thread-hunter']);
  const riddleIds=new Set(['bell','whiskers','candle','comb','footprints']);
@@ -60,6 +66,12 @@
  const foundSevens=state=>new Set(factPairs(state).filter(pair=>pair.includes(7)).map(([a,b])=>a===7?b:a));
  const foundTables=state=>new Set(factPairs(state).flat());
  function count(state,id,save){
+  if(id==='village-regular'){
+   if(state.earned.includes(id)||save.sixWinStreak?.regularEarned)return 5;
+   const week=globalThis.WillowmereSixWin?.status(save);
+   return week?.regularEarned?5:week?.weeklyDays||0;
+  }
+  if(id.startsWith('six-win-'))return save.sixWinStreak?.best || 0;
   if(id==='riddlekeeper')return solvedRiddles(save).length;
   if(storyIds.has(id))return Number(state.earned.includes(id));
   if(id==='sevens-scout')return foundSevens(state).size;
@@ -137,7 +149,8 @@
   }
   return update(save,state=>{if(state.earned.includes(id)&&!state.seen.includes(id))state.seen.push(id);});
  }
- function describe(save){
+ // The existing roster consumes the shared view. Local collections opt into local-only medals.
+ function describe(save,includeLocal=false){
   const state=clean(save);migrate(save,state);earned(state,save);
   const earnedMilestones=[...milestones.keys()].filter(id=>{
    const m=milestones.get(id);
@@ -150,7 +163,7 @@
   });
   return {nextReveal:pending[0]||null,pending,
     pinned:state.earned.includes(state.pinned)?state.pinned:earnedMilestones.find(id=>save[milestones.get(id).key]?.pinned===true)||null,
-    items:catalog.map(item=>{
+    items:catalog.filter(item=>includeLocal||!item.localOnly).map(item=>{
      const m=milestones.get(item.id);
      return m?{...item,count:Math.min(item.goal,m.count(save)),earned:earnedMilestones.includes(item.id)}:
       {...item,count:Math.min(item.goal,count(state,item.id,save)),earned:state.earned.includes(item.id)};
