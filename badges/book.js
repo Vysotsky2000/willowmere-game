@@ -190,7 +190,13 @@
     if(save.testKit||!fact)return;
     const [a,b]=fact;
     if(Number(action.slice(7))!==a*b){notice='Not quite. Try the same fact again.';render();return;}
-    const id=practice,result=commit(s=>P.math(s,a,b));
+    const id=practice;
+    let saveFailed=false;
+    const result=commit(s=>P.math(s,a,b),()=>{saveFailed=true;});
+    if(saveFailed){
+     notice='Correct, but it did not save. Tap the answer again.';
+     render();host.querySelector('[data-badge-action="answer-'+(a*b)+'"]')?.focus();return;
+    }
     notice='Correct: '+a+' × '+b+' = '+a*b+'.';
     if(P.describe(result).items.find(x=>x.id===id).earned)practice=null;
     render();
