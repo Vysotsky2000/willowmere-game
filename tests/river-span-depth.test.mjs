@@ -47,6 +47,17 @@ test('the painted river span removes both personal layers and releases the swimm
   }
   assert.deepEqual(probe(1367, 610), [255, 255], 'open upstream water');
   assert.deepEqual(probe(1324, 711), [0, 0], 'opaque deck');
+  swim.drawSwimmer=ink=>{
+    // Deliberately draw separate sleeves, not the world walking sprite.
+    ink.fillStyle='blue';
+    ink.fillRect(hero.x-16,hero.y-30,24,4);
+    return true;
+  };
+  assert.deepEqual(probe(1367,610),[255,255],'animated swimmer in open water');
+  assert.deepEqual(probe(1324,711),[0,0],'painted span masks the animated swimmer and its wake');
+  assert.deepEqual(probe(1242,754),[255,255],'animated swimmer visible through the opening');
+  delete swim.drawSwimmer;
+
   assert.equal(depth.torchVisibility(1324, 680, hero, swim), 0);
   assert.deepEqual(probe(1242, 754), [255, 255], 'through the opening');
   assert.deepEqual(probe(1164, 801), [255, 255], 'in front of the west pier');

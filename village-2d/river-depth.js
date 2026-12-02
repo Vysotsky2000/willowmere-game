@@ -51,12 +51,14 @@
   }
 
   function drawBodyAndWake(g, hero, now, drawHero, swim) {
-    g.save();
-    g.beginPath();
-    g.rect(hero.x - 45, hero.y - 71, 90, 59);
-    g.clip();
-    drawHero(g, now);
-    g.restore();
+    if(!swim.drawSwimmer?.(g,now)){
+      g.save();
+      g.beginPath();
+      g.rect(hero.x - 45, hero.y - 71, 90, 59);
+      g.clip();
+      drawHero(g, now);
+      g.restore();
+    }
     swim.draw(g, now);
   }
 

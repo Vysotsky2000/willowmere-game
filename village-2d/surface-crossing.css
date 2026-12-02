@@ -5,6 +5,8 @@
 .wm-swim-bank{position:absolute;inset:0;background:center center/cover url("./surface-bank-v1.svg");transform:scale(calc(1 + var(--swim-progress,0)*.37));transform-origin:68% 16%;transition:transform .6s ease}
 .wm-swim-viewport::after{content:"";position:absolute;inset:0;background:linear-gradient(#07182086 1%,transparent 18%,transparent 56%,#071921d6);pointer-events:none}
 .wm-swim-hero{position:absolute;width:min(62%,300px);height:24%;top:calc(39% - var(--swim-progress,0)*17%);left:calc(50% + var(--swim-progress,0)*21%);transform:translateX(-50%) scale(calc(1 - var(--swim-progress,0)*.53));background:center center/contain no-repeat url("./surface-swimmer-v1.svg");mask-image:linear-gradient(black 68%,transparent 96%);transition:top .52s ease,left .52s ease,transform .55s ease;filter:saturate(.8) brightness(.86)}
+.wm-swim-strokes{display:block;width:100%;height:100%}
+.wm-swim-hero[data-painted-arms]{background:none}
 .wm-swim-wake{position:absolute;width:66%;height:13%;left:calc(17% + var(--swim-progress,0)*21%);top:calc(48% - var(--swim-progress,0)*20%);pointer-events:none;transition:top .52s ease,left .52s ease;}
 .wm-swim-top,.wm-swim-bottom{position:absolute;left:10px;right:10px;padding:12px;border:1px solid #a8895e;border-radius:14px;background:#102128ed;color:#f8e6c2}
 .wm-swim-top{top:calc(9px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:8px}
