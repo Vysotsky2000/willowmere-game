@@ -185,9 +185,9 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=road-finds1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=alchemy-rank1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=road-finds1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
-<link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=daily-hunt1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
+<link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
 <script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=daily-hunt1"></script><script src="/village-campaign.js?v=alchemist-chase1"></script>
   <script src="/indoor-joystick.js"></script>
@@ -199,7 +199,7 @@
   <script src="/west-forest/herd-state.js"></script>
   <script src="/west-forest/woodland-travel.js"></script>
   <script src="./woodland-foliage.js?v=south-home1"></script>
-  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=more-math1"></script>
+  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -439,7 +439,10 @@
         if(save?.story?.candlegrinSeen&&!save?.story?.candlegrinDefeated&&Math.random()<.07)foe='candlegrin';
         const target=pacing.jobTarget(save);
         if(target)foe=target;
-        else if(forest.zoneAt(hero))foe=forest.foeForLevel(Number(save?.level)||1);
+        else{
+          const woods=forest.zoneAt(hero);
+          if(woods)foe=pacing.lateRatGround(save,woods.id)&&Math.random()<.30?'rat':forest.foeForLevel(Number(save?.level)||1);
+        }
       }catch(e){}
       return foe;
     }
@@ -451,9 +454,9 @@
       const campaignRoad=naturalRoad&&destination?.campaignId?{id:destination.campaignId,save:saveKey}:null;
       clearPausedCampaignRoad();
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
-      toast(trailSize===2?'Two rats leap onto the lane!':'Something rustles in the dark…');
+      toast(trailSize>1?['','','Two rats','Three rats','Four rats'][trailSize]+' spring from the shadows!':'Something rustles in the dark…');
       document.body.classList.add('encountering');
-      let foe=typeof forcedFoe==='string'?forcedFoe:trailSize===2?'rat':hunt?.foe||encounterFoe();
+      let foe=typeof forcedFoe==='string'?forcedFoe:trailSize>1?'rat':hunt?.foe||encounterFoe();
       const zone=forest.zoneAt(hero);
       const biome=zone&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest&villageForestZone='+encodeURIComponent(zone.id):'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
@@ -471,7 +474,7 @@
             const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
             const natural=typeof forcedFoe!=='string';
             const state=readProgress();
-            const pack=hunt?trailSize:trailSize&&natural&&pacing.canTrackRatPacks(state)?trailSize:pacing.ratPackSize(state,foe,natural);
+            const pack=hunt?trailSize:trailSize&&natural&&pacing.canTrackRatPacks(state)?trailSize:pacing.ratPackSize(state,foe,natural,Math.random,zone?.id);
             if(pack>1)foe='rat';
             const ticket=[saveKey,foe,token,natural];
             if(pack>1)ticket.push(pack);
@@ -997,6 +1000,7 @@
       if(action==='find-battles'){followHuntingLane();return;}
       if(action==='battle-now'){startPracticeBattle();return;}
       if(action==='track-rat-packs'){followRatTracks();return;}
+      if(action==='track-hushwood-rats'){followRatTracks(true);return;}
       if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){followMillRoad();return;}
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
@@ -1038,7 +1042,9 @@
         if(!here||state.testKit)return;
         window.WillowmereInventory.changeIngredient(state,item,1);
         const label={wildMint:'Wild mint',chamomile:'Chamomile',burdockRoot:'Burdock root',gardenVegetables:'Garden vegetables'}[item];
-        closeSheet();toast(saveProgress(state)?label+' gathered.':'Couldn’t save the harvest.',2700);return;
+        const samples=state.alchemy?.antidoteQuest==='gathering' && ['wildMint','chamomile'].includes(item);
+        const ready=samples && ['wildMint','chamomile'].every(id=>window.WillowmereInventory.ingredientCount(state,id)>0);
+        closeSheet();toast(saveProgress(state)?(ready?'Both herbs found. Return to the Alchemist’s bench.':label+' gathered.'):'Couldn’t save the harvest.',ready?4200:2700);return;
       }
       if(action==='forest-camp-search'){searchForestCamp();return;}
       if(action==='forest-nest-offer'){offerToForestCrow();return;}
@@ -2245,21 +2251,24 @@
       route=trip.path;destination={...trip.goal,ratTracks:true,dailyHunt:{...trip.hunt,day:state.day}};
       message.textContent='Following the western lane…';
     }
-    function followRatTracks(){
-      if(developerMode||encounter.pending||!pacing.canTrackRatPacks(readProgress()))return;
+    function followRatTracks(hushwood=false){
+      const state=readProgress();
+      if(developerMode||encounter.pending||!pacing.canTrackRatPacks(state)||
+          (hushwood&&!pacing.lateRatGround(state,'southern-hushwood')))return;
       const hint=document.querySelector('#rat-tracks-status');
       if(roadFollower.isActive()){
         hint.textContent='Escape the Night Witness first, then follow the rat tracks.';return;
       }
       // Always walk a stretch of real road, including when hunting again from the junction.
-      const goal=ratTrackGoal();
+      const camp=forest.campsite;
+      const goal=hushwood?(Math.hypot(hero.x-camp.x,hero.y-camp.y)<35?{x:483,y:949}:camp):ratTrackGoal();
       const planned=planMapWalk(goal);
       if(!planned){
         hint.textContent='Walk onto the nearest road, then tap Track rat packs again.';
         return;
       }
       closeSheet();route=planned;destination={...goal,ratTracks:true};
-      message.textContent='Following rat tracks on the western lane…';
+      message.textContent=hushwood?'Following deep claw marks into Hushwood…':'Following rat tracks on the western lane…';
       toast('Follow the tracks. Move the thumbstick to stop.');
     }
     function onWesternLane(){
@@ -2444,7 +2453,8 @@
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
           (guideToStable?stableButton:missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):millButton):'')+'</section>'+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
-        (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button></div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
+        (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button>'+
+          (pacing.lateRatGround(state,'southern-hushwood')?'<button type="button" data-sheet-action="track-hushwood-rats">Track a large pack · Hushwood</button>':'')+'</div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
@@ -3872,7 +3882,7 @@
           if(state.day===hunt.day&&window.WillowmereHunt.offer(save,state)?.id===hunt.id)
             launchEncounter(undefined,hunt.id==='sixes'?2:1,hunt);
           else{cancelWalk();showCharacter();}
-        }else if(atTracks)launchEncounter(undefined,2);
+        }else if(atTracks)launchEncounter(undefined,pacing.trackedPackSize(livedState,forest.zoneAt(hero)?.id));
         else if(!destination?.ratTracks){
           const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
           encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);

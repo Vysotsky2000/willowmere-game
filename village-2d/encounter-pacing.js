@@ -33,22 +33,35 @@
     const target=jobTarget(s);
     return target&&target!=='rat'&&!(Number(s.jobProgress)>=1)?1:2;
   }
-  // A group replaces the drawn foe with road rats. A solo keeps the drawn species.
-  function ratPackSize(s,foe,natural,random=Math.random){
+  function lateRatGround(s,zone){
+    return Number(s?.level)>=5&&(zone==='southern-hushwood'||zone==='east-bank-trees');
+  }
+  function trackedPackSize(s,zone,random=Math.random){
+    if(!canTrackRatPacks(s))return 1;
+    if(lateRatGround(s,zone))return random()<.30?3:4;
+    if(Number(s.level)>=3&&s.shopOwned?.shortbow)return random()<.40?2:3;
+    return 2;
+  }
+  // Only an eligible natural encounter or an explicit hunt spends a pack roll.
+  function ratPackSize(s,foe,natural,random=Math.random,zone=''){
     if(!natural||!canTrackRatPacks(s))return 1;
     if(foe!=='rat'){
       if(foe!==jobTarget(s)||!foe)return 1;
       const roll=random();
-      return roll<.90?1:roll<.975?2:3;
+      if(roll<.90)return 1;
+      return Number(s.level)>=3&&roll>=.95?3:2;
     }
     const roll=random();
-    return roll<.60?1:roll<.90?2:3;
+    if(lateRatGround(s,zone))return roll<.10?1:roll<.27?2:roll<.57?3:4;
+    if(Number(s.level)>=5)return roll<.17?1:roll<.42?2:3;
+    if(Number(s.level)>=3)return roll<.27?1:roll<.57?2:3;
+    return roll<.60?1:2;
   }
   // Consume only the pack part of the village ticket. The existing adventure
   // proof still belongs to the victory/loot path. Refresh or Forward cannot
   // start the same pack again and pay out a second time.
   function takeRatPack(storage,saveKey,foe,token,size){
-    if(foe!=='rat'||!token||(size!=='2'&&size!=='3'))return 0;
+    if(foe!=='rat'||!token||!['2','3','4'].includes(size))return 0;
     try{
       const key='willowmere-first-battle-origin';
       const ticket=JSON.parse(storage.getItem(key));
@@ -77,7 +90,7 @@
     }
     return peak;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
