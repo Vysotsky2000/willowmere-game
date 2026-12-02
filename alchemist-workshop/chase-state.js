@@ -9,6 +9,17 @@
     const step = stored.beat === 'refuge' && Number.isInteger(stored.step) ? Math.min(2, Math.max(0, stored.step)) : 0;
     return {beat:stored.beat, step};
   }
+  function bellRetries(save){
+    const value=save?.story?.alchemistBellRetries;
+    return Number.isSafeInteger(value)&&value>0?value:0;
+  }
+  function failBell(save,attempt){
+    if(status(save).beat!=='bell'||bellRetries(save)!==attempt)return false;
+    save.story.alchemistBellRetries=Math.min(Number.MAX_SAFE_INTEGER,attempt+1);
+    // Previous potion splashes and wards do not belong to the rematch.
+    delete save.potionGuard;
+    return put(save,'cellar');
+  }
   function canReplay(save){
     return !!(save?.story?.alchemistWorkshopComplete || save?.story?.alchemistSearch?.rescued);
   }
@@ -18,6 +29,7 @@
     // be independent even when an existing object is passed by a caller.
     const draft = structuredClone(save);
     draft.story.alchemistChase = {beat:'glass',step:0};
+    delete draft.story.alchemistBellRetries;
     draft.story.alchemistSearch = {started:false,clues:0,rescued:false};
     delete draft.alchemistWorkshopPosition;
     delete draft.potionGuard;
@@ -39,7 +51,7 @@
   function solve(save,expected){
     const {beat,step} = status(save), index = beats.indexOf(expected);
     if (beat !== expected || index < 0 || index >= beats.indexOf('bell') || (beat === 'refuge' && step !== 2)) return false;
-    return put(save, beats[index+1]);
+    return put(save, beats[index+1],expected==='cellar'&&bellRetries(save)?2:0);
   }
   function roomOpen(save,room){
     const index = beats.indexOf(status(save).beat);
@@ -48,6 +60,7 @@
   function rescue(save){
     if (status(save).beat !== 'bell' || save.story?.alchemistSearch?.rescued) return false;
     put(save,'sketch');
+    delete save.story.alchemistBellRetries;
     delete save.potionGuard;
     save.story.alchemistSearch = {...save.story.alchemistSearch, started:true, clues:1023, rescued:true};
     // Distinguish the old bench-only unlock from the new independent bench puzzle.
@@ -71,7 +84,7 @@
     return true;
   }
   function dismissSketch(save){return status(save).beat === 'sketch' && put(save,'done');}
-  const api = Object.freeze({status,solve,advanceStep,rescue,recoverSketch,dismissSketch,roomOpen,canReplay,createReplay,canResumeReplay});
+  const api = Object.freeze({status,solve,advanceStep,bellRetries,failBell,rescue,recoverSketch,dismissSketch,roomOpen,canReplay,createReplay,canResumeReplay});
   if (typeof module === 'object' && module.exports) module.exports = api;
   root.WillowmereChaseState = api;
 })(globalThis);
