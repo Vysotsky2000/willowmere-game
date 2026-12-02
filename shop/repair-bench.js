@@ -304,6 +304,13 @@
 
     function end(handoff) {
       if (finished || (handoff && !complete())) return;
+      const afterSave = handoff ? onComplete?.() : null;
+      if (afterSave === false) {
+        instruction.textContent = 'Could not save the repair. Try again.';
+        finish.textContent = 'Try saving again';
+        finish.focus({preventScroll: true});
+        return;
+      }
       finished = true;
       clearDrag();
       dialog.close();
@@ -312,7 +319,7 @@
       if (priorFocus?.isConnected && !priorFocus.hidden) priorFocus.focus({preventScroll: true});
       if (handoff) {
         if (mail) ringMetal([[436, .038, .9], [691, .012, .58], [1035, .007, .42]], .18);
-        onComplete?.();
+        if (typeof afterSave === 'function') afterSave();
       } else onClose?.();
     }
 
