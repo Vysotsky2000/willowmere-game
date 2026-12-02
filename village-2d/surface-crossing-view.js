@@ -9,7 +9,7 @@
     const panel=document.createElement('dialog');
     panel.className='wm-surface-crossing';
     panel.setAttribute('aria-label','Swim downstream');
-    panel.innerHTML='<div class="wm-swim-viewport"><div class="wm-swim-bank" aria-hidden="true"></div><div class="wm-swim-hero" aria-hidden="true"></div><canvas class="wm-swim-wake" aria-hidden="true"></canvas></div>'+
+    panel.innerHTML='<div class="wm-swim-viewport"><div class="wm-swim-bank" aria-hidden="true"></div><div class="wm-swim-hero" aria-hidden="true"><canvas class="wm-swim-strokes"></canvas></div><canvas class="wm-swim-wake" aria-hidden="true"></canvas></div>'+
       '<div class="wm-swim-top"><strong>Swim downstream</strong><button type="button" data-swim-exit>Back to bank</button></div>'+
       '<div class="wm-swim-bottom"><p data-swim-label></p><div class="wm-swim-question"><strong data-swim-prompt></strong><span data-swim-clock></span></div>'+
       '<div data-swim-choices></div><button type="button" data-swim-untimed aria-pressed="false">Untimed: Off</button><span class="wm-swim-feedback" aria-live="polite"></span></div>';
@@ -17,6 +17,9 @@
     const choices=$('[data-swim-choices]'),clock=$('[data-swim-clock]'), label=$('[data-swim-label]'),prompt=$('[data-swim-prompt]'),timing=$('[data-swim-untimed]');
     let ended=false,frame=0,last=0,animation=null,finish=0,clockText='',pulseAt=0,pulse='';
     const wake=$('.wm-swim-wake'),g=wake.getContext('2d');
+    const strokes=$('.wm-swim-strokes'),arms=strokes.getContext('2d');
+    let armTime=0;
+    let stoppedPose=false;
     const still=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     panel.dataset.arch=String(throughArch);
     panel.dataset.swimForm=rank>=4&&throughArch?'tuck':rank>=2?'streamline':'wade';
@@ -104,6 +107,25 @@
         }
       }
     }
+    function paintArms(now){
+      if(!arms)return;
+      const w=strokes.clientWidth,h=strokes.clientHeight;
+      if(!w||!h)return;
+      const r=Math.min(root.devicePixelRatio||1,2);
+      const width=Math.round(w*r),height=Math.round(h*r);
+      const resized=strokes.width!==width||strokes.height!==height;
+      const phase=model.view().phase;
+      const stopped=still||phase==='landed'||phase==='returned';
+      if(stopped&&stoppedPose&&!resized)return;
+      if(resized){strokes.width=width;strokes.height=height;}
+      arms.setTransform(r,0,0,r,0,0);arms.clearRect(0,0,w,h);
+      const size=Math.min(w*.92,h*1.72);
+      const elapsed=now-pulseAt;
+      const power=pulse==='strong'&&elapsed>=0&&elapsed<560?1-elapsed/560:0;
+      const ready=root.WillowmereSurfaceStrokes?.draw(arms,(w-size)/2,(h-size/2)/2,size,armTime,{still:stopped,power});
+      if(ready)strokes.parentElement.dataset.paintedArms='';
+      stoppedPose=!!ready&&stopped;
+    }
     function visibility(){last=0;}
     function step(now){
       if(ended)return;
@@ -117,7 +139,10 @@
           if(index>=0)(choices.children[index]||choices.firstElementChild)?.focus({preventScroll:true});
         }else updateClock(model.view());
       }
-      if(!document.hidden)paintWater(now);
+      if(!document.hidden){
+        if(last)armTime+=Math.min(80,now-last);
+        paintArms(now);paintWater(now);
+      }
       last=now;frame=requestAnimationFrame(step);
     }
     panel.addEventListener('click',e=>{

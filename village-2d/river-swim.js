@@ -72,6 +72,18 @@
       }
       return true;
     }
+    function drawSwimmer(g,now){
+      if(!swim||swim.wet<.28)return false;
+      const art=window.WillowmereSurfaceStrokes;
+      if(!art)return false;
+      const size=54,still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      g.save();g.translate(hero.x,hero.y-11);
+      // A tiny tilt follows the river without flipping the limb silhouette.
+      g.rotate(-swim.dx*.22);
+      const drawn=art.draw(g,-size/2,-size*.49,size,now,{still});
+      g.restore();
+      return drawn;
+    }
     function draw(g,now){
       if(!swim||swim.wet<.002)return;
       const {dx,dy,wet}=swim;
@@ -109,7 +121,7 @@
       }
       g.restore();
     }
-    return {entryAt,begin,tick,draw,isActive:()=>!!swim,status:()=>swim?{index:swim.index,throughArch:entries[swim.index].throughArch,remaining:swim.route.length}:null};
+    return {entryAt,begin,tick,draw,drawSwimmer,isActive:()=>!!swim,status:()=>swim?{index:swim.index,throughArch:entries[swim.index].throughArch,remaining:swim.route.length}:null};
   }
   window.WillowmereRiverSwim={create,entries,current};
 })();
