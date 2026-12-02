@@ -75,3 +75,31 @@ test('Alchemy training makes two Mending and then Frostward bottles for one ingr
     }
   }
 });
+
+test('Antidote requires the trusted herb quest and a paid pour, even before the Mending lesson',()=>{
+  const s=saved();
+  delete s.inventory.chamomile;
+  assert.equal(A.requestAntidote({...s,testKit:true}),false);
+  assert.equal(A.requestAntidote({...s,story:{}}),false);
+  assert.equal(A.batch(s,'antidote'),null);
+  assert(A.requestAntidote(s));
+  assert.equal(A.learnAntidote(s),false);
+  s.inventory.chamomile=true;
+  const herbs=structuredClone(s.inventory);
+  assert(A.learnAntidote(s));assert.equal(A.learnAntidote(s),false);
+  const offer=A.batch(s,'antidote');
+  assert.equal(A.brew(s,offer,offer.answer+1),false);
+  assert.deepEqual(s.inventory,herbs);
+  assert(A.brew(s,offer,offer.answer));
+  assert.equal(A.brew(s,offer,offer.answer),false);
+  assert.equal(s.inventory.wildMint,undefined);assert.equal(s.inventory.chamomile,undefined);
+  assert.equal(A.count(s,'antidote'),1);
+  assert(A.batch(s,'mending').guided);
+  assert.equal(A.drink(s,'antidote'),false);
+  assert(A.poison(s));assert(!A.poison(s));assert(A.tickPoison(s));
+  assert(!A.poison(s));assert.equal(A.poisonTurns(s),2);
+  const loaded=JSON.parse(JSON.stringify(s)), bitten=loaded.hp;
+  assert(A.drink(loaded,'antidote'));assert.equal(loaded.hp,bitten);
+  assert.equal(A.count(loaded,'antidote'),0);assert(!A.tickPoison(loaded));
+  assert.equal(A.poisonTurns(loaded),0);
+});

@@ -113,7 +113,7 @@ test('The arrival note names the actual map button before the first win and the 
 
 test('Only eligible natural encounters roll a pack. A first or scripted fight never changes size',()=>{
  const hero={story:{firstBattleLootClaimed:true}};
- for(const [roll,count] of [[0,1],[.5999,1],[.6,2],[.8999,2],[.9,3],[.9999,3]]){
+ for(const [roll,count] of [[0,1],[.5999,1],[.6,2],[.9999,2]]){
   assert.equal(pacing.ratPackSize(hero,'rat',true,()=>roll),count);
  }
  const noRoll=()=>{throw new Error('Ineligible encounter rolled for a pack');};
@@ -122,7 +122,25 @@ test('Only eligible natural encounters roll a pack. A first or scripted fight ne
   [{...hero,testKit:true},'rat',true],[{...hero,testKit:true,activeJob:2,questStage:2},'beetle',true],
   [hero,'rat',false],[hero,'cellar-rats',true],[hero,'rat-duke',true],[hero,'ink-wraith',true]
  ])assert.equal(pacing.ratPackSize(s,id,natural,noRoll),1);
- assert.equal(pacing.ratPackSize({inventory:{healerCottageMap:true,lockpickTools:true}},'rat',true,()=>.9),3);
+ assert.equal(pacing.ratPackSize({inventory:{healerCottageMap:true,lockpickTools:true}},'rat',true,()=>.9),2);
+});
+
+test('trios grow common with experience and four rats only roam the late hunting grounds',()=>{
+ const chances=(level,zone)=>{
+  const counts=[0,0,0,0],hero={level,roamWins:1};
+  for(let i=0;i<100;i++)counts[pacing.ratPackSize(hero,'rat',true,()=>(i+.5)/100,zone)-1]++;
+  return counts;
+ };
+ assert.deepEqual(chances(2,'southern-hushwood'),[60,40,0,0]);
+ assert.deepEqual(chances(3,''),[27,30,43,0]);
+ for(const zone of ['', 'western-thicket','north-pines'])assert.deepEqual(chances(6,zone),[17,25,58,0]);
+ for(const zone of ['southern-hushwood','east-bank-trees']){
+  assert.deepEqual(chances(6,zone),[10,17,30,43]);
+  const late={level:5,roamWins:1,shopOwned:{shortbow:true}};
+  assert.equal(pacing.trackedPackSize(late,zone,()=>.29),3);
+  assert.equal(pacing.trackedPackSize(late,zone,()=>.30),4);
+  assert.equal(pacing.trackedPackSize({...late,testKit:true},zone,()=>.99),1);
+ }
 });
 
 test('Western tracks recognize a normal win on old saves and prioritize unfinished non-rat contracts',()=>{
@@ -171,11 +189,14 @@ test('A matching encounter launches its pack once and leaves the original victor
  assert.equal(take('hero-slot-1','rat','walk-1','3'),3);
  assert.deepEqual(JSON.parse(storage.value),ticket.slice(0,4));
  assert.equal(take('hero-slot-1','rat','walk-1','3'),0);
+ storage.value=JSON.stringify([...ticket.slice(0,4),4]);
+ assert.equal(take('hero-slot-1','rat','walk-1','4'),4);
+ assert.equal(take('hero-slot-1','rat','walk-1','4'),0);
 });
 
-test('notice-board hunts keep their contract target and leave room for both pack sizes',()=>{
- for(const [stage,foe,expected] of [[0,'slime',[360,30,10]],[1,'rat',[240,120,40]],[2,'beetle',[360,30,10]]]){
-  const s={story:{firstBattleLootClaimed:true},activeJob:stage,questStage:stage};
+test('notice-board hunts keep their contract target and leave room for experienced packs',()=>{
+ for(const [stage,foe,expected] of [[0,'slime',[360,20,20]],[1,'rat',[108,120,172]],[2,'beetle',[360,20,20]]]){
+  const s={level:3,story:{firstBattleLootClaimed:true},activeJob:stage,questStage:stage};
   assert.equal(pacing.jobTarget(s),foe);
   const counts=[0,0,0];
   for(let i=0;i<400;i++)counts[pacing.ratPackSize(s,foe,true,()=>(i+.5)/400)-1]++;

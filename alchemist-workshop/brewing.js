@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const A = window.WillowmereAlchemy;
-  function open({key,read,change}){
+  function open({key,read,change},recipe){
     if (!A.trusted(read()) || document.querySelector('.brew-book')) return;
     const dialog = document.createElement('dialog');
     dialog.className = 'brew-book';
@@ -22,39 +22,78 @@
       container.append(b);
       return b;
     }
+    function herb(id){
+      return '<i class="brew-herb" aria-hidden="true" style="background-position:'+A.ingredients[id].tile*50+'% center"></i>';
+    }
+    function antidoteQuest(){
+      const s = read(), stage = s.alchemy?.antidoteQuest;
+      if (!A.trusted(s)){dialog.close();return;}
+      if (stage === 'learned'){
+        const batch = A.batch(s,'antidote');
+        if (!A.unavailable(s,batch)){mix('antidote');return;}
+      }
+      const page = frame('Antidote recipe'), ready = A.hasAntidoteHerbs(s);
+      page.innerHTML = '<div class="brew-master"><img src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><p>“A rat bite? Bring me mint and chamomile.”</p></div>'+
+        '<figure class="brew-camp"><img src="/assets/forest-battle-clearing-v1.svg" alt="A clearing among the forest firs"><figcaption>Search the campsite in the southern woods.</figcaption></figure>'+
+        '<div class="brew-samples">'+['wildMint','chamomile'].map(id=>{
+          const held = window.WillowmereInventory.ingredientCount(s,id) > 0;
+          return '<span>'+herb(id)+'<strong>'+A.ingredients[id].name+'</strong><b>'+Number(held)+'/1</b></span>';
+        }).join('')+'</div>';
+      if (!stage){
+        button(page,'Gather the herbs',()=>{
+          if (change(A.requestAntidote)) antidoteQuest();
+        },'brew-primary');
+      } else if (stage === 'gathering' && ready){
+        button(page,'Show him the herbs',()=>{
+          if (change(A.learnAntidote)) mix('antidote',true);
+          else antidoteQuest();
+        },'brew-primary');
+      } else {
+        const hint = document.createElement('p');
+        hint.textContent = 'Bring one of each back to this bench.';
+        page.append(hint);
+        button(page,'Leave the bench',()=>dialog.close());
+      }
+    }
     function menu(){
       const s = read();
       if (!A.trusted(s)){dialog.close();return;}
       if (!s.alchemy?.taught){mix('mending');return;}
       const page = frame('Brew a potion');
       for (const [id,r] of Object.entries(A.recipes)){
+        if (id === 'antidote' && s.alchemy?.antidoteQuest !== 'learned'){
+          button(page,s.alchemy?.antidoteQuest?'Antidote · Show the herbs':'Ask about an antidote',antidoteQuest,'brew-recipe');
+          continue;
+        }
         const offer = A.batch(s,id), ingredient = A.ingredients[r.need], missing = A.unavailable(s,offer);
         const b = button(page,'',()=>mix(id),'brew-recipe');
         b.disabled = !!missing;
-        b.innerHTML = '<img alt="" src="./chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><span><strong>'+r.name+'</strong><small>'+r.effect+(offer.bottles>1?' · Makes 2 bottles':'')+'</small><em><i class="brew-herb" aria-hidden="true" style="background-position:'+ingredient.tile*50+'% center"></i>'+(missing || '1 '+ingredient.name.toLowerCase())+'</em></span>';
+        const herbList = r.second ? ingredient.name+' + '+A.ingredients[r.second].name.toLowerCase() : '1 '+ingredient.name.toLowerCase();
+        b.innerHTML = '<img alt="" src="./chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><span><strong>'+r.name+'</strong><small>'+r.effect+(offer.bottles>1?' · Makes 2 bottles':'')+'</small><em>'+herb(r.need)+(missing || herbList)+'</em></span>';
       }
     }
     function measure(label,value,cls){
       return '<div class="brew-measure '+cls+'"><span class="brew-glass"><i></i></span><strong>'+value+'</strong><small>'+label+'</small></div>';
     }
-    function mix(id){
+    function mix(id,justLearned=false){
       const b = A.batch(read(),id);
       if (!b || A.unavailable(read(),b)){menu();return;}
       const r = A.recipes[id], page = frame(r.name);
+      const antidote = id === 'antidote';
       let pouring = false;
       const active = () => dialog.open && page.isConnected;
-      const words = b.guided?'“I’ll bring both extracts. You finish the vial.”':
+      const words = antidote?'“Pour mint into the chamomile, up to the mark.”':b.guided?'“I’ll bring both extracts. You finish the vial.”':
         b.divided?'“An equal share for every vial.”':'“Bring the two extracts up to the mark.”';
       page.innerHTML = '<div class="brew-master"><img src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><p>'+words+'</p></div>'+
-        '<div class="brew-bench" data-stage="ready" style="--brew-hue:'+r.hue+'deg">'+
-        measure(b.divided?'Extract':'First extract',(b.divided?b.target:b.first)+' mL','first')+
-        (b.divided?'<div class="brew-measure"><span class="brew-set">'+ '<img alt="" src="./chase-flask.svg">'.repeat(b.first)+'</span><strong>'+b.first+'</strong><small>Equal vials</small></div>':measure('Your pour','? mL','second'))+
+        '<div class="brew-bench'+(antidote?' brew-antidote':'')+'" data-stage="ready" style="--brew-hue:'+r.hue+'deg;--first-level:'+(b.first/b.target*100)+'%">'+
+        measure(antidote?'Chamomile':b.divided?'Extract':'First extract',(b.divided?b.target:b.first)+' mL','first')+
+        (b.divided?'<div class="brew-measure"><span class="brew-set">'+ '<img alt="" src="./chase-flask.svg">'.repeat(b.first)+'</span><strong>'+b.first+'</strong><small>Equal vials</small></div>':measure(antidote?'Wild mint':'Your pour','? mL','second'))+
         '<div class="brew-finished"><span class="brew-output'+(b.bottles>1?' is-double':'')+'">'+
         '<span class="brew-bottle"><span class="brew-vial"><i></i></span><img src="./chase-flask.svg" alt=""></span>'+
         (b.bottles>1?'<img class="brew-extra-bottle" src="./chase-flask.svg" alt="">':'')+
-        '</span><small class="brew-output-label">Your vial</small></div></div>'+
+        '</span><small class="brew-output-label">'+(antidote?'64 mL mark':'Your vial')+'</small></div></div>'+
         '<p class="brew-question">'+(b.divided?'Share '+b.target+' mL among '+b.first+' vials. How much in each?':'Make '+b.target+' mL. How much more?')+'</p>'+
-        '<div class="brew-amounts"></div><p class="brew-feedback" role="status">'+(b.guided?'First batch · on the house':'Choose your pour.')+'</p>';
+        '<div class="brew-amounts"></div><p class="brew-feedback" role="status">'+(justLearned?'Antidote recipe learned.':b.guided?'First batch · on the house':'Choose your pour.')+'</p>';
       const bench = page.querySelector('.brew-bench'), feedback = page.querySelector('.brew-feedback');
       for (const n of b.choices) button(page.querySelector('.brew-amounts'),n+' mL',async()=>{
         if (pouring || !active()) return;
@@ -83,9 +122,10 @@
         button(page.querySelector('.brew-amounts'),'Back to recipes',menu);
       });
       if (!b.guided) button(page,'‹ Recipes',menu,'brew-return');
+      else button(page,read().alchemy?.antidoteQuest === 'learned'?'Brew Antidote':'Antidote recipe',antidoteQuest,'brew-return');
     }
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-    menu();
+    if (recipe === 'antidote') antidoteQuest(); else menu();
     dialog.showModal();
   }
   window.WillowmereBrewing = {open};

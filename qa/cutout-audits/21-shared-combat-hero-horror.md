@@ -85,4 +85,6 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 ## Road-rat battle painting
 
 - `combat/road-rat-v1.svg` is the same 478 × 307 lossless crop used by the road-rat canvas, including the transparent lower-left corner that excludes the neighboring slime. It has transparent surroundings, no terrain or ground shadow, and keeps the original painted edges and attachment position.
-- Only normal road-rat encounters load it in place of the shared foe sheet. Solo and packs use the same picture; the sheet remains the fallback if the crop fails and the primary source for legacy encounters.
+- Only normal road-rat encounters load it in place of the shared foe sheet. Solo rats and big pack rats use this picture. The sheet supplies the fallback if the crop fails and remains the primary source for legacy encounters.
+- `combat/lean-road-rat.svg` holds the painted running rat. The long tail, open space between the legs and individual whiskers were inspected against a checkerboard. The feet sit on a separate moving shadow.
+- `combat/sickly-road-rat.svg` holds Pale Fang. Transparent space remains beneath the belly and inside the tail curl. The fighter's shadow follows its feet through the venom windup and lunge. Both cutouts were checked in four-rat Hushwood fights at 320×680 and 393×852.

@@ -33,7 +33,9 @@ function harness({bow = false, hp = 4, size = 3, id = 'rat', source = 'roam', te
       return elements.get(id);
     }
   };
-  const window = {MQ: M, WillowmereRatPack: packs, WillowmereInventory: {
+  const window = {MQ: M, WillowmereRatPack: packs,
+    WillowmereLegacyEncounters: {applies: () => null, askShield: async () => M.battle.lastAnswerCorrect ? 'blocked' : 'wrong'},
+    WillowmereInventory: {
     wornId: () => bow ? 'shortbow' : 'legacy-weapon-0',
     itemById: require('../assets/willowmere-inventory.js').itemById, evasionBonus: () => 0
   }};
@@ -43,17 +45,20 @@ function harness({bow = false, hp = 4, size = 3, id = 'rat', source = 'roam', te
   M.startBattle(id, source, size);
   return {
     M, counts, incorrect, seenChoices,
-    async settle() { while (waits.length) { waits.shift()(); await new Promise(setImmediate); } },
+    async settle() {
+      await new Promise(setImmediate);
+      while (waits.length) { waits.shift()(); await new Promise(setImmediate); }
+    },
     advance(ms) { now += ms; },
     show(visible) { document.hidden = !visible; listeners.get('visibilitychange')(); }
   };
 }
 
-test('Only an explicitly selected ordinary roaming pair or trio starts a pack', () => {
-  for (const options of [{size: 1}, {size: 4}, {size: '3'}, {id: 'cellar-rats'}, {id: 'rat-duke'}, {source: 'healer-ambush'}, {source: 'cat'}, {testKit: true}]) {
+test('Only an explicitly selected ordinary roaming pair, trio or four starts a pack', () => {
+  for (const options of [{size: 1}, {size: 5}, {size: '3'}, {id: 'cellar-rats'}, {id: 'rat-duke'}, {source: 'healer-ambush'}, {source: 'cat'}, {testKit: true}]) {
     assert.equal(harness(options).M.battle.pack, undefined);
   }
-  for (const size of [2, 3]) {
+  for (const size of [2, 3, 4]) {
     const {M} = harness({size});
     assert.equal(M.battle.pack.members.length, size);
     assert.equal(M.battle.hp, M.battle.enemy.hp);

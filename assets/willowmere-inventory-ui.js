@@ -20,7 +20,7 @@
     const load=url=>import(url+(extra?(url.includes('?')?'&':'?')+extra:''));
     try{
       const [view]=await Promise.all([load('./collection-view.mjs?v=alchemy-rank1'),
-        window.WillowmereAlchemy || load('./alchemy.js'),
+        window.WillowmereAlchemy || load('./alchemy.js?v=rat-packs-antidote1'),
         window.WillowmereClarity || load('./clarity-potion.js'),
         window.WillowmereLetters || load('../village-2d/letters.js'),
         window.WillowmereBadgeProgress || load('../badges/progress.js?v=trail-rider1')]);
@@ -65,6 +65,30 @@
     if(window.WillowmereAppearance&&typeof window.WillowmereAppearance.invalidate==='function')window.WillowmereAppearance.invalidate();
     window.dispatchEvent(new Event('willowmere:inventory-change'));
     return true;
+  }
+  function canUseAntidoteHere(key){
+    const combat=window.MQ;
+    return !isFighting() || (combat?.KEY===key && combat.battle?.poisonEligible && !combat.battleDone && combat.s.hp>0);
+  }
+  function drinkAntidote(key){
+    const A=window.WillowmereAlchemy;
+    return A.transaction(key,()=>{
+      if(key!==profiles.saveKey() || !canUseAntidoteHere(key))return false;
+      const s=read();
+      if(!A.drink(s,'antidote'))return false;
+      try{localStorage.setItem(key,JSON.stringify(s));}
+      catch{notice='Could not save this change on this device.';return false;}
+      // Combat owns its live HP and round. Synchronize just the cure and dose.
+      const combat=window.MQ;
+      if(combat?.KEY===key){
+        delete combat.s.poisonTurns;
+        const alchemy=combat.s.alchemy ||= {};
+        (alchemy.bottles ||= {}).antidote=A.count(s,'antidote');
+        combat.battleHearts?.();
+      }
+      window.dispatchEvent(new Event('willowmere:inventory-change'));
+      return true;
+    });
   }
   function saveDisplayChoice(seen){
     const key=profiles.saveKey(),stored=profiles.readSlot(profiles.activeSlot());
@@ -183,14 +207,20 @@
       content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else if(tab==='potions'){
       const A=window.WillowmereAlchemy, clarity=window.WillowmereClarity.status(s);
-      content.innerHTML='<h3>Potions</h3>'+Object.entries(A.recipes).map(([id,r])=>{
+      const turns=A.poisonTurns(s);
+      const poison=turns?'<p role="status">Poisoned · '+turns+' combat '+(turns===1?'turn':'turns')+' left. Lose up to ¼ heart per turn.</p>':'';
+      const recipes=Object.entries(A.recipes);
+      if(turns)recipes.sort(([a],[b])=>Number(b==='antidote')-Number(a==='antidote'));
+      content.innerHTML='<h3>Potions</h3>'+poison+recipes.map(([id,r])=>{
         const count=A.count(s,id);
+        if(id==='antidote'&&!turns&&!count&&s.alchemy?.antidoteQuest!=='learned')return '';
         const active=id==='clarity'?(clarity.primed?'Ready for your next Dusk Crow fight.':clarity.active && window.MQ?.battle?.clarityToken===clarity.active?'Active in this Dusk Crow fight.':''):
           id==='frostward'&&s.alchemy?.frostward?'Active until one magic hit.':'';
         const full=id==='mending'&&s.hp>=s.maxHp;
-        const disabled=!count || !!active || full || isFighting() || s.testKit;
+        const disabled=!count || !!active || full || (id==='antidote'?!turns||!canUseAntidoteHere(openKey):isFighting()) || s.testKit;
+        const label=id==='antidote'?'Drink Antidote':full?'Health full':'Drink';
         return '<article class="wmi-potion"><img alt="" src="/alchemist-workshop/chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><div><strong>'+r.name+'</strong><small>'+r.effect+'</small><b>'+count+(count===1?' dose':' doses')+'</b></div>'+
-          (active?'<p>'+active+'</p>':'')+(count?'<button data-wmi-drink="'+id+'" '+(disabled?'disabled':'')+'>'+(full?'Health full':'Drink')+'</button>':'')+'</article>';
+          (active?'<p>'+active+'</p>':'')+(count?'<button data-wmi-drink="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>':'')+'</article>';
       }).join('');
     }else if(tab==='badges'){
       content.innerHTML=cabinet.badgeView(c,inVillage);
@@ -220,7 +250,17 @@
     if(openKey!==profiles.saveKey()){openKey=profiles.saveKey();navigate('hero');return;}
     if(target.dataset.wmiDrink){
       const id=target.dataset.wmiDrink,key=openKey,A=window.WillowmereAlchemy;
-      if(isFighting() || target.disabled) return;
+      if(target.disabled) return;
+      if(id==='antidote'){
+        target.disabled=true;
+        drinkAntidote(key).then(cured=>{
+          if(veil.hidden || key!==profiles.saveKey())return;
+          if(cured)notice='The poison clears.';
+          render();
+        });
+        return;
+      }
+      if(isFighting())return;
       target.disabled=true;
       A.transaction(key,()=>{
         if(key!==profiles.saveKey() || veil.hidden || isFighting()) return;
@@ -297,5 +337,5 @@
     if(openKey!==profiles.saveKey()){openKey=profiles.saveKey();navigate('hero');}
     else if(event.key===openKey||event.key===null)render();
   });
-  window.WillowmereInventoryUI={open,close,render};
+  window.WillowmereInventoryUI={open,close,render,drinkAntidote};
 })();

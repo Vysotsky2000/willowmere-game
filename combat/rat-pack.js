@@ -10,13 +10,26 @@
   'use strict';
   const WINDOW_MS = 6500;
 
-  function create(size, bow, untimed) {
-    if (size !== 2 && size !== 3) return null;
+  function create(size, bow, untimed, context = {}, random = Math.random) {
+    if (![2, 3, 4].includes(size)) return null;
+    const level = Number(context.level) || 1;
+    const veteran = level >= 5;
+    function member(id, name, role, lane, hp) {
+      return {id, name, role, lane, hp, maxHp: hp};
+    }
     const members = [
-      {id: 'biter', name: 'Biter', lane: 'near', hp: 3, maxHp: 3},
-      {id: 'runner', name: 'Runner', lane: 'far', hp: 3, maxHp: 3}
+      member('biter', 'Biter', 'big', 'near', veteran ? 5 : level >= 3 ? 4 : 3),
+      member('runner', 'Runner', 'lean', 'far', 3)
     ];
-    if (size === 3) members.push({id: 'lurker', name: 'Lurker', lane: 'far', hp: 2, maxHp: 2});
+    if (size >= 3) {
+      const sickly = size === 3 && veteran && random() < .12;
+      members.push(sickly ? member('lurker', 'Pale Fang', 'sickly', 'far', 3) :
+        member('lurker', 'Lurker', 'lean', 'far', veteran ? 3 : 2));
+    }
+    if (size === 4) {
+      members.push(random() < .40 ? member('brute', 'Pale Fang', 'sickly', 'far', 4) :
+        member('brute', 'Brute', 'big', 'far', 5));
+    }
     return {
       members, targetId: 'biter', attackerId: null, chargeId: null,
       bow: !!bow, untimed: !!untimed, round: 0, practice: true, message: '',
@@ -54,7 +67,18 @@
     if (runner && pack.round > 1) approach(runner, now);
     if (live.length === 1) approach(live[0], now);
     if (!target(pack)?.hp) pack.targetId = (live.find(rat => rat.lane === 'near') || live[0]).id;
-    pack.chargeId = pack.practice ? 'biter' : (runner && pack.round % 2 === 0 ? runner.id : null);
+    // Alternate clear openings with a telegraphed counter. Lead with the rare
+    // threat while the player still has a chance to change targets.
+    pack.chargeId = null;
+    if (pack.practice) pack.chargeId = 'biter';
+    else if (pack.round % 2 === 0) {
+      const first = pack.members.findIndex(rat => rat.role === 'sickly');
+      const offset = (first < 0 ? 1 : first) + pack.round / 2 - 1;
+      for (let i = 0; i < pack.members.length; i++) {
+        const rat = pack.members[(offset + i) % pack.members.length];
+        if (rat.hp > 0) { pack.chargeId = rat.id; break; }
+      }
+    }
     pack.attackerId = null;
     pack.message = '';
     pack.elapsed = 0;
@@ -123,10 +147,16 @@
 
   function counter(pack) {
     const near = pack.members.filter(rat => rat.hp > 0 && rat.lane === 'near');
-    const attacker = near.find(rat => rat.id === pack.chargeId) || near.find(rat => rat.id === 'biter') || near[0];
+    const attacker = pack.members.find(rat => rat.hp > 0 && rat.id === pack.chargeId)
+      || near.find(rat => rat.id === 'biter') || near[0] || pack.members.find(rat => rat.hp > 0);
     pack.attackerId = attacker?.id || null;
     return attacker;
   }
 
-  return Object.freeze({WINDOW_MS, create, beginRound, target, totalHp, aim, elapsed, visibility, setUntimed, remaining, hint, correctAction, hit, counter});
+  function canCounterAfterStrike(pack) {
+    return !pack.practice && pack.action !== 'interrupt' &&
+      pack.members.some(rat => rat.hp > 0 && rat.id === pack.chargeId);
+  }
+
+  return Object.freeze({WINDOW_MS, create, beginRound, target, totalHp, aim, elapsed, visibility, setUntimed, remaining, hint, correctAction, hit, counter, canCounterAfterStrike});
 });

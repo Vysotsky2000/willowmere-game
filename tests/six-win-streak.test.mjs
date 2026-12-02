@@ -32,6 +32,12 @@ test('leave a partial pack, tutorial, test run or reward-free replay without ear
     assert.equal(streak.countBattle({hp,pack}),0);
   }
   assert.equal(streak.countBattle({hp:0,pack:{members:[{hp:0},{hp:0},{hp:0}]}}),3);
+  const four={hp:1,pack:{members:[{hp:0},{hp:0},{hp:0},{hp:1}]}},save={};
+  assert.equal(streak.countBattle(four),0);
+  four.hp=four.pack.members[3].hp=0;
+  assert.equal(streak.record(save,'hushwood-four',streak.countBattle(four),noon(25)).victories,4);
+  assert.equal(streak.record(save,'hushwood-four',4,noon(25)).victories,4);
+  assert.equal(streak.record(save,'western-duo',2,noon(25)).completed,true);
   assert.equal(streak.countBattle({hp:0}),1);
   assert.equal(streak.countBattle({hp:2}),0);
   for(const search of ['?tutorial=1','?qa=1','?debug','?test=1','?replay=1','?practice=1'])

@@ -28,7 +28,7 @@
     return {day,victories,current,best:s.best || 0,weekStart,lights,weeklyDays,regularEarned,hunt,completedDay:s.completedDay || 0};
   }
   function record(save,id,defeated,now=new Date(),credit=null){
-    if(save.testKit || !id || !Number.isInteger(defeated) || defeated<1 || defeated>3)return null;
+    if(save.testKit || !id || !Number.isInteger(defeated) || defeated<1 || defeated>4)return null;
     const previous=save.sixWinStreak || {},today=status(save,now);
     if(previous.recent?.includes(id))return {...today,completed:false};
     const victories=Math.min(6,today.victories+defeated);
