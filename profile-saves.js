@@ -109,6 +109,43 @@
     if(trimmed)storageSet(namesKey,JSON.stringify({...names(),[nameIndex(slot)]:trimmed}));
     return true;
   };
+  // Stable per-hero room data outside the main save. Never copy a session
+  // ticket, identity, transient cooldown, or an arbitrary prefixed key.
+  const copySuffixes=['-west-trail-v1','-west-stable-bale-v1','-west-forest-light-v1'];
+  const copy=(source,expectedKey)=>{
+    source=validSlot(source);
+    if(!source||expectedKey!==saveKey(source))return {error:'missing'};
+    const state=readJSON(expectedKey);
+    if(!state||typeof state!=='object'||Array.isArray(state))return {error:'missing'};
+    const slot=listSlots().find(id=>!occupied(id));
+    if(!slot)return {error:'full'};
+    const target=saveKey(slot),index=nameIndex(slot),limit=reserved();
+    const beforeCount=storageGet(countKey);
+    const beforeNames=storageGet(namesKey);
+    const name=displayName(source).slice(0,15).trimEnd()+' (copy)';
+    const snapshots=copySuffixes.map(suffix=>[target+suffix,storageGet(expectedKey+suffix)]);
+    const undo=[];
+    const restore=(key,value)=>{try{
+      if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+    }catch(_){}};
+    const set=(key,value,before=storageGet(key))=>{
+      try{
+        if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);
+        undo.push([key,before]);return true;
+      }catch(_){return false;}
+    };
+    const rollback=()=>{for(const [key,value] of undo.reverse())restore(key,value);return {error:'storage'};};
+    retireTestKit(state);
+    // Keep a private local marker; the shared roster must never treat an
+    // inherited history as a new independent player's earned record.
+    state.localSaveCopy=true;
+    if(slot>limit&&!set(countKey,String(slot),beforeCount))return rollback();
+    for(const [key,value] of snapshots)if(!set(key,value))return rollback();
+    if(!set(namesKey,JSON.stringify({...names(),[index]:name}),beforeNames))return rollback();
+    // Publish the slot only after its data and label have safely written.
+    if(saveKey(slot)!==target||occupied(slot)||!storageSet(target,JSON.stringify(state)))return rollback();
+    return {slot,name};
+  };
   const activate=slot=>{
     if(!validSlot(slot)||!readSlot(slot)||!storageSet(selectionKey,String(slot)))return false;
     // A journey-in-progress belongs to the former hero, not the new slot.
@@ -143,5 +180,5 @@
     return true;
   };
   for(const slot of listSlots())readSlot(slot);
-  window.WillowmereProfiles={retireTestKit,activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,activate,classes,listSlots,occupied,remove};
+  window.WillowmereProfiles={retireTestKit,activeSlot,selectedExplicitly,saveKey,readSlot,displayName,rename,create,copy,activate,classes,listSlots,occupied,remove};
 })();
