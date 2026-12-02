@@ -170,10 +170,10 @@ test('Fresh campaign advances through real reward and room handlers, with action
   say:(name,line,actions)=>{say(name,line);repairChoices=actions;}
  });
  repair.trial('racks');assert.equal(bench.place,'racks');
- bench.onComplete();next('shop',/old armour on the right/);
+ bench.onComplete()();next('shop',/old armour on the right/);
  assert.equal(repairChoices[0].text,'Go to the old armour');
  repair.trial('shelf');assert.equal(bench.place,'shelf');
- bench.onComplete();assert.match(text,/Bellkeeper’s Cottage/);
+ bench.onComplete()();assert.match(text,/Bellkeeper’s Cottage/);
 
  next('forestCottage',/Read the journal on the workbench/);
  let clock;

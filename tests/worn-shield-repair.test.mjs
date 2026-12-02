@@ -14,10 +14,10 @@ const functions=(start,end)=>{
 };
 
 function loadShop(save){
- let stored=JSON.stringify(save),bench=null;
+ let stored=JSON.stringify(save),bench=null,fail=false;
  const room={
   window:{WillowmereRepairBench:{open:options=>{bench=options;}},WillowmereInventory:inventory},
-  stock:inventory.STOCK,read:()=>JSON.parse(stored),write:next=>{stored=JSON.stringify(next);},
+  stock:inventory.STOCK,read:()=>JSON.parse(stored),write:next=>{if(fail){fail=false;return false;}stored=JSON.stringify(next);return true;},
   story:s=>s.story,inspect:{focus(){}},say(){},speak(){},close(){},leave(){},trade(){},toast(){},questHint(){}
  };
  vm.runInNewContext(
@@ -25,7 +25,7 @@ function loadShop(save){
   functions(' function acceptQuest(){',' function questHint(){')+
   functions(' function buy(id){'," window.addEventListener('willowmere:inventory-change'")+
   functions(' function trial(place){',' function interactAt(point){'),room);
- return {...room,open(place){bench=null;room.trial(place);return bench;}};
+ return {...room,denyNextWrite(){fail=true;},open(place){bench=null;room.trial(place);return bench;}};
 }
 
 const hero={
@@ -112,4 +112,25 @@ test('Buckle orders use multi-belt multiplication and keep completed answers acr
   legacy:{place:'racks',size:2,groups:3},
   early:{place:'racks',size:2,groups:1}
  });
+});
+
+test('A denied final save keeps both repair handoffs retryable and never pays twice',()=>{
+ const shop=loadShop(hero);
+ shop.acceptQuest();
+ for(const [place,stage] of [['racks',1],['shelf',2]]){
+  const repair=shop.open(place);
+  const before=shop.read();
+  shop.denyNextWrite();
+  assert.equal(repair.onComplete(),false);
+  assert.deepEqual(shop.read(),before);
+  const afterSave=repair.onComplete();
+  assert.equal(typeof afterSave,'function');
+  afterSave();
+  const after=shop.read();
+  assert.equal(after.story.outfitterStage,stage);
+  assert.equal(after.gold,hero.gold+(stage===2?20:0));
+  assert.equal(after.xp,hero.xp+(stage===2?10:0));
+  repair.onComplete();
+  assert.deepEqual(shop.read(),after);
+ }
 });
