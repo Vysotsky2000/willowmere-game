@@ -780,7 +780,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/village-campaign.js?v=healerLock1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=westerntrail1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/combat/regular-shields.js?v=alchemy1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=pace1"></script><script src="/combat/rat-pack-view.js?v=case-atlas1"></script><script src="/badges/progress.js?v=trail-rider1"></script>
-<link rel="stylesheet" href="/badges/six-win.css"><script src="/badges/six-win.js"></script>
+<link rel="stylesheet" href="/badges/six-win.css"><script src="/badges/six-win.js"></script><script src="/badges/todays-hunt.js"></script>
 <script src="/players/firebase.js"></script>
 <script src="/players/sync.js"></script>
 <script>
@@ -1212,8 +1212,17 @@ if(window.WillowmereSixWin?.gameMode(location.search)){
    }
  }
 }
+if(source==='roam'&&M.battle.sixWinId){
+ const state=window.WillowmereSixWin.status(M.s),hunt=window.WillowmereHunt.offer(M.s,state);
+ if(hunt){
+  const params=new URLSearchParams(location.search);
+  const guided=params.get('dailyHunt')===hunt.id&&params.get('huntDay')===String(state.day)&&id===hunt.foe;
+  M.battle.hunt={id:hunt.id,day:state.day,guided};
+ }
+}
 if(id==='rat'&&source==='roam'&&!M.s.testKit&&M.s.roamWins>0)
  try{M.battle.ratReviewTicket=window.WillowmereRatReview?.ticket(M.KEY,location.search,sessionStorage);}catch(e){}
+if(M.battle.hunt?.guided&&M.battle.hunt.id==='block')M.battle.regularShieldSelected=true;
 window.WillowmereShields?.choose(M.battle,M.s);
 if(id==='crow'&&source==='roam'&&!M.s.testKit&&window.WillowmereClarity){
  const clarity=window.WillowmereClarity;
@@ -1265,7 +1274,11 @@ M.$("monster-figure").textContent=enemy.icon;M.$("enemy-name").textContent=enemy
 if(M.battle.shelfShade&&M.s.story.cursedBookCleansed===true)M.fightMessage('“You banished my brother.”',3400);
 else M.fightMessage(M.battle.pack?"Tap a rat to aim.":enemy.name+" blocks your path.",950);
 M.clearDukeSpeech();if(id==='rat-duke')M.dukeSpeak(M.battle);if(id==='candlegrin')M.candleSpeak(M.battle);
-M.battleHearts();M.combatQuestion();if(M.BattleArt&&M.BattleArt.resize)M.BattleArt.resize();
+M.battleHearts();
+if(M.battle.hunt?.guided&&M.battle.hunt.id==='block'){
+ M.battle.busy=true;M.enemyStrike();
+}else M.combatQuestion();
+if(M.BattleArt&&M.BattleArt.resize)M.BattleArt.resize();
 };
 M.battleHearts=function(){
 if(!M.battle)return;
@@ -1297,12 +1310,18 @@ function placeValueQuestion(subtract){
  const left=(M.dice(5)+4)*10+(subtract?M.dice(4)-1:M.dice(4)+5);
  const right=M.dice(3)*10+M.dice(6)+3;
  return {question:left+(subtract?' − ':' + ')+right+' = ?',answer:subtract?left-right:left+right,
-  kind:subtract?'Subtraction':'Addition'};
+  kind:subtract?'Subtraction':'Addition',carrying:!subtract};
 }
 M.creatureQuestion=function(id,phase){
  var a,b,answer;
  const fight=M.battle?.id===id?M.battle:null;
  // A counter from Ilya’s bell asks for subtraction. The hero adds to strike.
+ if(fight?.hunt?.guided){
+  if(fight.hunt.id==='carry')return placeValueQuestion(false);
+  if(fight.hunt.id==='sixes'){
+   b=takeBattleMultiplier(id);return {question:'6 × '+b+' = ?',answer:6*b,kind:'Multiplication',fact:[6,b]};
+  }
+ }
  if(id==='bellwraith'&&fight?.source==='cottage')return placeValueQuestion(phase==='shield');
  // Defense keeps the family identity without advancing the next strike's
  // arithmetic sequence. The hound's blow is subtraction with a real borrow.
@@ -1360,6 +1379,7 @@ M.combatQuestion=function(){
 if(!M.battle||M.battleDone)return;
 if(M.battle.pack)ratPack.beginRound(M.battle.pack,performance.now(),document.hidden);
 var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
+M.battle.carryQuestion=exercise.carrying===true;
 M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.ratReviewQuestion=exercise.ratReview===true;M.battle.busy=false;M.animateBattle("idle");
 var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
 M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equippedWeaponName(M.s))+combo+'</div>'+
@@ -1451,6 +1471,10 @@ b.responseMs=b.pack?ratPack.elapsed(b.pack,performance.now()):Number.isFinite(in
 b.busy=true;
 M.$("combat-question").querySelectorAll("button").forEach(function(button){button.disabled=true;});
 if(Number(value)===b.answer){
+if(b.hunt){
+ if(b.carryQuestion)b.huntCarry=true;
+ if(b.id==='rat'&&b.pack&&b.badgeFact?.[0]===6)b.huntSix=true;
+}
 b.streak++;b.chain++;b.lastAnswerCorrect=true;
 // Tempo affects presentation and defense, not weapon damage or unlocked feats.
 b.impactForce=Math.min(4,1+(b.responseMs<=3900?1:0)+(b.responseMs<=2200?1:0)+(b.chain>=3?1:0));
@@ -1559,6 +1583,7 @@ if(regularShield){
  shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true,name:gear.name+' · Block!',
    limit:gear.id==='buckler'?7000:gear.id==='runed-shield'?8000:11000,
    onBlock:ms=>{
+     if(b.id==='hound'&&b.hunt?.id==='block')b.huntBlock=true;
      if(gear.id==='buckler' && ms<=3000)b.riposte=true;
      if(gear.id==='runed-shield' && window.WillowmereShields.magic(b) && !M.s.alchemy?.frostward)b.runeGuard=true;
    },
@@ -1707,7 +1732,7 @@ function settle(){
  // XP, coins, loot and the quest change commit together. Retrying a failed
  // write uses the same staged result without running the payout again.
  const saved=M.save(()=>{
-  if(realFight&&b.sixWinId&&sixWin)streak=sixWin.record(M.s,b.sixWinId,sixWin.countBattle(b),winTime);
+  if(realFight&&b.sixWinId&&sixWin)streak=sixWin.record(M.s,b.sixWinId,sixWin.countBattle(b),winTime,window.WillowmereHunt.credit(b));
  });
  if(!saved){
   M.open('<h2>Couldn’t save the win</h2><p>Make room on this device, then try again.</p><button type="button" data-retry-win>Retry save</button>',false);
@@ -1719,9 +1744,11 @@ function settle(){
   history.replaceState({...history.state,victoryFor:M.KEY,victorySource:b.source},'', '?villageLevel=1');
  }
  M.hud();M.battleHearts();
+ var again=b.hunt?.guided&&streak?.day===b.hunt.day&&window.WillowmereHunt.offer(M.s,streak);
+ var huntMarkup=again&&again.id===b.hunt.id?window.WillowmereHunt.instructions(again,streak,'data-action="follow-hunt"'):'';
  var clue=resultClue?'<figure class="vr-clue"><img alt="" src="'+resultClue[0]+'"><figcaption>'+M.esc(resultClue[1])+'</figcaption></figure>':'';
  M.open('<section class="vr-card" aria-label="Victory"><div class="vr-head"><small>'+M.esc(b.enemy.name)+'</small><h2>'+title+'</h2></div>'+
-  clue+rewards.panel(before,rewards.snapshot(M.s))+(sixWin?.panel(streak)||'')+
+  clue+rewards.panel(before,rewards.snapshot(M.s))+(sixWin?.panel(streak,huntMarkup)||'')+
   (starterBonus?'<small class="vr-bonus">Includes +'+starterBonus+' XP for early practice.</small>':'')+
   (itemNotice||flavor?'<div class="vr-loot">'+itemNotice+(flavor?'<span>'+M.esc(flavor)+'</span>':'')+'</div>':'')+
   M.options([{text:button,action:'end-battle'}])+'</section>',false);
@@ -2169,6 +2196,11 @@ case "buy":M.buy(val);break;
 case "fight":M.startBattle(val,"");break;
 case "fight-cat":M.startBattle("rat","cat");break;
 case "skill":M.skillFromId(val);break;
+case "follow-hunt":
+ if(M.battleDone&&M.battle?.hunt?.guided){
+  followHuntDay=M.battle.hunt.day;M.endBattle();
+ }
+ break;
 case "end-battle":M.endBattle();break;
 case "reset-prompt":M.resetPrompt();break;
 case "reset":M.reset();break;
@@ -2247,7 +2279,7 @@ if(villageEncounter||villageLevel){
  // The painted village is the overworld. Stay here long enough to spend each
  // earned level-up (including skill ranks and feats), then return to the same
  // map position. Previously the immediate redirect hid the choices entirely.
- var returnQueued=false,encounterOutcome=villageLevel&&history.state?.aldenRescueFor===M.KEY?'defeat':
+ var followHuntDay=null,returnQueued=false,encounterOutcome=villageLevel&&history.state?.aldenRescueFor===M.KEY?'defeat':
   villageLevel&&history.state?.victoryFor===M.KEY?'victory':'';
  // Function expression is intentionally function-scoped: the encounter handler
  // below is outside this if block. A block-scoped function declaration caused
@@ -2308,7 +2340,7 @@ if(villageEncounter||villageLevel){
    location.replace('/house-books/');
   }else if(encounterOutcome==='victory'&&cottageOrigin){
    location.replace('/forest-cottage/');
-  }else location.replace('/village-2d/');
+  }else location.replace('/village-2d/'+(followHuntDay!==null?'?followHunt='+followHuntDay:''));
  };
  var finishVillageLevel=M.finishLevel;
  M.finishLevel=function(){
