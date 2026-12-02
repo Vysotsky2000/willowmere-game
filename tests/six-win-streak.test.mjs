@@ -42,9 +42,24 @@ test('leave a partial pack, tutorial, test run or reward-free replay without ear
     assert.equal(save.sixWinStreak,undefined);
   }
 });
-test('Firebase rule allowlist covers exactly the game catalog',()=>{
+test('Firebase rule allowlist covers exactly the shared badge catalog',()=>{
   const rules=JSON.parse(readFileSync(new URL('../players/database.rules.json',import.meta.url)));
   const validator=rules.rules.players.$uid.achievements.$id['.validate'];
   const ids=validator.match(/\^\(([^)]+)\)\$/)[1].split('|');
-  assert.deepEqual(ids.sort(),badges.catalog.map(b=>b.id).sort());
+  assert.deepEqual(ids.sort(),badges.catalog.filter(b=>!b.localOnly).map(b=>b.id).sort());
+});
+
+test('old saves light only known weekdays, including across a Sunday, and retain a proven good week',()=>{
+  const sat=new Date(2026,11,5,12),sun=new Date(2026,11,6,12),mon=new Date(2026,11,7,12);
+  const day=streak.status({},sat).day;
+  const legacy={sixWinStreak:{day,completedDay:day,current:5,best:5,victories:6}};
+  assert.deepEqual(streak.status(legacy,sun).lights,[false,true,true,true,true,true,false]);
+  assert.equal(streak.status(legacy,mon).weeklyDays,0);
+  assert.equal(streak.record(legacy,'first-back',1,mon).regularEarned,true);
+  delete legacy.badgeBook;
+  assert(badges.describe(legacy,true).items.find(b=>b.id==='village-regular').earned);
+  assert(!badges.describe(legacy).items.some(b=>b.id==='village-regular'));
+  // Five consecutive days split 3/2 over Monday do not earn a weekly medal.
+  const split={sixWinStreak:{day:day+3,completedDay:day+3,current:5,best:5,victories:6}};
+  assert.equal(streak.status(split,new Date(2026,11,8,12)).regularEarned,false);
 });
