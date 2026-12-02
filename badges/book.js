@@ -64,7 +64,7 @@
   }
   function render(){
    if(!alive)return;closeEcho();
-   const save=commit(P.sync),state=P.describe(save);
+   const save=commit(P.sync),state=P.describe(save,true);
    const fresh=state.items.filter(x=>state.pending.includes(x.id));
    const reveal=fresh.length?'<section class="badge-reveal"><div class="badge-unlock-message" role="status"><span>'+
     (fresh.length===1?'Badge unlocked':'Badges unlocked')+'</span>'+fresh.map(x=>'<strong'+(justEarned.includes(x.id)?' class="badge-first"':'')+'>'+study(x.id)+escape(x.name)+'</strong>').join('')+
@@ -206,5 +206,5 @@
   host.addEventListener('click',action);render();
   return {destroy};
  }
- root.WillowmereBadgeBook=Object.freeze({mount,pinnedMarkup});
+ root.WillowmereBadgeBook=Object.freeze({mount,pinnedMarkup,study});
 })(window);

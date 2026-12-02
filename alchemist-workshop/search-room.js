@@ -44,7 +44,10 @@
     if (!action(s)){refresh(s); return false;}
     try {
       if (replayMode){s.alchemistReplayRoom=room;sessionStorage.setItem(replayKey,JSON.stringify(s));}
-      else localStorage.setItem(key,JSON.stringify(s));
+      else {
+        localStorage.setItem(key,JSON.stringify(s));
+
+      }
       refresh(s); return true;
     } catch {return false;}
   }
@@ -197,6 +200,7 @@
         (s.potionGuard ||= {}).charged=true;
       return true;
     }
+    let streak=null;
     puzzles.open(beat,{
       step:progress.step,shield,
       runeReady:()=>shield?.id==='runed-shield' && (replayMode || !read().alchemy?.frostward),
@@ -217,7 +221,13 @@
         return saved ? message : '';
       },
       onStep:(next,blocked)=>change(s=>advance(s,hero=>state.advanceStep(hero,beat,next),blocked)),
-      saveWin:blocked=>change(s=>advance(s,hero=>state.solve(hero,beat),blocked)),
+      saveWin:blocked=>change(s=>{
+        if(!advance(s,hero=>state.solve(hero,beat),blocked))return false;
+        if(!replayMode && window.WillowmereSixWin?.gameMode(location.search))
+          streak=window.WillowmereSixWin.record(s,'chase-'+beat,1);
+        return true;
+      }),
+      streakPanel:()=>window.WillowmereSixWin?.panel(streak),
       onSuccess:()=>{
         actors.escape(beat,progress.beat);
         followRetreat=actors.busy;

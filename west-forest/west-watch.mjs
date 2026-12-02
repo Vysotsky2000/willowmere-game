@@ -44,9 +44,9 @@ function instructions(state) {
   const next=rack(state).bundles[state.pegs.length];
   return 'Make both sides equal. Place '+next+'.';
 }
-export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot}) {
+export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot,onFirstWin}) {
   const enemy=site.enemy,foe=foes[enemy],key=quietKey(slotKey,enemy);
-  let state=beginWatch(enemy),page='intro',warn='';
+  let state=beginWatch(enemy),page='intro',warn='',streak=null;
   const style=site.map==='inside'?'43% 30%':site.map==='stable'?'77% 33%':'57% 45%';
   function draw(focus='') {
     const live=page==='battle',sums=enemy==='tackling'?totals(state):[0,0];
@@ -73,7 +73,7 @@ export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot}) {
     const base='<div class="west-watch '+enemy+' '+phase+'" data-watch-state="'+(live?phase:'intro')+'" style="--lean:'+lean+'deg;--watch-position:'+style+'">'+
       '<h2 tabindex="-1">'+foe.name+'</h2><div class="watch-arena"><div class="watch-foe"><img src="watch-art/'+enemy+'.svg" alt="'+(enemy==='tackling'?'Straw creature with a saddle hood and looped reins':'Hollow stump spirit with a raised bark shield')+'"></div>'+
       (live?'<div class="watch-guard" aria-label="'+completed+' of 3 '+(enemy==='tackling'?'buckles loosened':'rings opened')+'">'+[0,1,2].map(i=>'<i class="'+(i<completed?'open':'')+'"></i>').join('')+'</div>':'')+'</div>'+readout+
-      '<p class="watch-hint" aria-live="polite">'+hint+(warn?' '+warn:'')+'</p><div class="watch-controls">'+controls+'</div>'+
+      '<p class="watch-hint" aria-live="polite">'+hint+(warn?' '+warn:'')+'</p>'+(window.WillowmereSixWin?.panel(streak)||'')+'<div class="watch-controls">'+controls+'</div>'+
       (live&&phase!=='won'&&phase!=='driven'?button('leave','Retreat safely','watch-retreat'):'')+
       '<details class="watch-sound"><summary>Music</summary>'+westSoundSettings()+'</details></div>';
     if(!panel.closest('dialog').open)show(base);
@@ -106,7 +106,9 @@ export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot}) {
     state=next;
     if(action==='again')westBattle(foe.cue);
     if(state.phase==='won'){
-      westBattle();memory.add(key);
+      westBattle();
+      if(!hasWon(key))try{streak=onFirstWin?.('watch-'+enemy);}catch{warn='Streak could not be saved.';}
+      memory.add(key);
       try{localStorage.setItem(key,'quiet');}catch{warn='Quiet for this visit.';}
     } else if(state.phase==='driven')westBattle();
     const target=state.phase==='won'?'[data-watch="leave"]':state.phase==='driven'?'[data-watch="again"]':state.phase!=='play'?'[data-watch="next"]':

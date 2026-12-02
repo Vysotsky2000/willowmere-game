@@ -34,7 +34,7 @@ export function describeHero(s, defaults) {
 }
 
 export function collection(s, inventory, archive, progress) {
-  const badgeBook = progress.describe(s);
+  const badgeBook = progress.describe(s,true);
   const notes = archive.describe(s, inventory.KEEPSAKES);
   const letters = notes.filter(n => n.filed).map(n => ({...n, kind:'letter',
     detail:n.text, state:n.original ? 'Original letter' : 'Field copy'}));

@@ -63,7 +63,7 @@ test('Both combat resolutions settle before saving, with no ordinary outdoor far
   const code=combat.slice(offset,combat.indexOf('\n};',offset));
   assert.ok(body);
   assert.match(code,/b\.source==='healer-ambush'\)window\.WillowmereCampaign\.settleHealerAmbush\(M\.s\)/);
-  assert.ok(code.indexOf('settleHealerAmbush')<code.indexOf('M.save()'));
+  assert.ok(code.indexOf('settleHealerAmbush')<code.indexOf('M.save('));
  }
  assert.match(combat,/if\(healerAmbush\)\{[\s\S]{0,290}x:438,y:563[\s\S]{0,160}healer-ambush/);
  assert.match(combat,/var source=healerAmbush\?'healer-ambush':/);

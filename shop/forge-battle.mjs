@@ -13,11 +13,15 @@ export function open(M){
  function eligible(s){return !!s&&window.WillowmereCampaign.canEnter(s,'shop')&&raid.phase(s)==='raid';}
  if(!eligible(latest())){back();return;}
  // Read the current profile for each durable change, including after BFCache or a second tab.
- function commit(update){
+ function commit(update,stageStreak){
   const s=latest();
   if(!eligible(s)){back();return false;}
   M.s=M.load();
-  update(M.s);M.save();return true;
+  update(M.s);
+  if(M.save(stageStreak))return true;
+  status.textContent='Couldn’t save. Reopen the fight to try again.';
+  view('defeat');strike.textContent='Reopen fight';strike.onclick=()=>location.reload();
+  return false;
  }
  const music=window.WillowmereBattleMusic;
  music.registerScores([score]);music.start('forge-raiders');void music.resume();
@@ -53,6 +57,7 @@ export function open(M){
  document.documentElement.classList.add('forge-route','encounter-ready');
  const $=q=>stage.querySelector(q),status=$('.forge-line'),wheel=$('.forge-wheel'),choices=$('.forge-choices'),strike=$('.forge-strike');
  const hp=$('.forge-health'),hint=$('.forge-hint'),shoot=$('.forge-shoot'),steps=$('.forge-steps');
+ let streak=null;
  let state='wheel',target='bristle',card,selected=null,drag=null,done=false;
  const alive=()=>stage.isConnected&&!done;
  const wait=ms=>M.wait(ms);
@@ -127,6 +132,7 @@ export function open(M){
   if(done)return;done=true;M.battleDone=true;music.stop();
   view(victory?'victory':'defeat');
   status.textContent=victory?'The raiders scatter. Torren is still tied up.':'You stumble back to the shop door. Your health is restored.';
+  if(victory&&streak)status.insertAdjacentHTML('afterend',window.WillowmereSixWin.panel(streak));
   strike.textContent=victory?'Return to Torren':'Return to the shop and retry';
   strike.onclick=back;strike.focus({preventScroll:true});
  }
@@ -167,7 +173,11 @@ export function open(M){
   if(!enemies[id])stage.classList.add(id+'-gone');
   if(!enemies.bristle&&!enemies.hook){
    if(!commit(s=>{
-    if(raid.transition(s,'raid','ropes'))s.winCount=(s.winCount||0)+1;
+    if(raid.transition(s,'raid','ropes')){
+      s.winCount=(s.winCount||0)+1;
+    }
+   },()=>{
+    if(window.WillowmereSixWin?.gameMode(location.search))streak=window.WillowmereSixWin.record(M.s,'forge-raiders',2);
    }))return;
    await wait(470);finish(true);return;
   }

@@ -184,6 +184,7 @@ export function openForestSkirmish({kind,onWin=()=>null,onFinish=()=>{},signal,r
       phase='won';d.dataset.phase='won';hint.textContent=f.won;one('.fsk-away').hidden=true;
       const receipt=onWin();
       board.innerHTML=(receipt?WillowmereVictoryRewards.panel(receipt.before,receipt.after):'')+
+        (window.WillowmereSixWin?.panel(receipt?.streak)||'')+
         btn('finish','Back to the trail','fsk-primary');
       WillowmereVictoryRewards.animate(board);
       one('[data-act=finish]').focus({preventScroll:true});

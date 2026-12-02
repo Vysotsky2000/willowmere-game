@@ -1,6 +1,10 @@
 {
   "version": 1,
   "assets": [
+    {"path":"badges/village-regular.svg","role":"cutout","kind":"prop","usage":"Village Regular weekly lantern badge.","review":{"checkerboard":true,"noTerrain":true,"notes":"Bronze medallion with village windows inside the rim and clear outer edges."}},
+    {"path":"badges/six-win-14.svg","role":"cutout","kind":"prop","usage":"Dawn Warden medal in Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},
+    {"path":"badges/six-win-7.svg","role":"cutout","kind":"prop","usage":"Lantern Bearer medal in Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},
+    {"path":"badges/six-win-3.svg","role":"cutout","kind":"prop","usage":"Candle Keeper medal in Badge Book and victory results.","review":{"checkerboard":true,"noTerrain":true,"notes":"Painted metal relief with clear alpha outside its circular rim."}},
     {"path":"alchemist-workshop/brewing-ingredients.svg","role":"cutout","kind":"prop","usage":"Three 32-pixel recipe ingredient pictures at the Workshop bench.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated mint leaves, chamomile flower heads and tied vegetables. The open spaces between stems stay transparent."}},
     {"path":"assets/runed-shield.svg","role":"cutout","kind":"prop","usage":"Equipped shield on the hero, Torren’s shelf and Pack.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated engraved blue steel kite and silver rim. Transparent margin, no hands or ground."}},
     {"path":"assets/buckler.svg","role":"cutout","kind":"prop","usage":"Equipped shield on the hero, Torren’s shelf and Pack.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated round bronze boss and studded rim. Transparent margin, no hands or ground."}},
