@@ -22,11 +22,15 @@
  function mount({root:host,read,write,onExit,onMap,onChange=()=>{},name='Hero'}){
   let justEarned=[],alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='';
   const item=id=>P.catalog.find(x=>x.id===id);
-  function commit(change){
+  const saveError='Could not save your badge changes. Try again.';
+  function commit(change,onFailure){
    const s=read();
    const before=P.describe(s).pending;
    if(change(s)){
-    write(s);onChange(s);
+    if(write(s)===false){
+     justEarned=[];onFailure?.();return read();
+    }
+    onChange(s);
     justEarned=P.describe(s).pending.filter(id=>!before.includes(id));
    }
    return s;
@@ -138,14 +142,15 @@
    if(action==='roadwarden-map'){if(onMap&&!read().testKit){destroy();onMap();}return;}
    if(action==='exit'){destroy();onExit?.();return;}
    if(action==='dismiss-earned'){
+    notice='';
     commit(s=>{
      const state=P.describe(s);
      if(!state.nextReveal)return false;
      let changed=false;
      for(const badge of state.items)if(badge.earned)changed=P.reveal(s,badge.id)||changed;
      return changed;
-    });
-    notice='';render();host.querySelector('.badge-next strong')?.focus?.();return;
+    },()=>{notice=saveError;});
+    render();host.querySelector(notice?'[data-badge-action="dismiss-earned"]':'.badge-next strong')?.focus?.();return;
    }
    if(action==='back'){practice=null;riddlePractice=null;notice='';render();return;}
    if(action==='riddle-start'){
@@ -172,8 +177,9 @@
    if(action==='echo'){startEcho();return;}
    if(action.startsWith('pin-')){
     const id=action.slice(4);
-    commit(s=>P.pin(s,P.describe(s).pinned===id?null:id));
-    notice='';render();return;
+    notice='';
+    commit(s=>P.pin(s,P.describe(s).pinned===id?null:id),()=>{notice=saveError;});
+    render();host.querySelector('[data-badge-action="'+action+'"]')?.focus?.();return;
    }
    if(action.startsWith('practice-')&&!read().testKit){
     const id=action.slice(9);if(item(id)?.kind!=='Math')return;
