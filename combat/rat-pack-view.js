@@ -324,14 +324,20 @@
       // itself on its haunches, then bounds straight towards the raised guard.
       const windback = moving ? brace * scale * (scratch ? .055 : .027) : 0;
       const arc = Math.sin(lunge * Math.PI);
-      const x = actor.x + recoil * size * .16 + (hx + scale * .13 - actor.x) * lunge + windback;
+      const guardedBite = !scratch && (b.shieldRaised || blocked);
+      const contactX = hx + (guardedBite ? heroW * .26 + size * .41 : scale * .13);
+      const x = actor.x + recoil * size * .16 + (contactX - actor.x) * lunge + windback;
       const y = actor.y + (hy - actor.y) * lunge + (scratch ? arc * scale * .095 : 0);
       ground(c, x, y, size, rat.id === aim.id);
       const variant = roleArt.get(rat.role);
       const sprite = variant?.complete && variant.naturalWidth ? variant : image;
       if (!sprite) continue;
       c.save();
-      const lift = scratch ? 0 : arc * size * .14;
+      // Line the painted muzzle up with the shield rim, independently of
+      // its contact shadow. Pale Fang carries its nose lower than the biter.
+      const muzzleHeight = size * (rat.role === 'sickly' ? .19 : .38);
+      const guardLift = guardedBite ? (heroW * .96 - muzzleHeight) * lunge : 0;
+      const lift = scratch ? 0 : arc * size * .14 + guardLift;
       c.translate(x, y - lift);
       c.globalAlpha = rat.hp ? 1 : 1 - Math.min(1, age / 285);
       const crouch = rush ? .91 + .025 * beat : moving && brace ? 1 - (scratch ? .12 : .08) * brace : 1 + .012 * beat;
@@ -343,7 +349,7 @@
     }
     if (!heroDrawn) paintHero();
     if(blocked&&age<175){
-      const light=1-age/175,x=hx+heroW*.32,y=hy-heroW*.67;
+      const light=1-age/175,x=hx+heroW*.26,y=hy-heroW*.96;
       c.save();c.strokeStyle='#ffe3ac';c.globalAlpha=light;c.lineWidth=Math.max(1.5,w*.003);
       for(let i=0;i<5;i++){
         const a=i*2.51,reach=scale*.025*(1-light*.4);
