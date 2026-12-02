@@ -1,0 +1,270 @@
+#moth-nursery {
+  box-sizing: border-box;
+  width: min(100vw - 16px, 440px);
+  max-width: 100%;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: #f5e7bc;
+  background: #101c1b;
+  border: 1px solid #aa9666;
+  border-radius: 15px;
+  box-shadow: 0 12px 50px #000b;
+  font-family: Georgia, serif;
+}
+#moth-nursery::backdrop {
+  background: #050e0ce8;
+}
+#moth-nursery [hidden] {
+  display: none;
+}
+.moth-field {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: min(68dvh, 580px);
+  background:
+    linear-gradient(180deg, #091512de, transparent 23%, transparent 80%, #09171285),
+    url(art/moonflowers.svg) center/cover;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+.moth-header {
+  padding: 16px 16px 11px;
+  background: linear-gradient(115deg, #27392e, #172a26);
+}
+.moth-header > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #efcf8e;
+  font: 650 13px system-ui;
+}
+.moth-header h2 {
+  margin: 5px 0 0;
+  font:
+    500 clamp(23px, 6.6vw, 32px)/1.07 Georgia,
+    serif;
+  outline: none;
+}
+.moth-count {
+  font-variant-numeric: tabular-nums;
+}
+.moth-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 62px;
+  padding: 8px 12px;
+}
+.moth-foot p {
+  margin: 0;
+  color: #e9dfc6;
+  font: 550 14px/1.26 system-ui;
+}
+.moth-back {
+  flex: none;
+}
+.moth-next {
+  margin: 0 12px 10px;
+  width: calc(100% - 24px);
+  background: #655534;
+}
+.number-moth {
+  position: absolute;
+  z-index: 2;
+  width: clamp(67px, 20vw, 91px);
+  height: clamp(68px, 17vw, 80px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 42%;
+  background: transparent !important;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+  animation: moth-drift 4.5s ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+  touch-action: none;
+}
+.number-moth i,
+.moth-trace,
+.willow-cage i {
+  background: url(art/silk-moth.svg) center/contain no-repeat;
+}
+.number-moth i {
+  position: absolute;
+  inset: 0 0 14%;
+  filter: drop-shadow(0 3px 4px #182010);
+  animation: moth-wing 1.15s ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+}
+.number-moth b {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  padding: 0 6px 1px;
+  border-radius: 8px;
+  background: #172422ed;
+  border: 1px solid #d6ba76;
+  color: #fff4d4;
+  font:
+    700 clamp(23px, 6.4vw, 29px)/1.03 Georgia,
+    serif;
+  text-shadow: 0 1px 3px #000;
+}
+.number-moth.held,
+.number-moth.held i,
+.number-moth:focus-visible {
+  animation-play-state: paused;
+}
+.number-moth.held b {
+  border-color: #ffeab3;
+  background: #533e20;
+}
+.number-moth.following {
+  animation: none;
+  transition:
+    left 0.58s cubic-bezier(0.36, 0.03, 0.77, 1),
+    top 0.58s ease-in,
+    scale 0.58s;
+  scale: 0.77;
+  opacity: 1;
+}
+.number-moth.startled:not(.held) {
+  animation:
+    moth-startle 0.45s ease-out,
+    moth-drift 4.5s 0.45s ease-in-out infinite alternate;
+}
+.hand-lantern,
+.moth-trace,
+.willow-cage {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.hand-lantern {
+  width: clamp(40px, 12vw, 55px);
+  height: 16%;
+  z-index: 4;
+  background: url(art/hand-lantern.svg) center/contain no-repeat;
+  filter: drop-shadow(0 0 8px #f7b347);
+  transition:
+    left 0.18s ease,
+    top 0.18s ease;
+}
+.willow-cage {
+  z-index: 3;
+  left: 81%;
+  top: 84%;
+  width: 30%;
+  height: 28%;
+  isolation: isolate;
+}
+.willow-cage:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(art/willow-cage.svg) center/contain no-repeat;
+}
+.willow-cage i {
+  position: absolute;
+  width: 39%;
+  height: 24%;
+  filter: drop-shadow(0 0 3px #f6c55c);
+}
+.demonstrating .hand-lantern {
+  animation: lantern-example 3.8s ease-in-out infinite;
+}
+.moth-trace {
+  display: none;
+  width: 15%;
+  height: 12%;
+  z-index: 3;
+}
+.demonstrating .moth-trace {
+  display: block;
+  animation: moth-example 3.8s ease-in-out infinite;
+}
+@keyframes moth-drift {
+  0% {
+    translate: -4px 3px;
+  }
+  50% {
+    translate: 3px -6px;
+  }
+  100% {
+    translate: 6px 2px;
+  }
+}
+@keyframes moth-wing {
+  to {
+    transform: scaleX(0.82) rotate(-5deg);
+  }
+}
+@keyframes moth-startle {
+  45% {
+    translate: 15px -24px;
+    opacity: 0.3;
+  }
+}
+@keyframes lantern-example {
+  0%,
+  100% {
+    left: 16%;
+    top: 85%;
+  }
+  30%,
+  44% {
+    left: var(--first-x);
+    top: var(--first-y);
+  }
+  70%,
+  84% {
+    left: 81%;
+    top: 84%;
+  }
+}
+@keyframes moth-example {
+  0%,
+  32%,
+  100% {
+    left: var(--first-x);
+    top: var(--first-y);
+    opacity: 0;
+  }
+  44% {
+    left: var(--first-x);
+    top: var(--first-y);
+    opacity: 0.73;
+  }
+  73%,
+  86% {
+    left: 81%;
+    top: 84%;
+    opacity: 0.73;
+  }
+  92% {
+    opacity: 0;
+    left: 81%;
+    top: 84%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #moth-nursery *,
+  #moth-nursery *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .demonstrating .moth-trace {
+    left: 65%;
+    top: 75%;
+    opacity: 0.6;
+  }
+  .demonstrating .hand-lantern {
+    left: var(--first-x) !important;
+    top: calc(var(--first-y) + 10%) !important;
+  }
+}

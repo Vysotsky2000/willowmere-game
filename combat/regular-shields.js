@@ -8,7 +8,8 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(root,inventory){
   'use strict';
   const families=new Set(['slime','rat','beetle','crow','hound','veilmoth','briar-revenant']);
-  const regular=b=>!!b&&b.source==='roam'&&families.has(b.id);
+  const regular=b=>!!b&&((b.source==='roam'&&families.has(b.id))||
+    (b.source==='garden'&&['briar-husk','seedglass-spider'].includes(b.id)));
   const equipped=s=>!!inventory?.hasEquippedShield?.(s);
   const magic = b => ['veilmoth','cottage-wisp','ink-wraith'].includes(b?.id);
   function eligible(b,s){
