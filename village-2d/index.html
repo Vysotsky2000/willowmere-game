@@ -2241,7 +2241,12 @@
     function dailyPanel(save){
       const state=window.WillowmereSixWin.status(save),trip=huntRoute(save,state);
       const markup=window.WillowmereHunt.instructions(trip?.hunt,state,'data-sheet-action="daily-hunt"');
-      return window.WillowmereSixWin.panel(state,markup);
+      const remaining=6-state.victories;
+      const finishLantern=ready&&!developerMode&&!save.testKit&&!encounter.pending&&
+        window.WillowmereSixWin.gameMode(location.search)&&state.hunt?.stamped&&remaining>0&&remaining<6?
+        '<div class="six-hunt"><p>'+remaining+' more to light today’s lantern.</p>'+
+        '<button class="primary" type="button" data-sheet-action="battle-now">Find another fight</button></div>':'';
+      return window.WillowmereSixWin.panel(state,markup||finishLantern);
     }
     function followDailyHunt(){
       const save=readProgress(),state=window.WillowmereSixWin.status(save),trip=huntRoute(save,state);
