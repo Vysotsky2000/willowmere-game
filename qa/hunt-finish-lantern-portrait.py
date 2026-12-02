@@ -73,6 +73,14 @@ def check(browser, url, w, h):
     assert shortcut.bounding_box()['height'] >= 44
     assert len(saved(p)['sixWinStreak']['stamps']) == 1
     for _ in range(5):
+        # Keep this disposable hero below the separate level-up screen without
+        # bypassing any battle, rewards, or lantern accounting.
+        p.evaluate('''() => {
+          const key = WillowmereProfiles.saveKey();
+          const heroSave = JSON.parse(localStorage.getItem(key));
+          heroSave.xp = 0;
+          localStorage.setItem(key, JSON.stringify(heroSave));
+        }''')
         before = saved(p)['sixWinStreak']['victories']
         shortcut.tap()
         p.wait_for_url('**/combat/**', timeout=15000)
