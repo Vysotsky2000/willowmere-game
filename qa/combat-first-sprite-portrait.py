@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SAVE = 'math-quest-willowmere-v3'
 ATLAS = '/assets/asset-bfaaf01d04c7676e.webp'
 ART = {'crow': '/assets/creature-dusk-crow-v1.webp', 'hound': '/assets/creature-shadow-hound-v1.webp',
-       'shelf': '/house-books/shelf-shade-v1.svg', 'book': '/assets/moon-shade-hollow-choir-v1.webp', 'slime': ATLAS, 'pack': ATLAS}
+       'shelf': '/house-books/shelf-shade-v1.svg', 'book': '/assets/moon-shade-hollow-choir-v1.webp', 'slime': ATLAS, 'pack': '/combat/road-rat-v1.svg'}
 EXPECTED = {'crow': ART['crow'], 'hound': ART['hound'], 'shelf': ART['shelf'], 'book': ART['book'],
             'slime': 'atlas:0,190,420,370', 'pack': 'cropped road rat'}
 OLD = {'crow': 'atlas:385,250,465,310', 'hound': 'atlas:385,250,465,310',
@@ -59,7 +59,8 @@ TRACE = """if(location.pathname==='/combat/'){
        id='atlas:'+cell;
      }else if(path.endsWith('asset-7e8e866e56555c1b.webp')){
        if(args[1]>=550)id='beetle';
-     }else if(!path.includes('hero-')&&!path.includes('shortbow')&&!path.includes('dressing-room'))id=path;
+     }else if(path.endsWith('road-rat-v1.svg')){painted.set(this.canvas,'cropped road rat');id='cropped road rat';}
+     else if(!path.includes('hero-')&&!path.includes('shortbow')&&!path.includes('dressing-room'))id=path;
    }
    if(id&&this.canvas.id==='battle-canvas'&&combatFrames.length)combatFrames.at(-1).enemy.push(id);
    return result;
@@ -148,6 +149,8 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
                 await release.wait()
         await route.continue_()
 
+    if case=='pack':
+        page.on('request',lambda r: requests.append(ATLAS) if urlparse(r.url).path==ATLAS and urlparse(r.frame.url).path=='/combat/' else None)
     await page.route('**/*' + ART[case], gate)
     await page.add_init_script(TRACE)
     # Only the road species and pack-size draws are fixed. Travel, tickets, combat
@@ -225,7 +228,7 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
         rendered = {src for f in before for src in f['enemy']}
         if baseline:
             assert mode == 'slow' and OLD[case] in rendered, (tag,rendered)
-        elif mode in ('slow','failed'):
+        elif mode=='slow' or (mode=='failed' and case!='pack'):
             assert not rendered, (tag,rendered)
         assert before[0]['name'], (tag,before[0])
         if case == 'pack':
@@ -279,7 +282,7 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
         exercise = await answer(page)
         if mode == 'slow':
             release.set()
-        if mode != 'failed':
+        if mode != 'failed' or case=='pack':
             await page.wait_for_function('(expected)=>combatFrames.some(f=>f.enemy.includes(expected))', arg=expected)
             if case == 'pack':
                 await page.wait_for_function("combatFrames.some(f=>f.enemy.filter(s=>s==='cropped road rat').length===2)")
@@ -289,8 +292,9 @@ async def sample(browser, host, out, width, case, mode, baseline, check_tables=F
         after = await frames()
         if not baseline:
             assert {src for f in after for src in f['enemy']} <= {expected}, (tag,after)
-            if mode=='failed':
+            if mode=='failed' and case!='pack':
                 assert not any(f['enemy'] for f in after), tag
+        if case=='pack': assert (ATLAS in requests) == (mode=='failed'), (tag,requests)
         assert not errors, errors
         if case=='crow' and not baseline:
             assert nest_requests == (['/crow-nest.js'] if clarity else []), (tag, nest_requests)

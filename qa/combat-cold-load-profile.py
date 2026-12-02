@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'math-quest-willowmere-v3'
 HERO = '/assets/hero-combat-unshielded-v1.svg'
-FOES = {'rat': '/assets/asset-bfaaf01d04c7676e.webp',
+FOES = {'rat': os.getenv('WM_RAT_ART', '/combat/road-rat-v1.svg'),
         'hound': '/assets/creature-shadow-hound-v1.webp'}
 SEED = {'started': True, 'className': 'Fighter', 'hp': 12, 'maxHp': 12,
         'level': 3, 'roamWins': 7, 'streetWins': 7, 'horrorQuiet': True}

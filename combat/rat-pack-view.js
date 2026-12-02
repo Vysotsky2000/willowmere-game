@@ -146,6 +146,19 @@
     return ratImage;
   }
 
+  function roadRatImage(B) {
+    if (ratImage) return ratImage;
+    const sprite = B.images.roadRat;
+    if (!sprite?.complete || !sprite.naturalWidth) return cutRat(B.images.foes);
+    // Keep the original raster-to-canvas sampling before scaling on the field.
+    const crop = document.createElement('canvas');
+    crop.width = sprite.naturalWidth;
+    crop.height = sprite.naturalHeight;
+    crop.getContext('2d').drawImage(sprite, 0, 0);
+    ratImage = crop;
+    return ratImage;
+  }
+
   function ease(t) {
     t = Math.min(1, Math.max(0, t));
     return t * t * (3 - 2 * t);
@@ -208,7 +221,7 @@
     const b = M.battle, pack = b.pack;
     if (current !== pack) update(M);
     const c = B.ctx, w = B.w, h = B.h, scale = Math.min(w, h * .82);
-    const image = cutRat(B.images.foes);
+    const image = roadRatImage(B);
     c.clearRect(0, 0, w, h);
     c.imageSmoothingEnabled = true;
     const still = quiet.matches, anim = b.anim || 'idle', age = Math.max(0, now - b.animAt);
@@ -292,7 +305,7 @@
   }
 
   function drawRoadRat(B, size, defeated) {
-    const image = cutRat(B.images.foes);
+    const image = roadRatImage(B);
     if (!image) return;
     const c = B.ctx, height = size * image.height / image.width;
     c.save();
