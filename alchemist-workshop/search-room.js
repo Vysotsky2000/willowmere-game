@@ -448,9 +448,11 @@
     } else delete trail.dataset.place;
     const showGarden=!!save.story?.alchemistWorkshopComplete && !!save.inventory?.gardenSurveySketch;
     replayButton.hidden=busy || (!replayMode && (!main || !eligible(save)));
-    garden.hidden=replayMode || busy || !showGarden || (!main && !(room==='refuge' && progress.beat==='sketch'));
+    const garrickNext = !replayMode && showGarden && progress.beat==='done' && !save.story?.gardenRootsComplete;
+    garden.hidden=replayMode || busy || !showGarden || (!main && !(room==='refuge' && (progress.beat==='sketch' || garrickNext)));
     const rematch=state.bellRetries(save)&&room==='refuge'&&progress.beat==='cellar';
-    const line=puzzles.combat?'':now<toastUntil?toastText:actors.busy?'':rematch?'Follow him to the cellar.':text[progress.beat];
+    const nextClue=garrickNext&&(main||room==='refuge')?'Take the sketch to Garrick’s Cottage.':text[progress.beat];
+    const line=puzzles.combat?'':now<toastUntil?toastText:actors.busy?'':rematch?'Follow him to the cellar.':nextClue;
     if (hint.textContent!==line) hint.textContent=line;
   }
   addEventListener('keydown',e=>{
