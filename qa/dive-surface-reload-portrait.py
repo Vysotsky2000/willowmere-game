@@ -47,6 +47,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             }}""")
             page.goto(base+'/village-2d/', wait_until='domcontentloaded')
             panel = page.get_by_role('dialog', name='Under the river')
+            hint = page.locator('#message')
             turn_in = page.get_by_role('button', name='Return clapper', exact=True)
             read = lambda: page.evaluate('k=>JSON.parse(localStorage.getItem(k))', KEY)
 
@@ -72,6 +73,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             page.reload(wait_until='domcontentloaded')
             expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
             expect(turn_in).to_be_hidden()
+            expect(hint).to_have_text('Riverbank: tap Fish.')
             assert read()['story']['thirdStepRecovery'] == 'looking'
             assert read()['inventory']['riverClam'] == 1
 
@@ -99,6 +101,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             assert read()['inventory']['riverClam'] == 2
             expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
             expect(turn_in).to_be_visible()
+            expect(hint).to_have_text('Tap Return clapper.')
             assert turn_in.bounding_box()['height'] >= 44
             if out := os.getenv('WM_DIVE_SURFACE_SHOTS'):
                 page.screenshot(path=Path(out)/f'{w}-turn-in-button.png')
@@ -106,6 +109,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             expect(panel).to_be_hidden()
             page.get_by_role('button', name='Leave the marker').tap()
             expect(turn_in).to_be_visible()
+            expect(hint).to_have_text('Tap Return clapper.')
             assert read()['gold'] == seed['gold']
             turn_in.tap()
             page.get_by_role('button', name='Hang up the clapper').tap()
@@ -114,6 +118,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             assert read()['inventory']['riverClam'] == 2
             page.get_by_role('button', name='Keep exploring').tap()
             expect(turn_in).to_be_hidden(timeout=4000)
+            expect(hint).to_have_text('Riverbank: tap Fish.')
             expect(page.locator('#dive-button')).to_be_visible()
             assert not errors, errors
             print(f'PASS {w}: unfinished dive discards finds; reload on surfacing keeps the clapper and exactly one clam.', flush=True)

@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import pacing from '../village-2d/encounter-pacing.js';
 import campaign from '../village-campaign.js';
+import dive from '../village-2d/river-dive.js';
+import thirdStep from '../village-2d/third-step-quest.js';
 const village=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
 
@@ -91,12 +93,17 @@ test('Starter approach reaches the normal first roll while cottage steps and pav
 
 test('The arrival note names the actual map button before the first win and the door afterward',()=>{
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
- const scope={pacing,campaign,healerDoorCheck:{entry:[438,563]},fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
+ const scope={pacing,campaign,thirdStep,diveHere:p=>dive.at(p,()=>true),healerDoorCheck:{entry:[438,563]},
+  clapperArrivalCue:'Tap Return clapper.',fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
  assert.equal(scope.hint({story:{},inventory:{}}),'Village Map → Battle now for lockpicks.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({testKit:true}),'Tap the path or drag the thumbstick to walk.');
  assert.equal(scope.hint({story:{}},{x:1301,y:574}),'Riverbank: tap Fish.');
+ const riverSave={story:{gardenRootsComplete:true,healerRescued:true,thirdStepRecovery:'found'}};
+ assert.equal(scope.hint(riverSave,dive.spot),'Tap Return clapper.');
+ assert.notEqual(scope.hint(riverSave,{x:1200,y:574}),'Tap Return clapper.');
+ assert.equal(scope.hint({story:{...riverSave.story,thirdStepRecovery:'returned'}},dive.spot),'Riverbank: tap Fish.');
  assert.equal(scope.hint({story:{healerDoorOpen:true}}),'Healer’s door is open. Use Village Map.');
  assert.equal(scope.hint({story:{healerRescued:true}}),'Next: Lantern Tavern. Open Village Map.');
  const back={inventory:{lockpickTools:true},story:{healerLockAmbush:'spent'}};
