@@ -24,8 +24,8 @@ def button(page, label):
     return page.get_by_role('button', name=label, exact=True)
 
 
-def seed(page, xy, story=None, inventory=None, contract=False):
-    state = {'started': True, 'hp': 7, 'gold': 17, 'xp': 14, 'horrorQuiet': True,
+def seed(page, xy, story=None, inventory=None, contract=False, quiet=True):
+    state = {'started': True, 'hp': 7, 'gold': 17, 'xp': 14, 'horrorQuiet': quiet,
              'story': {**dict.fromkeys(CHAPTERS, True), **(story or {})},
              'inventory': {'libraryRootMap': True, **(inventory or {})},
              'villagePosition': {'x': xy[0], 'y': xy[1], 'face': 'up'}}
@@ -124,7 +124,8 @@ def room_marks(page):
 
 def chapter(page, base):
     # A sketch earned under the old bench rules still opens Garrick’s garden.
-    seed(page, [1215, 354], {'alchemistWorkshopComplete': True}, {'gardenSurveySketch': True})
+    seed(page, [1215, 354], {'alchemistWorkshopComplete': True}, {'gardenSurveySketch': True},
+         quiet=page.viewport_size['width'] == 320)
     page.goto(base + '/alchemist-workshop/', wait_until='domcontentloaded')
     page.locator('#find-garden').tap()
     page.get_by_role('dialog').get_by_role('button',name='Go to Garrick’s Cottage').tap()
@@ -143,6 +144,29 @@ def chapter(page, base):
         finish_road_encounter(page)
         button(page,'Resume to Garrick’s Cottage').tap(timeout=25000)
     else: raise AssertionError('The sketch road did not reach Garrick.')
+    beat = page.locator('.garden-light-eater')
+    expect(beat).to_be_visible()
+    expect(beat).to_have_class(re.compile('light-eater-ready'))
+    expect(page.get_by_role('heading', name='The light draws in')).to_be_focused()
+    expect(button(page, 'Talk to Garrick')).to_be_in_viewport()
+    assert not save(page)['story'].get('gardenLightEaterSeen')
+    is_quiet = page.viewport_size['width'] == 320
+    expected_anim = 'none' if is_quiet else 'light-eater-dim'
+    assert beat.locator('.light-eater-shade').evaluate('(el)=>getComputedStyle(el).animationName') == expected_anim
+    before_beat = story_items(page)
+    if not is_quiet:
+        shot(page, 'flower-before')
+        page.wait_for_function(
+            "getComputedStyle(document.querySelector('.light-eater-shade')).opacity === '1'")
+    shot(page, 'flower-after')
+    button(page, 'Talk to Garrick').tap()
+    assert story_items(page) == {**before_beat, 'story': {
+        **before_beat['story'], 'gardenLightEaterSeen': True}}
+    expect(beat).not_to_be_attached()
+    button(page, 'Visit the flower bed · Optional').tap()
+    expect(button(page, 'Hold your lantern near a flower')).to_be_visible()
+    button(page, 'Back to the stone wall').tap()
+    expect(beat).not_to_be_attached()
     expect(page.get_by_role('img', name='The survey sketch shows stairs under the wall.')).to_be_visible()
     page.locator('.garden-painting img').evaluate('(image)=>image.decode()')
     shot(page, 'garden-wall')
@@ -195,6 +219,8 @@ def chapter(page, base):
     button(page, '14 drops').tap()
     button(page, '17 drops').tap()
     expect(page.get_by_role('heading', name='The stone lifts')).to_be_visible()
+    expect(page.get_by_text('Gold light slips down a root.', exact=False)).to_be_visible()
+    expect(page.locator('.root-gold-trace')).to_be_visible()
     expect(page.get_by_role('img', name=re.compile('raised stone reveals'))).to_be_visible()
     page.wait_for_timeout(2300)  # Allow the stone and its camera to settle.
     shot(page, 'stone-lifted')
@@ -323,6 +349,7 @@ def flowers(page, base):
     button(page, 'I’ll find you a flower').tap()
     button(page, 'I’ll visit Garrick’s garden').tap()
     follow(page, 'Garden', [926, 721])
+    button(page, 'Talk to Garrick').tap()
     button(page, 'Visit the flower bed · Optional').tap()
     button(page, 'Ask Garrick about the stems').tap()
     button(page, 'Back to the flowers').tap()
@@ -380,14 +407,20 @@ def flowers(page, base):
 if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
-        base = f'http://127.0.0.1:{host.server_port}'
-        browser = pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
+        hosted = os.getenv('WM_GARDEN_URL')
+        base = hosted or f'http://127.0.0.1:{host.server_port}'
+        launch = dict(executable_path=os.getenv('WM_CHROME'))
+        if trust := os.getenv('WM_TRUST_HOME'):
+            launch.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': trust})
+        browser = pw.chromium.launch(**launch)
         for width, height in ((393, 852), (320, 680)):
-            for test in (chapter, sketch_revisit, gate, older, flowers):
+            for test in ((chapter, sketch_revisit) if hosted else (chapter, sketch_revisit, gate, older, flowers)):
                 with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True,
                                          has_touch=True, reduced_motion='reduce' if width == 320 else 'no-preference') as ctx:
                     page = ctx.new_page()
                     errors = []
+                    if hosted:
+                        page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
                     page.on('pageerror', lambda e: errors.append(str(e)))
                     page.set_default_timeout(18000)
                     try:

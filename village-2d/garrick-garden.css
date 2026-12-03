@@ -8,3 +8,20 @@
 .sheet .garden-words{margin:13px 0 15px;color:#f0e5ce;font:16px/1.38 Georgia,serif}
 .garden-actions{display:grid;gap:7px}.sheet .garden-actions button{text-align:left;background:#263a31;min-height:45px}.sheet .garden-actions button.primary{background:linear-gradient(110deg,#775e36,#4a482f)}
 @media(max-height:700px){.garden-painting{aspect-ratio:1.9}.sheet:has(.garden-visit){padding:15px}.sheet .garden-words{margin:9px 0 10px}}
+/* A story beat on existing painted art, not map collision or a new room. */
+.light-eater-painting{aspect-ratio:1.28;background:#080e0c}
+.light-eater-painting>img{object-position:50% 57%;filter:brightness(.91)}
+.light-eater-painting>i{position:absolute;display:block;pointer-events:none}
+.light-eater-shade{inset:0;background:radial-gradient(ellipse at 18% 80%,transparent 3%,#030607d9 35%,#030607f5 88%);opacity:.2}
+.light-eater-lantern{left:7%;bottom:7%;height:23%;width:13%;background:url(/garden-roots/art/hand-lantern.svg) center/contain no-repeat;filter:drop-shadow(0 0 3px #ffc570)}
+.light-eater-ember{left:15%;bottom:20%;width:3px;height:3px;border-radius:50%;background:#ffdf91;box-shadow:0 0 8px 3px #dca35c;opacity:0}
+.light-eater-ready .light-eater-shade{animation:light-eater-dim 1.65s ease-out both}
+.light-eater-ready .light-eater-ember{animation:light-eater-drift 1.3s .22s ease-in both}
+@keyframes light-eater-dim{0%,24%{opacity:.2}100%{opacity:1}}
+@keyframes light-eater-drift{0%{opacity:0;transform:translate(0,0)}19%{opacity:.85}78%{opacity:.7}100%{opacity:0;transform:translate(36px,-68px)}}
+.light-eater-still .light-eater-shade{animation:none;opacity:1}
+.light-eater-still .light-eater-ember{animation:none}
+@media(prefers-reduced-motion:reduce){
+  .light-eater-ready .light-eater-shade{animation:none;opacity:1}
+  .light-eater-ready .light-eater-ember{animation:none}
+}
