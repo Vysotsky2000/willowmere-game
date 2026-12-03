@@ -215,3 +215,18 @@ test('notice-board hunts keep their contract target and leave room for experienc
  }
  assert.equal(pacing.jobTarget({activeJob:0,questStage:1}),undefined);
 });
+
+test('After Ilya, the road offers a one-time late pack on the way to the Workshop',()=>{
+ const door={x:1215,y:354},prior={x:1000,y:500},next={x:1006,y:494};
+ const hero={level:6,story:{healerRescued:true,cottageComplete:true},activeJob:2,questStage:2};
+ assert.equal(pacing.workshopRoadPack(hero,prior,next,door),4);
+ for(const save of [{...hero,level:4},{...hero,testKit:true},
+  {...hero,story:{healerRescued:true}},
+  {...hero,story:{...hero.story,alchemistRoadPackSeen:true}},
+  {...hero,story:{...hero.story,alchemistWorkshopComplete:true}}]){
+   assert.equal(pacing.workshopRoadPack(save,prior,next,door),0);
+ }
+ assert.equal(pacing.workshopRoadPack(hero,next,prior,door),0);
+ assert.equal(pacing.workshopRoadPack(hero,prior,{x:1215,y:362},door),0);
+ assert.equal(pacing.workshopRoadPack(hero,{x:600,y:450},{x:650,y:450},door),0);
+});

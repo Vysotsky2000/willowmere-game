@@ -33,6 +33,14 @@
     const target=jobTarget(s);
     return target&&target!=='rat'&&!(Number(s.jobProgress)>=1)?1:2;
   }
+  // The Workshop approach gets one reliable pack after Ilya's handoff.
+  // Descending distance distinguishes approaching the house from leaving it.
+  function workshopRoadPack(s,prior,next,door){
+    if(!canTrackRatPacks(s)||!(Number(s.level)>=5)||!s.story?.cottageComplete||
+      s.story.alchemistWorkshopComplete||s.story.alchemistRoadPackSeen)return 0;
+    const distance=Math.hypot(next.x-door.x,next.y-door.y);
+    return distance>=68&&distance<=370&&distance<Math.hypot(prior.x-door.x,prior.y-door.y)?4:0;
+  }
   function lateRatGround(s,zone){
     return Number(s?.level)>=5&&(zone==='southern-hushwood'||zone==='east-bank-trees');
   }
@@ -90,7 +98,7 @@
     }
     return peak;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

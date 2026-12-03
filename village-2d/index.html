@@ -199,7 +199,7 @@
   <script src="/west-forest/herd-state.js"></script>
   <script src="/west-forest/woodland-travel.js"></script>
   <script src="./woodland-foliage.js?v=south-home1"></script>
-  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
+  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=workshop-road-rats1"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -446,12 +446,14 @@
       }catch(e){}
       return foe;
     }
-    function launchEncounter(forcedFoe,trailSize=0,hunt=null){
+    let enteringWorkshopPack=false;
+    function launchEncounter(forcedFoe,trailSize=0,hunt=null,workshopPack=false){
       if(encounter.pending||changingCharacter||profiles.saveKey()!==saveKey)return;
       encounter.pending=true;encounter.count++;
       const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
       const stableRoadFor=naturalRoad&&destination?.westStable?saveKey:null;
-      const campaignRoad=naturalRoad&&destination?.campaignId?{id:destination.campaignId,save:saveKey}:null;
+      const campaignId=workshopPack?'alchemistWorkshop':naturalRoad?destination?.campaignId:null;
+      const campaignRoad=campaignId?{id:campaignId,save:saveKey}:null;
       clearPausedCampaignRoad();
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       toast(trailSize>1?['','','Two rats','Three rats','Four rats'][trailSize]+' spring from the shadows!':'Something rustles in the dark…');
@@ -479,6 +481,7 @@
             const ticket=[saveKey,foe,token,natural];
             if(pack>1)ticket.push(pack);
             sessionStorage.setItem('willowmere-first-battle-origin',JSON.stringify(ticket));
+            enteringWorkshopPack=workshopPack&&pack===4;
             adventure='&adventure='+encodeURIComponent(token)+(pack>1?'&ratPack='+pack:'')+
               (hunt?'&dailyHunt='+hunt.id+'&huntDay='+hunt.day:'');
           }
@@ -489,6 +492,7 @@
           clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
           if(changingCharacter||profiles.saveKey()!==saveKey||!encounter.pending)return;
           encounter.pending=false;
+          enteringWorkshopPack=false;
           document.body.classList.remove('encountering');
           try{
             sessionStorage.removeItem(encounterReturnKey);
@@ -2207,6 +2211,8 @@
       route=planned.points;destination={...planned.end,westStable:true};
       message.textContent='Follow the horseshoe sign to West Stable.';
     }
+    const workshopDoor=campaignBuilding('alchemistWorkshop').entry;
+    const workshopApproach={x:workshopDoor[0],y:workshopDoor[1]};
     const westernHunt={x:303,y:578};
     const westernPatrolEnds=[westernHunt,{x:305.9,y:771.3},{x:231,y:436}];
     function walkEncounterWeight(x,y,state,inCanopy=forest.canopyAt({x,y})){
@@ -3895,10 +3901,13 @@
           const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
           encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
           if(weight>0){
+            const workshopPack=encounter.walked>=35&&now>=encounter.readyAt&&
+              pacing.workshopRoadPack(livedState,{x:priorX,y:priorY},hero,workshopApproach);
             const firstPack=developerMode?0:pacing.firstWesternPack(livedState);
             // An outbound patrol can find its first duo during the opening rest.
             // Walking back from the fork toward the healer keeps the normal rest.
-            if(firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
+            if(workshopPack)launchEncounter(undefined,workshopPack,null,true);
+            else if(firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
             else if(encounter.walked>=encounter.next&&now>=encounter.readyAt){
               const keepTarget=firstPack===1&&onWesternLane();
               launchEncounter(undefined,keepTarget?1:0);
@@ -4143,6 +4152,11 @@
       const id=destination?.campaignId;
       if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId)){
         try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now()}));}catch(e){}
+      }
+      if(enteringWorkshopPack&&!changingCharacter&&profiles.saveKey()===saveKey){
+        const state=readProgress();
+        state.story.alchemistRoadPackSeen=true;
+        saveProgress(state);
       }
       saveVillagePosition();
     });
