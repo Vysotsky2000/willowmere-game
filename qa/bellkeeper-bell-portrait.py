@@ -28,7 +28,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     url = base + '/forest-cottage/'
     for w, h in ((393, 852), (320, 680)):
         with browser.new_context(viewport=dict(width=w, height=h), is_mobile=True, has_touch=True,
-                                 reduced_motion='reduce') as context:
+                                 reduced_motion='no-preference') as context:
             page = context.new_page()
             errors = []
             page.on('pageerror', lambda exc: errors.append(str(exc)))
@@ -73,8 +73,15 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 skill.get_by_role('button', name=f'Answer {left * right}', exact=True).tap()
             expect(page.get_by_role('heading', name='Something hears you', exact=True)).to_be_visible()
             assert page.evaluate('key=>JSON.parse(localStorage.getItem(key)).story.cottageBellTuned', KEY)
-            page.get_by_role('button', name='Stand and fight', exact=True).tap()
+            if w == 320:
+                page.get_by_role('button', name='Retreat for now', exact=True).tap()
+                page.reload(wait_until='domcontentloaded')
+                expect(page.locator('#hint')).to_have_text('Ring the blue handbell again.')
+                prop.tap()
+                page.get_by_role('button', name='Confront the Bellwraith', exact=True).tap()
+            else:
+                page.get_by_role('button', name='Stand and fight', exact=True).tap()
             expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=bellwraith$'), timeout=30000)
             assert not errors, errors
-            print(f'PASS {w}: background controls stay closed, Escape returns focus, touch tuning opens Bellwraith', flush=True)
+            print(f'PASS {w}: one tap starts Bellwraith, including a return after retreat on the smaller phone', flush=True)
     browser.close()
