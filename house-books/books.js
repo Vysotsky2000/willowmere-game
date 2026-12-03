@@ -38,6 +38,16 @@ function coverSound(){
 function create(panel,{recordPage,showLore,onChainedComplete}){
  const motion=root.matchMedia('(prefers-reduced-motion: reduce)');
  let timer=0,shutting=false,seals=0;
+ const chainedImages=new Map();
+ function prepareChained(){
+  for(const src of [chainedArt,coverArt,'./chained-desk-v1.svg']){
+   const prior=chainedImages.get(src);
+   if(prior&&(!prior.complete||prior.naturalWidth))continue;
+   const art=new root.Image();
+   art.src=src;chainedImages.set(src,art);
+  }
+ }
+
  const at=selector=>panel.querySelector(selector);
  function close(){
   clearTimeout(timer);shutting=false;seals=0;panel.close();
@@ -128,6 +138,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
  }
 
  function chained(){
+  prepareChained();
   open('Chained book',
    '<div class="book-stage chained-stage"><div class="chained-desk"></div>'+
    '<img class="chained-spread" src="'+chainedArt+'" alt="">'+
@@ -175,7 +186,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
   nextSeal();
  }
 
- return {chronicle,chained,get active(){return panel.open;},get seals(){return seals;}};
+ return {chronicle,chained,prepareChained,get active(){return panel.open;},get seals(){return seals;}};
 }
 
 root.WillowmereLibraryBooks={create};
