@@ -61,7 +61,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         assert open_door.bounding_box()["height"] >= 44
         assert read()["story"]["healerInnerLockOpened"] and not read()["story"]["healerRescued"]
         open_door.tap()
-        expect(page.locator("#alden-line")).to_have_text("Find Mara at the Lantern Tavern.")
+        expect(page.locator("#alden-line")).to_contain_text("Her light is fading.")
+        expect(page.locator(".alden-objective")).to_have_text("Find Mara at the Lantern Tavern.")
         assert read()["story"]["healerRescued"] and read()["xp"]==17
         expect(button("Back to village")).to_be_in_viewport()
         button("Keep exploring").tap()

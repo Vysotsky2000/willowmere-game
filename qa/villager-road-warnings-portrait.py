@@ -50,7 +50,8 @@ def check(browser, base, width, height, level, before_library=False, pack_seen=F
             expect(dialog.get_by_role('button',name=required_action,exact=True)).to_be_in_viewport()
             if folder:=os.getenv('WM_RUMOR_SHOTS'):
                 page.screenshot(path=Path(folder)/f'{width}-{path.strip("/")}-{level}.png')
-        mara=('The candle is safe. Look for answers in the House of Books.' if before_library or level<3
+        mara=('The candle is safe. Read the open book at the House of Books. Look for the silver trail.' if before_library
+              else 'Come in. We can see our supper by candlelight again.' if level<3
               else 'I heard claws at the shutters. The rats are bigger now.' if level>=5
               else 'The rats used to run alone. Now I hear whole packs outside.')
         torren=('Something bigger has come out of the woods. Look how deep those claw marks are.' if level>=5

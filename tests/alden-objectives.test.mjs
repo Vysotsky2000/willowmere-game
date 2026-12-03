@@ -70,13 +70,13 @@ test('Alden follows the saved chapter and the next unfinished interaction in eac
   }
 
   save.inventory.gardenSurveySketch = true;
-  expectNext('Beneath Garrick’s Garden', /root marks/);
+  expectNext('Garrick’s Cottage', /root marks/);
   save.story.gardenRootsComplete = true;
-  expectNext('Village quests complete', /Village Map/); // An old save can lack the rubbing.
+  expectNext('Garrick’s Cottage', /Copy the Old Mill rubbing/); // An old save can lack the rubbing.
   save.inventory.millRootToken = true;
-  expectNext('Old Mill · Optional', /rubbing under the waterwheel/);
+  expectNext('Old Mill', /rubbing under the waterwheel/);
   save.story.sluiceWardenDefeated = true;
-  expectNext('Village quests complete', /Village Map/);
+  expectNext('Chapter complete', /lamp is warm again/);
 });
 
 test('old saves with grandfathered access and an unfinished earlier chapter keep the real objective', () => {

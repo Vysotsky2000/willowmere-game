@@ -35,6 +35,11 @@
     #village-fullscreen-message {position:fixed;z-index:12;top:calc(76px + env(safe-area-inset-top));right:12px;max-width:calc(100% - 24px);max-width:min(230px,calc(100% - 24px));padding:8px 10px;border-radius:8px;background:#13252bf5;border:1px solid #a88d64;color:#f4dfb8;font:13px/1.35 system-ui,sans-serif;pointer-events:none}
     .music-toggle[aria-pressed="true"] {border-color:#d6b579;background:#344c45e8;}
     .music-toggle:focus-visible {outline:2px solid #e8c78f;outline-offset:3px;}
+    .title #story-objective{white-space:normal;letter-spacing:normal;text-transform:none;font:600 14px/1.2 Georgia,serif;color:#ffe4a8}
+    .campaign-objective .story-purpose{display:block;color:#ede0bf;font:12px/1.35 system-ui,sans-serif;margin:0 0 7px}
+    .campaign-objective [data-story-objective]{display:block;font:700 19px/1.2 Georgia,serif}
+    .campaign-objective .story-discovery{border-top:1px solid #ba9e664f;padding-top:6px;color:#e3ddca;font-size:14px}
+    .story-memory{margin:8px 0}
     #message { color:#e5c990; }
     #resume-stable-road,#retry-village {min-width:0;max-width:100%;margin-top:5px;border-color:#d6b579;background:#364c40;}
     a.back { pointer-events:auto;display:inline-block;flex:none;text-decoration:none;color:#f7e1b8;border:1px solid #a88d64;background:#101e23e8;padding:10px;border-radius:9px;font:600 12px system-ui,sans-serif;box-shadow:0 4px 12px #0008; }
@@ -131,7 +136,7 @@
     #horror-preview-stop[hidden]{display:none}
   </style>
 <link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge5"><link rel="stylesheet" href="./river-dive.css?v=2">
-<link rel="stylesheet" href="./garrick-garden.css?v=moonwhite2">
+<link rel="stylesheet" href="./garrick-garden.css?v=gate-lamp1">
 <link rel="stylesheet" href="/garden-roots/light-encounters.css">
 <script defer src="/garden-roots/light-encounters.js"></script>
   <link rel="manifest" href="/willowmere-app.json?v=home1">
@@ -139,7 +144,7 @@
 </head>
 <body>
   <canvas id="world" aria-label="Explore the village using the circular joystick, arrow keys, or tap-to-walk"></canvas>
-  <div class="hud"><div class="title"><strong>Willowmere <span style="color:#b6d5c8">· Illustrated 2D</span></strong><small id="message">Loading the village…</small><button type="button" id="resume-stable-road" class="music-toggle" hidden>Resume to West Stable</button><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button><button type="button" id="retry-village" class="music-toggle" aria-describedby="message" hidden>Retry village</button></div><div class="hud-view-controls"><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button><button type="button" class="music-toggle" id="village-fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="fs-exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button></div></div>
+  <div class="hud"><div class="title"><strong id="story-objective">Willowmere</strong><small id="message">Loading the village…</small><button type="button" id="resume-stable-road" class="music-toggle" hidden>Resume to West Stable</button><button type="button" id="retry-map" class="music-toggle" hidden>Retry map</button><button type="button" id="retry-village" class="music-toggle" aria-describedby="message" hidden>Retry village</button></div><div class="hud-view-controls"><button type="button" class="music-toggle" id="music-toggle" aria-label="Play original Willowmere village music" aria-pressed="false" title="Original music composed for Willowmere">♫ Play</button><button type="button" class="music-toggle" id="village-fullscreen" aria-label="Full screen" aria-pressed="false" title="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fs-enter" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="fs-exit" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg></button></div></div>
   <div id="village-fullscreen-message" role="status"></div>
   <div class="note" id="note" role="status"></div>
   <p class="encounter-progress" role="status">Opening battle…</p>
@@ -187,11 +192,11 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=road-finds1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=daily-hunt1"></script><script src="/village-campaign.js?v=alchemist-chase1"></script>
+<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=alchemy1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=daily-hunt1"></script><script src="/village-campaign.js?v=mill-light1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=slip1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -210,7 +215,7 @@
   <script src="./west-garden-fence.js?v=1"></script>
   <script src="./village-life.js?v=life1"></script>
   <script src="./lane-woman.js?v=1"></script>
-  <script src="./lamp-lighting.js?v=tiny2.1"></script>
+  <script src="./lamp-lighting.js?v=tiny2-garrick"></script>
   <script src="./bridge-boundaries.js?v=2"></script>
   <script src="./river-depth.js?v=visible-strokes1"></script>
   <script src="./river-entry.js?v=dive-handoff1"></script>
@@ -521,6 +526,7 @@
     const saveKey=window.WillowmereProfiles.saveKey();
     const woodlandTravel=window.WillowmereWoodlandTravel;
     let forestLight=woodlandTravel.lightMode(saveKey), woodlandBlend=0;
+    let gateLampLit=!!savedHero?.story?.sluiceWardenDefeated;
     const canRide=window.WillowmereHerdState.progress(savedHero).trained;
     let mounted=canRide && savedLocation?.mounted===true;
     const villagePony=new Image();
@@ -529,6 +535,7 @@
       if(!changingCharacter&&window.WillowmereProfiles.saveKey()!==saveKey){
         changingCharacter=true;location.replace('/village-2d/');return;
       }
+      if(e.key===saveKey)refreshStoryHud(readProgress());
       if(e.key===saveKey+'-west-forest-light-v1')setVillageForestLight(woodlandTravel.lightMode(saveKey));
     });
     const sheetShade=document.querySelector('#sheet-shade');
@@ -555,9 +562,14 @@
         story:{lockpicksFound:false,healerDoorOpen:false,healerMonsters:0,healerRescued:false,tavernDoorOpen:false,shopDoorOpen:false,...(saved.story||{})},
         inventory:{lockpickTools:false,...(saved.inventory||{})}};
     }
+    function refreshStoryHud(s){
+      const title=document.getElementById('story-objective'),current=campaign.describe(s).objective;
+      if(title.textContent!==current)title.textContent=current;
+    }
     function saveProgress(s){
       if(changingCharacter||profiles.saveKey()!==saveKey)return false;
-      try{localStorage.setItem(saveKey,JSON.stringify(s));return true;}catch(e){return false;}
+      try{localStorage.setItem(saveKey,JSON.stringify(s));}catch(e){return false;}
+      refreshStoryHud(s);return true;
     }
     function saveVillagePosition(){
       if(horrorPreview||riverSwim.isActive()||witnessTransition||changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return;
@@ -675,14 +687,12 @@
       const feats=Array.isArray(s.feats)?s.feats:[];
       let html='<div class="rune">✦</div><h2>'+escapeText(profiles.displayName(profiles.activeSlot()))+
         (window.WillowmereBadgeBook?.pinnedMarkup(s)||'')+'</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
-      html+=dailyPanel(s);
-      const {houses,sisterLead}=campaign.describe(s),nextHouse=houses.find(h=>h.current);
+      const guide=campaign.describe(s),houses=guide.houses,nextHouse=houses.find(h=>h.current);
       html+='<section class="campaign-objective hero-objective" aria-labelledby="hero-next-title">'+
         '<h3 id="hero-next-title">What to do next</h3>'+
-        '<p><strong>'+escapeText(nextHouse?nextHouse.name:'Village quests complete')+'</strong></p>'+
-        (sisterLead?'<p data-sister-objective>'+escapeText(sisterLead)+'</p>':'')+
-        '<p>'+escapeText(mapQuestHint(s,nextHouse))+'</p>'+
-        '<button type="button" data-sheet-action="show-village-map">⌖ Open Village Map</button></section>';
+        storyGuidance(s,guide,nextHouse)+
+        '<button type="button" data-sheet-action="show-village-map">⌖ Open Village Map</button></section>'+
+        memoryRecap(guide)+dailyPanel(s);
       html+='<div class="hero-collections"><button type="button" data-sheet-action="show-badge-book">Badge Book'+(window.WillowmereBadgeProgress?.describe(s).nextReveal?' · New':'')+'</button>';
       html+='<button type="button" data-sheet-action="show-letters">Willowmere Letters</button></div>';
       html+='<p>HP '+statNumber(s.hp,4)+' / '+statNumber(s.maxHp,4)+
@@ -706,48 +716,30 @@
         (feats.includes('combo2')?'Improved Combination — three strikes after a correct-answer streak.':
          feats.includes('combo')?'Combat Combination — two strikes after a correct-answer streak.':
          'Train Combat Combination on skill levels from level 3. Train improved strikes from level 5.')+'</p>';
-      html+='<h3>The healer’s cottage</h3><p>'+(s.testKit?'Test Kit ready: the cottage lock and quest-entry requirements are bypassed for this hero.':
-        s.story.healerRescued?'Alden is free. His home is now a sanctuary where you awaken after defeat.':
-        s.story.healerDoorOpen?'The door is open. Search the furniture for Moon Shades, rescue Moth the cat, and free Alden.':
-        !s.inventory.lockpickTools?'Your first victory outside the village square yields lockpicks and a cottage map.':
-        'You can try the cottage lock now. Open Lock skill improves your odds, but training is optional.')+'</p>';
+      const finished=houses.filter(h=>h.completed);
+      if(finished.length){
+        html+='<h3>Your journey</h3>';
+        for(const place of finished){
+          html+='<p><b>'+escapeText(place.name)+'</b><br>'+escapeText(place.detail)+'</p>';
+        }
+      }
+      if(s.story.healerRescued)html+='<p>Alden’s cottage is a safe place to wake up after a defeat.</p>';
       if(s.inventory.healerCottageMap)html+='<button data-sheet-action="show-healer-map">⌖ Open cottage map</button>';
       if(s.inventory.lockpickTools||s.testKit)html+='<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><img src="/healer/lockpicks-discovery-v1.webp" width="82" height="82" alt="A leather roll of lockpicking tools" style="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #ab9368"><p>'+(s.inventory.lockpickTools?'Inventory: leather roll of lockpicks.':'Test Kit: temporary lockpicks (no permanent inventory change).')+'</p></div>';
-      html+='<h3>The Lantern Tavern</h3><p>'+(!doorIsOpen(s,'tavern')?(s.story.healerRescued?'The warning boards can now be removed or the iron lock picked.':'Its door is nailed shut. Help Alden before attempting the barricade.'):
-        s.story.tavernQuestComplete?'The Last Candle is saved. Mara points toward a missing page in the House of Books.':
-        s.story.tavernShadeCleared?'The Moon Shade has fled. Return to Mara for your reward.':
-        s.story.tavernClueRead?'A silver trail leads to the candle. Investigate it.':
-        s.story.tavernRatsCleared?'The pantry rats are defeated. Examine the cellar latch.':
-        'Mara Vell needs help with the last candle. The tavern door is open.')+'</p>';
-      html+='<h3>The Worn Shield</h3><p>'+(!doorIsOpen(s,'shop')?(houseChapterReady(s,'shop')?'The Root Map has revealed this lead. The boarded outfitter can now be opened with lockpicks or Strength.':'Its shopfront remains barred. Finish the Last Candle in the tavern and recover the Root Map from the House of Books first.'):
-        s.story.outfitterQuestComplete?'The Missing Buckles is complete. Torren can sell his repaired mail and worn iron.':
-        s.story.outfitterQuest?'The Missing Buckles: '+mapQuestHint(s,houses.find(h=>h.id==='shop')):
-        'Torren sells secondhand swords, patched armour, boots, gloves, greaves and helmets in the blue-roofed cottage south of the square. Look for the GEAR sign.')+'</p>';
-      html+='<h3>The House of Books</h3><p>'+(s.story.libraryQuestComplete?(s.story.outfitterQuestComplete?'You found the Root Map. It shows roots below Garrick’s garden.':'Take the Root Map to Torren at the Worn Shield.'):
-        !houseChapterReady(s,'library')?'The House of Books is sealed. Help Mara save the Last Candle in the tavern to unlock this chapter.':
-        s.story.libraryCabinetOpen?'Face the Librarian at the archive cabinet.':
-        s.story.libraryShadeDefeated?'Open the archive cabinet at the back right.':
-        s.story.libraryPageRead?'Listen at the whispering shelf past the tables.':
-        'Read the open book on the left table.')+'</p>';
+      if(s.story.outfitterQuest&&!s.story.outfitterQuestComplete)html+='<p>The Missing Buckles: '+escapeText(mapQuestHint(s,houses.find(h=>h.id==='shop')))+'</p>';
       const gardenStage=s.story.alchemistErrand||0;
-      html+='<h3>The alchemist and the garden</h3><p>'+(gardenStage===0?'Visit the alchemist on the east road to hear his first request.':
-        gardenStage===1?(s.inventory.gardenPetal?'Return the moonwhite petal to the alchemist.':'Visit Garrick’s riverside garden for a loose moonwhite petal.'):
-        gardenStage===2?'The first specimen is delivered. The alchemist may ask for more after the town becomes safer.':
-        gardenStage===3?(s.inventory.gardenRoot?'Bring the loose root-thread to the alchemist.':'Find a detached black root-thread near Garrick’s garden wall.'):
-        'Both specimens are delivered. The alchemist still guards his notebook.')+'</p>';
-      if(s.story.villagerFlowerAsked||s.story.villagerFlowerDone)html+='<p>West Cottage: '+(s.story.villagerFlowerDone?'Nell received a flower; Garrick may not approve.':s.inventory.villagerFlower?'Return the flower to Nell—or keep it.':'Nell asked you to pick a whole flower from Garrick’s garden.')+'</p>';
-      html+='<h3>The old mill</h3><p>'+(s.story.candlegrinDefeated?'You faced the Candlegrin. Its bells fell silent, but the old mill still hides something beneath the floor.':s.story.candlegrinSeen?'A masked figure stalks the roads from the mill. You can confront it again.':'A faint tinkling sometimes comes from the boarded-up mill. You can investigate the sound.')+'</p>';
-      html+='<h3>The Bellkeeper’s Cottage</h3><p>'+(s.story.cottageComplete?
-        'The Bell That Stole a Name is complete. Ilya Thorn is free. Your copper Listening Bell grants +1 to Spot checks on the forest trail.':
-        s.story.cottageShadeDefeated?'The Bellwraith is defeated. Return to the forest cottage and speak to Ilya for your reward.':
-        houseChapterReady(s,'forestCottage')?'A strange bellmaker’s workshop lies among the southern pines. You can now investigate its midnight clock and the stolen name.':
-        'The forest cottage is locked from within. Finish the tavern and House of Books chapters, then help Torren at the outfitter before entering.')+'</p>';
+      if(gardenStage)html+='<h3>Garden samples · Optional</h3><p>'+(gardenStage===1?(s.inventory.gardenPetal?'Take the loose petal to the Alchemist’s Workshop.':'The alchemist will pay for a fallen petal from Garrick’s garden.'):
+        gardenStage===2?'The alchemist has the petal you gathered.':
+        gardenStage===3?(s.inventory.gardenRoot?'Take the root-thread to the Alchemist’s Workshop.':'The alchemist will pay for a loose root-thread from Garrick’s wall.'):
+        'You brought the alchemist a petal and a root-thread to study.')+'</p>';
+      if(s.story.villagerFlowerAsked||s.story.villagerFlowerDone)html+='<p><b>Nell’s flower · Optional</b><br>'+(s.story.villagerFlowerDone?'Nell received her flower. Garrick has heard about the trader.':s.inventory.villagerFlower?'Take the flower to Nell at West Cottage to collect her reward.':'Nell will pay for a whole flower from Garrick’s garden.')+'</p>';
+      if(s.story.candlegrinSeen||s.story.candlegrinDefeated)html+='<p><b>The Candlegrin · Optional</b><br>'+(s.story.candlegrinDefeated?'You faced the masked stranger outside the Old Mill. Its bells fell silent.':'You heard bells at the mill shutters. The masked stranger waits outside.')+'</p>';
       if(s.inventory.bellkeeperCharm)html+='<p>Inventory: Ilya’s copper Listening Bell. Its whisper gives +1 to forest-trail Spot checks.</p>';
       if(s.story.millBellFound)html+='<p>Cracked mill bell · Pack → Finds. A root mark crosses the bell.</p>';
-      html+='<h3>The hidden woods</h3><p>'+(s.story.forestHollowFound?
+      html+='<h3>The hidden woods · Optional</h3><p>'+(s.story.forestHollowFound?
         'You found the Listening Stones in the southern pines. The Mothglass Charm in your pack makes it easier to stay concealed beneath woodland boughs.':
         'The forest is passable beyond the cottages. Follow the pale moths into the southern pines; something waits among the old roots.')+'</p>';
-      html+='<h3>The feather thief</h3><p>'+(s.story.forestCrowNestBefriended?
+      html+='<h3>The feather thief · Optional</h3><p>'+(s.story.forestCrowNestBefriended?
         'A dusk crow in the western thicket accepted your offering. It left a worn leather cap as thanks.':
         'Deep among the western trees, something bright catches the light high inside a nest.')+'</p>';
       html+='<p>Cinematic scares are '+(s.horrorQuiet?'off':'on')+' for this character. This changes sudden reveals and sound, not enemies or rewards.</p><button data-sheet-action="toggle-horror">'+(s.horrorQuiet?'Turn on cinematic scares':'Turn off cinematic scares')+'</button>';
@@ -765,6 +757,7 @@
     let healerLockCheck=null;
     window.addEventListener('pageshow',event=>{
       if(!event.persisted)return;
+      refreshStoryHud(readProgress());
       refreshHeroButton(readProgress());
       if(!sheetShade.hidden&&sheetContent.querySelector('#hero-next-title'))showCharacter();
     });
@@ -1205,7 +1198,7 @@
       {id:'flowerVillager',name:'West Cottage',text:'A tidy home among old trees. A woman watches the garden.',entry:[201,429],shape:poly([85,282],[98,272],[110,282],[196,266],[226,272],[255,326],[259,359],[250,382],[233,390],[221,395],[209,400],[195,404],[173,400],[164,392],[125,389],[100,380],[85,365],[77,340])},
       {id:'healer',name:'The Healer’s Cottage',text:'Wildflowers grow around the locked door. Something scratches from inside.',entry:[438,563],shape:poly([371,428],[377,421],[381,443],[390,452],[405,428],[433,414],[452,404],[471,414],[491,431],[503,449],[507,473],[504,500],[496,517],[478,525],[466,529],[459,527],[455,542],[426,544],[422,529],[397,522],[379,516],[366,501])},
       {id:'mill',name:'Mill House',text:'A tiny bell rings behind the boarded shutters.',entry:[978,554],shape:poly([911,416],[914,400],[927,396],[1017,400],[1028,387],[1045,385],[1052,398],[1054,438],[1055,465],[1054,507],[1048,510],[1037,513],[1025,516],[1000,517],[1000,522],[994,530],[953,533],[951,525],[920,521],[911,514],[907,484])},
-      {id:'gardener',name:'The Gardener’s Cottage',text:'Pale flowers bloom beside the river, even without the sun.',entry:[926,721],shape:poly([904,628],[913,611],[929,596],[938,595],[960,609],[966,612],[966,593],[977,590],[988,593],[990,655],[994,661],[991,680],[979,686],[973,686],[964,689],[956,697],[922,698],[914,688],[903,672],[897,662])},
+      {id:'gardener',name:'Garrick’s Cottage',text:'Pale flowers bloom beside the river, even without the sun.',entry:[926,721],shape:poly([904,628],[913,611],[929,596],[938,595],[960,609],[966,612],[966,593],[977,590],[988,593],[990,655],[994,661],[991,680],[979,686],[973,686],[964,689],[956,697],[922,698],[914,688],[903,672],[897,662])},
       {name:'Southwest Home',text:'Firewood is stacked neatly beside the wall.',entry:[174,795],shape:poly([61,700],[94,677],[107,659],[110,593],[114,578],[127,579],[126,613],[138,617],[221,598],[238,598],[257,635],[270,679],[272,720],[268,739],[251,744],[230,744],[214,751],[180,750],[161,745],[157,739],[153,737],[151,748],[119,751],[92,752],[80,748],[66,747],[59,741],[59,710])},
       {id:'shop',name:'The Worn Shield · Outfitter',text:'Torren Ash patches old armour and sells what worn blades the village can spare.',entry:[602,803],shape:poly([479,632],[490,624],[520,618],[655,619],[677,631],[684,663],[685,709],[682,728],[668,737],[615,737],[615,760],[562,760],[558,737],[512,736],[493,725],[477,708],[480,665])},
       {id:'forestCottage',name:'The Bellkeeper’s Cottage',text:'An old workshop among the southern pines. Its clock has stopped.',entry:[397,970],shape:poly([308,788],[320,778],[333,784],[336,806],[348,807],[435,803],[447,810],[467,827],[482,864],[483,898],[480,906],[464,912],[446,910],[428,909],[425,926],[401,929],[383,927],[377,910],[360,909],[338,913],[321,906],[311,886],[303,879])}
@@ -1482,34 +1475,34 @@
       if(!errandOnly&&campaign.canEnter(s,'alchemistWorkshop')){
         if(!s.story.alchemistSearch?.rescued){
           questPanel('Alchemist’s Workshop','Ilya’s bell rattles. No one answers. The workshop door is ajar.',
-            '/alchemist-workshop/chase-room-preview.svg',[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},{label:'Read the garden requests',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+            '/alchemist-workshop/chase-room-preview.svg',[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},{label:'Read the sample request · Optional',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
         }else{
           questPanel('Alchemist’s Workshop','The alchemist nods. The workshop stays open.',
             alchemistArt,[{label:'Enter the workshop',action:'alchemist-visit-workshop',primary:true},
-              {label:'Ask about the garden errands',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
+              {label:'Ask about samples · Optional',action:'alchemist-optional-errand'},{label:'Step away',action:'close'}]);
         }
         return;
       }
       if(errandOnly&&campaign.canEnter(s,'alchemistWorkshop')&&!s.story.alchemistSearch?.rescued){
         const back={label:'Step away',action:'close'};
         const choices=[[
-          'A note asks for one fallen moonwhite petal from Garrick’s garden.',
+          'A note offers six gold for a fallen petal from Garrick’s garden.',
           {label:'I’ll bring a petal',action:'alchemist-accept-bloom',primary:true}
         ],[
           s.inventory.gardenPetal?'Leave the petal in the marked tray.':'Look for one fallen petal at Garrick’s garden.',
           s.inventory.gardenPetal?{label:'Leave the petal',action:'alchemist-deliver',primary:true}:null
         ],[
-          'A second note asks for a loose black root by the garden wall.',
+          'A second note offers nine gold for a loose root by the garden wall.',
           {label:'I’ll look for the root',action:'alchemist-accept-root',primary:true}
         ],[
           s.inventory.gardenRoot?'Leave the root in the marked tray.':'Look for a loose root by Garrick’s wall.',
           s.inventory.gardenRoot?{label:'Leave the root',action:'alchemist-deliver',primary:true}:null
         ],['Both samples are in the tray.',null]][Math.min(4,Math.max(0,stage))];
-        questPanel('Garden requests',choices[0],'/alchemist-workshop/chase-room-preview.svg',[choices[1],back].filter(Boolean));
+        questPanel('Optional · Garden samples',choices[0],'/alchemist-workshop/chase-room-preview.svg',[choices[1],back].filter(Boolean));
         return;
       }
-      if(stage===0){questPanel('The Alchemist · A small favour',
-        'A shutter opens a hand’s width above the bolted door. An anxious man whispers, “The gardener by the river grows a pale flower that survives without sunlight. Bring me one unbroken petal. No roots. I will pay fairly.” He waits for your reply.',
+      if(stage===0){questPanel('Optional · A fallen petal',
+        '“I want to test a moonwhite petal. Find a fallen one in Garrick’s garden. I’ll pay six gold.”',
         alchemistArt,[{label:'I’ll bring a petal',action:'alchemist-accept-bloom',primary:true},{label:'Not yet',action:'close'}]);return;}
       if(stage===1){questPanel('The Alchemist · Moonwhite petal',s.inventory.gardenPetal?
         '“You found one.” He takes a step forward before catching himself. “May I have it? The glass must be ready before its glow fades.”':
@@ -1517,7 +1510,7 @@
         alchemistArt,s.inventory.gardenPetal?[{label:'Give him the petal',action:'alchemist-deliver',primary:true},{label:'Keep it for now',action:'close'}]:[{label:'I’ll visit the garden',action:'close'}]);return;}
       if(stage===2&&(s.story.tavernQuestComplete||s.story.healerRescued)){
         questPanel('The Alchemist · Another specimen',
-          'The alchemist has not slept. “Something else, if you are willing. Near the gardener’s stone border, a black thread of root sometimes lies loose on the soil. Bring me only what has already detached. I need to understand how far it reaches.” He refuses to explain further.',
+          '“One more test. There’s a loose black root by Garrick’s wall. Bring it here for nine gold.”',
           alchemistArt,[{label:'I’ll look for the root',action:'alchemist-accept-root',primary:true},{label:'What are you hiding?',action:'alchemist-evasion'},{label:'Later',action:'close'}]);return;
       }
       if(stage===3){questPanel('The Alchemist · The black thread',s.inventory.gardenRoot?
@@ -1561,16 +1554,23 @@
     }
     function inspectGarden(flowerBed=false,found='',skipLightEater=false){
       const s=readProgress(),open=campaign.canEnter(s,'gardenRoots'),stage=s.story.alchemistErrand||0;
-      if(open&&!flowerBed&&!skipLightEater&&!s.story.gardenRootsComplete&&!s.story.gardenLightEaterSeen){
+      const lampRestored=!!s.story.sluiceWardenDefeated;
+      if(open&&!lampRestored&&!flowerBed&&!skipLightEater&&!s.story.gardenRootsComplete&&!s.story.gardenLightEaterSeen){
         showGardenLightEater(s);return;
       }
-      const flowers=flowerBed||!open,choices=[];
-      let title='Garrick’s garden',line='',item='';
+      const flowers=flowerBed||(!open&&!lampRestored),choices=[];
+      let title='Garrick’s Cottage',line='',item='';
       if(!flowers){
         const hasRubbing=s.story.gardenRootsComplete&&s.inventory.millRootToken;
-        line=hasRubbing?'“The wheel on your rubbing belongs to the Old Mill.”':s.inventory.gardenSurveySketch?'“Here. The stairs on your sketch run under this wall.”':'“The stairs are here, under the wall.”';
-        if(hasRubbing)choices.push(['Open Village Map','show-village-map',true]);
-        choices.push(['Enter beneath the garden','garden-enter-roots',!hasRubbing],['Turn the window mirror','garden-window'],['Visit the flower bed · Optional','garden-flower-bed']);
+        if(lampRestored){
+          line='“You brought the light back. I can see my steps again.”';
+          choices.push(['Open Village Map','show-village-map',true]);
+        }else{
+          line=hasRubbing?'“Those roots run to the Old Mill. The stairs lead under its wheel.”':'“My gate lamp went dark. The roots run under these steps.”';
+          if(hasRubbing)choices.push(['Open Village Map','show-village-map',true]);
+        }
+        if(open)choices.push([lampRestored?'Visit beneath the garden · Optional':'Enter beneath the garden','garden-enter-roots',!lampRestored&&!hasRubbing],['Turn the window mirror · Optional','garden-window']);
+        choices.push(['Visit the flower bed · Optional','garden-flower-bed']);
       }else{
         title=found==='gardenPetal'?'A loose petal':found==='gardenRoot'?'A fallen root-thread':found==='villagerFlower'?'A whole moonwhite flower':'The moonwhite flowers';
         if(found){
@@ -1596,14 +1596,15 @@
         }
       }
       choices.push(['Leave the garden','close']);
-      const sketch=!flowers&&s.inventory.gardenSurveySketch?
+      const sketch=!flowers&&!lampRestored&&s.inventory.gardenSurveySketch?
         '<figure class="wall-survey"><svg viewBox="0 0 114 63" role="img" aria-label="The survey sketch shows stairs under the wall.">'+
         '<g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="2.2" d="M5 23l101-3M9 31l30-1m46-1 20-1M18 22l1 8m15-8 1 7m57-9 1 9M40 30q1-16 20-16t19 15l-1 14M40 30l12-1v6h9v6h10v6h11v6h13"/>'+
         '<path stroke-dasharray="3 4" d="M21 39q19-6 32 2t31 15"/><path d="m78 51 7 5-8 2"/></g></svg><figcaption>Survey sketch</figcaption></figure>':'';
-      const art=flowers?'Moonwhite flowers at Garrick’s wall':'Garrick standing beside the stone garden wall';
+      const art=flowers?'Moonwhite flowers at Garrick’s wall':lampRestored?'Garrick stands by his gate. His lamp lights the steps.':'Garrick stands by the dark lamp at his garden gate.';
+      const lamp=!flowers?'<span class="garden-lamp-label">Gate lamp · '+(lampRestored?'Lit':'Dark')+'</span>':'';
       const controls=choices.map(([label,action,primary])=>'<button type="button" '+(primary?'class="primary" ':'')+'data-sheet-action="'+action+'">'+label+'</button>').join('');
-      openSheet('<section class="garden-visit"><h2>'+title+'</h2><div class="garden-painting '+(flowers?'flower-bed':'garden-wall')+'">'+
-        '<img src="'+gardenerArt+'" alt="'+art+'">'+sketch+(item?'<span class="garden-keepsake">'+item+'</span>':'')+
+      openSheet('<section class="garden-visit"><h2>'+title+'</h2><div class="garden-painting '+(flowers?'flower-bed':'garden-wall '+(lampRestored?'lamp-restored':'lamp-dark'))+'">'+
+        '<img src="'+gardenerArt+'" alt="'+art+'">'+lamp+sketch+(item?'<span class="garden-keepsake">'+item+'</span>':'')+
         '</div><p class="garden-words" role="status">'+line+'</p><div class="garden-actions">'+controls+'</div></section>');
     }
     function inspectFlowerVillager(){
@@ -1661,17 +1662,20 @@
     function inspectMill(){
       const s=readProgress(),hasSluice=window.WillowmereSluice?.canEnter(s);
       const canCollectBell=s.story.candlegrinDefeated&&!s.story.millBellFound;
-      const stairs=hasSluice?'<button '+(canCollectBell?'':'class="primary" ')+'data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel</button>':'';
-      const bell=canCollectBell?'<button class="primary" data-sheet-action="mill-collect-bell">Pick up the cracked bell</button>':'';
-      const listen=!s.story.candlegrinDefeated?'<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-listen">Listen at the shutters · Spot check</button>':'';
+      const won=!!s.story.sluiceWardenDefeated;
+      const stairs=hasSluice?'<button '+(won?'':'class="primary" ')+'data-sheet-action="mill-sluice-warden">'+(won?'Practice the Warden duel · Optional':'Take the stairs under the waterwheel')+'</button>':'';
+      const bell=canCollectBell?'<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-collect-bell">Pick up the cracked bell</button>':'';
+      const listen=!s.story.candlegrinDefeated?'<button '+(hasSluice?'':'class="primary" ')+'data-sheet-action="mill-listen">Listen at the shutters · Spot check'+(hasSluice?' · Optional':'')+'</button>':'';
       const stranger=s.story.candlegrinSeen&&!s.story.candlegrinDefeated?
-        '<button data-sheet-action="mill-encounter">Call to the stranger</button>':'';
-      const clue=canCollectBell?'A cracked bell lies by the door.':
-        hasSluice?'Your rubbing shows stairs under the waterwheel.':
+        '<button data-sheet-action="mill-encounter">Call to the stranger'+(hasSluice?' · Optional':'')+'</button>':'';
+      const clue=won?'The open watergate washed the roots loose. Garrick’s gate lamp burns again.':
+        hasSluice?'The roots on your rubbing twist down the stairs. The Warden guards the watergate below.':
         s.story.millBellFound?'You found the cracked bell. It’s in Pack → Finds.':
         s.story.candlegrinSeen?'You hear that bell again.':'A bell rings behind the shutters.';
-      openSheet('<div class="rune">☾</div><h2>The Old Mill</h2><p>'+clue+'</p>'+(canCollectBell?millBellPicture:'')+
-        '<div class="skill-actions">'+bell+stairs+listen+stranger+'<button data-sheet-action="close">Leave the mill</button></div>');
+      const visit=won?'<button class="primary" data-sheet-action="village-map-follow-garrick-cottage">Visit Garrick’s Cottage</button>':'';
+      openSheet('<div class="rune">☾</div><h2>The Old Mill</h2><p>'+clue+'</p>'+
+        (canCollectBell?'<p>Candlegrin dropped a cracked bell outside.</p>'+millBellPicture:'')+
+        '<div class="skill-actions">'+visit+stairs+bell+listen+stranger+'<button data-sheet-action="close">Leave the mill</button></div>');
     }
     const horrorVeil=document.querySelector('#horror-veil');
     function startMillCheck(){
@@ -2349,17 +2353,11 @@
       const movement='Tap the path or drag the thumbstick to walk.';
       if(position&&thirdStep?.stage(state)==='found'&&diveHere(position))return clapperArrivalCue;
       if(position&&fishHere(state,position))return fishingArrivalCue;
+      if(state.story?.sluiceWardenDefeated)return state.testKit?movement:'Open Village Map to choose a visit.';
       if(state.story?.healerRescued){
-        // Repeat just the destination from the map. Once a road is in
-        // progress, its navigation and resume messages take precedence.
-        const next=campaign.chapters.find(chapter=>!state.story[chapter.complete]);
-        if(next)return campaign.chapterReady(state,next.id)?
-          'Next: '+next.name+'. Open Village Map.':movement;
-        if(state.testKit)return movement;
-        if(showStableQuestAfterMill(state))return 'Optional: West Stable. Open Village Map.';
-        if(state.story.sluiceWardenDefeated)return movement;
-        if(!state.inventory?.millRootToken)return 'Find the rubbing. Open Village Map.';
-        return (state.story.sisterCompass?'Trail: Old Mill.':'Optional: Old Mill.')+' Open Village Map.';
+        const id=campaign.describe(state).next;
+        const next=campaign.chapters.find(chapter=>chapter.id===id);
+        return next?'Next: '+next.name+'. Open Village Map.':movement;
       }
       if(!pacing.isEarly(state))return movement;
       const [x,y]=healerDoorCheck.entry;
@@ -2382,17 +2380,7 @@
       return !state.testKit&&state.story?.sluiceWardenDefeated===true&&!trained;
     }
     function mapQuestHint(state,active){
-      if(!active){
-        if(state.story?.sisterCompass&&!state.story?.sluiceWardenDefeated){
-          return state.inventory?.millRootToken?'Take the stairs under the waterwheel.':'Pick up the rubbing at Garrick’s root wall.';
-        }
-        if(showStableQuestAfterMill(state))return state.story?.westHerd?.started===true
-          ? 'Optional: return to West Stable to help with the horses.'
-          : 'Optional: check the empty stalls at West Stable.';
-        if(state.story?.sluiceWardenDefeated)return 'Optional: revisit the stairs under the Old Mill’s waterwheel.';
-        if(!state.inventory?.millRootToken)return 'Optional: return to Garrick’s root wall to pick up the Old Mill rubbing.';
-        return 'Optional: take the rubbing to the Old Mill. Take the stairs under the waterwheel.';
-      }
+      if(!active)return 'Optional: visit Garrick to see the lamp, or catch a fish for supper.';
       const story=state.story||{},tools=!!state.inventory?.lockpickTools;
       const atBarredDoor=()=>tools?'At the door, pick the lock or use a Strength check on the boards.':'At the door, use a Strength check on the planks, or return with lockpicks.';
       switch(active.id){
@@ -2436,24 +2424,37 @@
           if(story.cottageClockSet)return 'Lift the mirror cloth.';
           if(story.cottageJournalRead)return 'Examine the stopped clock.';
           return 'Read the journal on the workbench.';
-        case 'alchemistWorkshop':return active.detail;
-        case 'gardenRoots':return active.enter?'At Garrick’s garden wall, choose “Enter beneath the garden.” Inside, tap the copper ring by the carved root marks.':'Return to the Alchemist’s Workshop for the survey sketch.';
+        case 'alchemistWorkshop':return story.alchemistWorkshopComplete?'Ask the alchemist for his survey sketch.':active.detail;
+        case 'gardenRoots':
+          if(story.gardenRootsComplete)return 'At Garrick’s root wall, take the Old Mill rubbing.';
+          return 'At Garrick’s Cottage, choose “Enter beneath the garden.” Inside, touch the copper ring by the carved root marks.';
+        case 'mill':return 'Take the stairs under the waterwheel.';
         default:return active.detail||'Open the village map for directions.';
       }
     }
+    function storyGuidance(state,guide,active){
+      return (active?'<span class="story-purpose">'+guide.purpose+'</span>':'')+
+        '<strong data-story-objective>'+guide.objective+'</strong>'+
+        (active?'<p>'+mapQuestHint(state,active)+'</p>':'')+
+        '<p class="story-discovery">'+guide.discovery+'</p>'+
+        (active?'':'<p>'+mapQuestHint(state,active)+'</p>');
+    }
+    function memoryRecap(guide){
+      return guide.sisterLead?'<details class="story-memory"><summary>Optional memory</summary><p>'+guide.sisterLead+'</p></details>':'';
+    }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
-      const state=readProgress(),guide=campaign.describe(state),hunt=!developerMode&&pacing.isEarly(state);
+      const state=readProgress(),guide=campaign.describe(state),hunt=!developerMode&&guide.next==='healer'&&pacing.isEarly(state);
       const tracks=!developerMode&&pacing.canTrackRatPacks(state);
       const huntPin=tracks?ratTrackGoal():westernHunt;
       const active=guide.houses.find(h=>h.current);
       // Do not reveal undiscovered chapters. Older saves can still see and
       // revisit buildings that were independently opened in their playthrough.
       const visible=guide.houses.filter(h=>guide.testKit||h.current||h.enter||h.completed);
-      const hiddenCount=guide.houses.length-visible.length;
-      const selected=visible.find(h=>h.id===focusId)||active||visible[0];
+      const hiddenCount=active?guide.houses.length-visible.length:0;
+      const selected=visible.find(h=>h.id===focusId)||active;
       const scroll=keepScroll?sheetContent.parentElement?.scrollTop:0;
       const pathPoints=selected&&(selected.enter||selected.ready)?planVillageMapRoute(selected.id):null;
-      const routeButton=(house,priority=false)=>'<button type="button" '+(priority?'class="primary" ':'')+'data-sheet-action="village-map-follow-'+house.id+'">Follow road to '+house.name+'</button>';
+      const routeButton=(house,priority=false)=>'<button type="button" '+(priority?'class="primary" ':'')+'data-sheet-action="village-map-follow-'+house.id+'">Follow road to '+(house.id==='mill'?'the ':'')+house.name+'</button>';
       const path=pathPoints?'<polyline points="'+[hero,...pathPoints].map(p=>Math.round(p.x)+','+Math.round(p.y)).join(' ')+'" fill="none" stroke="#f5d27b" stroke-width="8" stroke-dasharray="18 10" stroke-linecap="round"/>':'';
       const pins=visible.map(h=>{
         const [x,y]=campaignBuilding(h.id).entry;
@@ -2470,7 +2471,7 @@
       const status=h=>h.current?(h.enter?'Open':h.ready?'Next':'Locked'):h.status;
       const rows=visible.map(h=>'<li data-campaign-house="'+h.id+'"><button type="button" data-map-row="'+h.id+'" data-sheet-action="village-map-select-'+h.id+'" aria-pressed="'+(selected?.id===h.id)+'">'+
         '<span>'+h.number+'. '+h.name+'</span><span class="campaign-status '+status(h).toLowerCase()+'">'+({Open:'○ ',Next:'→ ',Locked:'▣ ',Barred:'▣ ',Completed:'✓ '})[status(h)]+status(h)+'</span></button>'+
-        (selected?.id===h.id&&!h.current?'<small>'+(h.completed?'Quest complete. You can revisit.':'This location is open. You can revisit.')+'</small>':'')+'</li>').join('');
+        (selected?.id===h.id&&!h.current?'<small>'+(h.completed?h.detail:'This location is open. You can revisit.')+'</small>':'')+'</li>').join('');
       const canBattleNow=!developerMode&&!state.testKit;
       const battleFirst=active?.id==='healer'&&!active.enter&&!state.inventory?.lockpickTools&&hunt&&canBattleNow;
       const battleNow='<button class="primary" type="button" data-sheet-action="battle-now">Battle now</button>';
@@ -2478,23 +2479,21 @@
       const fishingSpot=fishing?.spot;
       const fishingPin=fishingSpot?'<g data-fishing-pin transform="translate('+fishingSpot.x+' '+fishingSpot.y+')" fill="#20403e" stroke="#c9e3c2"><circle r="30" stroke-width="5"/><path d="M-16 0Q-4-12 9 0Q-4 12-16 0ZM9 0l10-8v16Z" fill="#c9e3c2" stroke="none"/><circle cx="-9" cy="-1.5" r="2" fill="#20403e" stroke="none"/></g>':'';
       const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong>'+
-        '<p>Fish here or start a swim under the stone bridge.</p>'+
+        '<p>Catch a fish or swim under the stone bridge.</p>'+
         '<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button></div>';
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
-      const missingRubbing=!active&&!state.inventory?.millRootToken&&!state.story?.sluiceWardenDefeated;
       const guideToStable=!active&&showStableQuestAfterMill(state);
       const deliverNell=state.inventory?.villagerFlower&&state.story?.villagerFlowerAsked&&!state.story?.villagerFlowerDone;
       const stableStatus='<p id="west-stable-road-status" class="campaign-walk-hint" role="status"></p>';
-      const stableButton='<button type="button" class="primary" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus;
-      const millButton='<button type="button" data-sheet-action="village-map-optional-mill">Follow road to the Old Mill'+(guide.sisterLead&&!state.story?.sluiceWardenDefeated?'':' · Optional')+'</button>';
-      const objective=active?'Next: '+active.number+'. '+active.name:guide.sisterLead?'Find your sister':'Village quests complete';
-      const compassClue=guide.sisterLead?'<p data-sister-objective>'+escapeText(guide.sisterLead)+'</p>':'';
-      openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective"><strong>'+objective+'</strong>'+
-        (compassClue&&active?.id==='alchemistWorkshop'?'<details><summary>Compass clue</summary>'+compassClue+'</details>':compassClue)+'<p>'+mapQuestHint(state,active)+'</p>'+
+      const stableButton='<button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus;
+      const fishingButton='<button type="button" data-sheet-action="village-map-fishing">Catch a fish for supper</button>';
+      openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+storyGuidance(state,guide,active)+
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
-          (guideToStable?stableButton:missingRubbing?routeButton(guide.houses.find(h=>h.id==='gardenRoots'),true):millButton):'')+'</section>'+
+          '<button type="button" data-sheet-action="village-map-follow-garrick-cottage">Visit Garrick’s Cottage</button>':'')+'</section>'+
+        memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
+          (fishingSpot?fishingButton:'')+stableButton+'</div>':'')+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
         (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button>'+
           (pacing.lateRatGround(state,'southern-hushwood')?'<button type="button" data-sheet-action="track-hushwood-rats">Track a large pack · Hushwood</button>':'')+'</div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
@@ -2502,17 +2501,16 @@
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
         (guideToStable?'<g data-optional-stable transform="translate('+stableLane.x+' '+stableLane.y+')" fill="#263d36" stroke="#f5d27b"><circle r="21" stroke-width="5"/><path d="M-8-8V1a8 8 0 0 0 16 0v-9" fill="none" stroke-width="4" stroke-linecap="round"/></g>':'')+
-        (!active&&!missingRubbing?'<g data-optional-mill transform="translate(978 554)" fill="#f5d27b"><circle r="21" stroke="#1b272d" stroke-width="7"/><text y="7" text-anchor="middle" fill="#192629" font-size="22">◇</text></g>':'')+
+
         (hunt||tracks?'<g data-western-hunt aria-hidden="true" transform="translate('+huntPin.x+' '+huntPin.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
-        '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+fishingGuide+
+        '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+(active?fishingGuide:'')+
         (deliverNell?'<div class="skill-actions"><button type="button" data-sheet-action="garden-follow-nell">Take flower to Nell · Optional</button></div>':'')+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt?'<div class="skill-actions">'+battleButton+'</div>':'')+
         (window.WillowmereHunt&&huntRoute(state,window.WillowmereSixWin.status(state))?
           '<div class="skill-actions"><button data-sheet-action="show-daily-hunt">Today’s Hunt</button></div>':'')+
-        (guideToStable?'<div class="skill-actions">'+millButton+'</div>':
-          '<div class="skill-actions"><button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button></div>'+stableStatus)+
+        (active?'<div class="skill-actions">'+stableButton+'</div>':'')+
         '<details class="woodland-options"><summary>Woodland travel</summary><div class="skill-actions">'+
         (canRide?'<button data-sheet-action="woodland-mount">'+(mounted?'Dismount':'Mount Bracken')+'</button>':'')+
         '<button data-sheet-action="woodland-light">'+(forestLight==='daylight'?'Explore woods at night':'Explore woods by daylight')+'</button></div></details>'+
@@ -2522,7 +2520,7 @@
       if(keepScroll)sheetContent.querySelector((fromPin?'[data-map-marker]':'[data-map-row]')+'[aria-pressed=true]')?.focus?.({preventScroll:true});
     }
     function canFollowMillRoad(state,guide=campaign.describe(state)){
-      return !guide.next&&!!(state.inventory?.millRootToken||state.story?.sluiceWardenDefeated);
+      return !!state.story?.sluiceWardenDefeated||guide.next==='mill'&&campaign.canEnter(state,'mill');
     }
     function followMillRoad(){
       if(encounter.pending||riverSwim.isActive()||!canFollowMillRoad(readProgress()))return;
@@ -2534,12 +2532,17 @@
       destination={...planned.at(-1),arrivalDoorId:'mill',campaignId:millRoadId};
       message.textContent='Following the road to the Old Mill…';
     }
+    function canVisitGarrick(state){
+      return !!(state.story?.sluiceWardenDefeated||(state.inventory?.gardenSurveySketch&&campaign.canEnter(state,'gardenRoots')));
+    }
     function followVillageMap(id){
+      if(id==='mill')return followMillRoad();
       const state=readProgress(),guide=campaign.describe(state);
       const fromSketch=id===sketchRoadId,houseId=fromSketch?'gardenRoots':id;
       const house=guide.houses.find(h=>h.id===houseId);
-      if(fromSketch&&(!state.inventory?.gardenSurveySketch||!house?.enter))return false;
-      if(!house||(!house.enter&&!house.ready)||(!guide.testKit&&!house.current&&!house.enter&&!house.completed))return;
+      if(fromSketch){
+        if(!canVisitGarrick(state))return false;
+      }else if(!house||(!house.enter&&!house.ready)||(!guide.testKit&&!house.current&&!house.enter&&!house.completed))return;
       const planned=planVillageMapRoute(houseId);
       if(!planned){toast('Use the thumbstick to reach the cobbled road, then reopen Village Map to follow it.',4400);return;}
       route=planned;
@@ -2722,6 +2725,7 @@
           s.fillStyle=edge;s.fillRect(-1.2,-1.2,2.4,2.4);s.restore();
         }
       }
+      window.WillowmereLampLighting.garrickGate(g,s,gateLampLit);
       g.drawImage(shade,0,0);
       // A restrained coloured spill lets the blue alchemist window feel uncanny.
       const blue=g.createRadialGradient(1241,282,8,1241,282,169);
@@ -3950,7 +3954,11 @@
       if(roadFollower.isActive()&&!earlyEncounters)encounter.walked=0;
       roadFollower.tick(dt,moved,!!searchCheck||!!healerLockCheck||swimChecking||!!horrorPreview||riverSwim.isActive()||bridgeHorror.isActive()||pilgrimHide.checking()||encounter.pending||!horrorVeil.hidden||!sheetShade.hidden||!!destination?.ratTracks);
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
-      if(now>=readLivedStoryAt){livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;}
+      if(now>=readLivedStoryAt){
+        livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;
+        const restored=!!livedStory.sluiceWardenDefeated;
+        if(gateLampLit!==restored){gateLampLit=restored;prepareVillagePaint();}
+      }
       const horrorFrame=horrorState(moved);
       villageLife.tick(dt,{hero,story:livedStory,blocked:horrorFrame.blocked||!!horrorPreview||riverSwim.isActive()});
       horrorDirector.tick(dt,horrorFrame);
@@ -4113,9 +4121,10 @@
       canvas.dataset.invalidRoads=invalidRoadSegments.map(s=>`${s.x1},${s.y1}-${s.x1+s.vx},${s.y1+s.vy}`).join(';');
       }
       const arrivalState=readProgress();
+      refreshStoryHud(arrivalState);
       const showStableResume=pausedCampaignRoad===stableRoadId;
       const guide=campaign.describe(arrivalState);
-      const resumeSketch=pausedCampaignRoad===sketchRoadId&&arrivalState.inventory?.gardenSurveySketch&&campaign.canEnter(arrivalState,'gardenRoots');
+      const resumeSketch=pausedCampaignRoad===sketchRoadId&&canVisitGarrick(arrivalState);
       const resumeMill=pausedCampaignRoad===millRoadId&&canFollowMillRoad(arrivalState,guide);
       const resumeHouse=resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
         ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
@@ -4131,11 +4140,11 @@
         const door=nextHouse&&campaignBuilding(nextHouse.id);
         if(door&&Math.hypot(hero.x-door.entry[0],hero.y-door.entry[1])<18)cueStoryDoor(door);
         toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
-        encounterResult==='victory'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
+        encounterResult==='victory'&&guide.next==='healer'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':
         encounterResult==='defeat'?'You escape safely to the village square.':
-        pacing.isEarly(arrivalState)&&!arrivalState.inventory?.lockpickTools?'Village Map → Battle now for lockpicks.':'Welcome to Willowmere!');
+        guide.next==='healer'&&pacing.isEarly(arrivalState)&&!arrivalState.inventory?.lockpickTools?'Village Map → Battle now for lockpicks.':'Welcome to Willowmere!');
       }
       // Leaving a failed battle is not a win: keep the ambush pending for
       // the next door interaction, but don't send the player straight back.
@@ -4200,8 +4209,8 @@
       if(startRoute==='bellkeepers-cottage'&&next==='forestCottage')showVillageMap('forestCottage');
       if(startRoute==='alchemist-workshop'&&next==='alchemistWorkshop')showVillageMap('alchemistWorkshop');
       if(startRoute==='garden-roots'&&next==='gardenRoots'&&campaign.canEnter(state,'gardenRoots'))showVillageMap('gardenRoots');
-      if(startRoute===sketchRoadId&&state.inventory?.gardenSurveySketch&&campaign.canEnter(state,'gardenRoots'))followSketchOnLoad=true;
-      if(startRoute==='old-mill'&&!next&&state.story.gardenRootsComplete&&state.inventory.millRootToken&&!state.story.sluiceWardenDefeated)showVillageMap();
+      if(startRoute===sketchRoadId&&canVisitGarrick(state))followSketchOnLoad=true;
+      if(startRoute==='old-mill'&&next==='mill'&&canFollowMillRoad(state))showVillageMap('mill');
       if(startRoute==='west-stable'&&!next&&showStableQuestAfterMill(state))showVillageMap();
       const url=new URL(location.href);
       url.searchParams.delete('route');

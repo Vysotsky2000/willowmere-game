@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
-const {create}=require('../village-2d/lamp-lighting.js');
+const {create,garrickGate}=require('../village-2d/lamp-lighting.js');
 const source=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const original=new URL('../village-2d/willowmere-overworld-lamps-v2.png',import.meta.url);
 const lamps=create([[735,382],[782,230]],new Map([['735,382',346],['782,230',193]]));
@@ -32,6 +32,24 @@ test('tiny flicker changes only glass pixels, never the ground, tree, or nearby 
   samples.forEach(([x,y],i)=>assert.deepEqual(at(g,x,y),before[i],
     `no altered surrounding scenery at ${x},${y}`));
   assert.ok(binaryBefore.equals(readFileSync(original)),'source map painting unchanged');
+});
+
+test('the restored garden lamp changes only its own painted glass',async()=>{
+  const image=await loadImage(original.pathname);
+  function paint(restored){
+    const c=createCanvas(image.width,image.height),g=c.getContext('2d');
+    const shade=createCanvas(c.width,c.height),night=shade.getContext('2d');
+    g.drawImage(image,0,0);night.fillStyle='rgba(3,9,27,.82)';night.fillRect(0,0,c.width,c.height);
+    garrickGate(g,night,restored);
+    g.drawImage(shade,0,0);
+    return g;
+  }
+  const dark=paint(false),lit=paint(true);
+  assert.ok(at(lit,980,666)[0]-at(dark,980,666)[0]>150);
+  // Remove just the gate glass and compare the entire painted map, including the other door lamp.
+  for(const g of [dark,lit])g.clearRect(974,660,12,12);
+  assert.deepEqual(dark.getImageData(0,0,image.width,image.height).data,
+                   lit.getImageData(0,0,image.width,image.height).data);
 });
 
 test('flicker is gentle, time-dependent and depth-sorted around the hero',()=>{

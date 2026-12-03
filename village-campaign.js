@@ -6,13 +6,14 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   const chapters=Object.freeze([
-    {id:'healer',name:'Healer’s Cottage',complete:'healerRescued',lead:'Free Alden and Moth. Alden points you toward the tavern.',gate:''},
-    {id:'tavern',name:'Lantern Tavern',complete:'tavernQuestComplete',lead:'Help Mara save the Last Candle. She sends you to the House of Books.',gate:'Rescue Alden in the Healer’s Cottage first.'},
-    {id:'library',name:'House of Books',complete:'libraryQuestComplete',lead:'Recover the Root Map from the Inkbound Librarian. The trail leads to Torren.',gate:'Finish the Last Candle and report back to Mara.'},
-    {id:'shop',name:'Worn Shield',complete:'outfitterQuestComplete',lead:'Help Torren repair the Missing Buckles. He points you to the Bellkeeper.',gate:'Recover the Root Map in the House of Books first.'},
-    {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Investigate Ilya’s stolen name in the southern woods.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'},
-    {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Enter the violet glass room on the right.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
-    {id:'gardenRoots',name:'Beneath Garrick’s Garden',complete:'gardenRootsComplete',lead:'Use the survey sketch to inspect the root markings beneath the stone wall.',gate:'Recover the Garden Survey Sketch from the Alchemist’s Workshop.'}
+    {id:'healer',name:'Healer’s Cottage',complete:'healerRescued',lead:'Free Alden and Moth at the Healer’s Cottage.',outcome:'Alden and Moth are safe. Alden can heal you here.',gate:''},
+    {id:'tavern',name:'Lantern Tavern',complete:'tavernQuestComplete',lead:'Save the last candle at Lantern Tavern.',outcome:'The Last Candle burns steadily. Mara can open the tavern again.',gate:'Rescue Alden in the Healer’s Cottage first.'},
+    {id:'library',name:'House of Books',complete:'libraryQuestComplete',lead:'Find the silver trail in the open book at the House of Books.',outcome:'A black root took light from a burning lamp. Torren signed the bell beside that lamp on the Root Map.',gate:'Finish the Last Candle and report back to Mara.'},
+    {id:'shop',name:'Worn Shield',complete:'outfitterQuestComplete',lead:'Ask Torren at the Worn Shield about the bell on the Root Map.',outcome:'Torren’s gear is mended. He named Ilya, the bellkeeper who saw the lamps go dark.',gate:'Recover the Root Map in the House of Books first.'},
+    {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Free Ilya at the Bellkeeper’s Cottage. He saw the lights go out.',outcome:'Ilya has his name back. He saw the alchemist following a root under a dark lamp.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'},
+    {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Find the root the Alchemist saw at his Workshop.',outcome:'The Alchemist traced a root from his dark lamp to Garrick’s wall.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
+    {id:'gardenRoots',name:'Garrick’s Cottage',complete:'gardenRootsComplete',lead:'Follow the root under Garrick’s Cottage to find where the light goes.',outcome:'Stolen light ran along a root toward the Old Mill’s waterwheel.',gate:'Recover the Garden Survey Sketch from the Alchemist’s Workshop.'},
+    {id:'mill',name:'Old Mill',complete:'sluiceWardenDefeated',lead:'Go beneath the Old Mill to free the stolen light.',outcome:'The mill roots held the garden’s light. You opened the watergate. Water tore the roots loose. Garrick’s lamp burns again.',gate:'Take the Old Mill rubbing from the copper ring beneath Garrick’s Cottage.'}
   ].map(Object.freeze));
   const savedAccess={
     healer:['healerDoorOpen','healerRescued'],
@@ -21,13 +22,15 @@
     shop:['shopDoorOpen','outfitterQuest','outfitterQuestComplete'],
     forestCottage:['cottageVisited','cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated','cottageComplete'],
     alchemistWorkshop:['alchemistWorkshopComplete'],
-    gardenRoots:['gardenRootsComplete']
+    gardenRoots:['gardenRootsComplete'],
+    mill:['sluiceWardenDefeated']
   };
   const chapter=id=>chapters.find(c=>c.id===id);
   const grandfathered=(story,id)=>savedAccess[id].some(flag=>!!story[flag]);
   function chapterReady(save,id){
     const i=chapters.findIndex(c=>c.id===id);if(i<0)return false;
     const story=save?.story||{};
+    if(id==='mill')return !!(story.sluiceWardenDefeated||(story.gardenRootsComplete&&save?.inventory?.millRootToken));
     if(id==='gardenRoots')return !!(grandfathered(story,id)||(story.alchemistWorkshopComplete&&save?.inventory?.gardenSurveySketch));
     return !!(i===0||story[chapters[i-1].complete]||grandfathered(story,id));
   }
@@ -35,7 +38,7 @@
     if(!chapter(id))return false;
     const story=save?.story||{};
     if(grandfathered(story,id))return true;
-    return (id==='library'||id==='forestCottage'||id==='alchemistWorkshop'||id==='gardenRoots')&&chapterReady(save,id);
+    return (id==='library'||id==='forestCottage'||id==='alchemistWorkshop'||id==='gardenRoots'||id==='mill')&&chapterReady(save,id);
   }
   function healerLock(save){
     if(canEnter(save,'healer'))return 'open';
@@ -79,35 +82,52 @@
   }
   function sisterLead(save){
     const f=save?.story||{};
-    if(!f.sisterCompass||save.testKit)return null;
-    if(f.sluiceWardenDefeated)return 'You found her mark under the Old Mill.';
-    if(f.gardenRootsComplete)return 'Look for her trail under the Old Mill.';
-    if(f.alchemistWorkshopComplete)return 'Follow her sketch to Garrick’s garden.';
-    if(f.cottageComplete)return 'She went to the Alchemist’s Workshop.';
-    if(f.outfitterQuestComplete)return 'Find your sister. Ask Ilya where she went.';
-    return 'Find your sister. Finish Torren’s repairs to reach Ilya.';
+    if(save?.testKit)return null;
+    if(f.compassMemoryTaken)return 'A spirit took a memory. You still have the broken compass.';
+    if(f.sisterCompass)return 'You remember giving a girl the broken compass.';
+    return null;
   }
   function workshopLead(save){
     const story=save?.story||{},beat=story.alchemistChase?.beat;
     if(story.alchemistSearch?.rescued||beat==='sketch'||beat==='done')return 'Ask the alchemist for his survey sketch.';
     const inPursuit=beat?beat!=='glass':story.alchemistSearch?.started||story.alchemistSearch?.clues>0;
     if(inPursuit)return 'Follow the alchemist’s trail inside the workshop.';
-    return chapter('alchemistWorkshop').lead;
+    return 'Enter the violet glass room on the right.';
   }
   function describe(save){
     const story=save?.story||{};
-    const next=chapters.find(c=>!story[c.complete])?.id||null;
+    const finished=!!story.sluiceWardenDefeated;
+    // Some older heroes solved the room before its handoff item existed.
+    // Send them back only for the item they can collect. A mill victory
+    // remains the end even when an old hero lacks an earlier chapter flag.
+    let next=finished?null:chapters.find(c=>!story[c.complete])?.id;
+    if(next==='gardenRoots'&&!chapterReady(save,'gardenRoots'))next='alchemistWorkshop';
+    if(next==='mill'&&!chapterReady(save,'mill'))next='gardenRoots';
+    const current=chapter(next);
+    let objective=current?.lead||'Old Mill · Chapter complete';
+    if(next==='library'&&story.libraryPageRead)objective='Follow the silver trail through the House of Books.';
+    if(next==='shop'&&story.outfitterQuest)objective='Mend the gear at the Worn Shield so Torren’s neighbours can wear it.';
+    if(next==='forestCottage'&&story.cottageShadeDefeated)objective='Ask Ilya at the Bellkeeper’s Cottage about the lost light.';
+    if(next==='alchemistWorkshop'&&story.alchemistWorkshopComplete)objective='Collect the survey sketch at the Alchemist’s Workshop.';
+    if(next==='gardenRoots'&&story.gardenRootsComplete)objective='Collect the Old Mill rubbing at Garrick’s Cottage.';
+    const previous=current?chapters[chapters.indexOf(current)-1]:chapter('mill');
+    let discovery=previous?.outcome||'Shadows have trapped the healer behind his door.';
+    if(next==='tavern')discovery='Alden and Moth are safe. Mara’s last candle is going dark too.';
+    if(next==='library')discovery='You saved Mara’s last candle. She saw the same silver trail in a book.';
+    if(next==='library'&&story.libraryPageRead)discovery='The page explains the silver trail. A black root drank light from a burning lamp.';
+    if(next==='gardenRoots'&&story.gardenLightEaterSeen)discovery='The flower took your lantern’s light. Its roots run under Garrick’s wall.';
+    if(next==='gardenRoots'&&story.gardenRootsComplete)discovery=chapter('gardenRoots').outcome;
     const details={
       healer: !save?.inventory?.lockpickTools?'Win an outdoor battle to find the lockpicks and cottage map.':
         'Use the lockpicks at the cottage door. No training required; Open Lock skill helps.',
       tavern:'At the door, pick the iron lock or break the boards with a Strength check.',
       shop:'At the door, pick the iron lock or break the boards with a Strength check.'
     };
-    return {next,sisterLead:sisterLead(save),testKit:false,houses:chapters.map((c,i)=>{
+    return {next,objective,discovery,purpose:'Find what is stealing Willowmere’s light—and stop it.',sisterLead:sisterLead(save),testKit:false,houses:chapters.map((c,i)=>{
       const enter=canEnter(save,c.id),ready=chapterReady(save,c.id),completed=!!story[c.complete],current=next===c.id;
       const status=completed?'Completed':enter?'Open':ready?(current?'Next':'Barred'):'Locked';
       const lead=c.id==='alchemistWorkshop'?workshopLead(save):c.lead;
-      const detail=completed?'Quest complete. You can revisit.':enter?lead:ready?details[c.id]:c.gate;
+      const detail=completed?c.outcome:enter?lead:ready?details[c.id]:c.gate;
       return {...c,number:i+1,enter,ready,completed,current,status,detail};
     })};
   }

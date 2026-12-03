@@ -10,3 +10,9 @@
 @media(max-height:700px){.garden-painting{aspect-ratio:1.9}.sheet:has(.garden-visit){padding:15px}.sheet .garden-words{margin:9px 0 10px}}
 .moonwhite-closeup{display:block;overflow:hidden;max-width:min(100%,50dvh);margin:0 auto;aspect-ratio:1;border:1px solid #89775a;border-radius:5px;background:#273029}
 .moonwhite-closeup img{display:block;width:100%;height:100%}
+/* Keep the pictured gate lamp at its true position beside Garrick's head. */
+.garden-painting.garden-wall{aspect-ratio:959/540}
+.garden-wall::after{content:"";position:absolute;inset:0;pointer-events:none}
+.garden-wall.lamp-dark::after{background:radial-gradient(ellipse 4% 8% at 93.4% 20%,#12191bf7 16%,#151b1dc4 48%,transparent 100%),radial-gradient(ellipse 18% 70% at 94% 48%,#10192088,transparent)}
+.garden-wall.lamp-restored::after{background:radial-gradient(ellipse 6% 11% at 93.4% 20%,#ffdc9c55,transparent 90%)}
+.garden-lamp-label{position:absolute;z-index:1;right:5px;top:3px;padding:3px 6px;border-radius:4px;background:#101817e6;color:#ede3c8;font:650 11px/1.1 system-ui,sans-serif}

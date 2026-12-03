@@ -55,6 +55,10 @@
       const actions = [{label: 'Back to village', act: leave, primary: true}];
       if (rescued) actions.push({label: 'Keep exploring', act: close}, {label: 'Hear Alden’s story', act: questions});
       else actions.push(more, goodbye);
+      if (rescued && goal.place === 'Lantern Tavern') {
+        show({...goal, text: 'Moth can sleep here again. Look at Mara’s window. Her light is fading.'}, actions, goal.text);
+        return;
+      }
       const line = rescued ? goal.text : goal.clue;
       show({...goal, text: line}, actions, line.includes(goal.place) ? '' : goal.place);
     }

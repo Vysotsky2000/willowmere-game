@@ -12,7 +12,7 @@
  // Row 1 of the cloth atlas: measured last opaque boot row of each 362 px cell.
  const bootInsets=[21,19,19,19].map(px=>px/362);
  const stillPreferred=root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- let calm=!!stillPreferred,lastHit=-10000,lastPhase=-10000,wrong=[];
+ let calm=!!(stillPreferred||entered.horrorQuiet),lastHit=-10000,lastPhase=-10000,wrong=[];
  const art=new root.Image(),heroArt=new root.Image();
  window.WillowmereSceneRaster.load(art,'./warden-raster.json');heroArt.src='/assets/hero-walk-cloth-v2.webp';
  const backdrop=new root.Image();
@@ -35,9 +35,10 @@
  function transitionTo(text,label,action,extra=null,follow=null){
   transition.replaceChildren();
   const p=doc.createElement('p');p.textContent=text;const b=button(label,action);
-  transition.append(p);if(extra)transition.append(extra);
+  transition.append(p);
   if(follow){const links=doc.createElement('div');links.className='duel-handoff';links.append(b,follow);transition.append(links);}
   else transition.append(b);
+  if(extra)transition.append(extra);
   transition.hidden=false;b.focus?.({preventScroll:true});
  }
  function render(focus=null,fresh=false){
@@ -88,9 +89,14 @@
   render({side:'equation'},true);
  }
  $('begin-duel').onclick=begin;
+ const visitGarrick=()=>root.location.assign('/village-2d/?route=garrick-cottage');
  if(practice){
-  status.textContent='The gate is open. Replay the duel for practice.';
-  $('begin-duel').textContent='Begin practice duel';
+  status.textContent='Water runs through the open gate. Replay the duel for practice.';
+  transition.querySelector('p').textContent='The roots washed loose here. Garrick’s gate lamp is lit again.';
+  const visit=button('See Garrick’s lamp',visitGarrick);
+  const replay=$('begin-duel');replay.textContent='Begin practice duel';replay.className='';
+  const links=doc.createElement('div');links.className='duel-handoff';links.append(visit,replay);
+  transition.append(links);
  }
  function rewardReceipt(){
   const receipt=doc.createElement('ul');receipt.className='reward-receipt';receipt.setAttribute('aria-label','New rewards');
@@ -116,21 +122,26 @@
     if(root.WillowmereSixWin?.gameMode(root.location.search))streak=root.WillowmereSixWin.record(save,'sluice-warden',1);
     storage.setItem(key,JSON.stringify(save));
 
-    line=save.story?.sisterCompass?'The Warden yields. Your sister’s mark is cut into the gate.':'The Warden yields. The seal bears Garrick’s root marks.';
+    line='The water tore the roots loose. The light they took is back in Garrick’s gate lamp.';
     saved=true;
-   }catch{line='The gate opens, but this browser could not save the rewards.';}
-  }else line=result==='already'?'The gate stays open. No new rewards.':'Practice victory. No rewards in Test Kit mode.';
-  status.textContent=saved?'Victory · The sluice gate opens.':
+   }catch{line='The duel is over. This browser could not save the win.';}
+  }else line=result==='already'?'Garrick’s gate lamp still burns. No new rewards.':'Practice victory. No rewards in Test Kit mode.';
+  status.textContent=saved?'Chapter complete · The watergate opens':
    result==='earned'?'Duel complete · Rewards not saved.':'Practice complete · No new rewards.';
   if(saved)phaseLabel.textContent='Gate unsealed';
   else if(result!=='earned')phaseLabel.textContent='Practice complete';
-  const herd=save.story?.westHerd;
-  const horsesHome=herd?.trained===true&&Array.isArray(herd.home)&&['bracken','ripple','ember'].every(id=>herd.home.includes(id));
-  const stableSuggestion=saved&&root.WillowmereCampaign&&!root.WillowmereCampaign.describe(save).next&&!horsesHome
-   ?button('West Stable · Optional',()=>root.location.assign('/village-2d/?route=west-stable')):null;
-  if(stableSuggestion)stableSuggestion.className='';
-  transitionTo(line,'Return to the Old Mill',canReturn,saved?rewardReceipt():null,stableSuggestion);
-  if(saved&&streak)transition.firstElementChild.insertAdjacentHTML('afterend',root.WillowmereSixWin.panel(streak));
+  if(saved){
+   const arena=doc.querySelector('.arena');
+   arena.classList.add('gate-open');
+   arena.classList.toggle('still',calm);
+   arena.setAttribute('aria-label','The mill gives back the stolen light');
+   $('mill-payoff').hidden=false;
+   const outside=button('Return to the Old Mill',canReturn);outside.className='';
+   transitionTo(line,'See Garrick’s lamp',visitGarrick,rewardReceipt(),outside);
+   if(streak)transition.insertAdjacentHTML('beforeend',root.WillowmereSixWin.panel(streak));
+  }else{
+   transitionTo(line,'Return to the Old Mill',canReturn);
+  }
  }
  function choose(side,value,node){
   clearWrong();
@@ -149,8 +160,8 @@
   render(focus,move.kind==='strike');
   if(move.kind==='phase'){
    lastPhase=root.performance.now();
-   status.textContent='The Warden’s armor breaks.';
-   transitionTo('Match four more pairs to open the gate.','Begin phase two',begin);
+   status.textContent='The armor breaks. Gold seeps from the roots.';
+   transitionTo('Break the roots’ grip. Match four more pairs.','Begin phase two',begin);
   }
   if(move.kind==='victory')victory();
  }

@@ -23,7 +23,7 @@
     if(changed('tavernRatsCleared'))return ['/tavern/duke-gnaw-v1.webp','Next: Search the cellar door at the back of the tavern.'];
     if(changed('tavernRatScoutsDefeated'))return ['/tavern/duke-gnaw-v1.webp','Follow the rats to the pantry sacks.'];
     if(changed('tavernShadeCleared'))return ['/tavern/last-candle-scene-v1.svg','The candle is safe. Speak to Mara.'];
-    if(changed('libraryQuestComplete'))return ['/house-books/inkbound-librarian-v1.webp','Root Map found. Find Torren at the Worn Shield.'];
+    if(changed('libraryQuestComplete'))return ['/house-books/inkbound-librarian-v1.webp','Torren signed the Root Map. Ask him about the bell at the Worn Shield.'];
     if(changed('cursedBookCleansed'))return ['/house-books/chained-cover-v1.svg','The book gives up a silver bookmark.'];
     if(changed('libraryShadeDefeated'))return ['/house-books/library-interior-v1.webp','Open the archive cabinet at the back right.'];
     if(changed('healerCatFreed'))return ['/healer/moth-freed-portrait-v1.webp','Moth is safe. Check the boarded door.'];

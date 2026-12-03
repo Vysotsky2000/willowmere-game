@@ -36,8 +36,8 @@ async def exercise(browser, base, returned):
     }}""")
     if returned:
         await page.goto(base + '/alchemist-workshop/')
-        await expect(page.locator('#hint')).to_have_text('The alchemist is safe.')
-        await expect(page.get_by_role('button', name='View survey sketch', exact=True)).to_be_visible()
+        await expect(page.locator('#hint')).to_have_text('Take the sketch to Garrick’s Cottage.')
+        await expect(page.locator('#find-garden')).to_be_visible()
 
     campaign_seen, campaign_release = asyncio.Event(), asyncio.Event()
     artwork_seen, artwork_release = asyncio.Event(), asyncio.Event()
@@ -80,7 +80,7 @@ async def exercise(browser, base, returned):
         # Opening the sheet shouldn't depend on the painting having loaded.
         await map_button.tap()
         goal = page.get_by_label('Current objective')
-        await expect(goal).to_contain_text('Beneath Garrick’s Garden' if returned else 'Healer’s Cottage')
+        await expect(goal).to_contain_text('Garrick’s Cottage' if returned else 'Healer’s Cottage')
         if returned:
             await expect(goal).to_contain_text('Enter beneath the garden')
         else:

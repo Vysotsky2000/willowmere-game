@@ -126,6 +126,20 @@ def room_marks(page):
     expect(page.locator('#dialog-shade')).to_be_visible()
 
 
+def arrive_at_garrick(page):
+    for _ in range(6):
+        reached = page.wait_for_function('''()=>{
+            if(location.pathname==='/combat/')return 'battle';
+            if(document.querySelector('#sheet-content .garden-visit'))return 'door';
+            return false;
+        }''',timeout=55000).json_value()
+        if reached == 'door':
+            return
+        finish_road_encounter(page)
+        button(page,'Resume to Garrick’s Cottage').tap(timeout=25000)
+    raise AssertionError('The road did not reach Garrick.')
+
+
 def chapter(page, base):
     # A sketch earned under the old bench rules still opens Garrick’s garden.
     seed(page, [1215, 354], {'alchemistWorkshopComplete': True}, {'gardenSurveySketch': True},
@@ -141,16 +155,7 @@ def chapter(page, base):
         page.wait_for_function('document.querySelector("#world").dataset.route>0')
         page.reload(wait_until='domcontentloaded')
         button(page, 'Resume to Garrick’s Cottage').tap(timeout=25000)
-    for _ in range(6):
-        reached=page.wait_for_function('''()=>{
-            if(location.pathname==='/combat/')return 'battle';
-            if(document.querySelector('#sheet-content .garden-visit'))return 'door';
-            return false;
-        }''',timeout=55000).json_value()
-        if reached=='door':break
-        finish_road_encounter(page)
-        button(page,'Resume to Garrick’s Cottage').tap(timeout=25000)
-    else: raise AssertionError('The sketch road did not reach Garrick.')
+    arrive_at_garrick(page)
     beat = page.locator('.garden-light-eater')
     expect(beat).to_be_visible()
     expect(page.get_by_role('heading', name='The light draws in')).to_be_focused()
@@ -170,7 +175,8 @@ def chapter(page, base):
     assert story_items(page) == {**before_beat, 'story': {
         **before_beat['story'], 'gardenLightEaterSeen': True}}
     expect(beat).not_to_be_attached()
-    button(page, 'Turn the window mirror').tap()
+    expect(page.locator('.garden-wall.lamp-dark')).to_contain_text('Gate lamp · Dark')
+    button(page, 'Turn the window mirror · Optional').tap()
     mirror = page.locator('.light-encounter')
     expect(mirror.get_by_text('8 × 9')).to_be_visible()
     expect(button(page, 'Mirror stop, 54')).to_be_in_viewport()
@@ -184,7 +190,7 @@ def chapter(page, base):
     page.reload(wait_until='domcontentloaded')
     at_door(page, [926, 721])
     page.locator('#interact').tap()
-    button(page, 'Turn the window mirror').tap()
+    button(page, 'Turn the window mirror · Optional').tap()
     expect(mirror.get_by_text('7 × 8')).to_be_visible()
     button(page, 'Mirror stop, 37').tap()
     expect(mirror).to_contain_text('The upper step catches the light.')
@@ -244,7 +250,7 @@ def chapter(page, base):
     button(page, '14 drops').tap()
     button(page, '17 drops').tap()
     expect(page.get_by_role('heading', name='The stone lifts')).to_be_visible()
-    expect(page.get_by_text('Gold light slips down a root.', exact=False)).to_be_visible()
+    expect(page.get_by_text('Gold light slips down a root toward the wheel', exact=False)).to_be_visible()
     expect(page.locator('#wall-view')).to_have_attribute('aria-label', re.compile('pulse runs down'))
     expect(page.get_by_role('img', name=re.compile('raised stone reveals'))).to_be_visible()
     page.wait_for_timeout(2300)  # Allow the stone and its camera to settle.
@@ -268,10 +274,10 @@ def chapter(page, base):
     assert story_items(page) == solved
     button(page, 'See the rubbing').tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
-    expect(page.get_by_text('Optional: Take the stairs under the waterwheel.')).to_be_visible()
+    expect(page.get_by_text('The root carries light to the Old Mill. Take the stairs under the waterwheel.')).to_be_visible()
     shot(page, 'rubbing')
     button(page, 'Keep exploring').tap()
-    expect(hint).to_have_text('Optional: Explore the Old Mill.')
+    expect(hint).to_have_text('Follow the light to the Old Mill.')
     expect(page.locator('#find-mill')).to_be_visible()
     page.reload()
     expect(page.locator('#find-mill')).to_be_visible()
@@ -286,10 +292,10 @@ def chapter(page, base):
     expect(page).to_have_url(base + '/village-2d/')
     target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')
-    expect(target.get_by_role('button',name='Follow road to the Old Mill · Optional')).to_be_visible()
+    expect(target.get_by_role('button',name='Follow road to the Old Mill')).to_be_visible()
     follow(page, 'Old Mill', [978, 554])
-    expect(page.get_by_text('Your rubbing shows stairs under the waterwheel.')).to_be_visible()
-    expect(button(page, 'Listen at the shutters · Spot check')).to_be_visible()
+    expect(page.get_by_text('The roots on your rubbing twist down the stairs. The Warden guards the watergate below.')).to_be_visible()
+    expect(button(page, 'Listen at the shutters · Spot check · Optional')).to_be_visible()
     expect(page.locator('#sheet-content .skill-actions button').first).to_have_text('Take the stairs under the waterwheel')
     shot(page, 'mill-handoff')
     # The road may have paid a real battle reward on the way here. Entering the
@@ -299,6 +305,96 @@ def chapter(page, base):
     expect(page).to_have_url(base + '/sluice-warden/')
     assert save(page)['gold'] == arrived['gold'] and save(page)['xp'] == arrived['xp']
 
+    match_warden(page, 'Begin the duel')
+    expect(page.locator('#mill-payoff')).to_be_visible()
+    expect(page.get_by_role('list', name='New rewards')).to_contain_text('Sluice seal')
+    expect(button(page, 'See Garrick’s lamp')).to_be_in_viewport()
+    assert save(page)['story']['sluiceWardenDefeated'] and save(page)['inventory']['sluiceSeal']
+    if page.viewport_size['width'] == 320:
+        assert page.locator('.sluice-current').evaluate("e => getComputedStyle(e).animationName") == 'none'
+    else:
+        page.locator('#mill-payoff').evaluate('e => Promise.all(e.getAnimations({subtree:true}).map(a => a.finished))')
+    shot(page, 'mill-payoff')
+    button(page, 'See Garrick’s lamp').tap()
+    arrive_at_garrick(page)
+    verify_restored_garden(page)
+
+
+def match_warden(page, start):
+    button(page, start).tap()
+    for phase in (1, 2):
+        for _ in range(4):
+            problem = page.locator('#equations button').first
+            left, right = map(int, problem.inner_text().split('×'))
+            problem.tap()
+            button(page, str(left * right)).tap()
+        if phase == 1:
+            button(page, 'Begin phase two').tap()
+
+
+def verify_restored_garden(page):
+    restored = page.locator('.garden-wall.lamp-restored')
+    expect(restored).to_contain_text('Gate lamp · Lit')
+    expect(page.locator('.garden-words')).to_contain_text('You brought the light back.')
+    restored.locator('img').evaluate('image => image.decode()')
+    shot(page, 'garrick-restored')
+    before = story_items(page)
+    button(page, 'Leave the garden').tap()
+    page.reload(wait_until='domcontentloaded')
+    at_door(page, [926, 721])
+    hud = page.locator('#story-objective')
+    expect(hud).to_contain_text('Chapter complete')
+    objective = hud.inner_text()
+    shot(page, 'completed-hud')
+    page.locator('#interact').tap()
+    expect(restored).to_contain_text('Gate lamp · Lit')
+    button(page, 'Open Village Map').tap()
+    target = page.get_by_label('Current objective')
+    expect(target.locator('[data-story-objective]')).to_have_text(objective)
+    expect(target).to_contain_text('Garrick’s lamp')
+    expect(button(page, 'Visit Garrick’s Cottage')).to_be_in_viewport()
+    expect(page.get_by_role('heading', name='Optional village activities')).to_be_visible()
+    expect(button(page, 'Catch a fish for supper')).to_be_in_viewport()
+    expect(button(page, 'Follow road to West Stable · Optional')).to_be_in_viewport()
+    shot(page, 'completed-map')
+    page.locator('#sheet-close').tap()
+    page.locator('#character').tap()
+    journal = page.locator('.hero-objective')
+    expect(journal.locator('[data-story-objective]')).to_have_text(objective)
+    expect(journal).to_contain_text('Garrick’s lamp')
+    shot(page, 'completed-journal')
+    assert story_items(page) == before
+
+
+def completed_mill(page, base):
+    # A returning player with the old win and compass can skip straight to Garrick.
+    page.add_init_script("localStorage.setItem('willowmere-ambient-audio-v1','0');localStorage.setItem('willowmere-battle-music-enabled-v2','0');localStorage.setItem('willowmere-overworld-music-enabled-v1','0')")
+    seed(page, [926, 721], {'alchemistWorkshopComplete': True, 'gardenRootsComplete': True,
+         'sluiceWardenDefeated': True, 'sisterCompass': True},
+         {'gardenSurveySketch': True, 'millRootToken': True, 'sluiceSeal': True})
+    page.goto(base + '/village-2d/')
+    before = story_items(page)
+    objective = map_open(page)
+    expect(objective).to_contain_text('Chapter complete')
+    objective.get_by_role('button', name='Visit Garrick’s Cottage').tap()
+    arrive_at_garrick(page)
+    verify_restored_garden(page)
+    after = story_items(page)
+    # The village normalizes absent defaults when it saves the hero's position.
+    # Visiting Garrick must preserve every existing flag, item and reward.
+    for field in ('story', 'inventory'):
+        assert before[field].items() <= after[field].items()
+        assert not any(value for k, value in after[field].items() if k not in before[field])
+    for field in ('gold', 'xp', 'hp', 'badges'):
+        assert after[field] == before[field]
+    # Play every pair in a practice run. Replaying must never pay a second time.
+    page.goto(base + '/sluice-warden/')
+    original = save(page)
+    match_warden(page, 'Begin practice duel')
+    expect(page.locator('#duel-status')).to_contain_text('No new rewards')
+    expect(page.get_by_role('list', name='New rewards')).to_have_count(0)
+    assert save(page) == original
+
 
 def sketch_revisit(page, base):
     # Completed garden, hero already at the target. No extra walk or repeat reward.
@@ -306,8 +402,8 @@ def sketch_revisit(page, base):
          {'gardenSurveySketch':True,'millRootToken':True})
     page.goto(base+'/village-2d/?route=garrick-cottage',wait_until='domcontentloaded')
     expect(button(page,'Enter beneath the garden')).to_be_visible(timeout=25000)
-    expect(page.get_by_text('“The wheel on your rubbing belongs to the Old Mill.”')).to_be_visible()
-    button(page,'Turn the window mirror').tap()
+    expect(page.get_by_text('“Those roots run to the Old Mill. The stairs lead under its wheel.”')).to_be_visible()
+    button(page,'Turn the window mirror · Optional').tap()
     expect(button(page,'Mirror stop, 45')).to_be_in_viewport()
     button(page,'Back to Garrick').tap()
     stored=save(page)
@@ -344,10 +440,10 @@ def older(page, base):
     expect(button(page, 'Listen at the shutters · Spot check')).to_be_visible()
     button(page, 'Leave the mill').tap()
     target = map_open(page)
-    expect(target).to_contain_text('return to Garrick’s root wall')
-    expect(target.get_by_role('button', name='Follow road to the Old Mill · Optional')).to_have_count(0)
+    expect(target).to_contain_text('take the Old Mill rubbing')
+    expect(target.get_by_role('button', name='Follow road to the Old Mill')).to_have_count(0)
     page.locator('#sheet-close').tap()
-    follow(page, 'Garden', [926, 721])
+    follow(page, 'Garrick’s Cottage', [926, 721])
     expect(page.get_by_text('Survey sketch', exact=True)).to_have_count(0)
     button(page, 'Enter beneath the garden').tap()
     button(page, 'Inspect the Old Mill mark').tap()
@@ -390,7 +486,7 @@ def flowers(page, base):
     button(page, 'Ask about Garrick’s flowers').tap()
     button(page, 'I’ll find you a flower').tap()
     button(page, 'I’ll visit Garrick’s garden').tap()
-    follow(page, 'Garden', [926, 721])
+    follow(page, 'Garrick’s Cottage', [926, 721])
     button(page, 'Talk to Garrick').tap()
     button(page, 'Visit the flower bed · Optional').tap()
     button(page, 'Ask Garrick about the stems').tap()
@@ -455,7 +551,7 @@ def samples(page, base):
     page.goto(base+'/village-2d/')
     at_door(page, [926, 721])
     page.locator('#interact').tap()
-    requests = 'Ask about the garden errands' if rescued else 'Read the garden requests'
+    requests = 'Ask about samples · Optional' if rescued else 'Read the sample request · Optional'
     for item, take, deliver, stage, xp, gold in (
         ('gardenPetal', 'Take the loose petal', 'petal', 2, 4, 6),
         ('gardenRoot', 'Take the fallen root-thread', 'root', 4, 5, 9)
@@ -479,7 +575,7 @@ def samples(page, base):
             button(page, requests).tap()
             button(page, 'I’ll look for the root').tap()
             page.locator('#sheet-close').tap()
-            follow(page, 'Garden', [926, 721], 'gardenRoots')
+            follow(page, 'Garrick’s Cottage', [926, 721], 'gardenRoots')
 
 
 if __name__ == '__main__':
@@ -492,7 +588,7 @@ if __name__ == '__main__':
             launch.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': trust})
         browser = pw.chromium.launch(**launch)
         for width, height in ((393, 852), (320, 680)):
-            for test in ((chapter, sketch_revisit) if hosted else (chapter, sketch_revisit, gate, older, flowers, samples)):
+            for test in ((chapter, sketch_revisit) if hosted else (chapter, completed_mill, sketch_revisit, gate, older, flowers, samples)):
                 with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True,
                                          has_touch=True, reduced_motion='reduce' if width == 320 else 'no-preference') as ctx:
                     page = ctx.new_page()

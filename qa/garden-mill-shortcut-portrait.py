@@ -1,4 +1,4 @@
-"""Optional Old Mill handoff with saved garden flags, no real player data."""
+"""Old Mill story handoff with saved garden flags, no real player data."""
 import os
 import json
 from functools import partial
@@ -46,7 +46,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                     continue
                 p.reload(wait_until='domcontentloaded',timeout=45000)
                 expect(shortcut).to_be_visible(timeout=30000)
-                expect(p.locator('#hint')).to_have_text('Follow her trail to the Old Mill.' if width==320 else 'Optional: Explore the Old Mill.')
+                expect(p.locator('#hint')).to_have_text('Follow the light to the Old Mill.')
                 a = shortcut.bounding_box()
                 assert a['height']>=44 and a['x']+a['width']<=width
                 for target in (p.locator('#joystick'),p.locator('#interact')):
@@ -59,9 +59,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 expect(p).to_have_url(base+'/village-2d/',timeout=40000)
                 target = p.get_by_label('Current objective')
                 expect(target).to_contain_text('Take the stairs under the waterwheel.',timeout=30000)
-                expect(target.get_by_role('button',name='Follow road to the Old Mill' if width==320 else 'Follow road to the Old Mill · Optional',exact=True)).to_be_visible()
-                if width==320:expect(target.locator('[data-sister-objective]')).to_have_text('Look for her trail under the Old Mill.')
+                expect(target.get_by_role('button',name='Follow road to the Old Mill',exact=True)).to_be_visible()
+                expect(target).not_to_contain_text('sister')
                 actual=p.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
                 assert all(actual[k]==v for k,v in state.items() if k in ('story','inventory','gold','xp'))
-        print(f'PASS {width}: earned optional shortcut, reload, selected road, unchanged rewards and all gates',flush=True)
+        print(f'PASS {width}: earned story shortcut, reload, selected road, unchanged rewards and all gates',flush=True)
     browser.close()

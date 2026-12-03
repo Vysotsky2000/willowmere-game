@@ -61,7 +61,7 @@ def check(browser, base, width, height, sister, finished):
             expect(dialog.get_by_text('Take my bell to the Workshop.', exact=True)).to_be_visible()
             if sister:
                 dialog.get_by_role('button', name='Ask about the compass').tap()
-                expect(dialog.get_by_text('Your sister left a sketch at the Alchemist’s Workshop.', exact=True)).to_be_visible()
+                expect(dialog.get_by_text('I don’t know that compass. I know how it feels to forget.', exact=True)).to_be_visible()
             if folder := os.getenv('WM_ILYA_SHOTS'):
                 page.screenshot(path=Path(folder) / f'{width}-sister-{sister}.png')
             workshop.tap()
@@ -69,7 +69,10 @@ def check(browser, base, width, height, sister, finished):
             goal = page.get_by_label('Current objective')
             expect(goal.get_by_role('button', name='Follow road to Alchemist’s Workshop')).to_be_visible(timeout=25000)
             if sister:
-                expect(goal.locator('[data-sister-objective]')).to_have_text('She went to the Alchemist’s Workshop.')
+                recap = page.locator('details.story-memory p')
+                expect(recap).to_be_hidden()
+                page.get_by_text('Optional memory', exact=True).tap()
+                expect(recap).to_have_text('You remember giving a girl the broken compass.')
         after = page.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
         for key in ('hp', 'gold', 'xp', 'inventory'):
             assert after[key] == state[key], (key, after)

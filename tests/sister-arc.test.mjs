@@ -21,21 +21,17 @@ test('a rescued Torren offers the compass to existing saves without changing the
  assert.equal(campaign.compassAvailable({story:{outfitterQuestComplete:true,cottageComplete:true}}),false);
 });
 
-test('the compass lead follows the existing route and never merges with the dawn plot',()=>{
+test('the optional compass recap only remembers witnessed scenes, independent of the main trail',()=>{
  const s={story:{forgeRescue:'free'}};
  assert.equal(campaign.sisterLead(s),null);
  campaign.keepSisterCompass(s);
- assert.match(campaign.sisterLead(s),/Finish Torren’s repairs/);
- for(const [flag,hint] of [
-  ['outfitterQuestComplete','Find your sister. Ask Ilya where she went.'],
-  ['cottageComplete','She went to the Alchemist’s Workshop.'],
-  ['alchemistWorkshopComplete','Follow her sketch to Garrick’s garden.'],
-  ['gardenRootsComplete','Look for her trail under the Old Mill.'],
-  ['sluiceWardenDefeated','You found her mark under the Old Mill.']
- ]){
+ const legacyRecap='You remember giving a girl the broken compass.';
+ for(const flag of ['outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete','sluiceWardenDefeated']){
   s.story[flag]=true;
-  assert.equal(campaign.describe(s).sisterLead,hint);
+  assert.equal(campaign.describe(s).sisterLead,legacyRecap);
  }
- assert.equal(s.story.villagerFlowerDone,undefined);
+ assert.equal(campaign.sisterLead({story:{sluiceWardenDefeated:true}}),null);
+ s.story.compassMemoryTaken=true;
+ assert.equal(campaign.sisterLead(s),'A spirit took a memory. You still have the broken compass.');
  assert.equal(campaign.sisterLead({...s,testKit:true}),null);
 });

@@ -1,6 +1,5 @@
-/* A tiny living flame inside each existing painted Willowmere lantern.
- * Intentionally does NOT darken, mask, or replace any original map pixels,
- * and does NOT draw new pools of light over the painted streets or foliage. */
+/* Tiny flames shimmer inside the original painted lanterns. At Garrick’s
+ * gate the mill controls one pane of glass. Neither effect changes terrain. */
 (function(root){'use strict';
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
   // Measured hot glass centres. The iron feet still determine depth.
@@ -40,6 +39,21 @@
     }
     return {lamps,brightness,glimmer};
   }
-  const api={create};root.WillowmereLampLighting=api;
+  // Only the right-hand gate lantern at Garrick's cottage changes with the mill.
+  // Its painted amber glass is already in the map. Lift the night shade off
+  // those pixels on a win; before that, leave the same glass cold and dark.
+  function garrickGate(paint,night,restored){
+    const x=980,y=666,r=6;
+    const g=restored?night:paint;
+    g.save();
+    g.globalCompositeOperation=restored?'destination-out':'source-over';
+    const glass=g.createRadialGradient(x,y,1.8,x,y,r);
+    glass.addColorStop(0,restored?'black':'#14191c');
+    glass.addColorStop(.55,restored?'rgba(0,0,0,.91)':'rgba(21,27,30,.88)');
+    glass.addColorStop(1,'transparent');
+    g.fillStyle=glass;g.fillRect(x-r,y-r,2*r,2*r);
+    g.restore();
+  }
+  const api={create,garrickGate};root.WillowmereLampLighting=api;
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

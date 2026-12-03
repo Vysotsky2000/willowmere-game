@@ -20,10 +20,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
     browser = pw.chromium.launch(**launch)
     base = os.getenv('WM_DUEL_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
-    seed = {'started': True, 'className':'Fighter','skills':{'Ride':1},'level':4, 'story': dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete'),True), 'inventory': {'millRootToken': True}, 'xp':17, 'gold':9, 'hp':3}
+    seed = {'started': True, 'className':'Fighter','skills':{'Ride':1},'level':4, 'story': dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete','outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete'),True), 'inventory': {'millRootToken': True, 'gardenSurveySketch': True}, 'villagePosition':{'x':926,'y':721,'face':'up'}, 'xp':17, 'gold':9, 'hp':3}
     for width, height in ((393, 852), (320, 680)):
         if width==320:seed['story']['sisterCompass']=True
-        ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce')
+        ctx = browser.new_context(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,reduced_motion='reduce' if width==320 else 'no-preference')
         page = ctx.new_page()
         errors = []
         page.on('response', lambda r: os._exit(49) if r.status == 429 else None)
@@ -45,8 +45,8 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         strength = page.locator('#warden-health')
         eqs = page.locator('#equations button')
         nums = page.locator('#products button')
-        expect(status).to_have_text('The Warden blocks the gate.')
-        expect(page.get_by_text('Match 8 pairs to open it. No timer.', exact=True)).to_be_in_viewport()
+        expect(status).to_have_text('Roots choke the watergate. The Warden guards it.')
+        expect(page.get_by_text('Match 8 pairs to let the water through. No timer.', exact=True)).to_be_in_viewport()
         expect(button('Begin the duel')).to_be_in_viewport()
         button('Begin the duel').tap()
         expect(status).to_have_text('Match a problem to its answer.')
@@ -125,12 +125,14 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                         assert strength.evaluate('el=>el.value')==7
                         assert before == (eqs.all_text_contents(), nums.all_text_contents(), read())
                 if phase==1:
-                    expect(page.get_by_text('Match four more pairs to open the gate.', exact=True)).to_be_in_viewport()
+                    expect(page.get_by_text('Break the roots’ grip. Match four more pairs.', exact=True)).to_be_in_viewport()
                     button('Begin phase two').tap()
-            expect(status).to_have_text('Practice complete · No new rewards.' if practice else 'Victory · The sluice gate opens.')
+            expect(status).to_have_text('Practice complete · No new rewards.' if practice else 'Chapter complete · The watergate opens')
             expect(page.locator('#phase-label')).to_have_text('Practice complete' if practice else 'Gate unsealed')
         finish()
-        if width==320:expect(page.locator('#duel-transition')).to_contain_text('Your sister’s mark is cut into the gate.')
+        expect(page.locator('#mill-payoff')).to_be_visible()
+        expect(page.locator('#duel-transition')).to_contain_text('The water tore the roots loose.')
+        expect(page.locator('#duel-transition')).not_to_contain_text('sister')
         rewards=page.get_by_role('list',name='New rewards')
         expect(rewards).to_contain_text('Mill Gatekeeper')
         expect(rewards).to_contain_text('Pack · Badges')
@@ -139,21 +141,19 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         rewards.locator('img').evaluate('(image)=>image.decode()')
         expect(button('Return to the Old Mill')).to_be_in_viewport()
         if os.getenv('WM_VICTORY_SHOTS'):
+            page.locator('#mill-payoff').evaluate('el => Promise.all(el.getAnimations({subtree:true}).map(a => a.finished))')
             page.screenshot(path=f'{os.environ["WM_VICTORY_SHOTS"]}-{width}.png')
         got=read()
-        assert got=={**seed,'story':{**seed['story'],'sluiceWardenDefeated':True},'inventory':{**seed['inventory'],'sluiceSeal':True}}, got
-        stable=button('West Stable · Optional')
-        expect(stable).to_be_in_viewport()
-        a=stable.bounding_box()
-        assert a['height']>=44
-        for control in (button('Return to the Old Mill'),page.locator('#battle-music-button')):
-            if control.is_visible():
-                b=control.bounding_box()
-                assert a['y']+a['height']<=b['y'] or a['x']>=b['x']+b['width'], (a,b)
-        stable.tap()
-        expect(page).to_have_url(base+'/village-2d/',timeout=30000)
-        target=page.get_by_label('Current objective')
-        expect(target.get_by_role('button',name='Follow road to West Stable · Optional')).to_be_visible(timeout=30000)
+        assert got['story']=={**seed['story'],'sluiceWardenDefeated':True}
+        assert got['inventory']=={**seed['inventory'],'sluiceSeal':True}
+        for field in ('xp','gold','hp','skills'):
+            assert got[field]==seed[field], (field,got[field])
+        visit=button('See Garrick’s lamp')
+        expect(visit).to_be_in_viewport()
+        assert visit.bounding_box()['height']>=44
+        visit.tap()
+        expect(page.locator('.garden-wall.lamp-restored')).to_be_visible(timeout=30000)
+        expect(page.locator('.garden-words')).to_contain_text('I can see my steps again')
         page.goto(base+'/sluice-warden/',wait_until='domcontentloaded',timeout=65000)
         expect(status).to_contain_text('Replay the duel for practice.')
         replay_saved = read()
@@ -162,7 +162,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         button('Begin practice duel').tap()
         finish(practice=True)
         expect(rewards).to_have_count(0)
-        expect(stable).to_have_count(0)
+        expect(visit).to_have_count(0)
         assert read()==replay_saved
         # Check the practice completion exit at both widths, and start one
         # more practice at 320px to exercise re-entry and abandonment.

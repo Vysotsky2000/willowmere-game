@@ -84,7 +84,7 @@
     villagerFlower:{name:'Pale garden flower',symbol:'✿',detail:'A whole flower for Nell in the west cottage.'},
     mothglassCharm:{name:'Mothglass charm',symbol:'☽',detail:'Its dim glow calms the forest: encounters build up more slowly. Always active while carried.'},
     bellkeeperCharm:{name:'Ilya’s Listening Bell',symbol:'♫',detail:'Its whisper grants +1 to forest-trail Spot checks. Always active while carried.'},
-    sisterCompass:{name:'Your sister’s compass',symbol:'⌖',detail:'The back says “To my sister” in your own handwriting.'},
+    sisterCompass:{name:'Broken brass compass',symbol:'⌖',detail:'A cracked compass from Torren’s workbench. Its needle is bent.'},
     silverBookmark:{name:'Silver bookmark',symbol:'✧',detail:'A silver bookmark rescued from the House of Books.'},
     sluiceSeal:{name:'Sluice seal',symbol:'◇',detail:'The Warden’s seal from under the Old Mill, engraved with the same roots found beneath Garrick’s garden.'},
     millRootToken:{name:'Rubbing of the Old Mill mark',symbol:'✧',detail:'Blue marks traced beneath Garrick’s garden. They point to the sluice beneath the Old Mill waterwheel.'},

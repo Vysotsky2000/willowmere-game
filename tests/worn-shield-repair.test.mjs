@@ -17,7 +17,7 @@ function loadShop(save){
  let stored=JSON.stringify(save),bench=null,fail=false;
  const room={
   window:{WillowmereRepairBench:{open:options=>{bench=options;}},WillowmereInventory:inventory},
-  stock:inventory.STOCK,read:()=>JSON.parse(stored),write:next=>{if(fail){fail=false;return false;}stored=JSON.stringify(next);return true;},
+  campaign,stock:inventory.STOCK,read:()=>JSON.parse(stored),write:next=>{if(fail){fail=false;return false;}stored=JSON.stringify(next);return true;},
   story:s=>s.story,inspect:{focus(){}},say(){},speak(){},close(){},leave(){},trade(){},toast(){},questHint(){}
  };
  vm.runInNewContext(

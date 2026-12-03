@@ -60,8 +60,9 @@
     const story = save?.story || {};
     // Saved access can open later rooms out of order. Only each chapter’s own
     // completion flag moves the Village Map past it; use the same rule here.
-    const chapter = campaign.chapters.find(entry => !story[entry.complete]);
-    const place = chapter?.name || 'Village quests complete';
+    const current = campaign.describe(save).next;
+    const chapter = campaign.chapters.find(entry => entry.id === current);
+    const place = chapter?.name || 'Chapter complete';
     const goal = (text, subject, intent, clue, destination = place) =>
       ({place: destination, ...illustrated(text, subject), intent, clue});
 
@@ -160,20 +161,21 @@
         return goal('Read the journal on the workbench.', 'bellRoom',
           'I need to find Ilya’s journal', 'His workbench is at the back left of the cottage. Look there for his book.');
       case 'alchemistWorkshop':
+        if (story.alchemistWorkshopComplete) return goal('Return to the Workshop for the survey sketch.', 'alchemist',
+          'I need the garden sketch', 'Your sketch is still at the Workshop. It shows the way to Garrick’s Cottage.');
         return goal(campaign.workshopLead(save), 'alchemist',
           'I need to find the alchemist', 'Take Ilya’s little bell with you. The alchemist knows its sound.');
       case 'gardenRoots':
-        if (!campaign.canEnter(save, 'gardenRoots')) return goal('Return to the Workshop for the survey sketch.', 'alchemist',
-          'I need the garden sketch', 'Your sketch is still at the Workshop. It shows the way to Garrick’s cottage.', 'Alchemist’s Workshop');
+        if (story.gardenRootsComplete) return goal('Copy the Old Mill rubbing at Garrick’s root wall.', 'garrick',
+          'I need the Old Mill rubbing', 'Touch the copper ring under Garrick’s Cottage. Take the rubbing from the raised stone.');
         return goal('Count the root marks under the garden wall.', 'garrick',
           'I need to count the root marks', 'Look for the steps under Garrick’s wall. Down there, count one stone at a time.');
+      case 'mill':
+        return goal('Follow the rubbing under the waterwheel.', 'garrick',
+          'I want to follow the rubbing', 'Open Village Map and follow the road to the mill. Take the stairs under the waterwheel.');
       default:
-        if (!story.sluiceWardenDefeated && save?.inventory?.millRootToken) {
-          return goal('Follow the rubbing under the waterwheel.', 'garrick',
-            'I want to follow the rubbing', 'Open Village Map and follow the road to the mill. Take the stairs under the waterwheel.', 'Old Mill · Optional');
-        }
-        return goal('Choose a place to visit on Village Map.', 'bed',
-          'I want to visit the village', 'Tap a place on Village Map, then follow its road.');
+        return goal('Garrick’s lamp is warm again. Choose a visit on Village Map.', 'bed',
+          'I want to visit the village', 'Visit Garrick to see the light you freed, or choose an optional job on Village Map.');
     }
   }
 

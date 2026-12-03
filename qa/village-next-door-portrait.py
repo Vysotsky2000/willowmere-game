@@ -32,9 +32,12 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
         save = dict(started=True, hp=6, maxHp=6, horrorQuiet=True,
                     story=dict.fromkeys(FLAGS[:completed], True),
                     villagePosition=dict(x=787, y=544, face='left'))
-        if mill in ('optional','trail','defeated'):
+        if mill in ('rubbing-earned','old-compass','defeated'):
             save['inventory'] = {'millRootToken': True}
-        if mill == 'trail':
+        if mill in ('rubbing-earned', 'old-compass'):
+            # This smoke check exercises arrival. Longer roads and interrupted fights have their own run.
+            save['villagePosition'] = {'x': 960, 'y': 555, 'face': 'left'}
+        if mill == 'old-compass':
             save['story']['sisterCompass'] = True
         if mill == 'defeated':
             save['story']['sluiceWardenDefeated'] = True
@@ -47,9 +50,10 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
         expect(page.locator('#world')).to_have_attribute('data-ready-ms', re.compile(r'\d+'))
         hint = page.locator('#message')
         mill_copy = {
-            'rubbing': 'Find the rubbing. Open Village Map.',
-            'optional': 'Optional: Old Mill. Open Village Map.',
-            'trail': 'Trail: Old Mill. Open Village Map.',
+            'rubbing': 'Next: Garrick’s Cottage. Open Village Map.',
+            'rubbing-earned': 'Next: Old Mill. Open Village Map.',
+            'old-compass': 'Next: Old Mill. Open Village Map.',
+            'defeated': 'Open Village Map to choose a visit.',
         }
         expected = f'Next: {title}. Open Village Map.' if title else mill_copy.get(mill, MOVEMENT)
         expect(hint).to_have_text(MOVEMENT if baseline else expected)
@@ -58,9 +62,12 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
             page.locator('#village-map').tap()
             objective = page.get_by_label('Current objective')
             if mill == 'rubbing':
-                expect(objective).to_contain_text('pick up the Old Mill rubbing')
+                expect(objective).to_contain_text('Collect the Old Mill rubbing')
+            elif mill == 'defeated':
+                expect(objective).to_contain_text('Chapter complete')
+                expect(objective.get_by_role('button', name='Visit Garrick’s Cottage')).to_be_visible()
             else:
-                expect(objective.get_by_role('button', name=re.compile('^Follow road to the Old Mill'))).to_be_visible()
+                expect(objective.get_by_role('button', name='Follow road to the Old Mill')).to_be_visible()
             page.locator('#sheet-close').tap()
             expect(hint).to_have_text(MOVEMENT if baseline else expected)
             if shots := os.getenv('WM_NEXT_DOOR_SHOTS'):
@@ -73,7 +80,7 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
             expect(hint).to_contain_text(MOVEMENT if baseline else title)
             if completed == 3 and (shots := os.getenv('WM_NEXT_DOOR_SHOTS')):
                 page.screenshot(path=Path(shots)/f'{width}-worn-shield-clue.png')
-        if mill in ('optional', 'trail'):
+        if mill in ('rubbing-earned', 'old-compass'):
             # Use the actual Village Map road, then tap the named door action.
             page.locator('#village-map').tap()
             page.get_by_label('Current objective').get_by_role('button', name=re.compile('^Follow road to the Old Mill')).tap()
@@ -100,6 +107,6 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         for c, title in [(1, 'Lantern Tavern'), (2, 'House of Books'), (3, 'Worn Shield'),
                          (4, 'Bellkeeper’s Cottage')]:
             play(browser, base, w, h, c, title, bool(os.getenv('WM_NEXT_DOOR_BASELINE')))
-        for mill in ('rubbing', 'optional', 'trail', 'defeated'):
+        for mill in ('rubbing', 'rubbing-earned', 'old-compass', 'defeated'):
             play(browser, base, w, h, 7, None, bool(os.getenv('WM_NEXT_DOOR_BASELINE')), mill)
     browser.close()

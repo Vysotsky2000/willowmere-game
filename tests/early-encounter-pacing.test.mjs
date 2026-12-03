@@ -111,10 +111,10 @@ test('The arrival note names the actual map button before the first win and the 
  assert.equal(scope.hint(back,{x:787,y:544}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({...back,story:{...back.story,healerDoorOpen:true}},{x:438,y:563}),'Tap Enter.');
  const postMill={story:{...Object.fromEntries(campaign.chapters.map(chapter=>[chapter.complete,true])),sluiceWardenDefeated:true}};
- assert.equal(scope.hint(postMill),'Optional: West Stable. Open Village Map.');
+ assert.equal(scope.hint(postMill),'Open Village Map to choose a visit.');
  assert.equal(scope.hint({...postMill,testKit:true}),'Tap the path or drag the thumbstick to walk.');
  const trained={...postMill,story:{...postMill.story,westHerd:{trained:true,home:['bracken','ripple','ember']}}};
- assert.equal(scope.hint(trained),'Tap the path or drag the thumbstick to walk.');
+ assert.equal(scope.hint(trained),'Open Village Map to choose a visit.');
  assert.match(village,/message.textContent=villageArrivalHint\(arrivalState,hero\)/);
 });
 

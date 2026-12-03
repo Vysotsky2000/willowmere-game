@@ -46,3 +46,21 @@ button:focus-visible{outline:3px solid #fff0b5;outline-offset:2px}
 #leave-confirmation p{margin:0 0 16px}
 .leave-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .leave-options button{padding-inline:6px}
+
+/* The same painted gate lamp is waiting when the player walks back to Garrick. */
+.gate-open #duel-art,.gate-open .duel-health,.gate-open #motion{display:none}
+#mill-payoff{height:100%;display:grid;grid-template-rows:1fr 1fr}
+#mill-payoff figure{position:relative;overflow:hidden;isolation:isolate;margin:0}
+#mill-payoff figcaption{position:absolute;bottom:0;left:0;right:0;padding:16px 10px 5px;color:#fff0d3;background:linear-gradient(transparent,#101514e6);font:600 14px Georgia,serif}
+.sluice-release{background:var(--sluice-backdrop) center 46%/cover;border-bottom:1px solid #aa8b58}
+.sluice-current{position:absolute;left:49%;top:20%;width:20%;height:64%;mix-blend-mode:screen;opacity:.72;background:radial-gradient(ellipse at 68% 32%,#ffdb9266,transparent 23%),radial-gradient(ellipse at 54% 62%,#ffe8ab99,transparent 30%),radial-gradient(ellipse at 18% 83%,#efc47788,transparent 21%);transform:skewX(-11deg)}
+.garden-return{background:url('/assets/portrait-gardener-quest-v1.webp') right 22%/155% auto no-repeat #23302a}
+.garden-return::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 9% 22% at 90% 20%,#ffc77736,transparent 95%)}
+@media(prefers-reduced-motion:no-preference){
+ .gate-open:not(.still) .sluice-current{animation:light-washes-free 1.1s ease-out both}
+ .gate-open:not(.still) .garden-return::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 18% 65% at 90% 21%,#18202afb 12%,#17212beb 28%,transparent 100%);animation:light-comes-home 1.4s ease-out both}
+}
+@keyframes light-washes-free{0%{opacity:0;transform:translateY(-28%) skewX(-11deg)}45%{opacity:1}100%{opacity:.72;transform:skewX(-11deg)}}
+@keyframes light-comes-home{0%,30%{opacity:1}100%{opacity:0}}
+.gate-open+.duel-panel #duel-status{min-height:0;margin:0 0 5px;color:#ffe4a6;font:700 clamp(17px,4.7vw,22px)/1.2 Georgia,serif}
+.duel-handoff{margin:0 0 10px}

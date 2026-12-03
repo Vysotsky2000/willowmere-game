@@ -57,11 +57,11 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  <button class="moth-next" type="button" hidden></button>
 </dialog>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
-<script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script>
-<script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/village-campaign.js?v=healerLock1"></script>
+<script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script>
+<script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/village-campaign.js?v=mill-light1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
 <script src="./lantern.js"></script><script src="./encounters.js"></script>
-<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=five-marks1"></script><script src="./root-wall.js?v=moonwhite2"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
+<script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=mill-light1"></script><script src="./root-wall.js?v=moonwhite2"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
 <script>
 (()=>{'use strict';
  const profiles=window.WillowmereProfiles,key=profiles.saveKey(),campaign=window.WillowmereCampaign;
@@ -74,7 +74,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function read(){try{return JSON.parse(localStorage.getItem(key)||'{}')||{};}catch(e){return {};}}
  function store(s){try{localStorage.setItem(key,JSON.stringify(s));return true;}catch(e){return false;}}
  if(!campaign.canEnter(read(),'gardenRoots')){location.replace('/village-2d/');return;}
- const entry=read(),saved=entry.gardenRootsPosition,hasSisterLead=!!entry.story?.sisterCompass;
+ const entry=read(),saved=entry.gardenRootsPosition,millFreed=!!entry.story?.sluiceWardenDefeated;
  let completed=!!entry.story?.gardenRootsComplete,hasRubbing=!!entry.inventory?.millRootToken,guideMill=canGuideToMill(entry);
  let mask=quest.brushed(entry),wall,ringWalk=false,openedAt=null,detailStamp='';
  const hero={...(saved&&movement.walkable(saved.x,saved.y)?saved:objects.spawn),face:saved?.face||'up'};
@@ -89,7 +89,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  function persist(){const s=read();s.gardenRootsPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};store(s);}
  function leave(toMill=false){persist();location.assign(toMill===true?'/village-2d/?route=old-mill':'/village-2d/');}
  $('leave').onclick=leave;
- function canGuideToMill(s){return !!(s.inventory?.millRootToken&&s.story?.gardenRootsComplete&&!s.story?.sluiceWardenDefeated&&!campaign.describe(s).next);}
+ function canGuideToMill(s){return !!(s.inventory?.millRootToken&&s.story?.gardenRootsComplete&&!s.story?.sluiceWardenDefeated&&campaign.describe(s).next==='mill');}
  millGuide.onclick=()=>{if(shade.hidden&&canGuideToMill(read()))leave(true);};
  function disableMotion(){route=[];ringWalk=false;pressed.clear();joystick.reset();}
  function close(){
@@ -119,7 +119,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const s=read();
   if(!s.inventory?.millRootToken){showStone();return;}
   const findMill=guideMill=canGuideToMill(s);
-  panel('The Old Mill rubbing',s.story?.sisterCompass?'Her mark points to stairs under the Old Mill’s waterwheel.':findMill?'Optional: Take the stairs under the waterwheel.':quest.clue,[
+  panel('The Old Mill rubbing',millFreed?'The root beneath the wheel is dark. It can’t take Garrick’s light now.':findMill?quest.clue:'The rubbing shows the stairs beneath the Old Mill.',[
     findMill?{label:'Find the Old Mill',act:()=>leave(true),kind:'primary'}:{label:'Return to village',act:leave,kind:'primary'},
     snareAction(),{label:'Keep exploring',act:close}
   ],{paper:true});
@@ -130,7 +130,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   hasRubbing=true;showClue();
  }
  function showStone(){
-  panel('The stone lifts','Gold light slips down a root. A wheel is carved behind it.',[
+  panel('The stone lifts',millFreed?'The root lies still beside the wheel.':'Gold light slips down a root toward the wheel carved below.',[
     {label:read().inventory?.millRootToken?'See the rubbing':'Take the rubbing',act:liftRubbing,kind:'primary'},snareAction(),back
   ],{wallView:true});
  }
@@ -275,7 +275,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const watered=completed?Math.min(missing,Math.floor(elapsed/74)):0;
   const lift=completed?Math.max(0,Math.min(1,(elapsed-Math.max(630,missing*74))/820)):0;
   // Once the slab rises, two pulses descend the same vein in the room and its close-up.
-  const pulseTime=entry.horrorQuiet?Infinity:elapsed-1750;
+  const pulseTime=millFreed?-1:entry.horrorQuiet?Infinity:elapsed-1750;
   wall.paint(g,mask,watered,lift,pulseTime);
   const ringX=(512-camera.x)*zoom+w/2,ringY=((completed?411:369)-camera.y)*zoom+h/2;
   const row=hero.face==='up'?2:hero.face==='down'?0:1;
@@ -301,7 +301,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   }
   const hideMillGuide=!guideMill||!roomFree;
   if(millGuide.hidden!==hideMillGuide)millGuide.hidden=hideMillGuide;
-  const hintText=completed&&hasRubbing?(guideMill?(hasSisterLead?'Follow her trail to the Old Mill.':'Optional: Explore the Old Mill.'):'Read the rubbing or return to Garrick.'):
+  const hintText=completed&&hasRubbing?(guideMill?'Follow the light to the Old Mill.':'Read the rubbing or return to Garrick.'):
     !markOnScreen?(near?.id==='roots'?'Inspect the mark on the wall.':'Walk to the root wall.'):completed?'Tap the Old Mill mark.':mask===quest.allRoots?'Tap the ring to add water.':'Tap the copper ring.';
   if(hint.textContent!==hintText)hint.textContent=hintText;
   if(ringWalk&&near?.id==='roots'){inspectRoots();}
@@ -311,7 +311,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
     const stamp=[mask,watered,lift,zoom,pulseFrame,wall.reliefReady,wallCanvas.clientWidth,wallCanvas.clientHeight].join(',');
     if(stamp!==detailStamp){
       wall.detail(wallCanvas,mask,watered,lift,zoom*zoom*(3-2*zoom),pulseTime);detailStamp=stamp;
-      if(completed)wallCanvas.setAttribute('aria-label','Water fills the roots. The raised stone reveals a wheel above a flight of steps. A thin pulse runs down the black root into a crack below the wheel.');
+      if(completed)wallCanvas.setAttribute('aria-label',millFreed?'Water fills the channels. The black root beside the wheel is still.':'Water fills the roots. The raised stone reveals a wheel above a flight of steps. A thin pulse runs down the black root into a crack below the wheel.');
     }
   }
   scene.dataset.hero=Math.round(hero.x)+','+Math.round(hero.y);scene.dataset.quest=String(completed);
@@ -331,6 +331,8 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
  loadPainting();
  document.addEventListener('visibilitychange',()=>{if(document.hidden){disableMotion();persist();}last=performance.now();});
  addEventListener('pagehide',persist);
- addEventListener('pageshow',e=>{if(e.persisted&&goingToBattle)location.reload();});
+ addEventListener('pageshow',e=>{
+   if(e.persisted&&(goingToBattle||millFreed!==!!read().story?.sluiceWardenDefeated))location.reload();
+ });
 })();
 </script></body></html>

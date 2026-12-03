@@ -53,7 +53,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                     p.get_by_role('button',name='Talk to Ilya Thorn',exact=True).tap()
                     panel=p.get_by_role('dialog')
                     expect(panel).to_contain_text('I’m Ilya Thorn again!')
-                    expect(panel).to_contain_text('Take this bell to the Alchemist’s Workshop next.')
+                    expect(panel).to_contain_text('The alchemist traced roots under a dark lamp.')
                     if w==320:expect(panel.get_by_role('button',name='Ask about the compass')).to_be_visible()
                     expect(panel).to_contain_text('+12 XP')
                     expect(panel).to_contain_text('+8 gold')
@@ -69,9 +69,10 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                 expect(goal).to_contain_text('Alchemist’s Workshop',timeout=15000)
                 expect(goal).to_contain_text('Enter the violet glass room on the right.')
                 if case=='reward' and w==320:
-                    expect(goal.locator('[data-sister-objective]')).to_be_hidden()
-                    goal.get_by_text('Compass clue',exact=True).tap()
-                    expect(goal.locator('[data-sister-objective]')).to_be_visible()
+                    recap=p.locator('details.story-memory p')
+                    expect(recap).to_be_hidden()
+                    p.get_by_text('Optional memory',exact=True).tap()
+                    expect(recap).to_have_text('You remember giving a girl the broken compass.')
                 go=goal.get_by_role('button',name='Follow road to Alchemist’s Workshop',exact=True)
                 expect(go).to_be_visible()
                 if folder:=os.getenv('WM_ILYA_HANDOFF_SHOTS'):

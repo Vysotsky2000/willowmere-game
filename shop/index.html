@@ -45,10 +45,11 @@
   .sister-picture{position:relative;overflow:hidden;margin:9px 0 0;border:1px solid #ab875d;border-radius:9px;
     background:#1a221e;box-shadow:0 4px 14px #090e11ab;isolation:isolate}
   .sister-picture img{display:block;width:100%;height:clamp(140px,28dvh,235px);object-fit:cover;object-position:center 54%}
-  .sister-picture[data-step="2"]{border-radius:20% 15% 16% 18%/20% 22% 20% 21%;border-color:#e4c18d;box-shadow:0 0 18px #c5a05d50}
-  .sister-picture figcaption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .dialog:has(.sister-picture) .portrait{display:none}
+  .sister-picture.memory-view{border-radius:20% 15% 16% 18%/20% 22% 20% 21%;border-color:#e4c18d;box-shadow:0 0 18px #c5a05d50}
+  .sister-picture .memory-wisp{position:absolute;right:4%;bottom:4%;width:30%;height:64%;object-fit:contain;pointer-events:none}
   @media(prefers-reduced-motion:no-preference){
-    .sister-picture[data-step="2"]{animation:sister-remember .53s ease-out both}
+    .sister-picture.memory-view{animation:sister-remember .53s ease-out both}
     @keyframes sister-remember{from{opacity:.35;filter:blur(3px)}to{opacity:1;filter:none}}
   }
 </style>
@@ -57,14 +58,14 @@
 </head>
 <body>
 <canvas id="world" aria-label="Walk around the village outfitter using the joystick, arrow keys, or by tapping the floor"></canvas>
-<div class="hud"><div class="plaque"><strong>Worn Shield</strong><small id="status">Secondhand equipment</small></div><button id="leave">↶ Village</button><p id="objective" role="status" aria-live="polite" hidden><button type="button" id="repair-guide"></button></p><button id="sister-guide" hidden>Torren found something</button></div>
+<div class="hud"><div class="plaque"><strong>Worn Shield</strong><small id="status">Secondhand equipment</small></div><button id="leave">↶ Village</button><p id="objective" role="status" aria-live="polite" hidden><button type="button" id="repair-guide"></button></p><button id="sister-guide" hidden>Broken compass · Optional</button></div>
 <div id="forge-speech" hidden role="status"><svg aria-hidden="true"><path/></svg><span></span></div>
 <button id="forge-rope" hidden aria-label="Untie Torren’s ropes"></button>
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div id="joystick" class="wm-joystick" role="group" tabindex="0" aria-label="Walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="inspect">Talk to Torren</button><button id="trade">🛡 Browse gear</button></div></div>
 <div id="veil" class="veil" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Shop conversation"><button id="close" class="close" aria-label="Close dialogue">✕</button><header><img class="portrait" src="./torren-blacksmith-v1.webp" alt="Torren Ash, the village blacksmith"><div><small id="speaker-label">The blacksmith</small><h2 id="speaker" tabindex="-1">Torren Ash</h2></div></header><p id="speech" aria-live="polite"></p><div id="extra"></div><div id="choices" class="choices"></div></section></div>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=alchemy1"></script>
-<script src="/village-campaign.js?v=sister1"></script>
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=alchemy1"></script>
+<script src="/village-campaign.js?v=mill-light1"></script>
 <script src="./torren-first-night.js"></script>
 <script src="./repair-bench.js?v=save-retry1"></script>
 <script src="/tavern/counter-ledger.js"></script>
@@ -108,7 +109,7 @@
   setTimeout(()=>location.assign('/combat/?villageEncounter=forge-raiders'),190);
  }
  function outfitterObjective(f){
-  if(f.outfitterQuestComplete)return f.cottageComplete?'':f.sisterCompass?'Find your sister. Ask Ilya where she went.':'Find the Bellkeeper’s Cottage';
+  if(f.outfitterQuestComplete)return f.cottageComplete?'':'Find the Bellkeeper’s Cottage';
   if(!f.outfitterQuest)return 'Talk to Torren.';
   return f.outfitterStage?'Inspect the old armour on the right.':'Inspect the chipped swords on the left.';
  }
@@ -130,9 +131,9 @@
   if(raidRoom?.mode==='ropes'){route=room.findPath(hero,{x:547,y:458});return;}
   visitStop(repairStop(story(read())));
  };
- sisterGuide.onclick=()=>visitStop('merchant',showSisterCompass);
+ sisterGuide.onclick=()=>visitStop('merchant',()=>showSisterCompass(read().story?.sisterCompass?1:0));
  function updateHUD(){const s=read(),next=raidRoom?.active()?(raidRoom.hud()||''):outfitterObjective(story(s));
-  sisterGuide.hidden=!!raidRoom?.active()||!campaign.compassAvailable(s)||!!s.story?.sisterCompass;
+  sisterGuide.hidden=!!raidRoom?.active()||!campaign.compassAvailable(s)||!!s.story?.compassMemoryTaken;
   document.body.classList.toggle('forge-visit',!!raidRoom?.active());
   document.querySelector('#trade').hidden=!!raidRoom?.active();
   if(raidRoom?.mode==='ropes'){guide.hidden=true;}else guide.hidden=false;if(guide.textContent!==next)guide.textContent=next;questObjective.hidden=!next||guide.hidden;ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
@@ -185,42 +186,64 @@
   }
   torrenChoices();
  }
- function sisterPicture(step){
-  const art=document.createElement('figure');art.className='sister-picture';art.dataset.step=String(step);
-  const picture=new Image();picture.src=step===2?'./sister-memory-v1.svg':step===1?'./sister-compass-back-v1.svg':'./sister-compass-v1.svg';
-  picture.alt=step===2?'You give your sister a brass compass. Her face fades into the light.':step===1?'The back of the brass compass.':'A broken brass compass on Torren’s workbench.';
+ function compassPicture(memory=false,spirit=false){
+  const art=document.createElement('figure');
+  art.className=memory?'sister-picture memory-view':'sister-picture';
+  const picture=new Image();
+  picture.src=memory?'./sister-memory-v1.svg?v=mill-light1':'./sister-compass-v1.svg';
+  picture.alt=memory?'You place a brass compass in a girl’s hand. Sunlight hides her face.':'A broken brass compass on Torren’s workbench.';
   art.append(picture);
-  if(step===1){const engraving=document.createElement('figcaption');engraving.textContent='To my sister';art.append(engraving);}
+  if(spirit){
+   const wisp=new Image();wisp.className='memory-wisp';wisp.src='/healer/floorboard-wisp-painterly-v2.svg';
+   wisp.alt='A pale spirit draws near.';art.append(wisp);
+  }
   extra.append(art);
  }
  function showSisterCompass(step=0){
   const s=read();if(!campaign.compassAvailable(s)||window.WillowmereProfiles.saveKey()!==saveKey)return;
   const f=story(s);
-  if(step===0)say('Torren Ash','She said her brother would come.',[{text:'Turn over the compass',primary:true,do:()=>showSisterCompass(1)}],'A broken compass');
-  if(step===1)say('The broken compass','That is your handwriting.',[{text:'Remember the compass',primary:true,do:()=>showSisterCompass(2)}],'Under the lid');
-  if(step===2){
-   if(campaign.keepSisterCompass(s))write(s);
-   if(!read().story?.sisterCompass){
-    say('The broken compass','Couldn’t save the clue. Try again.',[{text:'Try again',primary:true,do:()=>showSisterCompass(2)}]);return;
-   }
-   const lead=f.cottageComplete?campaign.sisterLead(s):f.outfitterQuestComplete?'Find your sister. Ask Ilya where she went.':'Find your sister. Finish the repairs, then ask Ilya.';
-   const getGoing=f.cottageComplete?{text:'Return to the village',primary:true,do:()=>leave()}:
-     f.outfitterQuestComplete?{text:'Find the Bellkeeper’s Cottage',primary:true,do:()=>leave(true)}:
-     {text:'Back to Torren',primary:true,do:torrenChoices};
-   say('A memory returns','You remember giving her the compass. But her face is gone.',[getGoing],'Find your sister');
-   const clue=document.createElement('p');clue.className='notice';clue.textContent=lead;extra.append(clue);
+  if(f.compassMemoryTaken){
+   say('The broken compass','The compass is here. The memory is gone.',[],'Optional · The compass');
+   compassPicture();return;
   }
-  sisterPicture(step);
+  if(step===0){
+   say('Torren Ash','I found this under my bench. Do you know it?',[
+    {text:'Hold the compass',primary:true,do:()=>showSisterCompass(1)}],'Optional · The compass');
+   compassPicture();return;
+  }
+  if(step===1){
+   if(campaign.keepSisterCompass(s)&&!write(s)){
+    say('The broken compass','Couldn’t save the compass.',[{text:'Try again',do:()=>showSisterCompass(1)}]);return;
+   }
+   say('A memory returns','You gave this compass to a girl. For a moment you can see her.',[
+    {text:'Listen to the whisper',primary:true,do:()=>showSisterCompass(2)}],'Optional · The compass');
+   compassPicture(true);return;
+  }
+  if(step===2){
+   say('A whisper','“May I hold one thing you love?”',[
+    {text:'Stay with the memory',primary:true,do:()=>showSisterCompass(3)}],'Optional · The compass');
+   compassPicture(true,true);return;
+  }
+  f.compassMemoryTaken=true;
+  if(!write(s)){
+   say('A whisper','Couldn’t save the memory.',[{text:'Try again',do:()=>showSisterCompass(3)}]);return;
+  }
+  say('The spirit','“I’ll keep that.” The girl fades. The compass stays in your hand.',[
+   {text:'Back to Torren',primary:true,do:torrenChoices}],'Optional · A stolen memory');
+  compassPicture();
  }
  function torrenChoices(){const save=read(),f=story(save),actions=[];
-  if(campaign.compassAvailable(save))actions.push({text:f.sisterCompass?'Look at the broken compass':'Look at the compass',primary:!f.sisterCompass,do:()=>showSisterCompass()});
+  if(campaign.compassAvailable(save))actions.push({text:'Look at the broken compass · Optional',do:()=>showSisterCompass()});
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
   if(f.outfitterQuestComplete)actions.push({text:'Paid repairs · Optional',do:paidRepairs});
   actions.push({text:'Show me what you have salvaged',primary:!!f.outfitterQuestComplete&&!campaign.compassAvailable(save),do:trade},{text:'What happened to the shelves?',do:brokenShelves},...ledgerOptions());
   const level=Number(save.level);
   const repairedLine=level>=5?'Something bigger has come out of the woods. Look how deep those claw marks are.':
     level>=3?'The rats are hunting in packs. Watch the one that hangs back.':'I can pull that seam with both hands now. Good work.';
-  say('Torren Ash',f.outfitterQuestComplete?repairedLine:f.outfitterQuest?'A loose ring can open a whole seam. Let’s mend it.':'See the light through this shirt? A ring has come loose.',actions,'Village secondhand outfitter');
+  const firstLine=f.libraryQuestComplete||save.inventory?.libraryRootMap?
+    'I mended the bell on that map. Help me fix this gear so my neighbours can wear it again.':
+    'The raid left my neighbours without armour. Will you help fix their gear?';
+  say('Torren Ash',f.outfitterQuestComplete?repairedLine:f.outfitterQuest?'A loose ring can open a whole seam. Let’s mend it.':firstLine,actions,'Village secondhand outfitter');
  }
  function paidRepairs(){
   const returnFocus=document.activeElement;
@@ -318,9 +341,9 @@
   f.outfitterStage=2;f.outfitterQuestComplete=true;f.outfitterQuest='done';
   s.gold=(Number(s.gold)||0)+20;s.xp=(Number(s.xp)||0)+10;
   if(write(s)===false)return false;
-  return ()=>say('Torren Ash','The seam holds. Hear that bell? Find Ilya at the Bellkeeper’s Cottage.',
-   [...(!f.sisterCompass?[{text:'Look at the compass',primary:true,do:()=>showSisterCompass()}]:[]),
-    {text:'Find the Bellkeeper’s Cottage',primary:!!f.sisterCompass,do:()=>leave(true)},{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
+  return ()=>say('Torren Ash','The mail is ready to wear. Ilya rang the village bell when the lamps went dark. Ask him what he saw.',
+   [{text:'Find the Bellkeeper’s Cottage',primary:true,do:()=>leave(true)},
+    ...(campaign.compassAvailable(s)?[{text:'Look at the broken compass · Optional',do:()=>showSisterCompass()}]:[]),{text:'Browse repaired gear',do:trade}],'Mail repaired · +20 gold · +10 XP');
  }
  function interactAt(point){if(!point)return;switch(point.id){case'merchant':speak();break;case'racks':trial('racks');break;case'shelf':trial('shelf');break;case'stock-ledger':inspectLedger();break;case'exit':leave();break;}}
  function nearest(){const point=ledger.point;return ledgerStage==='looking'&&Math.hypot(hero.x-point.x,hero.y-point.y)<point.r?point:room.nearest(hero);}

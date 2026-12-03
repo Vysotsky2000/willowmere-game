@@ -7,34 +7,39 @@ import pacing from '../village-2d/encounter-pacing.js';
 import fishing from '../assets/river-fishing.js';
 const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
 const files={healer:'healer',tavern:'tavern',library:'house-books',shop:'shop',forestCottage:'forest-cottage',alchemistWorkshop:'alchemist-workshop',gardenRoots:'garden-roots'};
-const ids=Object.keys(files);
+const ids=[...Object.keys(files),'mill'];
 const values=(story,inventory={})=>campaign.describe({story,inventory}).houses.map(h=>h.status);
-test('The seven chapters advance one real objective at a time, with physical barricades still closed',()=>{
+test('The eight chapters advance one real objective at a time, with physical barricades still closed',()=>{
  const story={};
- assert.deepEqual(values(story),['Next','Locked','Locked','Locked','Locked','Locked','Locked']);
- story.healerDoorOpen=true;assert.deepEqual(values(story),['Open','Locked','Locked','Locked','Locked','Locked','Locked']);
- story.healerRescued=true;assert.deepEqual(values(story),['Completed','Next','Locked','Locked','Locked','Locked','Locked']);
+ assert.deepEqual(values(story),['Next','Locked','Locked','Locked','Locked','Locked','Locked','Locked']);
+ story.healerDoorOpen=true;assert.deepEqual(values(story),['Open','Locked','Locked','Locked','Locked','Locked','Locked','Locked']);
+ story.healerRescued=true;assert.deepEqual(values(story),['Completed','Next','Locked','Locked','Locked','Locked','Locked','Locked']);
  story.tavernDoorOpen=true;story.tavernShadeCleared=true;
- assert.deepEqual(values(story),['Completed','Open','Locked','Locked','Locked','Locked','Locked']);
- story.tavernQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Open','Locked','Locked','Locked','Locked']);
- story.libraryQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Next','Locked','Locked','Locked']);
- story.shopDoorOpen=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Open','Locked','Locked','Locked']);
- story.outfitterQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Open','Locked','Locked']);
+ assert.deepEqual(values(story),['Completed','Open','Locked','Locked','Locked','Locked','Locked','Locked']);
+ story.tavernQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Open','Locked','Locked','Locked','Locked','Locked']);
+ story.libraryQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Next','Locked','Locked','Locked','Locked']);
+ story.shopDoorOpen=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Open','Locked','Locked','Locked','Locked']);
+ story.outfitterQuestComplete=true;assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Open','Locked','Locked','Locked']);
  story.cottageComplete=true;
- assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Completed','Open','Locked']);
+ assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Completed','Open','Locked','Locked']);
  story.alchemistWorkshopComplete=true;
- assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Completed','Completed','Locked']);
- assert.deepEqual(values(story,{gardenSurveySketch:true}),['Completed','Completed','Completed','Completed','Completed','Completed','Open']);
+ assert.deepEqual(values(story),['Completed','Completed','Completed','Completed','Completed','Completed','Locked','Locked']);
+ assert.deepEqual(values(story,{gardenSurveySketch:true}),['Completed','Completed','Completed','Completed','Completed','Completed','Open','Locked']);
  story.gardenRootsComplete=true;
+ assert.equal(campaign.describe({story}).next,'gardenRoots','collect a missing rubbing without repeating the puzzle');
+ const inventory={millRootToken:true};
+ assert.equal(campaign.describe({story,inventory}).next,'mill');
+ assert.equal(values(story,inventory).at(-1),'Open');
+ story.sluiceWardenDefeated=true;
  assert.deepEqual(values(story),ids.map(()=> 'Completed'));
  assert.equal(campaign.describe({story}).next,null);
  assert(ids.every(id=>campaign.canEnter({story},id)));
 });
 test('Grandfathered revisits remain; the retired flag bypasses no chapter',()=>{
  const save={story:{libraryVisited:true,outfitterQuest:'active',cottageJournalRead:true}};
- assert.deepEqual(values(save.story),['Next','Locked','Open','Open','Open','Locked','Locked']);
+ assert.deepEqual(values(save.story),['Next','Locked','Open','Open','Open','Locked','Locked','Locked']);
  assert.equal(campaign.describe(save).next,'healer');
- assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked','Locked','Locked']);
+ assert.deepEqual(values({libraryQuestComplete:true}),['Next','Locked','Completed','Barred','Locked','Locked','Locked','Locked']);
  assert.deepEqual(campaign.describe({...save,testKit:true}).houses.map(h=>h.status),values(save.story));
  assert.deepEqual(campaign.describe(save).houses.map(h=>h.completed),ids.map(()=>false));
  assert.equal(campaign.healerLock({level:1,skills:{'Open Lock':3},inventory:{lockpickTools:true}}),'check');
@@ -45,7 +50,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  const start=html.indexOf('    const campaignBuilding=');
  const end=html.indexOf('    function within(',start);
  const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
- assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721]});
+ assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721],mill:[978,554]});
  let state={story:{}}, rendered='', focusSelector='';
  const context={window:{},sketchRoadId:'garrick-cottage',canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
   buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
@@ -55,7 +60,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.match(html,/<button id="village-map" type="button" disabled>Map loading…<\/button>/);
  assert.match(html,/villageMapButton\.onclick=[^\n]+\n\s*villageMapButton\.textContent=.+;\n\s*villageMapButton\.disabled=false;/);
  context.showVillageMap();
- assert.match(rendered,/Next: 1\. Healer’s Cottage/);
+ assert.match(rendered,/Free Alden and Moth at the Healer’s Cottage/);
  assert.match(rendered,/data-sheet-action="find-battles"/);
  const firstObjective=rendered.match(/<section class="campaign-objective"[\s\S]*?<\/section>/)[0];
  assert.match(firstObjective,/Tap Battle now.*data-sheet-action="battle-now">Battle now/);
@@ -73,13 +78,13 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.match(rendered,/data-campaign-pin="healer" transform="translate\(438 563\)"/);
  assert.match(rendered,/data-map-marker="healer"[^>]+aria-label="Current quest: Healer’s Cottage"/);
  for(const id of ids.slice(1))assert.ok(!rendered.includes(`data-campaign-pin="${id}"`));
- assert.match(rendered,/6 more locations unlock/);
+ assert.match(rendered,/7 more locations unlock/);
  assert.doesNotMatch(rendered,/Lantern Tavern|House of Books|Worn Shield|Bellkeeper/);
  context.showVillageMap('shop');assert.doesNotMatch(rendered,/village-map-follow-shop/);
  context.followVillageMap('shop');assert.equal(context.destination,null);
  context.followVillageMap('healer');assert.equal(JSON.stringify(context.destination),'{"x":438,"y":563,"campaignId":"healer"}');
  state={story:{healerRescued:true},inventory:{healerCottageMap:true}};
- context.showHealerMap();assert.match(rendered,/Next: 2\. Lantern Tavern/);
+ context.showHealerMap();assert.match(rendered,/Save the last candle at Lantern Tavern/);
  assert.match(rendered,/data-sheet-action="track-rat-packs">Track rat packs/);
  assert.match(rendered,/village-map-select-healer" aria-pressed="true"/);
  assert.match(rendered,/use a Strength check on the planks, or return with lockpicks/);
@@ -116,6 +121,16 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
   assert(context.followVillageMap('garrick-cottage'));
   assert.deepEqual(JSON.parse(JSON.stringify(context.destination)),{x:926,y:721,campaignId:'garrick-cottage',arrivalDoorId:'gardenRoots'});
  }
+ state={story:{sluiceWardenDefeated:true},inventory:{}};
+ const original=structuredClone(state);
+ context.showVillageMap();
+ assert.match(rendered,/Old Mill · Chapter complete/);
+ assert.match(rendered,/Water tore the roots loose/);
+ assert.match(rendered,/Visit Garrick’s Cottage/);
+ assert.doesNotMatch(rendered,/Current quest: |more locations unlock|village-map-follow-healer/);
+ assert(context.followVillageMap('garrick-cottage'));
+ assert.deepEqual(JSON.parse(JSON.stringify(context.destination)),{x:926,y:721,campaignId:'garrick-cottage',arrivalDoorId:'gardenRoots'});
+ assert.deepEqual(state,original,'showing the ending preserves legacy progression');
  for(const file of Object.values(files)){
   const page=readFileSync(new URL('../'+file+'/index.html',import.meta.url),'utf8');
   assert.match(page,/\/village-campaign\.js\?v=[\w-]+/);
@@ -130,7 +145,7 @@ test('Hero gives the same short current step as Village Map before the collectio
  const hint=html.indexOf('    function showStableQuestAfterMill(');
  const hintEnd=html.indexOf('    function showVillageMap(',hint);
  let view='',state={story:{},inventory:{},skills:{}};
- const context={campaign,dailyPanel:()=>'',window:{},profiles:{activeSlot:()=>1,displayName:()=>'Scout'},escapeText:x=>String(x),
+ const context={campaign,dailyPanel:()=>'<div>Daily hunt</div>',window:{},profiles:{activeSlot:()=>1,displayName:()=>'Scout'},escapeText:x=>String(x),
   readProgress:()=>state,xpTarget:()=>100,statNumber:(x,d=0)=>Number(x)||d,skillAbility:{},levelReady:()=>false,
   houseChapterReady:(s,id)=>campaign.chapterReady(s,id),doorIsOpen:(s,id)=>campaign.canEnter(s,id),
   developerMode:false,heroButton:{setAttribute(){}},openSheet:markup=>view=markup};
@@ -161,14 +176,15 @@ test('Hero gives the same short current step as Village Map before the collectio
  assert.match(show(),/Worn Shield.*Inspect the old armour on the right/);
  assert.match(view,/The Missing Buckles: Inspect the old armour on the right/);
  assert.doesNotMatch(view,/Count missing chain rings/);
- for(const {complete} of campaign.chapters)state.story[complete]=true;
- assert.match(show(),/Village quests complete.*return to Garrick’s root wall/);
+ for(const {complete} of campaign.chapters.slice(0,-1))state.story[complete]=true;
+ assert.match(show(),/Collect the Old Mill rubbing at Garrick’s Cottage/);
  state.inventory.millRootToken=true;
- assert.match(show(),/Village quests complete.*Take the stairs under the waterwheel/);
+ assert.match(show(),/Go beneath the Old Mill.*Take the stairs under the waterwheel/);
  state.story.sluiceWardenDefeated=true;
- assert.match(show(),/Village quests complete.*check the empty stalls at West Stable/);
- state.story.westHerd={started:true,home:['ripple']};
- assert.match(show(),/Village quests complete.*return to West Stable/);
+ const ending=show();
+ assert.match(ending,/Old Mill · Chapter complete.*Garrick’s lamp burns again/);
+ assert.match(ending,/Optional: visit Garrick/);
+ assert.ok(view.indexOf(ending)<view.indexOf('Daily hunt'));
  state.story.westHerd={started:true,home:['ripple','bracken','ember'],trained:true};
- assert.match(show(),/Village quests complete.*revisit the stairs/);
+ assert.equal(show(),ending,'optional rewards do not replace the main outcome');
 });

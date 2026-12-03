@@ -110,7 +110,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
     if(step===0){
      step++;feedback.textContent='Match one more scrap.';layOut(true);return;
     }
-    at('.book-instruction').textContent='Torn page found.';
+    at('.book-instruction').textContent='The lamp still burned. A silver line carried its light down into a black root.';
     groups.hidden=true;
     slot.classList.add('torn-page');
     paper.remove();

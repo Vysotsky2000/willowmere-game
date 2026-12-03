@@ -27,9 +27,9 @@ test('Only the recovered Workshop sketch opens chapter seven; older garden erran
  for(const wrong of [14,20]){assert.equal(quest.answer(save,wrong),'incorrect');assert.deepEqual(save,brushed);}
  assert.equal(quest.answer(save,17),'solved');
  assert.deepEqual(save,{...old,story:{...old.story,gardenRootsComplete:true},inventory:{...old.inventory,millRootToken:true}});
- assert.equal(quest.answer(save,17),'complete');assert.equal(campaign.describe(save).next,null);
+ assert.equal(quest.answer(save,17),'complete');assert.equal(campaign.describe(save).next,'mill');
  assert.match(quest.clue,/Old Mill.+stairs under the waterwheel/);
- assert.equal(campaign.chapters.length,7);
+ assert.equal(campaign.chapters.at(-1).id,'mill');
 });
 test('Raised banks and ledge are solid, while chamber and stair approach stay clear',()=>{
  const {spawn,roots,exit}=layout.objects;
@@ -40,7 +40,7 @@ test('Raised banks and ledge are solid, while chamber and stair approach stay cl
 });
 test('The authored Garrick door links the sketch gate without replacing outdoor errands',()=>{
  const village=read('village-2d/index.html'),room=read('garden-roots/index.html');
- assert.match(village,/id:'gardener',name:'The Gardener’s Cottage'[^\n]+entry:\[926,721\]/);
+ assert.match(village,/id:'gardener',name:'Garrick’s Cottage'[^\n]+entry:\[926,721\]/);
  assert.match(village,/gardenRoots'\?'gardener':id/);
  assert.match(village,/garden-enter-roots/);
  assert.match(village,/garden-gather-petal/);assert.match(village,/garden-gather-root/);

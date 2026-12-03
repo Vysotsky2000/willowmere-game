@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101c20"><title>The Sluice Warden · Willowmere</title>
-<link rel="stylesheet" href="./duel.css?v=leave-check1">
+<link rel="stylesheet" href="./duel.css?v=mill-light1">
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" data-anchor="#leave-duel" defer></script>
 </head><body>
@@ -11,16 +11,20 @@
  <section class="arena" aria-label="The hero and a stone guardian fight by the sluice gate">
   <canvas id="duel-art" width="480" height="360" aria-hidden="true"></canvas>
   <div class="duel-health"><b id="phase-label">Iron guard</b><div class="duel-meter"><progress id="warden-health" max="8" value="8" aria-label="Warden strength"></progress><span id="phase-pairs">0/4 pairs</span></div></div>
+  <div id="mill-payoff" hidden>
+   <figure class="sluice-release" role="img" aria-label="Water rushes from the open gate. Gold washes out of the tangled roots into the stream."><i class="sluice-current" aria-hidden="true"></i><figcaption>Under the waterwheel</figcaption></figure>
+   <figure class="garden-return" role="img" aria-label="By Garrick’s cottage, the gate lamp shines on his steps again."><figcaption>Garrick’s gate lamp</figcaption></figure>
+  </div>
   <button type="button" id="motion" aria-pressed="false">Calm motion</button>
  </section>
  <section class="duel-panel" aria-label="Math match battle">
-  <p id="duel-status" role="status">The Warden blocks the gate.</p>
+  <p id="duel-status" role="status">Roots choke the watergate. The Warden guards it.</p>
   <div id="match-table" hidden>
    <div><h2>Problems</h2><div id="equations" class="match-column"></div></div>
    <div><h2>Answers</h2><div id="products" class="match-column"></div></div>
   </div>
   <div id="duel-transition">
-   <p>Match 8 pairs to open it. No timer.</p>
+   <p>Match 8 pairs to let the water through. No timer.</p>
    <button type="button" id="begin-duel" class="primary">Begin the duel</button>
   </div>
  </section>
@@ -38,5 +42,5 @@
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=daily-hunt1"></script>
 
 
-<script src="/village-campaign.js?v=healerLock1"></script><script src="./model.js?v=fresh-deal1"></script><script src="/badges/art.js?v=daily-hunt1"></script><script src="./duel.js?v=daily-hunt1"></script>
+<script src="./model.js?v=fresh-deal1"></script><script src="/badges/art.js?v=daily-hunt1"></script><script src="./duel.js?v=mill-light1"></script>
 </body></html>

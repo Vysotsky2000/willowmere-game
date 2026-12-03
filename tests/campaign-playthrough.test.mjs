@@ -86,7 +86,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
   M.victory();
  };
  const scene=(file,a,b,others={})=>{
-  const scope={read:()=>s,save:t=>{s=t;return true;},write:t=>{s=t;},story:t=>t.story,
+  const scope={campaign,read:()=>s,save:t=>{s=t;return true;},write:t=>{s=t;},story:t=>t.story,
     openDialog:say,say,dialogue:say,toast(){},close(){},...others};
   vm.runInNewContext(segment(page(file),a,b),scope);
   return scope;
@@ -137,7 +137,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  const tavern=scene('tavern','function mara(){','function battle(foe,origin){',{
   maraPortrait:'',window:{WillowmereSkillChallenge:{open:o=>o.onComplete({success:true})}}
  });
- tavern.cellar();assert.match(text,/Next: Inspect the candle on the middle table/);next('tavern',/candle on the middle table/);
+ tavern.cellar();assert.match(text,/silver trail.+candle on the middle table/);next('tavern',/candle on the middle table/);
  run('moonshade','tavern','tavern-foe','tavern-shade');next('tavern',/Speak to Mara/);
  tavern.mara();assert.match(text,/House of Books/);
 
@@ -154,7 +154,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('library',/whispering shelf/);
  run('moonshade','library','library-foe','library-shade');next('library',/Open the archive cabinet/);
  s.story.libraryArchiveEchoSeen=true;library.archive();choices[0].act();next('library',/Face the Librarian/);
- run('ink-wraith','library','library-foe','library-inkbound');assert.match(text,/Find Torren/);
+ run('ink-wraith','library','library-foe','library-inkbound');assert.match(text,/Torren signed the Root Map.+Worn Shield/);
  assert.equal(s.inventory.libraryRootMap,true);
 
  next('shop',/pick the lock/);s.story.shopDoorOpen=true;
@@ -173,7 +173,8 @@ test('Fresh campaign advances through real reward and room handlers, with action
  bench.onComplete()();next('shop',/old armour on the right/);
  assert.equal(repairChoices[0].text,'Go to the old armour');
  repair.trial('shelf');assert.equal(bench.place,'shelf');
- bench.onComplete()();assert.match(text,/Bellkeeper’s Cottage/);
+ bench.onComplete()();assert.match(text,/Ilya rang the village bell when the lamps went dark/);
+ assert.match(repairChoices[0].text,/Bellkeeper’s Cottage/);
 
  next('forestCottage',/Read the journal on the workbench/);
  let clock;
@@ -195,7 +196,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert(!s.inventory.bellkeeperCharm);
  run('bellwraith','cottage','cottage-foe','bellwraith');
  assert.doesNotMatch(text,/vr-clue|Listening Bell/);
- bell.keeperTalk();assert.match(text,/Alchemist’s Workshop next/);
+ bell.keeperTalk();assert.match(text,/alchemist traced roots under a dark lamp/i);
  assert.deepEqual(Array.from(choices,c=>c.label),['Find the Workshop','Ask about the forest']);
 
  next('alchemistWorkshop',/violet glass room/);
@@ -209,18 +210,18 @@ test('Fresh campaign advances through real reward and room handlers, with action
  next('gardenRoots',/Enter beneath the garden/);assert(campaign.canEnter(s,'gardenRoots'));
  for(let i=0;i<roots.puzzle.groups;i++)assert(roots.brush(s,i));
  assert.equal(roots.answer(s,20),'incorrect');next('gardenRoots',/carved root marks/);
- assert.equal(roots.answer(s,17),'solved');next(null,/Optional.*Old Mill/);
+ assert.equal(roots.answer(s,17),'solved');next('mill',/stairs under the waterwheel/);
  assert(sluice.canEnter(s));
  assert.equal(campaign.describe(fresh).next,'healer','source hero untouched');
 });
 
-test('Only a finished campaign with the rubbing or Warden win can follow and resume the Mill road',()=>{
+test('Only the completed garden trail with its rubbing or a prior Warden win can follow and resume the Mill road',()=>{
  const road=segment(village,'    function canFollowMillRoad(','    function followVillageMap(');
  const scope={campaign};
  vm.runInNewContext(road,scope);
  const state={story:{},inventory:{millRootToken:true}};
  assert.equal(scope.canFollowMillRoad(state),false);
- for(const {complete} of campaign.chapters)state.story[complete]=true;
+ for(const {complete} of campaign.chapters.slice(0,-1))state.story[complete]=true;
  assert.equal(scope.canFollowMillRoad(state),true);
  delete state.inventory.millRootToken;
  assert.equal(scope.canFollowMillRoad(state),false);
@@ -232,7 +233,7 @@ test('Only a finished campaign with the rubbing or Warden win can follow and res
  assert.match(village,/if\(pausedCampaignRoad===millRoadId\)\{followMillRoad\(\);return;\}/);
 });
 
-test('Old Mill puts the waterwheel stairs first only when the existing gate opens',()=>{
+test('Old Mill separates the shutters from the watergate and keeps the recovered light on an old save',()=>{
  const inspect=segment(village,'    const millBellPicture=','    const horrorVeil=');
  let markup='',state={story:{},inventory:{}};
  const scope={window:{WillowmereSluice:sluice},readProgress:()=>state,openSheet:html=>{markup=html;}};
@@ -240,21 +241,28 @@ test('Old Mill puts the waterwheel stairs first only when the existing gate open
  scope.inspectMill();
  assert.doesNotMatch(markup,/mill-sluice-warden/);
  assert.match(markup,/class="primary" data-sheet-action="mill-listen"/);
- for(const {complete} of campaign.chapters)state.story[complete]=true;
- assert.match(guidance(state),/Garrick’s root wall.+pick up the Old Mill rubbing/);
+ state.story.gardenRootsComplete=true;
  state.inventory.millRootToken=true;
- assert.match(guidance(state),/Take the stairs under the waterwheel/);
  scope.inspectMill();
  assert.match(markup,/class="primary" data-sheet-action="mill-sluice-warden">Take the stairs under the waterwheel/);
  assert.ok(markup.indexOf('mill-sluice-warden')<markup.indexOf('mill-listen'));
  state.story.candlegrinDefeated=true;scope.inspectMill();
- assert.match(markup,/class="primary" data-sheet-action="mill-collect-bell">Pick up the cracked bell/);
+ assert.match(markup,/data-sheet-action="mill-collect-bell">Pick up the cracked bell/);
  assert.match(markup,/mill-bell-clue\.svg/);
- assert.ok(markup.indexOf('mill-collect-bell')<markup.indexOf('mill-sluice-warden'));
+ assert.ok(markup.indexOf('mill-sluice-warden')<markup.indexOf('mill-collect-bell'));
  assert.doesNotMatch(markup,/mill-listen/);
  state.story.millBellFound=true;scope.inspectMill();
  assert.doesNotMatch(markup,/mill-collect-bell|House of Books/);
  assert.match(markup,/class="primary" data-sheet-action="mill-sluice-warden"/);
+ // The original win flag alone preserves the consequence, even on a sparse old save.
+ state={story:{sluiceWardenDefeated:true},inventory:{}};
+ const before=structuredClone(state);
+ scope.inspectMill();
+ assert.match(markup,/open watergate washed the roots loose/);
+ assert.match(markup,/class="primary" data-sheet-action="village-map-follow-garrick-cottage"/);
+ assert.match(markup,/Practice the Warden duel · Optional/);
+ assert.match(markup,/mill-listen/);
+ assert.deepEqual(state,before);
 });
 
 test('Receipts show only positive denomination deltas and the earned level rollover',()=>{

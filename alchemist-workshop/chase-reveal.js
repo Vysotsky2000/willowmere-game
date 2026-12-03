@@ -93,7 +93,7 @@
       const lamp=new Image();lamp.src='/garden-roots/art/workshop-dead-lamp.svg';
       lamp.alt='A cold wick behind cloudy glass. Forked black roots run out of the mortar under the lamp.';
       const caption=document.createElement('figcaption');
-      caption.textContent='Under the dead lamp, a black root splits the mortar.';
+      caption.textContent='I followed this root from my dead lamp to Garrick’s garden wall.';
       clue.append(lamp,caption);c.stage.append(clue);
     }
     button(c, opts.actionLabel || 'Go to Garrick’s Cottage', () => finishSketch(c,opts.onAction));

@@ -179,6 +179,11 @@
   }
   function openSketch(){
     stop();
+    const story=read().story;
+    if(story?.gardenRootsComplete||story?.sluiceWardenDefeated){
+      reveal.showSketch({actionLabel:'Put away the sketch',onAction:()=>closeSketch(false)});
+      return;
+    }
     reveal.showSketch({actionLabel:'Go to Garrick’s Cottage',onAction:()=>closeSketch(true),onExplore:()=>closeSketch(false)});
   }
   garden.onclick = openSketch;

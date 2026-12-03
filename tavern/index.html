@@ -48,7 +48,7 @@ body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset) details[open]
 <link rel="stylesheet" href="./counter.css?v=tray-fit1">
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
 <script src="/battle-music.js?v=mara1"></script><script src="/profile-saves.js?v=more-saves1"></script>
-<script src="/assets/willowmere-inventory.js?v=alchemy1"></script><script src="./counter-ledger.js"></script><script src="./counter.js?v=coin-stack-focus1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script>
+<script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="./counter-ledger.js"></script><script src="./counter.js?v=coin-stack-focus1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script>
 <script src="/skill-challenge.js?v=grain1"></script>
 <script src="/indoor-joystick.js"></script>
@@ -57,7 +57,7 @@ body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset) details[open]
 <script src="/indoor-layouts.js"></script>
 <script src="./tavern-movement.js"></script>
 <script src="./foreground-alpha.js?v=table-contact1"></script>
-<script src="/village-campaign.js?v=healerLock1"></script>
+<script src="/village-campaign.js?v=mill-light1"></script>
 <script>
 (()=>{'use strict';
 const W=1024,H=1536,profiles=window.WillowmereProfiles,key=profiles.saveKey();
@@ -151,16 +151,17 @@ function mara(){const s=read();
  const kitchen=[{label:'Mara’s counter',act:maraKitchen}];
  if(s.story.tavernShadeCleared&&!s.story.tavernQuestComplete){
   s.story.tavernQuestComplete=true;s.xp=(Number(s.xp)||0)+14;s.gold=(Number(s.gold)||0)+12;save(s);
-  openDialog('Mara Vell · The Last Candle','Next: Read the open book in the House of Books.',
+  openDialog('Mara Vell · The Last Candle','Our candle is steady. I saw that silver trail in the open book at the House of Books.',
     [{label:'Got it',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')},...kitchen],maraPortrait);return;
  }
  if(s.story.tavernQuestComplete){
   const level=Number(s.level);
-  const line=!s.story.libraryQuestComplete||!(level>=3)?'The candle is safe. Look for answers in the House of Books.':
+  const line=!s.story.libraryQuestComplete?'The candle is safe. Read the open book at the House of Books. Look for the silver trail.':
+    !(level>=3)?'Come in. We can see our supper by candlelight again.':
     level>=5?'I heard claws at the shutters. The rats are bigger now.':'The rats used to run alone. Now I hear whole packs outside.';
   openDialog('Mara Vell',line,
   [{label:'Thank you',primary:true,act:()=>{}},...kitchen],maraPortrait);return;}
- openDialog('Mara Vell · The Last Candle','It’s the tavern’s last candle. Help me keep it lit. Start at the cellar door.',
+ openDialog('Mara Vell · The Last Candle','My last candle is burning, but the room keeps getting darker. Look at the cellar door.',
   [{label:'I’ll search the tavern',primary:true,act:()=>toast('Quest: The Last Candle')},
    {label:'What happened to the sun?',act:()=>openDialog('Mara Vell','The sun set. It never came back. Alden knew more.',[{label:'I understand',primary:true,act:()=>{}}],maraPortrait)},
    ...kitchen,{label:'Not yet',act:()=>{}}],maraPortrait);
@@ -198,7 +199,7 @@ function cellar(){const s=read();
   skillName:'Spot',skillBonus:bonus,dc:10,onComplete:result=>{
    if(!result.success)return;
    const z=read();let reward='';if(!z.story.tavernClueRead){z.story.tavernClueRead=true;z.xp=(Number(z.xp)||0)+4;save(z);reward=' +4 XP.';}
-   openDialog('A hidden warning','Something is hunting the flame. Next: Inspect the candle on the middle table.'+reward,[{label:'Go to the last candle',primary:true,immediate:true,act:()=>goToLastCandle()}],'./tavern-interior-v1.webp');
+   openDialog('A hidden warning','A silver trail runs from the latch to the candle on the middle table.'+reward,[{label:'Go to the last candle',primary:true,immediate:true,act:()=>goToLastCandle()}],'./tavern-interior-v1.webp');
   }});
 }
 function candle(){const s=read();
@@ -287,10 +288,13 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||d
  // Foreground sprites are authored transparent cutouts, prepared once.
  // The original floor is drawn only in the base paint pass above.
  if(foregroundEngine)foregroundEngine.draw(g,foreground,hero,290,257);
- if(!read().story.tavernShadeCleared){const p=.06+.03*Math.sin(now*.004);const light=g.createRadialGradient(751,729,5,751,729,110);light.addColorStop(0,'rgba(237,180,78,'+p+')');light.addColorStop(1,'rgba(237,180,78,0)');g.fillStyle=light;g.fillRect(630,615,240,235);}
+ const s=read(), safeCandle=s.story.tavernShadeCleared||s.story.tavernQuestComplete;
+ const radius=safeCandle?170:110, warmth=safeCandle ? .21 : .06+.03*Math.sin(now*.004);
+ const light=g.createRadialGradient(751,729,5,751,729,radius);
+ light.addColorStop(0,'rgba(237,180,78,'+warmth+')');light.addColorStop(1,'rgba(237,180,78,0)');
+ g.fillStyle=light;g.fillRect(751-radius,729-radius,radius*2,radius*2);
  atmosphere(g,now);
  near=closest();interact.hidden=!near;if(near)interact.textContent=near.label;
- const s=read();
  const goal=tavernObjective(s.story);
  hint.classList.toggle('tavern-next',goal.visible);
  hint.classList.toggle('screen-reader-only',!goal.visible);

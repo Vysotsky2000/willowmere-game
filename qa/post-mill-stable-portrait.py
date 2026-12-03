@@ -81,8 +81,10 @@ def check(browser, base, width, height, variant):
     completed = {**dict.fromkeys(CHAPTERS, True), 'sluiceWardenDefeated': True}
     if variant == 'before':
         del completed['sluiceWardenDefeated']
-    elif variant == 'unfinished':
+    elif variant in ('unfinished', 'old-mill-only'):
         del completed['gardenRootsComplete']
+        if variant == 'unfinished':
+            del completed['sluiceWardenDefeated']
     elif variant == 'started':
         completed['westHerd'] = {'started': True, 'home': ['ripple']}
     elif variant == 'trained':
@@ -108,8 +110,7 @@ def check(browser, base, width, height, variant):
     page.goto(base + '/village-2d/', wait_until='domcontentloaded', timeout=65000)
     if variant in ('new', 'started', 'trained') and not early_tap:
         hint = page.locator('#message')
-        expected = ('Tap the path or drag the thumbstick to walk.' if variant == 'trained'
-                    else 'Optional: West Stable. Open Village Map.')
+        expected = 'Open Village Map to choose a visit.'
         expect(hint).to_have_text(expected)
         assert hint.bounding_box()['height'] <= 43
         if variant == 'started':
@@ -119,23 +120,20 @@ def check(browser, base, width, height, variant):
                 page.screenshot(path=Path(folder) / f'{width}-arrival.png')
     page.locator('#village-map').tap(timeout=45000)
     objective = page.get_by_label('Current objective')
-    stable = button(page, 'Follow road to West Stable · Optional')
-    mill = button(page, 'Follow road to the Old Mill · Optional')
-    expect(stable).to_have_count(1)
-    expect(page.locator('[data-optional-stable]')).to_have_count(int(variant in ('new', 'started')))
-    if variant in ('new', 'started'):
-        expect(objective).to_contain_text('check the empty stalls at West Stable' if variant == 'new'
-                                          else 'return to West Stable to help with the horses')
-        expect(objective.locator('[data-sheet-action="west-stable"]')).to_be_in_viewport()
-        expect(mill).to_have_count(1)
-        expect(objective.locator('[data-sheet-action="village-map-optional-mill"]')).to_have_count(0)
+    stable = page.locator('[data-sheet-action="west-stable"]')
+    expect(stable).to_contain_text('Optional')
+    expect(objective.locator('[data-sheet-action="west-stable"]')).to_have_count(0)
+    if variant in ('new', 'started', 'old-mill-only', 'trained'):
+        expect(objective).to_contain_text('Chapter complete')
+        expect(objective).to_contain_text('Garrick’s lamp')
+        expect(objective.get_by_role('button', name='Visit Garrick’s Cottage')).to_be_visible()
+        expect(stable).to_contain_text('Follow road' if variant == 'trained' else 'Bring lost horses home')
     elif variant == 'unfinished':
-        expect(objective).to_contain_text('Next: 7.')
-        expect(objective.locator('[data-sheet-action="west-stable"]')).to_have_count(0)
-        expect(mill).to_have_count(0)
+        expect(objective).to_contain_text('Garrick’s Cottage')
+        expect(objective.locator('[data-sheet-action="village-map-follow-mill"]')).to_have_count(0)
     else:
-        expect(objective).to_contain_text('revisit the stairs' if variant == 'trained' else 'Take the stairs')
-        expect(objective.locator('[data-sheet-action="village-map-optional-mill"]')).to_be_visible()
+        expect(objective).to_contain_text('Take the stairs under the waterwheel.')
+        expect(objective.locator('[data-sheet-action="village-map-follow-mill"]')).to_be_visible()
     fights = 0
     if variant == 'new':
         if folder := os.getenv('WM_STABLE_MAP_SHOTS'):
@@ -188,6 +186,6 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
     browser = pw.chromium.launch(**launch)
     base = os.getenv('WM_STABLE_MAP_URL', f'http://127.0.0.1:{host.server_port}').rstrip('/')
     for w, h in ((393, 852), (320, 680)):
-        for state in ('new', 'started', 'before', 'unfinished', 'trained'):
+        for state in ('new', 'started', 'before', 'unfinished', 'old-mill-only', 'trained'):
             check(browser, base, w, h, state)
     browser.close()

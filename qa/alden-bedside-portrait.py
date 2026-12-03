@@ -63,9 +63,11 @@ STAGES = {
                    "I need to fix the stopped clock",
                    "Count the knocks. Turn the hand to that number and set the catch.", "mirror|alchemist"),
     "finished": Stage({"tavernQuestComplete": True, "libraryQuestComplete": True, "outfitterQuestComplete": True,
-                       "cottageComplete": True, "alchemistWorkshopComplete": True, "gardenRootsComplete": True},
-                      "Village quests complete", "Village Map", "I want to visit the village",
-                      "Tap a place on Village Map, then follow its road.", "open the archive|fight the librarian"),
+                       "cottageComplete": True, "alchemistWorkshopComplete": True, "gardenRootsComplete": True,
+                       "sluiceWardenDefeated": True},
+                      "Old Mill · Chapter complete", "Village Map", "I want to visit the village",
+                      "Visit Garrick to see the light you freed, or choose an optional job on Village Map.",
+                      "open the archive|fight the librarian"),
 }
 
 
@@ -144,7 +146,7 @@ def lose_at_the_mill(page, base, reload_result, shots, prefix):
     page.goto(base + "/village-2d/", wait_until="domcontentloaded")
     world_ready(page)
     page.locator("#interact").tap()
-    button(page, "Call to the stranger").tap()
+    page.get_by_role("button", name=re.compile(r"^Call to the stranger")).tap()
     button(page, "Stand your ground").tap()
     expect(page).to_have_url(re.compile(r"/combat/\?villageEncounter=candlegrin"))
     question = page.locator("#combat-question .question")

@@ -84,7 +84,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory=str(ROOT))) as 
         touch=page.locator("#interact")
         expect(touch).to_have_text("Inspect door",timeout=25000)
         touch.tap()
-        expect(page.locator("#alden-line")).to_have_text("Find Mara at the Lantern Tavern.")
+        expect(page.locator("#alden-line")).to_contain_text("Her light is fading.")
+        expect(page.locator(".alden-objective")).to_have_text("Find Mara at the Lantern Tavern.")
         back=button("Back to village")
         expect(back).to_be_in_viewport()
         if shots := os.getenv("WM_ALDEN_SHOTS"):

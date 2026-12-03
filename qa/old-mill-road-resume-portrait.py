@@ -65,7 +65,9 @@ def play(browser, base, size, revisit=False):
         world = page.locator('#world')
         expect(world).to_have_attribute('data-ready-ms', re.compile(r'\d+'), timeout=45000)
         page.locator('#village-map').tap()
-        page.get_by_role('button', name=re.compile('^Follow road to the Old Mill')).tap()
+        if revisit:
+            page.locator('[data-map-row="mill"]').tap()
+        page.get_by_role('button', name='Follow road to the Old Mill', exact=True).tap()
         expect(page).to_have_url(re.compile('/combat/'), timeout=35000)
         end = page.get_by_role('button', name='Continue the adventure', exact=True)
         question = page.locator('#combat-question .question:visible')
