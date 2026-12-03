@@ -80,8 +80,10 @@
         show=t===1?pose:'track';
       }
       ear=motion==='ear'&&ms<730?Math.sin(Math.PI*clamp(ms/730))**2:0;
-      shadowAt(body.x*width,y(body.y),body.scale);
-      catFrame(cells[show],body.x*width,y(body.y),body.scale,body.face);
+      const nudge=motion==='rub'&&!reduced?Math.sin(Math.PI*clamp(ms/320)):0;
+      const scratchX=(body.x+.014*nudge)*width,feet=y(body.y);
+      shadowAt(scratchX,feet,body.scale);
+      catFrame(cells[show],scratchX,feet,body.scale*(1+.018*nudge),body.face);
       if(gift&&gifts.naturalWidth){
         const t=ease(clamp((now-gift.at)/580)),w=width*(gift.index===2?.16:.088);
         const x=width*(gift.x+.105*gift.face+.063*gift.face*t),gy=y(gift.y+.008+.018*t);

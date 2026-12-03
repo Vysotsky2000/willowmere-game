@@ -9,7 +9,10 @@
     fish:'<path d="M2 12q8-10 15-1l5-4-1 10-4-4q-7 9-15-1z"/><circle cx="7.5" cy="11.5" r=".8"/>'
   };
   const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4">'+symbols[id]+'</svg>';
-  let active=false;
+  const rubs=[
+    [8,'−',5],[2,'+',3],[9,'−',5],[7,'−',5],[1,'+',3],[8,'−',3]
+  ];
+  let active=false,previousRub=-1;
 
   function open({read,save,onLeave}) {
     if(active||!read().story?.healerCatFreed)return;
@@ -41,7 +44,7 @@
     document.body.append(dialog);dialog.showModal();
     const art=paint.mount(stage,cat,reduced);
     let asleep=!!(read().inventory?.mothHearthDrawing||read().story.mothKeepsakesReturned)&&Math.random()<.5;
-    let pose=asleep?'sleep':'sit',busy=false,hunt=null,scratches=0,run=0,timers=[];
+    let pose=asleep?'sleep':'sit',busy=false,hunt=null,pet=null,drag=null,run=0,timers=[];
     let visibleGift=null;
     function later(fn,ms){
       const token=run;
@@ -67,10 +70,10 @@
       say('Your pack couldn’t be saved. Try again.');return false;
     }
     function home(){
-      closeHunt();busy=false;
+      closeHunt();closePet();busy=false;
       title.textContent='Moth';touch.hidden=false;
       actions.replaceChildren();foot.replaceChildren();
-      button(actions,'scratch','Scratch his chin',{glyph:'scratch'});
+      button(actions,'scratch','Pet Moth',{glyph:'scratch'});
       button(actions,'thread','Play with thread',{glyph:'thread'});
       button(actions,'quiet','Sit beside him',{glyph:'quiet'});
       const s=read(),count=fish.count(s);
@@ -134,10 +137,69 @@
         later(()=>{act('sleep');paint.sound('purr');},950);
         later(()=>{say('Stay a little.');reveal(earn(gifts[2]));busy=false;},1470);return;
       }
-      asleep=false;scratches++;act('chin');paint.sound('purr');
-      later(()=>{say(scratches%2?'A little to the left.':'There.');},410);
-      later(()=>{act('bat');paint.sound('paw');},850);
-      later(()=>{reveal(earn(gifts[0]));busy=false;},1160);
+    }
+    function closePet(){
+      if(!pet)return;
+      pet.pad.remove();pet=null;drag=null;
+      dialog.classList.remove('mh-petting');
+    }
+    function startPet(){
+      clearBeats();resetAwards();asleep=false;touch.hidden=true;
+      dialog.classList.add('mh-petting');
+      title.textContent='Pet Moth';act('chin','settle');
+      const pick=(previousRub+1+rubs.length)%rubs.length;
+      previousRub=pick;
+      const [a,op,b]=rubs[pick],total=op==='+'?a+b:a-b;
+      const pad=document.createElement('div');pad.className='mh-pet-pad';pad.hidden=true;
+      pad.setAttribute('aria-hidden','true');
+      pad.innerHTML='<i></i><i></i><i></i>';stage.append(pad);
+      pet={total,done:0,pad,phase:'math'};
+      say('How many chin scratches?');
+      actions.replaceChildren();foot.replaceChildren();
+      const eq=document.createElement('strong');eq.className='mh-pet-equation';eq.textContent=a+' '+op+' '+b+' = ?';
+      actions.append(eq);
+      const picks=[total-1,total,total+1].sort((a,b)=>a-b);
+      for(let i=picks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[picks[i],picks[j]]=[picks[j],picks[i]];}
+      for(const value of picks)button(actions,'pet-answer',String(value)).dataset.value=value;
+      button(foot,'back','Back to Moth');
+      actions.querySelector('button').focus({preventScroll:true});
+      const stop=()=>{drag=null;pad.classList.remove('mh-pet-drag');};
+      pad.addEventListener('pointerdown',e=>{
+        if(!pet||pet.phase!=='rub'||drag||e.button!==0||!e.isPrimary)return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+        pad.setPointerCapture?.(e.pointerId);pad.classList.add('mh-pet-drag');
+      });
+      pad.addEventListener('pointermove',e=>{
+        if(drag?.id!==e.pointerId)return;
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<18)return;
+        stop();stroke();
+      });
+      pad.addEventListener('lostpointercapture',stop);
+      pad.addEventListener('pointerup',stop);
+      pad.addEventListener('pointercancel',stop);
+    }
+    function choosePet(value){
+      if(pet?.phase!=='math')return;
+      if(value!==pet.total){say('Mrr? Try that one again.');act('sit','ear');return;}
+      pet.phase='rub';pet.pad.hidden=false;
+      actions.replaceChildren();
+      const count=document.createElement('strong');count.className='mh-pet-equation';count.setAttribute('role','status');
+      pet.count=count;actions.append(count);
+      button(actions,'pet-stroke','Give one scratch').focus({preventScroll:true});
+      act('chin');petCount();
+    }
+    function petCount(){
+      say('Swipe under his chin.');
+      pet.count.textContent=pet.done+' / '+pet.total+' scratches';
+    }
+    function stroke(){
+      if(pet?.phase!=='rub')return;
+      act('chin','rub');pet.done++;
+      if(pet.done<pet.total){paint.sound('paw');petCount();return;}
+      pet.phase='done';pet.pad.hidden=true;pet.count.textContent=pet.total+' / '+pet.total+' scratches';
+      actions.querySelector('[data-action="pet-stroke"]').disabled=true;
+      paint.sound('purr');say('Purrrr.');
+      later(()=>{home();asleep=true;act('sleep');say('Moth purrs and curls up.');reveal(earn(gifts[0]));actions.querySelector('[data-action="scratch"]').focus({preventScroll:true});},760);
     }
     function collar(){
       resetAwards();actions.replaceChildren();foot.replaceChildren();act('sit');touch.hidden=true;
@@ -166,7 +228,7 @@
       art.setHunt(hunt);
     }
     function leave(){
-      clearBeats();closeHunt();art.close();dialog.close();dialog.remove();active=false;onLeave();
+      clearBeats();closeHunt();closePet();art.close();dialog.close();dialog.remove();active=false;onLeave();
     }
     dialog.addEventListener('cancel',e=>{if(e.target===dialog){e.preventDefault();leave();}});
     dialog.addEventListener('click',e=>{
@@ -177,7 +239,10 @@
       if(id==='back'){clearBeats();resetAwards();act('sit','settle');asleep=false;home();say('Mrrp.');return;}
       if(id==='inspect'){inspect();return;}
       if(busy)return;
-      if(b===touch){react(asleep?'ear':'scratch');return;}
+      if(b===touch){if(asleep)react('ear');else startPet();return;}
+      if(id==='scratch'){startPet();return;}
+      if(id==='pet-answer'){choosePet(Number(b.dataset.value));return;}
+      if(id==='pet-stroke'){stroke();return;}
       if(id==='collar'){collar();return;}
       if(id==='accept'){if(commit(s=>salvage.accept(s.story)))collar();return;}
       if(id==='return'){
@@ -185,7 +250,7 @@
         return;
       }
       if(id==='thread'){startHunt();return;}
-      if(['scratch','quiet','fish'].includes(id))react(id);
+      if(['quiet','fish'].includes(id))react(id);
     });
     setSoundLabel();home();act(pose);say(asleep?'Zzz…':'Mrrp.');touch.focus({preventScroll:true});
   }

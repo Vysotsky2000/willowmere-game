@@ -89,6 +89,57 @@ async def drag(page, source, target, cancel=False):
         await session.detach()
 
 
+async def pet_moth(page, first=True):
+    await page.locator('[data-action="scratch"]').tap()
+    equation = page.locator('.mh-pet-equation')
+    choices = page.locator('[data-action="pet-answer"]')
+    def solve(text):
+        a, op, b, _, _ = text.split()
+        return int(a) + int(b) if op == '+' else int(a) - int(b)
+    text = await equation.inner_text()
+    total = solve(text)
+    old = await state(page)
+    for choice in await choices.all():
+        box = await choice.bounding_box()
+        assert box['height'] >= 44 and box['y'] + box['height'] <= page.viewport_size['height'], box
+    await choices.filter(has_not_text=re.compile(f"^{total}$")).first.tap()
+    assert await equation.inner_text() == text and await state(page) == old
+    if first:
+        await page.locator('[data-action="back"]').tap()
+        assert not await page.locator('.mh-pet-pad').count()
+        await page.locator('[data-action="scratch"]').tap()
+        assert await equation.inner_text() != text
+        total = solve(await equation.inner_text())
+    await choices.filter(has_text=re.compile(f"^{total}$")).tap()
+    pad = page.locator('.mh-pet-pad')
+    box = await pad.bounding_box()
+    assert box['width'] >= 44 and box['height'] >= 44
+    assert await equation.inner_text() == f"0 / {total} scratches"
+    if shot := os.getenv('MOTH_PET_SHOTS'):
+        await page.screenshot(path=f"{shot}-{page.viewport_size['width']}-pet.png")
+    cdp = await page.context.new_cdp_session(page)
+    x,y = box['x'] + box['width']*.4,box['y'] + box['height']*.4
+    try:
+        for type,dx in (('touchStart',0),('touchMove',3),('touchCancel',None)):
+            await cdp.send('Input.dispatchTouchEvent',dict(type=type,touchPoints=[] if dx is None else [dict(x=x+dx,y=y)]))
+        assert await equation.inner_text() == f"0 / {total} scratches"
+        for type,dx in (('touchStart',0),('touchMove',23),('touchMove',36),('touchEnd',None)):
+            await cdp.send('Input.dispatchTouchEvent',dict(type=type,touchPoints=[] if dx is None else [dict(x=x+dx,y=y)]))
+        assert await equation.inner_text() == f"1 / {total} scratches"
+    finally:
+        await cdp.detach()
+    # Let touch synthesis finish after detaching the CDP swipe session.
+    await page.wait_for_timeout(120)
+    for n in range(2,total+1):
+        await page.get_by_role('button',name='Give one scratch').tap()
+        if n<total:
+            assert await equation.inner_text() == f"{n} / {total} scratches", (n, await equation.inner_text())
+    await page.locator('[data-action="thread"]').wait_for()
+    await page.locator('.mh-cat[data-pose="sleep"]').wait_for()
+    if not first:
+        assert await state(page) == old
+
+
 async def hunt(page, wrong=True, first=True):
     await page.locator('[data-action="thread"]').tap()
     game = page.locator(".mh-yarn-game")
@@ -181,8 +232,7 @@ async def exercise(browser, old, size, reduced=False):
     before=await state(p)
     await enter(p)
     await interrupt_hunt(p)
-    await p.locator('[data-action="scratch"]').tap()
-    await p.locator('.mh-cat[data-pose="chin"]').wait_for()
+    await pet_moth(p)
     await p.get_by_role('button',name='Keepsake found. Inspect Hearth bell').tap()
     await p.get_by_role("button", name="Back to Moth").tap()
     assert await p.evaluate("effectStarts")>0
@@ -221,8 +271,7 @@ async def exercise(browser, old, size, reduced=False):
     await enter(p)
     assert await p.locator('[data-action="sound"]').inner_text()=="Sound off"
     assert await p.locator('[data-action="fish"]').is_disabled()
-    await p.locator('[data-action="scratch"]').tap()
-    await p.wait_for_timeout(1350)
+    await pet_moth(p,first=False)
     assert not await p.locator('[data-action="inspect"]').count()
     await hunt(p,wrong=False,first=False)
     await p.locator('[data-action="quiet"]').tap()
@@ -252,8 +301,12 @@ async def main():
     async with async_playwright() as pw:
         browser=await pw.chromium.launch(executable_path=os.getenv("MOTH_CHROME"))
         try:
-            await asyncio.gather(exercise(browser,False,(393,852)),exercise(browser,True,(320,680)),
-                                 exercise(browser,True,(393,852),reduced=True))
+            if os.getenv('MOTH_POST_CURE_ONLY'):
+                await exercise(browser,True,(320,680))
+                await exercise(browser,True,(393,852),reduced=True)
+            else:
+                await asyncio.gather(exercise(browser,False,(393,852)),exercise(browser,True,(320,680)),
+                                     exercise(browser,True,(393,852),reduced=True))
         finally:
             await browser.close()
 
