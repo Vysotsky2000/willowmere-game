@@ -10,7 +10,8 @@ export function diveWorld(seed={}, delayedEntry=false){
  let state=structuredClone({story:{},skills:{Swim:4},gold:12,xp:3,inventory:{riverPerch:true},...seed});
  let key='hero-1',writes=0,positionWrites=0,html='',active=null,pending=null,entry=null;
  const scope={
-  hero,sheetShade,swimChecking:false,divePlaying:false,wraithRun:null,stepMarkerKey:null,saves:null,
+  hero,sheetShade,message:{textContent:'Riverbank: tap Fish.'},clapperArrivalCue:'Tap Return clapper.',
+  villageArrivalHint:()=> 'Riverbank: tap Fish.',swimChecking:false,divePlaying:false,wraithRun:null,stepMarkerKey:null,saves:null,
   window:{
    WillowmereDive:dive,WillowmereWraith:wraith,WillowmereThirdStep:step,
    WillowmereInventory:{changeIngredient(s,k,n){s.inventory[k]=(s.inventory[k]||0)+n;}},

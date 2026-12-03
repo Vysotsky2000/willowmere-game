@@ -2109,6 +2109,7 @@
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
     const fishingArrivalCue='Riverbank: tap Fish.';
+    const clapperArrivalCue='Tap Return clapper.';
     function cueStoryDoor(door){
       if(!door)return false;
       updateNearby();
@@ -2310,6 +2311,7 @@
     }
     function villageArrivalHint(state,position){
       const movement='Tap the path or drag the thumbstick to walk.';
+      if(position&&thirdStep?.stage(state)==='found'&&diveHere(position))return clapperArrivalCue;
       if(position&&fishHere(state,position))return fishingArrivalCue;
       if(state.story?.healerRescued){
         // Repeat just the destination from the map. Once a road is in
@@ -2525,7 +2527,7 @@
       const state=readProgress();
       if(!fishing||state.testKit)return;
       closeSheet();
-      if(fishHere(state)){message.textContent=fishingArrivalCue;return;}
+      if(fishHere(state)){message.textContent=villageArrivalHint(state,hero);return;}
       const planned=planFishingMapRoute();
       if(!planned){toast('Reach the cobbled road and try again. Look beside the garden north of the stone bridge.',4900);return;}
       route=planned;destination={...planned.at(-1),fishingStop:true};
@@ -3257,7 +3259,7 @@
     }
     const dive=window.WillowmereDive,wraith=window.WillowmereWraith,thirdStep=window.WillowmereThirdStep;
     const diveButton=document.querySelector('#dive-button'),returnClapperButton=document.querySelector('#return-clapper');
-    function diveHere(){return dive?.at(hero,p=>free(hero.x,hero.y)&&lineFree(hero,p));}
+    function diveHere(position=hero){return dive?.at(position,p=>free(position.x,position.y)&&lineFree(position,p));}
     function startDive(){
       const view=window.WillowmereCurrentDiveView;
       if(!view||!searchAvailable()||!diveHere())return;
@@ -3286,7 +3288,7 @@
             const landedClam=run.loot.clam&&!current.testKit;
             if(landedClam)window.WillowmereInventory.changeIngredient(current,'riverClam',1);
             if(trained||rescued||landedClam)saveProgress(current);
-            if(rescued){showThirdStepMarker();return;}
+            if(rescued){message.textContent=clapperArrivalCue;showThirdStepMarker();return;}
             const title=landedClam?'River clam in your bag':trained?'Dive learned!':'Back on the bank';
             const line=trained?'You reached the steps and surfaced.':landedClam?'Mara can cook it.':'You climb out on the same bank.';
             openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
@@ -3336,6 +3338,7 @@
         closeSheet();startDive();
       }else if(action==='return'&&thirdStep.advance(state,'return')){
         saveProgress(state);
+        if(message.textContent===clapperArrivalCue)message.textContent=villageArrivalHint(state,hero);
         openSheet('<h2>The Third Step · Complete</h2><p>The clapper is still. From beneath the water, a bell rings once.</p>'+
           '<p><b>+'+thirdStep.rewardGold+' gold</b></p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
         sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
@@ -3932,7 +3935,8 @@
       }
       if(now-lastNearbyUpdate>180){
         updateNearby();lastNearbyUpdate=now;
-        if(message.textContent===fishingArrivalCue&&!fishHere())message.textContent=villageArrivalHint(readProgress(),hero);
+        if((message.textContent===fishingArrivalCue&&!fishHere())||
+           (message.textContent===clapperArrivalCue&&!diveHere()))message.textContent=villageArrivalHint(readProgress(),hero);
         if(arrivedStoryDoor&&nearby!==arrivedStoryDoor.door){
           if(message.textContent===arrivedStoryDoor.prompt)message.textContent=villageArrivalHint(readProgress(),hero);
           arrivedStoryDoor=null;
