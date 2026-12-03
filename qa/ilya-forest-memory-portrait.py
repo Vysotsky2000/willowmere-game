@@ -25,6 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         with browser.new_context(viewport=dict(width=w,height=h),has_touch=True,is_mobile=True) as ctx:
             p=ctx.new_page()
             errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+            p.on('response', lambda r: os._exit(49) if r.status == 429 else None)
             s=dict(started=True,hp=4,gold=17,xp=23,story=dict(outfitterQuestComplete=True,cottageVisited=True,
                    cottageJournalRead=True,cottageClockSet=True,cottageShadeDefeated=True),cottagePosition=dict(x=176,y=1298))
             p.add_init_script(f"""if(!sessionStorage.wmMemorySeed){{
@@ -75,6 +76,22 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             btn('Step away').tap()
             expect(p.locator('#dialog-shade')).to_be_hidden()
             after=save();assert after['gold']==rewarded['gold'] and after['xp']==rewarded['xp']
+            # Reopen the cottage from an existing save after finishing the Workshop.
+            p.evaluate('''key=>{
+                const save=JSON.parse(localStorage.getItem(key));
+                save.story.alchemistWorkshopComplete=true;
+                localStorage.setItem(key,JSON.stringify(save));
+            }''',KEY)
+            p.reload(wait_until='domcontentloaded')
+            talk.tap()
+            btn('Tell me about the old forest').tap()
+            btn('Next memory').tap()
+            btn('Next memory').tap()
+            expect(p.locator('.forest-memory-view[data-beat="3"]')).to_be_in_viewport()
+            expect(p.get_by_role('dialog').get_by_role('button',name='Find the Workshop',exact=True)).to_have_count(0)
+            btn('Thank you').tap()
+            expect(p.locator('#dialog-shade')).to_be_hidden()
+            assert save()['story']['alchemistWorkshopComplete']
             assert not errors,errors
-            print(f'PASS {w}: reward, three visible memories, Russian, workshop link, repeat and exit',flush=True)
+            print(f'PASS {w}: reward, three visible memories, Russian, workshop link only before completion, repeat and exit',flush=True)
     browser.close()

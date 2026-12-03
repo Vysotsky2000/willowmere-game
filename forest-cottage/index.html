@@ -322,7 +322,8 @@ function showForestMemory(step=0){
  if(!memory)return;
  const choices=step+1<forestMemories.length?
   [{label:'Next memory',primary:true,act:()=>showForestMemory(step+1)},{label:'Step away'}]:
-  [{label:'Thank you',primary:true},{label:'Find the Workshop',act:()=>leave(true)}];
+  [{label:'Thank you',primary:true},
+   ...(!read().story.alchemistWorkshopComplete?[{label:'Find the Workshop',act:()=>leave(true)}]:[])];
  openDialog('Ilya · The southern woods',memory.line,choices,null,true);
  const scene=document.createElement('figure');scene.className='forest-memory-view';
  const picture=new Image();picture.src=memory.image;picture.alt=memory.alt;
