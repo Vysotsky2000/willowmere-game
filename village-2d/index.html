@@ -131,7 +131,9 @@
     #horror-preview-stop[hidden]{display:none}
   </style>
 <link rel="stylesheet" href="/combat/legacy-encounters.css?v=revival1"><link rel="stylesheet" href="/badges/book.css?v=badge5"><link rel="stylesheet" href="./river-dive.css?v=2">
-<link rel="stylesheet" href="./garrick-garden.css?v=light-eater1">
+<link rel="stylesheet" href="./garrick-garden.css?v=moonwhite2">
+<link rel="stylesheet" href="/garden-roots/light-encounters.css">
+<script defer src="/garden-roots/light-encounters.js"></script>
   <link rel="manifest" href="/willowmere-app.json?v=home1">
 
 </head>
@@ -1091,6 +1093,9 @@
         const s=readProgress();
         if(campaign.canEnter(s,'gardenRoots'))showGardenLightEater(s);return;
       }
+      if(action==='garden-window' && campaign.canEnter(readProgress(),'gardenRoots')){
+        window.WillowmereLightEncounters.open('window',readProgress,saveProgress);return;
+      }
       if(action==='garden-return')inspectGarden();
       if(action==='garden-flower-bed')inspectGarden(true);
       if(action==='garden-follow-nell'){
@@ -1545,15 +1550,14 @@
       location.assign('/garden-roots/');
     }
     function showGardenLightEater(state){
-      openSheet('<section class="garden-visit garden-light-eater'+(state.horrorQuiet?' light-eater-still':'')+'">'+
-        '<h2 tabindex="-1">The light draws in</h2><div class="garden-painting light-eater-painting" aria-hidden="true">'+
-        '<img src="/garden-roots/art/moonflowers.svg" alt=""><i class="light-eater-shade"></i>'+
-        '<i class="light-eater-lantern"></i><i class="light-eater-ember"></i></div>'+
-        '<p class="garden-words">The lantern stays lit. The flower drinks its light.</p>'+
+      const still='/garden-roots/art/moonwhite-still.svg';
+      const motion=state.horrorQuiet?still:'/garden-roots/art/moonwhite-turn.svg';
+      openSheet('<section class="garden-visit garden-light-eater"><h2 tabindex="-1">The light draws in</h2>'+
+        '<picture class="moonwhite-closeup"><source media="(prefers-reduced-motion:reduce)" srcset="'+still+'">'+
+        '<img src="'+motion+'" alt="The pale flower bends toward the burning flame. Gold leaves the stones and gathers in its petals. A shadow shifts in the arch."></picture>'+
+        '<p class="garden-words">The flame still burns. Its light is in the petals. Something stirs in the arch.</p>'+
         '<div class="garden-actions"><button type="button" class="primary" data-sheet-action="garden-light-continue">Talk to Garrick</button></div></section>');
-      const beat=sheetContent.querySelector('.garden-light-eater');
-      beat.querySelector('h2').focus({preventScroll:true});
-      beat.querySelector('img').decode().then(()=>beat.classList.add('light-eater-ready')).catch(()=>{});
+      sheetContent.querySelector('h2').focus({preventScroll:true});
     }
     function inspectGarden(flowerBed=false,found='',skipLightEater=false){
       const s=readProgress(),open=campaign.canEnter(s,'gardenRoots'),stage=s.story.alchemistErrand||0;
@@ -1566,7 +1570,7 @@
         const hasRubbing=s.story.gardenRootsComplete&&s.inventory.millRootToken;
         line=hasRubbing?'“The wheel on your rubbing belongs to the Old Mill.”':s.inventory.gardenSurveySketch?'“Here. The stairs on your sketch run under this wall.”':'“The stairs are here, under the wall.”';
         if(hasRubbing)choices.push(['Open Village Map','show-village-map',true]);
-        choices.push(['Enter beneath the garden','garden-enter-roots',!hasRubbing],['Visit the flower bed · Optional','garden-flower-bed']);
+        choices.push(['Enter beneath the garden','garden-enter-roots',!hasRubbing],['Turn the window mirror','garden-window'],['Visit the flower bed · Optional','garden-flower-bed']);
       }else{
         title=found==='gardenPetal'?'A loose petal':found==='gardenRoot'?'A fallen root-thread':found==='villagerFlower'?'A whole moonwhite flower':'The moonwhite flowers';
         if(found){

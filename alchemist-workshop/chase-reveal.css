@@ -31,3 +31,7 @@
   color: #fff0cf; background: linear-gradient(170deg, #72533a, #3e3029); font: 650 15px/1.2 system-ui,sans-serif; }
 #chase-reveal .cr-secondary { color:#e7dabe; background:#282426; border-color:#786653; }
 @media (max-width: 350px) { #chase-reveal .cr-actions { flex-direction:column; } }
+
+#chase-reveal .cr-dead-lamp{margin:0;padding:6px 12px;display:flex;align-items:center;gap:13px;background:#252820;border-top:1px solid #766950}
+#chase-reveal .cr-dead-lamp img{flex:none;width:clamp(74px,22vw,99px);height:auto;border:1px solid #74664c}
+.cr-dead-lamp figcaption{max-width:20em;color:#e0d8c3;font:500 15px/1.4 Georgia,serif}

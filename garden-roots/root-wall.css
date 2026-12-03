@@ -23,9 +23,3 @@
 .dialog-actions .drop-choice{min-width:0;font:600 24px/1 Georgia,serif;font-variant-numeric:tabular-nums}
 .dialog-actions .step-back{flex-basis:100%;font-size:13px;background:transparent}
 @media(max-width:360px){.dialog{padding:12px}.dialog #dialog-text{font-size:14px}.dialog-actions{gap:6px;margin-top:10px}}
-
-.root-gold-trace{display:none;pointer-events:none;position:absolute;z-index:1;left:45%;top:29%;width:11%;height:51%;transform:rotate(-12deg);overflow:hidden}
-.show-gold-trace .root-gold-trace{display:block}
-.root-gold-trace::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 20% 11% at 50% 39%,#ffdb99 5%,#b1813f87 52%,transparent);opacity:0;animation:root-gold-sink 1.5s .28s ease-in both}
-@keyframes root-gold-sink{0%{transform:translateY(-28%);opacity:0}25%{opacity:.82}66%{opacity:.6}100%{transform:translateY(60%);opacity:0}}
-@media(prefers-reduced-motion:reduce){.root-gold-trace::after{animation:none;opacity:.65}}

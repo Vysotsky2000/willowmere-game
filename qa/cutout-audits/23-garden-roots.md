@@ -8,3 +8,13 @@
 
 - `garden-roots/art/briar-husk.svg` and `garden-roots/art/seedglass-spider.svg` are separate painted creature silhouettes. The path draws each sprite at its feet, ahead of or behind the hero. Both also appear against the reduced chamber painting `garden-roots/art/root-chamber.svg` in shared combat.
 - `garden-roots/art/moonflowers.svg` is the painted flower bed. The flying `garden-roots/art/silk-moth.svg`, handheld `garden-roots/art/hand-lantern.svg` and empty `garden-roots/art/willow-cage.svg` have independent alpha. Settled moths appear behind the cage bars.
+
+## Moonwhite flower close-ups
+
+All five files are complete paintings confined to their own panels.
+
+- `garden-roots/art/moonwhite-turn.svg` follows the bloom, the flagstones and the distant arch with a fixed camera.
+- `garden-roots/art/moonwhite-still.svg` holds the final lighting for quiet mode and reduced motion.
+- `garden-roots/art/workshop-dead-lamp.svg` shows the cold wick and exposed roots beside the survey sketch.
+- `garden-roots/art/shutter-mirror.svg` contains the window and its two lit stair treads.
+- `garden-roots/art/lantern-snare.svg` contains the caught lantern and the severed middle cord.

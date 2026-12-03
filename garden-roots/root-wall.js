@@ -58,11 +58,34 @@
       }
       return tile;
     }));
+    // Follow the crooked root just right of the relief, from crown to lower crack.
+    const vein=new Path2D('M568 258 C575 279 589 285 596 299 S614 314 609 334 Q605 348 599 361 T601 387 Q615 402 611 418 T606 440 Q600 454 607 470 L601 489');
+    const gold=g=>{
+      const tint=g.createLinearGradient(568,258,601,489);
+      tint.addColorStop(0,'rgba(170,126,55,.24)');tint.addColorStop(.7,'rgba(211,170,79,.55)');tint.addColorStop(1,'#f8cf81');
+      return tint;
+    };
+    function paintPulse(g,ms){
+      if(ms<0)return;
+      g.save();g.strokeStyle='#29251c';g.lineWidth=6;g.stroke(vein);
+      g.strokeStyle=gold(g);g.lineWidth=2;g.stroke(vein);
+      if(ms<3900){
+        const travel=Math.min(1,(ms%1950)/1490);
+        g.setLineDash([22,320]);g.lineDashOffset=22-257*travel;
+        g.strokeStyle='#c78e49';g.lineWidth=5;g.stroke(vein);
+        g.setLineDash([8,334]);g.lineDashOffset=8-257*travel;
+        g.strokeStyle='#ffe3a3';g.lineWidth=2.8;g.stroke(vein);
+      }else{
+        g.beginPath();g.moveTo(597,482);g.lineTo(601,490);g.lineTo(606,481);
+        g.lineWidth=1.9;g.strokeStyle='#edc782';g.stroke();
+      }
+      g.restore();
+    }
     const relief=new Image();
     relief.src='./mill-impression.svg';
     return {
       get reliefReady(){return relief.complete&&relief.naturalWidth>0;},
-      paint(g,mask,watered,opening){
+      paint(g,mask,watered,opening,pulseTime){
         g.save();g.lineJoin='round';g.lineCap='round';
         let drops=watered;
         roots.forEach((root,i)=>{
@@ -89,10 +112,11 @@
           const shadow=g.createLinearGradient(0,edge,0,edge+12);
           shadow.addColorStop(0,'rgba(10,14,11,.8)');shadow.addColorStop(1,'transparent');
           g.fillStyle=shadow;g.fillRect(439,edge,148,12);g.restore();
+          paintPulse(g,pulseTime);
         }
         g.restore();
       },
-      detail(canvas,mask,watered,opening,zoom){
+      detail(canvas,mask,watered,opening,zoom,pulseTime){
         const pixelRatio=Math.min(2,devicePixelRatio||1);
         const w=Math.round(canvas.clientWidth*pixelRatio),h=Math.round(canvas.clientHeight*pixelRatio);
         if(!w||!h)return;
@@ -101,7 +125,7 @@
         const cw=view.w+(carving.w-view.w)*zoom,ch=view.h+(carving.h-view.h)*zoom;
         const g=canvas.getContext('2d');
         g.setTransform(w/cw,0,0,h/ch,-x*w/cw,-y*h/ch);
-        g.drawImage(image,x,y,cw,ch,x,y,cw,ch);this.paint(g,mask,watered,opening);
+        g.drawImage(image,x,y,cw,ch,x,y,cw,ch);this.paint(g,mask,watered,opening,pulseTime);
       }
     };
   }

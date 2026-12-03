@@ -87,6 +87,15 @@
     const paper = new Image(); paper.src = base + 'chase-survey-cottage.svg';
     paper.alt = 'The alchemist’s survey sketch. His finger points to the flower-lined door of Garrick’s riverside cottage.';
     c.stage.replaceChildren(paper);
+    if(opts.actionLabel!=='Finish replay'){
+      const clue=document.createElement('figure');
+      clue.className='cr-dead-lamp';
+      const lamp=new Image();lamp.src='/garden-roots/art/workshop-dead-lamp.svg';
+      lamp.alt='A cold wick behind cloudy glass. Forked black roots run out of the mortar under the lamp.';
+      const caption=document.createElement('figcaption');
+      caption.textContent='Under the dead lamp, a black root splits the mortar.';
+      clue.append(lamp,caption);c.stage.append(clue);
+    }
     button(c, opts.actionLabel || 'Go to Garrick’s Cottage', () => finishSketch(c,opts.onAction));
     if (opts.onExplore) button(c, 'Keep exploring', () => finishSketch(c,opts.onExplore), true);
   }

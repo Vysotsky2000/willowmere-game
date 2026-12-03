@@ -105,9 +105,13 @@ def finish_road_encounter(page):
     raise AssertionError('The optional road encounter did not finish')
 
 
-def follow(page, chapter, xy):
+def follow(page, chapter, xy, pin=None):
     for _ in range(4):
-        map_open(page).get_by_role('button', name=re.compile('^Follow road to .*' + chapter)).tap()
+        target = map_open(page)
+        if pin:
+            page.locator(f'[data-map-marker="{pin}"]').tap()
+            target = page.locator('#sheet-content')
+        target.get_by_role('button', name=re.compile('^Follow road to .*' + chapter)).tap()
         if road_arrival(page, xy) == 'arrived':
             page.locator('#interact').tap()
             return
@@ -125,9 +129,12 @@ def room_marks(page):
 def chapter(page, base):
     # A sketch earned under the old bench rules still opens Garrick’s garden.
     seed(page, [1215, 354], {'alchemistWorkshopComplete': True}, {'gardenSurveySketch': True},
-         quiet=page.viewport_size['width'] == 320)
+         quiet=False)
+    page.add_init_script("localStorage.setItem('willowmere-ambient-audio-v1','0');localStorage.setItem('willowmere-battle-music-enabled-v2','0');localStorage.setItem('willowmere-overworld-music-enabled-v1','0')")
     page.goto(base + '/alchemist-workshop/', wait_until='domcontentloaded')
     page.locator('#find-garden').tap()
+    expect(page.locator('.cr-dead-lamp img')).to_be_visible()
+    shot(page, 'survey')
     page.get_by_role('dialog').get_by_role('button',name='Go to Garrick’s Cottage').tap()
     expect(page.locator('#message')).to_have_text('Following the road to Garrick’s Cottage…',timeout=20000)
     if page.viewport_size['width']==393:
@@ -146,23 +153,44 @@ def chapter(page, base):
     else: raise AssertionError('The sketch road did not reach Garrick.')
     beat = page.locator('.garden-light-eater')
     expect(beat).to_be_visible()
-    expect(beat).to_have_class(re.compile('light-eater-ready'))
     expect(page.get_by_role('heading', name='The light draws in')).to_be_focused()
     expect(button(page, 'Talk to Garrick')).to_be_in_viewport()
-    assert not save(page)['story'].get('gardenLightEaterSeen')
-    is_quiet = page.viewport_size['width'] == 320
-    expected_anim = 'none' if is_quiet else 'light-eater-dim'
-    assert beat.locator('.light-eater-shade').evaluate('(el)=>getComputedStyle(el).animationName') == expected_anim
+    assert button(page, 'Talk to Garrick').is_enabled() and not save(page)['story'].get('gardenLightEaterSeen')
+    expect(page.locator('#ambient-toggle')).to_have_text('Sounds off')
+    flower = beat.locator('img')
+    flower.evaluate('img => img.decode()')
+    still = page.viewport_size['width'] == 320
+    assert flower.evaluate('img => img.currentSrc').endswith('moonwhite-still.svg' if still else 'moonwhite-turn.svg')
     before_beat = story_items(page)
-    if not is_quiet:
-        shot(page, 'flower-before')
-        page.wait_for_function(
-            "getComputedStyle(document.querySelector('.light-eater-shade')).opacity === '1'")
+    shot(page, 'flower-before')
+    if not still:
+        page.wait_for_timeout(3850)
     shot(page, 'flower-after')
     button(page, 'Talk to Garrick').tap()
     assert story_items(page) == {**before_beat, 'story': {
         **before_beat['story'], 'gardenLightEaterSeen': True}}
     expect(beat).not_to_be_attached()
+    button(page, 'Turn the window mirror').tap()
+    mirror = page.locator('.light-encounter')
+    expect(mirror.get_by_text('8 × 9')).to_be_visible()
+    expect(button(page, 'Mirror stop, 54')).to_be_in_viewport()
+    button(page, 'Mirror stop, 54').tap()
+    expect(mirror).to_contain_text('Try another stop.')
+    assert not save(page)['story'].get('gardenMirrorSteps')
+    shot(page, 'window-retry')
+    button(page, 'Mirror stop, 45').tap()
+    expect(mirror).to_contain_text('The lower step catches the light.')
+    button(page, 'Back to Garrick').tap()
+    page.reload(wait_until='domcontentloaded')
+    at_door(page, [926, 721])
+    page.locator('#interact').tap()
+    button(page, 'Turn the window mirror').tap()
+    expect(mirror.get_by_text('7 × 8')).to_be_visible()
+    button(page, 'Mirror stop, 37').tap()
+    expect(mirror).to_contain_text('The upper step catches the light.')
+    page.wait_for_timeout(900)
+    shot(page, 'mirror-lit')
+    button(page, 'Back to Garrick').tap()
     button(page, 'Visit the flower bed · Optional').tap()
     expect(button(page, 'Hold your lantern near a flower')).to_be_visible()
     button(page, 'Back to the stone wall').tap()
@@ -175,10 +203,7 @@ def chapter(page, base):
     music, hint = page.locator('#battle-music-button'), page.locator('#hint')
     assert hint.bounding_box()['y'] >= music.bounding_box()['y'] + music.bounding_box()['height']
     expect(music).to_have_attribute('title', 'Green Beneath the Stone')
-    # A real gesture starts the score. Its own toggle mutes the water sounds too.
-    music.tap()
-    if page.evaluate('WillowmereBattleMusic.status().enabled'):
-        music.tap()
+    # The saved off setting also mutes the chamber's water effects.
     expect(music).to_have_text('♫ Off')
     original = story_items(page)
     room_marks(page)
@@ -220,13 +245,27 @@ def chapter(page, base):
     button(page, '17 drops').tap()
     expect(page.get_by_role('heading', name='The stone lifts')).to_be_visible()
     expect(page.get_by_text('Gold light slips down a root.', exact=False)).to_be_visible()
-    expect(page.locator('.root-gold-trace')).to_be_visible()
+    expect(page.locator('#wall-view')).to_have_attribute('aria-label', re.compile('pulse runs down'))
     expect(page.get_by_role('img', name=re.compile('raised stone reveals'))).to_be_visible()
     page.wait_for_timeout(2300)  # Allow the stone and its camera to settle.
     shot(page, 'stone-lifted')
     solved = story_items(page)
     assert solved == {**original, 'story': {**original['story'], 'gardenRootsComplete': True},
                       'inventory': {**original['inventory'], 'millRootToken': True}}
+    button(page, 'Free your lantern').tap()
+    snare = page.locator('.light-encounter')
+    expect(snare.get_by_text('83', exact=True)).to_be_visible()
+    button(page, 'Left root, 46').tap()
+    expect(snare).to_contain_text('Try another cut.')
+    assert not save(page)['story'].get('gardenSnareReleased')
+    shot(page, 'snare-retry')
+    button(page, 'Middle root, 36').tap()
+    expect(snare).to_contain_text('The cut ends fall apart.')
+    page.wait_for_timeout(900)
+    shot(page, 'snare-freed')
+    button(page, 'Back to the wall').tap()
+    solved = {**solved,'story':{**solved['story'],'gardenSnareReleased':True}}
+    assert story_items(page) == solved
     button(page, 'See the rubbing').tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
     expect(page.get_by_text('Optional: Take the stairs under the waterwheel.')).to_be_visible()
@@ -268,6 +307,9 @@ def sketch_revisit(page, base):
     page.goto(base+'/village-2d/?route=garrick-cottage',wait_until='domcontentloaded')
     expect(button(page,'Enter beneath the garden')).to_be_visible(timeout=25000)
     expect(page.get_by_text('“The wheel on your rubbing belongs to the Old Mill.”')).to_be_visible()
+    button(page,'Turn the window mirror').tap()
+    expect(button(page,'Mirror stop, 45')).to_be_in_viewport()
+    button(page,'Back to Garrick').tap()
     stored=save(page)
     assert stored['gold']==17 and stored['xp']==14 and stored['inventory']['millRootToken']
     button(page,'Leave the garden').tap()
@@ -404,6 +446,42 @@ def flowers(page, base):
     assert story_items(page) == earned
 
 
+def samples(page, base):
+    # Returning heroes can still fulfil both Alchemist errands after the Mill handoff.
+    rescued = page.viewport_size['width'] == 393
+    seed(page, [926, 721], {'alchemistWorkshopComplete': True, 'gardenRootsComplete': True,
+         'alchemistErrand': 1, 'alchemistSearch': {'rescued': rescued}},
+         {'gardenSurveySketch': True, 'millRootToken': True}, contract=True)
+    page.goto(base+'/village-2d/')
+    at_door(page, [926, 721])
+    page.locator('#interact').tap()
+    requests = 'Ask about the garden errands' if rescued else 'Read the garden requests'
+    for item, take, deliver, stage, xp, gold in (
+        ('gardenPetal', 'Take the loose petal', 'petal', 2, 4, 6),
+        ('gardenRoot', 'Take the fallen root-thread', 'root', 4, 5, 9)
+    ):
+        button(page, 'Visit the flower bed · Optional').tap()
+        button(page, take).tap()
+        assert save(page)['inventory'][item]
+        button(page, 'Leave the garden').tap()
+        follow(page, 'Alchemist', [1215, 354], 'alchemistWorkshop')
+        button(page, requests).tap()
+        before = save(page)
+        button(page, ('Give him the ' if rescued else 'Leave the ') + deliver).tap()
+        expect(page.get_by_role('heading', name='The Alchemist · Reward')).to_be_visible()
+        after = save(page)
+        assert after['gold'] == before['gold'] + gold and after['xp'] == before['xp'] + xp
+        assert after['story']['alchemistErrand'] == stage and not after['inventory'][item]
+        assert after['inventory']['millRootToken'] and after['story']['gardenRootsComplete']
+        if stage == 2:
+            button(page, 'Leave him to his work' if rescued else 'Step away').tap()
+            page.locator('#interact').tap()
+            button(page, requests).tap()
+            button(page, 'I’ll look for the root').tap()
+            page.locator('#sheet-close').tap()
+            follow(page, 'Garden', [926, 721], 'gardenRoots')
+
+
 if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) as host, sync_playwright() as pw:
         Thread(target=host.serve_forever, daemon=True).start()
@@ -414,7 +492,7 @@ if __name__ == '__main__':
             launch.update(proxy={'server': os.environ['HTTPS_PROXY']}, env={**os.environ, 'HOME': trust})
         browser = pw.chromium.launch(**launch)
         for width, height in ((393, 852), (320, 680)):
-            for test in ((chapter, sketch_revisit) if hosted else (chapter, sketch_revisit, gate, older, flowers)):
+            for test in ((chapter, sketch_revisit) if hosted else (chapter, sketch_revisit, gate, older, flowers, samples)):
                 with browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True,
                                          has_touch=True, reduced_motion='reduce' if width == 320 else 'no-preference') as ctx:
                     page = ctx.new_page()
