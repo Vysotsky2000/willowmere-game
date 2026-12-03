@@ -159,9 +159,15 @@
   if(ledgerStage==='found')return [{text:'Give Torren the ledger',do:returnLedger}];
   return [];
  }
+ function saveLedger(s,retry){
+  if(write(s)!==false)return true;
+  say('Torren Ash','Couldn’t save the ledger quest.',[{text:'Try again',primary:true,do:retry}],'Optional · Lost stock');
+  return false;
+ }
  function acceptLedger(){
-  const s=read();if(ledger.advance(s,'accept'))write(s);
-  ledgerClue();
+  const s=read();
+  if(!ledger.advance(s,'accept')){speak();return;}
+  if(saveLedger(s,acceptLedger))ledgerClue();
  }
  function ledgerClue(){
   say('Torren Ash','Find my old stock ledger beneath the wide broken shelf on the left. Bring it back to me.',
@@ -169,13 +175,14 @@
  }
  function inspectLedger(){
   const s=read();if(!ledger.advance(s,'find'))return;
-  write(s);
+  if(!saveLedger(s,inspectLedger))return;
   say('The stock ledger','Under a splintered board is Torren’s old ledger. Take it back to him.',
     [{text:'Walk back to Torren',primary:true,do:()=>{close();route=room.findPath(hero,room.points.find(p=>p.id==='merchant'));}}],'Optional · Lost stock');
  }
  function returnLedger(){
   const s=read();if(!ledger.advance(s,'return')){speak();return;}
-  write(s);say('Torren Ash','Thank you. I can count what they took now. The shelves will have to wait.',
+  if(!saveLedger(s,returnLedger))return;
+  say('Torren Ash','Thank you. I can count what they took now. The shelves will have to wait.',
    [{text:'Talk to Torren',primary:true,do:speak}],'Ledger returned · +'+ledger.reward+' gold');
  }
  function recallNight(){veil.hidden=false;window.TorrenFirstNight.open(torrenChoices);}

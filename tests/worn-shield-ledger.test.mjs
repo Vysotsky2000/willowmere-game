@@ -52,3 +52,26 @@ test('Real Torren dialogue guides both paths and returns the ledger once across 
  scope.acceptQuest();assert.equal(s.story.outfitterQuest,'active');assert.equal(s.story.outfitterStage,0);
  assert.equal(s.story.wornShieldLedger,'returned');
 });
+test('Each Lost Stock step reports a failed save and retries the same action',()=>{
+ const steps=[
+  ['acceptLedger',undefined,'looking',/wide broken shelf/],
+  ['inspectLedger','looking','found',/Take it back/],
+  ['returnLedger','found','returned',/count what they took/]
+ ];
+ for(const [action,from,to,success] of steps){
+  let s={story:from?{wornShieldLedger:from}:{},gold:31},canSave=false,line='',menu=[];
+  const scope={ledger,speak(){},read:()=>structuredClone(s),write(next){if(!canSave)return false;s=structuredClone(next);return true;},
+   say(_title,text,actions){line=text;menu=actions;}};
+  vm.runInNewContext(part(' function saveLedger(s,retry)',' function recallNight()'),scope);
+  scope[action]();
+  assert.match(line,/Couldn’t save/);
+  assert.equal(s.story.wornShieldLedger,from);
+  assert.equal(s.gold,31);
+  assert.equal(menu.find(a=>a.primary).text,'Try again');
+  canSave=true;
+  menu.find(a=>a.primary).do();
+  assert.match(line,success);
+  assert.equal(s.story.wornShieldLedger,to);
+  assert.equal(s.gold,to==='returned'?37:31);
+ }
+});
