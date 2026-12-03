@@ -217,7 +217,10 @@
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
   if(f.outfitterQuestComplete)actions.push({text:'Paid repairs · Optional',do:paidRepairs});
   actions.push({text:'Show me what you have salvaged',primary:!!f.outfitterQuestComplete&&!campaign.compassAvailable(save),do:trade},{text:'What happened to the shelves?',do:brokenShelves},...ledgerOptions());
-  say('Torren Ash',f.outfitterQuestComplete?'I can pull that seam with both hands now. Good work.':f.outfitterQuest?'A loose ring can open a whole seam. Let’s mend it.':'See the light through this shirt? A ring has come loose.',actions,'Village secondhand outfitter');
+  const level=Number(save.level);
+  const repairedLine=level>=5?'Something bigger has come out of the woods. Look how deep those claw marks are.':
+    level>=3?'The rats are hunting in packs. Watch the one that hangs back.':'I can pull that seam with both hands now. Good work.';
+  say('Torren Ash',f.outfitterQuestComplete?repairedLine:f.outfitterQuest?'A loose ring can open a whole seam. Let’s mend it.':'See the light through this shirt? A ring has come loose.',actions,'Village secondhand outfitter');
  }
  function paidRepairs(){
   const returnFocus=document.activeElement;

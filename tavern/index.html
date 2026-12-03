@@ -154,7 +154,11 @@ function mara(){const s=read();
   openDialog('Mara Vell · The Last Candle','Next: Read the open book in the House of Books.',
     [{label:'Got it',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')},...kitchen],maraPortrait);return;
  }
- if(s.story.tavernQuestComplete){openDialog('Mara Vell','The candle is safe. Look for answers in the House of Books.',
+ if(s.story.tavernQuestComplete){
+  const level=Number(s.level);
+  const line=!s.story.libraryQuestComplete||!(level>=3)?'The candle is safe. Look for answers in the House of Books.':
+    level>=5?'I heard claws at the shutters. The rats are bigger now.':'The rats used to run alone. Now I hear whole packs outside.';
+  openDialog('Mara Vell',line,
   [{label:'Thank you',primary:true,act:()=>{}},...kitchen],maraPortrait);return;}
  openDialog('Mara Vell · The Last Candle','It’s the tavern’s last candle. Help me keep it lit. Start at the cellar door.',
   [{label:'I’ll search the tavern',primary:true,act:()=>toast('Quest: The Last Candle')},

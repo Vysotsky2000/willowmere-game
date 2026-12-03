@@ -345,12 +345,13 @@ function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();
    +'\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
  [{label:'Find the Workshop',primary:true,act:()=>leave(true)},...compassQuestion,{label:'Ask about the forest',immediate:true,act:showForestMemory}],art.keeper,true);return;}
  const goWorkshop=!s.story.alchemistWorkshopComplete;
- const line=goWorkshop?'Take my bell to the Workshop.':
-  '“Hear bells in a bare tree? The forest is listening.”';
+ const dangerousRoad=goWorkshop&&Number(s.level)>=5&&!s.story.alchemistRoadPackSeen;
+ const line=dangerousRoad?'Take my bell to the Workshop. Watch the road. The rats are bigger now.':
+  goWorkshop?'Take my bell to the Workshop.':'“Hear bells in a bare tree? The forest is listening.”';
  openDialog('Ilya Thorn',line,[
  ...(goWorkshop?[{label:'Find the Workshop',primary:true,act:()=>leave(true)}]:[]),...compassQuestion,
  ...(window.WillowmereSupper?.delivery('ilya',{read,write:save,open:openDialog,back:keeperTalk,art:art.keeper,getKey:()=>window.WillowmereProfiles.saveKey()})||[]),
- {label:'Tell me about the old forest',primary:!goWorkshop,immediate:true,act:showForestMemory},{label:'Goodbye'}],art.keeper);
+ {label:'Tell me about the old forest',primary:!goWorkshop,immediate:true,act:showForestMemory},{label:'Goodbye'}],art.keeper,dangerousRoad);
 }
 function battle(){if(fighting)return;fighting=true;persist();try{sessionStorage.setItem('willowmere-cottage-combat','1');sessionStorage.setItem('willowmere-cottage-foe','bellwraith');sessionStorage.setItem('willowmere-cottage-return',JSON.stringify({x:hero.x,y:hero.y,at:Date.now()}));}catch(e){}
  document.body.style.transition='filter .22s';document.body.style.filter='brightness(.22)';setTimeout(()=>location.assign('/combat/?villageEncounter=bellwraith'),240);}
