@@ -2,6 +2,13 @@
 (() => {
   'use strict';
   const A = window.WillowmereAlchemy;
+  const alchemistPortrait = '/assets/portrait-alchemist-quest-v1.webp';
+  let warmPortrait;
+  function preparePortrait(){
+    if (warmPortrait && (!warmPortrait.complete || warmPortrait.naturalWidth)) return;
+    warmPortrait = new Image();
+    warmPortrait.src = alchemistPortrait;
+  }
   function open({key,read,change},recipe){
     if (!A.trusted(read()) || document.querySelector('.brew-book')) return;
     const dialog = document.createElement('dialog');
@@ -33,7 +40,7 @@
         if (!A.unavailable(s,batch)){mix('antidote');return;}
       }
       const page = frame('Antidote recipe'), ready = A.hasAntidoteHerbs(s);
-      page.innerHTML = '<div class="brew-master"><img src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><p>“A rat bite? Bring me mint and chamomile.”</p></div>'+
+      page.innerHTML = '<div class="brew-master"><img src="'+alchemistPortrait+'" alt="The alchemist"><p>“A rat bite? Bring me mint and chamomile.”</p></div>'+
         '<figure class="brew-camp"><img src="/assets/forest-battle-clearing-v1.svg" alt="A clearing among the forest firs"><figcaption>Search the campsite in the southern woods.</figcaption></figure>'+
         '<div class="brew-samples">'+['wildMint','chamomile'].map(id=>{
           const held = window.WillowmereInventory.ingredientCount(s,id) > 0;
@@ -59,6 +66,7 @@
       const s = read();
       if (!A.trusted(s)){dialog.close();return;}
       if (!s.alchemy?.taught){mix('mending');return;}
+      preparePortrait();
       const page = frame('Brew a potion');
       for (const [id,r] of Object.entries(A.recipes)){
         if (id === 'antidote' && s.alchemy?.antidoteQuest !== 'learned'){
@@ -84,7 +92,7 @@
       const active = () => dialog.open && page.isConnected;
       const words = antidote?'“Pour mint into the chamomile, up to the mark.”':b.guided?'“I’ll bring both extracts. You finish the vial.”':
         b.divided?'“An equal share for every vial.”':'“Bring the two extracts up to the mark.”';
-      page.innerHTML = '<div class="brew-master"><img src="/assets/portrait-alchemist-quest-v1.webp" alt="The alchemist"><p>'+words+'</p></div>'+
+      page.innerHTML = '<div class="brew-master"><img src="'+alchemistPortrait+'" alt="The alchemist"><p>'+words+'</p></div>'+
         '<div class="brew-bench'+(antidote?' brew-antidote':'')+'" data-stage="ready" style="--brew-hue:'+r.hue+'deg;--first-level:'+(b.first/b.target*100)+'%">'+
         measure(antidote?'Chamomile':b.divided?'Extract':'First extract',(b.divided?b.target:b.first)+' mL','first')+
         (b.divided?'<div class="brew-measure"><span class="brew-set">'+ '<img alt="" src="./chase-flask.svg">'.repeat(b.first)+'</span><strong>'+b.first+'</strong><small>Equal vials</small></div>':measure(antidote?'Wild mint':'Your pour','? mL','second'))+
