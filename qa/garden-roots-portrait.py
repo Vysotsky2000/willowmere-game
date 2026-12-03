@@ -274,7 +274,7 @@ def chapter(page, base):
     assert story_items(page) == solved
     button(page, 'See the rubbing').tap()
     expect(page.locator('#mill-rubbing')).to_be_visible()
-    expect(page.get_by_text('The root carries light to the Old Mill. Take the stairs under the waterwheel.')).to_be_visible()
+    expect(page.get_by_text('The root runs under the river to the Old Mill. Cross the stone bridge. Take the stairs under the waterwheel.')).to_be_visible()
     shot(page, 'rubbing')
     button(page, 'Keep exploring').tap()
     expect(hint).to_have_text('Follow the light to the Old Mill.')
@@ -293,7 +293,7 @@ def chapter(page, base):
     target = page.get_by_label('Current objective')
     expect(target).to_contain_text('Take the stairs under the waterwheel.')
     expect(target.get_by_role('button',name='Follow road to the Old Mill')).to_be_visible()
-    follow(page, 'Old Mill', [978, 554])
+    follow(page, 'Old Mill', [1472, 646])
     expect(page.get_by_text('The roots on your rubbing twist down the stairs. The Warden guards the watergate below.')).to_be_visible()
     expect(button(page, 'Listen at the shutters · Spot check · Optional')).to_be_visible()
     expect(page.locator('#sheet-content .skill-actions button').first).to_have_text('Take the stairs under the waterwheel')
@@ -402,7 +402,7 @@ def sketch_revisit(page, base):
          {'gardenSurveySketch':True,'millRootToken':True})
     page.goto(base+'/village-2d/?route=garrick-cottage',wait_until='domcontentloaded')
     expect(button(page,'Enter beneath the garden')).to_be_visible(timeout=25000)
-    expect(page.get_by_text('“Those roots run to the Old Mill. The stairs lead under its wheel.”')).to_be_visible()
+    expect(page.get_by_text('“Cross the stone bridge. You’ll see the Old Mill’s wheel on the far bank.”')).to_be_visible()
     button(page,'Turn the window mirror · Optional').tap()
     expect(button(page,'Mirror stop, 45')).to_be_in_viewport()
     button(page,'Back to Garrick').tap()
@@ -429,12 +429,12 @@ def gate(page, base):
 
 
 def older(page, base):
-    seed(page, [978, 554], {'alchemistWorkshopComplete': True, 'gardenRootsComplete': True, 'lastMorningStage': 2},
+    seed(page, [1472, 646], {'alchemistWorkshopComplete': True, 'gardenRootsComplete': True, 'lastMorningStage': 2},
          {'gardenPetal': True, 'villagerFlower': True})
     page.goto(base + '/village-2d/?route=old-mill')
     expect(page).to_have_url(base + '/village-2d/')
     expect(page.get_by_label('Current objective')).not_to_be_visible()
-    at_door(page, [978, 554])
+    at_door(page, [1472, 646])
     button(page, 'Inspect the Old Mill').tap()
     expect(button(page, 'Take the stairs under the waterwheel')).to_have_count(0)
     expect(button(page, 'Listen at the shutters · Spot check')).to_be_visible()
@@ -472,7 +472,7 @@ def older(page, base):
     button(page, 'Return to Garrick').tap()
     expect(page).to_have_url(base + '/village-2d/')
     at_door(page, [926, 721])
-    follow(page, 'Old Mill', [978, 554])
+    follow(page, 'Old Mill', [1472, 646])
     button(page, 'Take the stairs under the waterwheel').tap()
     expect(page).to_have_url(base + '/sluice-warden/')
 

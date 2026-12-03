@@ -215,7 +215,7 @@ test('Fresh campaign advances through real reward and room handlers, with action
  assert.equal(campaign.describe(fresh).next,'healer','source hero untouched');
 });
 
-test('Only the completed garden trail with its rubbing or a prior Warden win can follow and resume the Mill road',()=>{
+test('The mill road respects the garden gate and lets previous visitors return to the shutters',()=>{
  const road=segment(village,'    function canFollowMillRoad(','    function followVillageMap(');
  const scope={campaign};
  vm.runInNewContext(road,scope);
@@ -225,6 +225,12 @@ test('Only the completed garden trail with its rubbing or a prior Warden win can
  assert.equal(scope.canFollowMillRoad(state),true);
  delete state.inventory.millRootToken;
  assert.equal(scope.canFollowMillRoad(state),false);
+ for(const history of ['candlegrinSeen','candlegrinDefeated','millBellFound']){
+  const visitor={story:{[history]:true},inventory:{}};
+  assert.equal(scope.canFollowMillRoad(visitor),true);
+  assert.equal(sluice.canEnter(visitor),false);
+  assert.equal(campaign.describe(visitor).next,'healer');
+ }
  state.story.sluiceWardenDefeated=true;
  assert.equal(scope.canFollowMillRoad(state),true);
  assert.match(road,/planVillageMapRoute\('mill'\)/);

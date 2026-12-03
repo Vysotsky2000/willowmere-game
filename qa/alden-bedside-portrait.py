@@ -128,7 +128,7 @@ def seed_character(page, story):
                         "healerCatFreed": True, "healerBarricadeRemoved": True, "healerInnerLockOpened": True,
                         "candlegrinSeen": True, **story},
               "inventory": {"lockpickTools": True, "healerCottageMap": True},
-              "villagePosition": {"x": 978, "y": 554, "face": "up"}}
+              "villagePosition": {"x": 1472, "y": 646, "face": "up"}}
     # Only install the save once. A fresh context owns every test visit and navigation.
     page.add_init_script(f"""if (!sessionStorage.aldenQA) {{
         sessionStorage.aldenQA='1';

@@ -141,11 +141,18 @@ def reload_while_walking(browser, base, size):
         expect(resume).to_be_in_viewport(timeout=9000)
         expect(page.locator('#message')).to_have_text('Road to Old Mill paused.')
         resume.tap()
+        # A riverbank mill is reached across the stone bridge, on foot.
+        page.wait_for_function("""()=>{
+            const hero=document.querySelector('#world').dataset.hero?.split(',').map(Number);
+            return hero && hero[0] > 1210 && hero[0] < 1345 && hero[1] > 639 && hero[1] < 699;
+        }""", timeout=35000)
         inspect = page.get_by_role('button', name='Inspect the Old Mill', exact=True)
         expect(inspect).to_be_in_viewport(timeout=35000)
         # The door button appears within reach just before guided travel ends.
         # Reload only after the actual arrival; an earlier reload should resume.
         expect(world).to_have_attribute('data-route', '0', timeout=35000)
+        x,y = map(int, world.get_attribute('data-hero').split(','))
+        assert abs(x-1472)<20 and abs(y-646)<20, (x,y)
         expect(page.locator('#message')).to_have_text('Tap Inspect the Old Mill.')
         page.reload(wait_until='domcontentloaded')
         expect(resume).to_be_hidden()

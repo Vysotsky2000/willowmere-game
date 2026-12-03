@@ -5,7 +5,7 @@
     groups:4, perGroup:5, wetMarks:Object.freeze([0,12,18]), choices:Object.freeze([17,20,14])
   });
   const allRoots=(1<<puzzle.groups)-1;
-  const clue='The root carries light to the Old Mill. Take the stairs under the waterwheel.';
+  const clue='The root runs under the river to the Old Mill. Cross the stone bridge. Take the stairs under the waterwheel.';
   function brushed(save){
     const seen=save?.story?.gardenRootsBrushed;
     return Number.isInteger(seen)&&seen>=0&&seen<=allRoots?seen:0;

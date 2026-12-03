@@ -20,7 +20,15 @@
  window.WillowmereSceneRaster.load(backdrop,'./scene-raster.json',true);
  function paintMotion(){motion.textContent=calm?'Enable motion':'Calm motion';motion.setAttribute('aria-pressed',String(calm));}
  motion.onclick=()=>{calm=!calm;paintMotion();};paintMotion();
- const canReturn=()=>root.location.assign('/village-2d/');
+ function leaveMill(seeGarrick=false){
+  const sameHero=root.WillowmereProfiles.saveKey()===key;
+  if(sameHero){
+   // A tab can sit inside the mill overnight or open at the duel directly.
+   try{root.sessionStorage.setItem('willowmere-sluice-return',JSON.stringify({save:key,door:'mill',at:Date.now()}));}catch(e){}
+  }
+  root.location.assign(seeGarrick&&sameHero?'/village-2d/?route=garrick-cottage':'/village-2d/');
+ }
+ const canReturn=()=>leaveMill();
  const leaveButton=$('leave-duel'),leaveConfirmation=$('leave-confirmation');
  leaveButton.onclick=()=>{
   const run=battle.snapshot();
@@ -89,7 +97,7 @@
   render({side:'equation'},true);
  }
  $('begin-duel').onclick=begin;
- const visitGarrick=()=>root.location.assign('/village-2d/?route=garrick-cottage');
+ const visitGarrick=()=>leaveMill(true);
  if(practice){
   status.textContent='Water runs through the open gate. Replay the duel for practice.';
   transition.querySelector('p').textContent='The roots washed loose here. Garrick’s gate lamp is lit again.';

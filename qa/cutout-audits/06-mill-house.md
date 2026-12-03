@@ -1,4 +1,6 @@
-# Cutout audit — Mill House
+# Cutout audit — the garden cottage in the square
+
+This audit records the painted cottage that formerly served as the Old Mill. The current Old Mill stands across the stone bridge and uses its own transparent building art in `village-2d/old-watermill.svg`.
 
 - **Location:** overworld building 6 of 10, `village-2d/index.html` `buildings[5]`.
 - **Painted source:** `village-2d/willowmere-overworld-lamps-v2.png` (a **scene**, not a separate transparent building image).

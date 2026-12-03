@@ -265,6 +265,8 @@
     const campaign=window.WillowmereCampaign;
     const mapSource='./willowmere-overworld-lamps-v2.png';
     let bridleSign,boardingArt;
+    const millEntry=[1472,646];
+    const millPaint={src:'./old-watermill.svg',x:1352,y:520,w:182,h:119};
     const hero={x:787,y:544,face:'down',pace:0};
     // Character positions are independent too. A recent battle/healer return
     // overrides this snapshot later in the boot sequence.
@@ -333,11 +335,13 @@
       try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
     }
     try{
-      const saved=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
-      encounterResult=sessionStorage.getItem(encounterResultKey)||'';
+      const roadOwner=window.WillowmereProfiles.saveKey(),at=Date.now();
+      const marker=JSON.parse(sessionStorage.getItem(encounterReturnKey)||'null');
+      const battleOwner=marker?.save??marker?.campaignRoad?.save??marker?.stableRoadFor;
+      const saved=!battleOwner||battleOwner===roadOwner?marker:null;
+      encounterResult=marker&&!saved?'':sessionStorage.getItem(encounterResultKey)||'';
       sessionStorage.removeItem(encounterReturnKey);
       sessionStorage.removeItem(encounterResultKey);
-      const roadOwner=window.WillowmereProfiles.saveKey(),at=Date.now();
       // The one-use battle return is consumed on arrival, but a reload should
       // keep the offered road until the player takes it or chooses to move.
       if(saved||encounterResult)clearPausedCampaignRoad();
@@ -346,9 +350,13 @@
         const age=at-paused?.at;
         if(paused?.save===roadOwner&&typeof paused.id==='string'&&age>=0&&age<roadResumeTimeout)pausedCampaignRoad=paused.id;
       }
-      if(saved&&Date.now()-saved.at<20*60*1000&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
-        hero.x=Math.max(22,Math.min(W-22,saved.x));
-        hero.y=Math.max(22,Math.min(H-22,saved.y));
+      if(saved&&at-saved.at>=0&&at-saved.at<roadResumeTimeout&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
+        if(saved.returnDoor==='mill'&&battleOwner===roadOwner){
+          [hero.x,hero.y]=millEntry;
+        }else{
+          hero.x=Math.max(22,Math.min(W-22,saved.x));
+          hero.y=Math.max(22,Math.min(H-22,saved.y));
+        }
         if(['up','down','left','right'].includes(saved.face))hero.face=saved.face;
         if(encounterResult==='defeat'){hero.x=787;hero.y=544;hero.face='down';}
         if(encounterResult==='victory'){
@@ -393,9 +401,9 @@
       // An older unowned marker can safely fall back to the saved village position.
       const sluiceAge=at-fromSluice?.at;
       if(fromSluice?.save===roadOwner&&sluiceAge>=0&&sluiceAge<3600000&&
-        Number.isFinite(fromSluice.x)&&Number.isFinite(fromSluice.y)){
-        hero.x=Math.max(22,Math.min(W-22,fromSluice.x));
-        hero.y=Math.max(22,Math.min(H-22,fromSluice.y));hero.face='down';
+        (fromSluice.door==='mill'||(Number.isFinite(fromSluice.x)&&Number.isFinite(fromSluice.y)))){
+        // Return through the actual waterwheel stairs, including duels entered at the old site.
+        [hero.x,hero.y]=millEntry;hero.face='down';
       }
       if(sessionStorage.getItem(witnessAltarReturnKey)==='1'){
         sessionStorage.removeItem(witnessAltarReturnKey);
@@ -475,7 +483,7 @@
         if(changingCharacter||profiles.saveKey()!==saveKey){
           encounter.pending=false;document.body.classList.remove('encountering');return;
         }
-        keepPlace(stableRoadFor,campaignRoad);
+        keepPlace(stableRoadFor,campaignRoad,forcedFoe==='candlegrin'?'mill':null);
         let adventure='';
         try{
           if(!window.WillowmereSixWin.gameMode(location.search)||readProgress().testKit)sessionStorage.removeItem('willowmere-first-battle-origin');
@@ -587,10 +595,10 @@
     }
     function xpTarget(s){return 70+Math.max(1,statNumber(s.level,1))*30;}
     function levelReady(s){return !!s.pendingLevel||statNumber(s.xp)>=xpTarget(s);}
-    function keepPlace(stableRoadFor=null,campaignRoad=null){
+    function keepPlace(stableRoadFor=null,campaignRoad=null,returnDoor=null){
       try{sessionStorage.setItem(encounterReturnKey,JSON.stringify({
-        x:hero.x,y:hero.y,face:hero.face,at:Date.now(),
-        ...(stableRoadFor?{stableRoadFor}:{}),...(campaignRoad?{campaignRoad}:{})
+        x:hero.x,y:hero.y,face:hero.face,at:Date.now(),save:saveKey,
+        ...(returnDoor?{returnDoor}:{}),...(stableRoadFor?{stableRoadFor}:{}),...(campaignRoad?{campaignRoad}:{})
       }));}catch(e){}
     }
     let questTypingTimer=0,badgeView=null,fishingCheck=null,divePlaying=false,wraithRun=null,stepMarkerKey=null;
@@ -1197,7 +1205,7 @@
       {id:'alchemist',name:'The Alchemist',text:'Strange blue-green light glimmers through the glass.',entry:[1215,354],shape:poly([1142,240],[1164,207],[1182,184],[1198,161],[1210,149],[1210,121],[1217,113],[1233,114],[1236,139],[1243,148],[1272,222],[1279,173],[1288,167],[1301,179],[1300,218],[1323,219],[1340,225],[1362,237],[1378,253],[1378,304],[1361,313],[1323,316],[1310,311],[1260,313],[1240,312],[1218,315],[1192,314],[1150,312])},
       {id:'flowerVillager',name:'West Cottage',text:'A tidy home among old trees. A woman watches the garden.',entry:[201,429],shape:poly([85,282],[98,272],[110,282],[196,266],[226,272],[255,326],[259,359],[250,382],[233,390],[221,395],[209,400],[195,404],[173,400],[164,392],[125,389],[100,380],[85,365],[77,340])},
       {id:'healer',name:'The Healer’s Cottage',text:'Wildflowers grow around the locked door. Something scratches from inside.',entry:[438,563],shape:poly([371,428],[377,421],[381,443],[390,452],[405,428],[433,414],[452,404],[471,414],[491,431],[503,449],[507,473],[504,500],[496,517],[478,525],[466,529],[459,527],[455,542],[426,544],[422,529],[397,522],[379,516],[366,501])},
-      {id:'mill',name:'Mill House',text:'A tiny bell rings behind the boarded shutters.',entry:[978,554],shape:poly([911,416],[914,400],[927,396],[1017,400],[1028,387],[1045,385],[1052,398],[1054,438],[1055,465],[1054,507],[1048,510],[1037,513],[1025,516],[1000,517],[1000,522],[994,530],[953,533],[951,525],[920,521],[911,514],[907,484])},
+      {id:'gardenCottage',name:'Garden Cottage',text:'Pots of flowers line the cottage windows. The door is shut.',entry:[978,554],shape:poly([911,416],[914,400],[927,396],[1017,400],[1028,387],[1045,385],[1052,398],[1054,438],[1055,465],[1054,507],[1048,510],[1037,513],[1025,516],[1000,517],[1000,522],[994,530],[953,533],[951,525],[920,521],[911,514],[907,484])},
       {id:'gardener',name:'Garrick’s Cottage',text:'Pale flowers bloom beside the river, even without the sun.',entry:[926,721],shape:poly([904,628],[913,611],[929,596],[938,595],[960,609],[966,612],[966,593],[977,590],[988,593],[990,655],[994,661],[991,680],[979,686],[973,686],[964,689],[956,697],[922,698],[914,688],[903,672],[897,662])},
       {name:'Southwest Home',text:'Firewood is stacked neatly beside the wall.',entry:[174,795],shape:poly([61,700],[94,677],[107,659],[110,593],[114,578],[127,579],[126,613],[138,617],[221,598],[238,598],[257,635],[270,679],[272,720],[268,739],[251,744],[230,744],[214,751],[180,750],[161,745],[157,739],[153,737],[151,748],[119,751],[92,752],[80,748],[66,747],[59,741],[59,710])},
       {id:'shop',name:'The Worn Shield · Outfitter',text:'Torren Ash patches old armour and sells what worn blades the village can spare.',entry:[602,803],shape:poly([479,632],[490,624],[520,618],[655,619],[677,631],[684,663],[685,709],[682,728],[668,737],[615,737],[615,760],[562,760],[558,737],[512,736],[493,725],[477,708],[480,665])},
@@ -1566,7 +1574,7 @@
           line='“You brought the light back. I can see my steps again.”';
           choices.push(['Open Village Map','show-village-map',true]);
         }else{
-          line=hasRubbing?'“Those roots run to the Old Mill. The stairs lead under its wheel.”':'“My gate lamp went dark. The roots run under these steps.”';
+          line=hasRubbing?'“Cross the stone bridge. You’ll see the Old Mill’s wheel on the far bank.”':'“My gate lamp went dark. The roots run under these steps.”';
           if(hasRubbing)choices.push(['Open Village Map','show-village-map',true]);
         }
         if(open)choices.push([lampRestored?'Visit beneath the garden · Optional':'Enter beneath the garden','garden-enter-roots',!lampRestored&&!hasRubbing],['Turn the window mirror · Optional','garden-window']);
@@ -1725,6 +1733,13 @@
       if(b.id==='shop'){inspectBoardedDoor('shop');return;}
       if(b.id==='library'){enterLibrary();return;}
       if(b.id==='mill'){inspectMill();return;}
+      if(b.id==='gardenCottage'){
+        const knowsMill=canFollowMillRoad(readProgress());
+        openSheet('<h2>'+b.name+'</h2><p>'+b.text+'</p>'+
+          (knowsMill?'<p>The Old Mill stands across the stone bridge, on the east bank.</p>':'')+
+          '<div class="skill-actions">'+(knowsMill?'<button data-sheet-action="village-map-optional-mill">Follow road to the Old Mill</button>':'')+
+          '<button data-sheet-action="close">Step away</button></div>');return;
+      }
       if(b.id==='alchemist'){inspectAlchemist();return;}
       if(b.id==='gardener'){inspectGarden();return;}
       if(b.id==='flowerVillager'){inspectFlowerVillager();return;}
@@ -1779,8 +1794,17 @@
       [331,474],[343,468],[347,488],[351,507],[352,544],[352,558],
       [323,559],[294,559],[264,560],[223,560],[199,552],[198,534],
       [201,516],[204,499],[208,482]);
+    // The wheel stands in the stream. Only the stone footing and the wheel's
+    // hub-side supports are solid. The grass apron follows the east shoreline.
+    const millFoundation=poly([1359,616],[1405,614],[1515,609],[1516,625],
+      [1514,628],[1462,631],[1412,634],[1372,635],[1362,629]);
+    // The dry elbow between the stone wall and the map edge must accommodate
+    // both sides of the hero's foot probe throughout the turn to the rear.
+    const millYard=poly([1374,642],[1388,618],[1408,595],[1436,581],
+      [1454,551],[1491,551],[1514,567],[1535,580],[1535,652],
+      [1496,662],[1434,674],[1391,663]);
     const obstacles=[
-      ...buildings.map(b=>b.footprint),westGardenBase,
+      ...buildings.map(b=>b.footprint),westGardenBase,millFoundation,
       // Old gateway masonry and enclosed vegetable gardens remain solid;
       // individual wildflower clumps next to cottages do not.
       // The northern ruined arch occupies the stonework, not the path under
@@ -1833,6 +1857,8 @@
       trace(maskCtx,forest.eastMeadow);maskCtx.fill();
       maskCtx.fillStyle='#000';
     }
+    maskCtx.fillStyle='#fff';trace(maskCtx,millYard);maskCtx.fill();
+    maskCtx.fillStyle='#000';
     // The illustrated bank has a skinny, dry dirt strip just west of the
     // actual waterline. Restore only this surveyed ribbon; the coarse river
     // exclusion above otherwise swallowed most of it.
@@ -1863,8 +1889,8 @@
     maskCtx.fillStyle='#fff';
     trace(maskCtx,poly([1175,609],[1205,608],[1233,611],[1250,615],
       [1250,639],[1220,637],[1191,643],[1175,642]));maskCtx.fill();
-    // Avoid opening a shortcut through the cottage at the bridge approach.
-    for(const p of [buildings[5].footprint,buildings[6].footprint]){maskCtx.fillStyle='#000';trace(maskCtx,p);maskCtx.fill();}
+    // The restored approaches end at the foundations on both banks.
+    for(const p of [buildings[5].footprint,buildings[6].footprint,millFoundation]){maskCtx.fillStyle='#000';trace(maskCtx,p);maskCtx.fill();}
     // These are painted into the map but physically solid: a sprite should
     // never stroll through the base of a lantern, well curb or market table.
     // The masks are intentionally tighter than their tall decorative silhouettes.
@@ -1969,7 +1995,7 @@
       // Cottage lane winds OUTSIDE the western fenced vegetable garden.
       [[231,436],[181,442],[149,466],[138,507],[145,549],[187,572],[244,574],[303,578],[356,593],[422,582],[489,572],[554,557],[604,547]],
       [[422,582],[438,582]], // briar cottage steps
-      // Main southeast approach. It does not cut across the mill's roof.
+      // Main southeast approach. It does not cut across the garden cottage roof.
       [[757,558],[787,544],[812,526],[824,545],[846,561],[875,571],[916,565],[962,565],[1003,570],[1047,594],[1073,624],[1102,656],[1128,682]],
       [...bridgeCentre],
       // Hand-surveyed on the *brown dirt strip*, rather than the grass on its
@@ -2014,7 +2040,7 @@
       poly([754,330],[864,326],[940,314],[1018,349],[1037,386],[901,407],[780,408]),
       poly([782,511],[872,523],[1048,548],[1074,599],[1017,606],[848,593],[760,576])
     ];
-    for(const p of paved){trace(sg,p);sg.fill();}
+    for(const p of [...paved,millYard]){trace(sg,p);sg.fill();}
     // Each road owns a modest-width navigable strip. Widths are the surface
     // widths, not the route corridor: automatic movement stays on the line.
     const widths=[53,45,47,87,79,64,37,60,52,40,61,40,37,38,43,43,33];
@@ -2041,7 +2067,7 @@
       [1112,327,35,27],[1375,347,24,20],             // alchemist lavender
       [114,423,25,19],[276,393,34,26],               // west cottage flowers
       [372,550,26,22],[520,547,29,23],               // healer's briars
-      [892,542,24,20],[1080,544,24,24],              // mill wall greenery
+      [892,542,24,20],[1080,544,24,24],              // garden cottage wall greenery
       [1019,695,25,19],                                // riverside cottage
       [274,746,27,24],[299,716,24,20],               // southwest wildflowers
       [473,757,26,24],[692,770,29,23],               // blue-roof flowers
@@ -2143,6 +2169,10 @@
       return best;
     }
     function toast(text,duration=2600){note.textContent=text;note.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>note.classList.remove('show'),duration);}
+    // The ten original houses are baked into the painting. The mill has its
+    // own transparent illustration and shares the same door navigation.
+    const oldMill={id:'mill',name:'Old Mill',entry:millEntry,footprint:millFoundation};
+    const villagePlaces=[...buildings,oldMill];
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
@@ -2176,7 +2206,15 @@
     }
     function walkTo(point){
       if(destination?.ratTracks||!resumeStableButton.hidden)cancelWalk();
-      let building=buildings.find(b=>within(point,b.footprint));
+      const building=onMillPaint(point)?oldMill:villagePlaces.find(b=>within(point,b.footprint));
+      if(building===oldMill){
+        const path=planVillageMapRoute('mill');
+        if(path){
+          route=path;destination={...path.at(-1),arrivalDoorId:'mill'};
+          message.textContent='Following the road to the Old Mill…';return;
+        }
+        toast('Reach a cobbled road, then tap the Old Mill again.');return;
+      }
       if(building)point={x:building.entry[0],y:building.entry[1]};
       if(!building&&free(point.x,point.y)&&lineFree(hero,point)){route=[point];destination=point;message.textContent='Walking across open ground';return;}
       const exact=exactRoadRoute(hero,point);
@@ -2184,7 +2222,7 @@
       route=exact.points;destination=exact.end;
       message.textContent=building?`Following the road to ${building.name}…`:'Following exact road centre · thumbstick for free movement';
     }
-    const campaignBuilding=id=>buildings.find(b=>b.id===(id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id));
+    const campaignBuilding=id=>villagePlaces.find(b=>b.id===(id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id));
     // Numbered map destinations and Inspect share the same real door entries.
     function planVillageMapRoute(id){
       const building=campaignBuilding(id);
@@ -2451,6 +2489,7 @@
       // revisit buildings that were independently opened in their playthrough.
       const visible=guide.houses.filter(h=>guide.testKit||h.current||h.enter||h.completed);
       const hiddenCount=active?guide.houses.length-visible.length:0;
+      const revisitShutters=!visible.some(h=>h.id==='mill')&&canFollowMillRoad(state,guide);
       const selected=visible.find(h=>h.id===focusId)||active;
       const scroll=keepScroll?sheetContent.parentElement?.scrollTop:0;
       const pathPoints=selected&&(selected.enter||selected.ready)?planVillageMapRoute(selected.id):null;
@@ -2499,7 +2538,7 @@
           (pacing.lateRatGround(state,'southern-hushwood')?'<button type="button" data-sheet-action="track-hushwood-rats">Track a large pack · Hushwood</button>':'')+'</div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
-        '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+path+pins+fishingPin+
+        '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><image href="'+millPaint.src+'" x="'+millPaint.x+'" y="'+millPaint.y+'" width="'+millPaint.w+'" height="'+millPaint.h+'"/>'+path+pins+fishingPin+
         (guideToStable?'<g data-optional-stable transform="translate('+stableLane.x+' '+stableLane.y+')" fill="#263d36" stroke="#f5d27b"><circle r="21" stroke-width="5"/><path d="M-8-8V1a8 8 0 0 0 16 0v-9" fill="none" stroke-width="4" stroke-linecap="round"/></g>':'')+
 
         (hunt||tracks?'<g data-western-hunt aria-hidden="true" transform="translate('+huntPin.x+' '+huntPin.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
@@ -2510,6 +2549,7 @@
         (hunt?'<div class="skill-actions">'+battleButton+'</div>':'')+
         (window.WillowmereHunt&&huntRoute(state,window.WillowmereSixWin.status(state))?
           '<div class="skill-actions"><button data-sheet-action="show-daily-hunt">Today’s Hunt</button></div>':'')+
+        (revisitShutters?'<div class="skill-actions"><button data-sheet-action="village-map-optional-mill">Visit the Old Mill shutters · Optional</button></div>':'')+
         (active?'<div class="skill-actions">'+stableButton+'</div>':'')+
         '<details class="woodland-options"><summary>Woodland travel</summary><div class="skill-actions">'+
         (canRide?'<button data-sheet-action="woodland-mount">'+(mounted?'Dismount':'Mount Bracken')+'</button>':'')+
@@ -2520,7 +2560,9 @@
       if(keepScroll)sheetContent.querySelector((fromPin?'[data-map-marker]':'[data-map-row]')+'[aria-pressed=true]')?.focus?.({preventScroll:true});
     }
     function canFollowMillRoad(state,guide=campaign.describe(state)){
-      return !!state.story?.sluiceWardenDefeated||guide.next==='mill'&&campaign.canEnter(state,'mill');
+      const story=state.story||{};
+      return !!(story.sluiceWardenDefeated||story.candlegrinSeen||story.candlegrinDefeated||story.millBellFound)||
+        guide.next==='mill'&&campaign.canEnter(state,'mill');
     }
     function followMillRoad(){
       if(encounter.pending||riverSwim.isActive()||!canFollowMillRoad(readProgress()))return;
@@ -2610,9 +2652,33 @@
       {x:875,y:483,r:121},{x:1082,y:318,r:126},{x:1061,y:654,r:126},
       {x:536,y:214,r:168},{x:918,y:208,r:158},{x:184,y:353,r:134},
       {x:438,y:500,r:114},{x:972,y:484,r:126},{x:576,y:715,r:140},
-      {x:166,y:683,r:128},{x:392,y:877,r:132}
+      {x:166,y:683,r:128},{x:392,y:877,r:132},{x:1467,y:601,r:113}
     ];
     const litCanvas=document.createElement('canvas');litCanvas.width=W;litCanvas.height=H;
+    const millArt=new Image(),millLayer=document.createElement('canvas');
+    millLayer.width=millPaint.w;millLayer.height=millPaint.h;
+    let millAlpha=null;
+    function onMillPaint(point){
+      const x=Math.floor(point.x-millPaint.x),y=Math.floor(point.y-millPaint.y);
+      return millAlpha&&x>=0&&y>=0&&x<millPaint.w&&y<millPaint.h&&millAlpha[(y*millPaint.w+x)*4+3]>64;
+    }
+    function prepareMillLayer(shade){
+      if(!millArt.complete||!millArt.naturalWidth)return;
+      const {x,y,w,h}=millPaint;
+      const g=millLayer.getContext('2d',{willReadFrequently:true});
+      g.clearRect(0,0,w,h);g.drawImage(millArt,0,0,w,h);
+      if(!millAlpha)millAlpha=g.getImageData(0,0,w,h).data;
+      // Grade only the original transparent building. Gaps in the wheel,
+      // eaves and chimney keep the river (or a walker behind them) visible.
+      g.save();g.globalCompositeOperation='source-atop';
+      g.drawImage(shade,x,y,w,h,0,0,w,h);
+      g.translate(-x,-y);g.fillStyle=mapVignette(g);g.fillRect(x,y,w,h);g.restore();
+    }
+    function mapVignette(g){
+      const vignette=g.createRadialGradient(770,490,185,770,490,1040);
+      vignette.addColorStop(0,'rgba(3,8,19,0)');vignette.addColorStop(.7,'rgba(3,9,21,.08)');
+      vignette.addColorStop(1,'rgba(1,6,16,.48)');return vignette;
+    }
     const bridgeParapets=window.WillowmereBridgeBoundaries.create(northBridgeBase,lightBridgeStone);
     function prepareTreeForeground(){
       // Work on the surveyed crown rectangles only. A full-world readback and two
@@ -2731,10 +2797,8 @@
       const blue=g.createRadialGradient(1241,282,8,1241,282,169);
       blue.addColorStop(0,'rgba(27,147,154,.13)');blue.addColorStop(.5,'rgba(19,102,122,.065)');blue.addColorStop(1,'rgba(10,66,98,0)');
       g.fillStyle=blue;g.fillRect(1070,110,342,342);
-      const vignette=g.createRadialGradient(770,490,185,770,490,1040);
-      vignette.addColorStop(0,'rgba(3,8,19,0)');vignette.addColorStop(.7,'rgba(3,9,21,.08)');
-      vignette.addColorStop(1,'rgba(1,6,16,.48)');
-      g.fillStyle=vignette;g.fillRect(0,0,W,H);
+      g.fillStyle=mapVignette(g);g.fillRect(0,0,W,H);
+      prepareMillLayer(shade);g.drawImage(millLayer,millPaint.x,millPaint.y);
     }
     // Thin, broken river mist rather than a uniform grey overlay. The texture
     // is generated once; only a handful of translucent stamps move per frame.
@@ -3256,6 +3320,12 @@
     function drawRoofOcclusion(actor=hero){
       const box={minx:actor.x-(actor.height?39:22),maxx:actor.x+(actor.height?39:22),miny:actor.y-(actor.height||55),maxy:actor.y+2};
       ctx.save();
+      if(box.maxx>=millPaint.x&&box.minx<millPaint.x+millPaint.w&&box.maxy>=millPaint.y&&
+        actor.y<635-Math.max(0,actor.x-1382)*.05){
+        // Keep mist and moving light over the rest of the building intact.
+        ctx.save();ctx.beginPath();ctx.rect(box.minx,box.miny,box.maxx-box.minx,box.maxy-box.miny);ctx.clip();
+        ctx.drawImage(millLayer,millPaint.x,millPaint.y);ctx.restore();
+      }
       for(const roof of roofOverlays){
         const xs=roof.map(p=>p[0]),ys=roof.map(p=>p[1]),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
         if(box.maxx<minx||box.minx>maxx||box.maxy<miny||box.miny>maxy)continue;
@@ -3526,7 +3596,11 @@
       }
       if(swimming){nearby=null;interact.hidden=true;return;}
       let candidate=null,best=63;
-      for(const b of buildings){const d=Math.hypot(hero.x-b.entry[0],hero.y-b.entry[1]);if(d<best){candidate=b;best=d;}}
+      for(const b of villagePlaces){
+        const [x,y]=b.entry,d=Math.hypot(hero.x-x,hero.y-y);
+        if(d>=best||b===oldMill&&(d>38||!lineFree(hero,{x,y})))continue;
+        candidate=b;best=d;
+      }
       for(const s of skillSites){
         const d=Math.hypot(hero.x-s.entry[0],hero.y-s.entry[1]);
         if(d<72&&d<=best+12){candidate=s;best=d;}
@@ -3917,7 +3991,7 @@
           toast('A distant bell rings once. Every door is barred. Find the healer’s cottage.',5200);
         }
       }
-      if(!millWhispered&&moved>.01&&Math.hypot(hero.x-978,hero.y-554)<172){
+      if(!millWhispered&&!livedStory.candlegrinDefeated&&moved>.01&&Math.hypot(hero.x-millEntry[0],hero.y-millEntry[1])<92){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
       const earlyEncounters=pacing.isEarly(livedState);
@@ -4089,7 +4163,7 @@
       const origins={x:787,y:544};
       const qaTargets={bridge:[1374,683],tavern:[572,309],west:[203,431],
         books:[929,303],alchemist:[1219,354],south:[397,970],
-        westGarden:[154,462],mill:[962,565],blueRoof:[599,808],
+        westGarden:[154,462],mill:millEntry,blueRoof:[599,808],
         bridgeWest:[1128,682],bridgeEast:[1397,676],northPass:[724,132],
         riverbankView:[1260,611],westShortcut:[415,774]};
       diagnostics.routes={};
@@ -4176,6 +4250,8 @@
       retryMap.hidden=false;
     };
     retryMap.addEventListener('click',retryMapLoad);
+    millArt.onload=()=>{if(ready)prepareLitMap();};
+    millArt.src=millPaint.src;
     img.src=mapSource;
     // Layout, campaign, and road graph are ready; the painting can still load.
     // Fix old saved positions before any Map button can plan a road from them.

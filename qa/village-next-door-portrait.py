@@ -36,7 +36,7 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
             save['inventory'] = {'millRootToken': True}
         if mill in ('rubbing-earned', 'old-compass'):
             # This smoke check exercises arrival. Longer roads and interrupted fights have their own run.
-            save['villagePosition'] = {'x': 960, 'y': 555, 'face': 'left'}
+            save['villagePosition'] = {'x': 1492, 'y': 659, 'face': 'left'}
         if mill == 'old-compass':
             save['story']['sisterCompass'] = True
         if mill == 'defeated':

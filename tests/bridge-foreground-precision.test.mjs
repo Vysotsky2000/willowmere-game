@@ -33,6 +33,13 @@ test('both bridge spans stop boots at the surveyed masonry and leave the deck co
   }
   const connected=line=>line.slice(1).every(([x,y],i)=>lineFree({x:line[i][0],y:line[i][1]},{x,y}));
   assert.ok(connected(bridgeCentre),'hero can walk across the bridge');
+  // The riverbank mill has its own solid wall, walkable rear and bridge approach.
+  assert.ok(free(1472,646),'The mill door opens onto walkable ground');
+  assert.ok(free(1470,600),'The hero can walk behind the mill');
+  assert.equal(free(1470,622),false,'The mill foundation stops the hero');
+  assert.ok(lineFree({x:1492,y:659},{x:1472,y:646}),'The bridge approach reaches the mill door');
+  assert.ok(connected([[1472,646],[1526,646],[1526,601],[1470,601]]),
+    'From the door the hero can skirt the east wall and turn behind the mill');
   assert.ok(roadLines.filter(line=>line.some(([x,y])=>x>1100&&x<1400&&y>590&&y<700))
     .every(connected),'tap-to-walk routes preserve both landings and the north bank');
   assert.match(source,/bridgeParapets\.draw\(ctx,actor,now,frontFog\)/);

@@ -92,8 +92,8 @@ def check(browser, base, width, height, variant):
     state = {'started': True, 'className': 'Fighter', 'hp': 7, 'xp': 17, 'gold': 9,
              'horrorQuiet': True, 'story': completed,
              'inventory': {'millRootToken': True, 'gardenSurveySketch': True},
-             'villagePosition': {'x': 978 if width == 393 else 305,
-                                 'y': 554 if width == 393 else 500, 'face': 'left'}}
+             'villagePosition': {'x': 1472 if width == 393 else 305,
+                                 'y': 646 if width == 393 else 500, 'face': 'left'}}
     if variant == 'new' and width == 393:
         # The full route may cross encounters; use a reproducible beetle contract.
         state.update(questStage=2, activeJob=2, weapon=2, maxHp=7)
@@ -127,7 +127,7 @@ def check(browser, base, width, height, variant):
         expect(objective).to_contain_text('Chapter complete')
         expect(objective).to_contain_text('Garrick’s lamp')
         expect(objective.get_by_role('button', name='Visit Garrick’s Cottage')).to_be_visible()
-        expect(stable).to_contain_text('Follow road' if variant == 'trained' else 'Bring lost horses home')
+        expect(stable).to_have_text('Follow road to West Stable · Optional')
     elif variant == 'unfinished':
         expect(objective).to_contain_text('Garrick’s Cottage')
         expect(objective.locator('[data-sheet-action="village-map-follow-mill"]')).to_have_count(0)

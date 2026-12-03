@@ -52,7 +52,7 @@ test('Entry requires both Chapter 7 milestone and rubbing; only a real completed
 });
 test('Old Mill keeps its separate Candlegrin and bell actions; translucent Warden artwork is not painted into the stage',async()=>{
  const village=read('village-2d/index.html'),room=read('sluice-warden/index.html'),duel=read('sluice-warden/duel.js');
- assert.match(village,/id:'mill',name:'Mill House'[^\n]+entry:\[978,554\]/);
+ assert.match(village,/id:'mill',name:'Old Mill'[^\n]+entry:millEntry/);
  for(const action of ['mill-sluice-warden','mill-listen','mill-encounter','mill-collect-bell'])assert.match(village,new RegExp(action));
  assert.match(room,/id="duel-art"/);assert.match(duel,/requestAnimationFrame\(frame\)/);
  assert.match(duel,/actor\(art,xBoss/);assert.match(duel,/ctx.drawImage\(heroArt/);assert.match(duel,/dueling/);

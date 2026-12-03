@@ -51,7 +51,7 @@ def exercise(browser, base, width, case):
                  armor=1, shopOwned=dict(shortbow=not pack), feats=[], roamWins=7, streetWins=7, winCount=7, questStage=1,
                  activeJob=1 if pack else None, jobProgress=0, story=story,
                  inventory=dict(lockpickTools=True, healerCottageMap=True),
-                 villagePosition=dict(x=978 if mill else 316, y=554 if mill else 589, face='left'),
+                 villagePosition=dict(x=1472 if mill else 316, y=646 if mill else 589, face='left'),
                  cottagePosition=dict(x=176, y=1298, face='up'))
     if mill and width == 320:
         state['story'].update(dict.fromkeys(('healerRescued','tavernQuestComplete','libraryQuestComplete',
@@ -249,14 +249,15 @@ def exercise(browser, base, width, case):
             page.locator('#interact').tap()
             bell = page.get_by_role('button',name='Pick up the cracked bell',exact=True)
             expect(bell).to_be_in_viewport()
-            expect(bell).to_have_class('primary')
             page.locator('.mill-bell-art').evaluate('(img)=>img.decode()')
             stairs=page.get_by_role('button',name='Take the stairs under the waterwheel',exact=True)
             if width == 320:
                 expect(stairs).to_be_in_viewport()
-                expect(stairs).not_to_have_class('primary')
+                expect(stairs).to_have_class('primary')
+                expect(bell).not_to_have_class('primary')
             else:
                 expect(stairs).to_have_count(0)
+                expect(bell).to_have_class('primary')
             if SHOTS:
                 page.screenshot(path=SHOTS/f'mill-door-{width}.png')
             bell.tap()

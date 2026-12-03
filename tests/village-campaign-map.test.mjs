@@ -49,14 +49,16 @@ test('Grandfathered revisits remain; the retired flag bypasses no chapter',()=>{
 test('Map opens once the handler is ready, pins share real door coordinates, selected routes respect shared gates',()=>{
  const start=html.indexOf('    const campaignBuilding=');
  const end=html.indexOf('    function within(',start);
- const placements=Object.fromEntries(ids.map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
- assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721],mill:[978,554]});
+ const placements=Object.fromEntries(ids.filter(id=>id!=='mill').map(id=>[id,html.match(new RegExp(`id:'${id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id}',name:[^\\n]+?entry:\\[(\\d+),(\\d+)\\]`)).slice(1).map(Number)]));
+ placements.mill=html.match(/millEntry\s*=\s*\[(\d+),\s*(\d+)\]/).slice(1).map(Number);
+ assert.deepEqual(placements,{healer:[438,563],tavern:[557,308],library:[923,296],shop:[602,803],forestCottage:[397,970],alchemistWorkshop:[1215,354],gardenRoots:[926,721],mill:[1472,646]});
  let state={story:{}}, rendered='', focusSelector='';
  const context={window:{},sketchRoadId:'garrick-cottage',canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
-  buildings:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
+  villagePlaces:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
- vm.runInNewContext(html.slice(start,end),context);
+ const millPaint=html.match(/const millPaint=\{[^}]+\};/)[0];
+ vm.runInNewContext(millPaint+'\n'+html.slice(start,end),context);
  assert.match(html,/<button id="village-map" type="button" disabled>Map loading…<\/button>/);
  assert.match(html,/villageMapButton\.onclick=[^\n]+\n\s*villageMapButton\.textContent=.+;\n\s*villageMapButton\.disabled=false;/);
  context.showVillageMap();
