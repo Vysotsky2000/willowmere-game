@@ -68,7 +68,27 @@
   panel(task.heading,task.line,[[first?'Keep the letter':'Close',()=>{finishDialog();if(first)showObjective();},true],['Read the letter',readLetter]],null,true);
  }
  function readLetter(){panel(M.letter.title,M.letter.text,[['Close',finishDialog,true]]);}
- $('#leave').onclick=leave;action.onclick=()=>objective===4?showMorning():begin();
+ $('#leave').onclick=leave;
+ action.onclick=()=>{if(!uiBlocked())objective===4?showMorning():begin();};
+ // Touch browsers can deliver pointerup without synthesizing a click just
+ // after leaving the candle form and walking to the window.
+ let dawnTouch=null;
+ action.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch'&&event.isPrimary&&objective===3){
+   dawnTouch={id:event.pointerId,x:event.clientX,y:event.clientY};
+  }
+ });
+ action.addEventListener('pointercancel',event=>{
+  if(dawnTouch?.id===event.pointerId)dawnTouch=null;
+ });
+ action.addEventListener('pointerup',event=>{
+  if(dawnTouch?.id!==event.pointerId)return;
+  const {x,y}=dawnTouch;dawnTouch=null;
+  const box=action.getBoundingClientRect();
+  if(objective!==3||action.hidden||Math.hypot(event.clientX-x,event.clientY-y)>9||
+    event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)return;
+  begin();
+ });
  serve.onclick=()=>{
   if(!ready||uiBlocked()||!supper?.canDeliver(read(),'nell')||Math.hypot(hero.x-426,hero.y-550)>155)return;
   supper.quiz({id:'deliver',destination:'nell',read,
