@@ -1,5 +1,14 @@
 export const rowanHay = {map:'inside',x:618,y:254,name:'Rustling hay'};
 export const rowanFeet = {x:658,y:245,rx:14,ry:6};
+const hideoutBale = {x:631,y:240,rx:23,ry:7};
+const baleWidth = 58, baleHeight = 39;
+export function rowanBase(phase) {
+  return phase === 'hidden' ? hideoutBale : rowanFeet;
+}
+export function hitsHideoutBale(point) {
+  return Math.abs(point.x - hideoutBale.x) <= baleWidth / 2 &&
+    point.y >= hideoutBale.y - baleHeight && point.y <= hideoutBale.y;
+}
 export const rowanArt = 'stable-boy.svg?v=1';
 export const rowanXP = 8;
 const stages = ['hidden','found','trusted'];
@@ -14,12 +23,19 @@ export function advanceRowan(save, previous, next) {
   if(next==='trusted') save.xp=(Number(save.xp)||0)+rowanXP;
   return true;
 }
-export function drawRowan(ctx,art,phase,now) {
-  const {x,y}=rowanFeet;
+export function drawRowan(ctx,art,phase,now,hayArt) {
+  const {x,y}=rowanBase(phase);
   ctx.save();
   ctx.translate(x,y);
+  if (phase === 'hidden' && hayArt) {
+    ctx.save();
+    ctx.scale(-1, 1);
+    ctx.filter = 'brightness(.82) saturate(.85)';
+    ctx.drawImage(hayArt, -baleWidth / 2, -baleHeight, baleWidth, baleHeight);
+    ctx.restore();
+  }
   const gleam=phase==='trusted'?.50:phase==='found'?.26:.15;
-  const glowX=phase==='hidden'?-27:13;
+  const glowX=phase==='hidden'?-15:13;
   const glow=ctx.createRadialGradient(glowX,-6,0,glowX,-6,phase==='trusted'?44:22);
   glow.addColorStop(0,'rgba(250,173,79,'+(gleam+Math.sin(now/635)*.025)+')');
   glow.addColorStop(1,'rgba(250,173,79,0)');

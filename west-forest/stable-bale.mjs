@@ -1,12 +1,20 @@
 // Per-character side record, like the other optional West encounters.
-// A saved room visit holds only the fight id. Reopening a save never rolls an entry.
+// The position's fight id remembers a fallen bale for the rest of that visit.
 export const baleFoot = { x: 424, y: 344, rx: 32, ry: 10 };
 export const balePlace = { map: 'inside', x: 424, y: 366, name: 'Evil Hay Bale' };
 export const cooldown = 8 * 60 * 1000;
 const problems = [[6,4,5], [7,4,6], [8,3,5], [9,4,5], [8,5,6], [7,3,5], [9,5,6], [8,4,7]];
 const randomIndex = (size, random) => Math.floor(random() * size);
 
+export function baleForVisit(previous, { entering = false, savedId, now = Date.now(), random = Math.random } = {}) {
+  if (entering) return rollBale(previous, now, random);
+  const fight = previous?.fight;
+  const fallenHere = fight?.status === 'won' && fight.id === savedId;
+  return fight?.status === 'ready' || fallenHere ? previous : null;
+}
+
 export function rollBale(previous, now, random = Math.random) {
+  if (previous?.fight?.status === 'ready') return previous;
   if (now < (previous?.nextAt || 0) || random() >= 1 / 3) return null;
   const pool = problems.filter(dims => dims.join() !== previous?.fight?.dims?.join());
   const dims = pool[randomIndex(pool.length, random)];

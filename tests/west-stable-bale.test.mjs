@@ -1,16 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rollBale, finishBale, cooldown, baleFoot, balePlace } from '../west-forest/stable-bale.mjs';
+import { baleForVisit, finishBale, cooldown, baleFoot, balePlace } from '../west-forest/stable-bale.mjs';
 import { pathTo, places, feetFree } from '../west-forest/movement.mjs';
 import { roomSpawn } from '../west-forest/stable-room.mjs';
 
-test('stable visits roll only when eligible, and a roll never repeats the previous dimensions', () => {
-  const now = 1000000;
-  assert.equal(rollBale(null, now, () => .34), null);
-  const first = rollBale(null, now, () => .1);
-  assert.equal(rollBale(first, now+cooldown-1, () => { throw Error('rolled during cooldown'); }), null);
+const enter = (previous, now, random) => baleForVisit(previous, { entering: true, now, random });
+const neverRoll = () => assert.fail('Unexpected bale roll');
+
+test('an unfinished bale survives repeated visits, browser restarts and legacy position records', () => {
+  const first = enter(null, 1000000, () => .1);
+  first.wins = 3;
+  for (const now of [1000123, first.nextAt, first.nextAt + cooldown]) {
+    const restored = JSON.parse(JSON.stringify(first));
+    assert.equal(enter(restored, now, neverRoll), restored);
+    for (const savedId of [undefined, first.fight.id - 1, first.fight.id]) {
+      assert.equal(baleForVisit(restored, { savedId, now, random: neverRoll }), restored);
+    }
+    assert.deepEqual(restored, first);
+  }
+});
+
+test('loading a room only restores a fallen bale from that visit and never rolls a new one', () => {
+  const first = enter(null, 0, () => .1);
   const won = finishBale(first, first.fight.id, 'won');
-  const later = rollBale(won, now+cooldown, () => .1);
+  const retreated = finishBale(first, first.fight.id, 'retreated');
+  const options = { savedId: first.fight.id, now: cooldown, random: neverRoll };
+  assert.equal(baleForVisit(won, options), won);
+  assert.equal(baleForVisit(won, { ...options, savedId: undefined }), null);
+  assert.equal(baleForVisit(retreated, options), null);
+  assert.equal(baleForVisit(null, options), null);
+});
+
+test('settled fights keep the entry odds, cooldown and distinct dimensions', () => {
+  const now = 1000000;
+  assert.equal(enter(null, now, () => .34), null);
+  const first = enter(null, now, () => .1);
+  const won = finishBale(first, first.fight.id, 'won');
+  assert.equal(enter(won, now+cooldown-1, neverRoll), null);
+  assert.equal(enter(won, now+cooldown, () => .34), null);
+  const later = enter(won, now+cooldown, () => .1);
   assert.notDeepEqual(later.fight.dims, first.fight.dims);
   assert.equal(later.fight.id, first.fight.id+1);
   assert.equal(later.wins, 1);
@@ -20,7 +48,7 @@ test('all problems have three different edges and choices, one volume, one two-e
   const seen = new Set(), correctSlots = new Set();
   for (let i=0; i<8; i++) for (let j=0; j<3; j++) for (let k=0; k<3; k++) {
     const rolls = [0,(i+.5)/8,(j+.5)/3,(k+.5)/3,.7];
-    const {dims, answers} = rollBale(null, 0, () => rolls.shift()).fight;
+    const {dims, answers} = enter(null, 0, () => rolls.shift()).fight;
     const [l,w,h] = dims, volume = l*w*h;
     seen.add(dims.join()); correctSlots.add(answers.indexOf(volume));
     assert.equal(new Set(dims).size,3);
@@ -34,7 +62,7 @@ test('all problems have three different edges and choices, one volume, one two-e
 });
 
 test('retreat and win each settle one specific fight exactly once', () => {
-  const first = rollBale(null,0,()=>0);
+  const first = enter(null,0,()=>0);
   for (const status of ['won','retreated']) {
     const next = finishBale(first, first.fight.id, status);
     assert.equal(next.wins, Number(status==='won'));

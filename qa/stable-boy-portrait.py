@@ -1,12 +1,16 @@
-"""Enter the real stable, find the boy with Search, and defend without changing horse progress."""
-import json,os,math,re
+"""Revisit both stable bales, restart the browser, then find Rowan and earn his trust once."""
+import os
+import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1]
 KEY='math-quest-willowmere-v3'
+POSITION=KEY+'-west-trail-v1'
+BALE=KEY+'-west-stable-bale-v1'
 
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*_): pass
@@ -14,48 +18,98 @@ class Quiet(SimpleHTTPRequestHandler):
         try: super().copyfile(a,b)
         except (BrokenPipeError,ConnectionResetError): pass
 
-def play(ctx, base, w,h):
-    p=ctx.new_page()
+def play(reopen, base, w,h):
     errors=[]
-    p.on('pageerror',lambda e: errors.append(str(e)))
-    p.on('response',lambda r: os._exit(49) if r.status==429 else None)
+    def open_page():
+        ctx=reopen()
+        p=ctx.pages[0] if ctx.pages else ctx.new_page()
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.on('response',lambda r: os._exit(49) if r.status==429 else None)
+        p.add_init_script('Math.random=()=>window.wmSearchRoll??.07;')
+        return p
+    p=open_page()
     save={'started':True,'className':'Fighter','hp':6,'xp':7,'gold':11,
           'story':{'westHerd':{'started':True,'home':['bracken'] if w==320 else [],'following':[],'trained':False}},
           'inventory':{'millRootToken':True}}
-    draft={'scene':'stable','x':285,'y':191,'face':'up'}
-    p.add_init_script(f"""Math.random=()=>window.wmSearchRoll??.98;
-        if(!sessionStorage.wmStableBoySeed){{
-            sessionStorage.wmStableBoySeed='1';
-            localStorage.setItem('willowmere-selected-character-v1','1');
-            localStorage.setItem('{KEY}',{json.dumps(json.dumps(save))});
-            localStorage.setItem('{KEY}-west-trail-v1',{json.dumps(json.dumps(draft))});
-        }}""")
+    # 320px starts from the old broken state after returning: an inside
+    # position without a baleId, while the independent fight is still ready.
+    old_bale={'wins':3,'nextAt':4102444800000,
+              'fight':{'id':7,'dims':[6,4,5],'answers':[24,120,100],'status':'ready'}}
+    draft=({'scene':'inside','x':424,'y':344,'face':'up'} if w==320 else
+           {'scene':'stable','x':285,'y':191,'face':'up'})
+    p.goto(base+'/profile-saves.js')
+    p.evaluate("""([key,position,bale,save,draft,old])=>{
+        localStorage.setItem('willowmere-selected-character-v1','1');
+        localStorage.setItem(key,JSON.stringify(save));
+        localStorage.setItem(position,JSON.stringify(draft));
+        if(old)localStorage.setItem(bale,JSON.stringify(old));
+    }""",[KEY,POSITION,BALE,save,draft,old_bale if w==320 else None])
     p.goto(base+'/west-forest/',wait_until='domcontentloaded',timeout=45000)
     button=lambda name:p.get_by_role('button',name=name,exact=True)
     trail=p.locator('#trail')
     go=p.locator('#go')
     read=lambda:p.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
-    def walk(x,y):
+    read_bale=lambda:p.evaluate('k=>JSON.parse(localStorage.getItem(k))',BALE)
+    def tap_world(x,y):
         cur=list(map(int,trail.get_attribute('data-feet').split(',')))
         z=max(1.05,min(1.65,h/512))
         c=[min(max(cur[0],w/(2*z)),768-w/(2*z)), min(max(cur[1],h/(2*z)),512-h/(2*z))]
         px=w/2+(x-c[0])*z;py=h/2+(y-c[1])*z
         assert 0<px<w and 0<py<h,(x,y,px,py,cur)
         p.touchscreen.tap(px,py)
+    def walk(x,y):
+        tap_world(x,y)
         p.wait_for_function(
             't=>{const [x,y]=document.querySelector("#trail").dataset.feet.split(",").map(Number);return Math.hypot(x-t[0],y-t[1])<8}',
             arg=[x,y],timeout=14000)
-    expect(go).to_have_text('Enter stable',timeout=30000)
-    go.tap()
+    def enter():
+        expect(go).to_have_text('Enter stable',timeout=30000)
+        go.tap()
+        expect(trail).to_have_attribute('data-scene','inside',timeout=36000)
+    def leave():
+        button('To yard').tap()
+        expect(go).to_have_text('Step outside',timeout=15000)
+        go.tap()
+        expect(trail).to_have_attribute('data-scene','stable')
+    def check_optional_bale():
+        # Wait for the asynchronously decoded prop to attach to this room.
+        p.wait_for_function("""([pos,bale])=>{
+          const draft=JSON.parse(localStorage.getItem(pos)),saved=JSON.parse(localStorage.getItem(bale));
+          return saved?.fight.status==='ready' && draft.baleId===saved.fight.id;
+        }""",arg=[POSITION,BALE],timeout=15000)
+        button('Paths').tap()
+        expect(button('Evil Hay Bale · optional')).to_be_visible()
+        expect(p.get_by_text('Rustling hay',exact=True)).to_have_count(0)
+        button('Back to trail').tap()
+    def approach_hay():
+        for x,y in ((457,367),(531,309),(617,255)):walk(x,y)
+        expect(go).to_have_text('Search the hay')
+        expect(p.locator('#clue')).to_have_text('Something rustles in the hay.')
+    if w!=320: enter()
     expect(trail).to_have_attribute('data-scene','inside',timeout=36000)
     expect(go).not_to_have_text('Search the hay')
-    button('Paths').tap()
-    expect(p.get_by_text('Rustling hay',exact=True)).to_have_count(0)
-    button('Back to trail').tap()
-    for x,y in ((457,367),(531,309),(617,255)):walk(x,y)
-    expect(go).to_have_text('Search the hay')
-    expect(p.locator('#clue')).to_have_text('Something rustles in the hay.')
+    check_optional_bale()
+    original_bale=read_bale()
+    if w==320:
+        assert original_bale==old_bale
+        # Restoring the prop also moves feet saved inside its footprint to the approach.
+        expect(trail).to_have_attribute('data-feet','424,366')
+    for _ in range(3):
+        approach_hay()
+        assert read()==save
+        leave()
+        assert read()==save
+        enter()
+        check_optional_bale()
+        assert read_bale()==original_bale
+    approach_hay()
     if out:=os.getenv('WM_ROWAN_SHOTS'):p.screenshot(path=f'{out}/{w}-hidden.png')
+    tap_world(631,220)
+    check=p.get_by_role('dialog',name='Search the hay')
+    expect(check).to_be_visible()
+    p.keyboard.press('Escape')
+    expect(check).to_have_count(0)
+    assert read()==save
     def search(roll):
         p.evaluate('n=>window.wmSearchRoll=n',roll)
         go.tap()
@@ -67,8 +121,22 @@ def play(ctx, base, w,h):
             check.get_by_role('button',name=f'Answer {a*b}',exact=True).tap()
         expect(check).to_have_count(0,timeout=10000)
     search(.01)
-    assert 'stableBoy' not in read()['story']
+    assert read()==save
     expect(go).to_have_text('Search the hay')
+    leave()
+    p.context.close()
+    p=open_page()
+    p.goto(base+'/west-forest/',wait_until='domcontentloaded',timeout=45000)
+    trail,go=p.locator('#trail'),p.locator('#go')
+    expect(trail).to_have_attribute('data-scene','stable',timeout=36000)
+    enter()
+    check_optional_bale()
+    approach_hay()
+    go.tap()
+    expect(p.get_by_role('dialog',name='Search the hay')).to_be_visible()
+    p.reload(wait_until='domcontentloaded')
+    expect(go).to_have_text('Search the hay',timeout=35000)
+    assert read()==save and read_bale()==original_bale
     search(.98)
     expect(button('Raise your guard')).to_be_visible()
     assert read()['story']['stableBoy']=='found'
@@ -111,15 +179,19 @@ def play(ctx, base, w,h):
     expect(button('Raise your guard')).to_have_count(0)
     assert read()=={**save,'xp':15,'story':{**save['story'],'stableBoy':'trusted'}}
     assert not errors,errors
-    print(f'PASS {w}: hidden at entry, real touch Search fail/win, rematch, save retry and trust once; herd unchanged',flush=True)
+    assert read_bale()==original_bale
+    p.context.close()
+    print(f'PASS {w}: three unsearched round trips, failed Search, browser restart, reload, rematch and trust once; hero and optional bale preserved',flush=True)
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host,sync_playwright() as pw:
     Thread(target=host.serve_forever,daemon=True).start()
     opts=dict(executable_path=os.getenv('WM_CHROME'))
     if trust:=os.getenv('WM_TRUST_HOME'):
         opts.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
-    browser=pw.chromium.launch(**opts)
     base=os.getenv('WM_ROWAN_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
     for w,h in ((393,852),(320,680)):
-        with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,reduced_motion='reduce') as ctx:
-            play(ctx,base,w,h)
+        with TemporaryDirectory() as profile:
+            def reopen():
+                return pw.chromium.launch_persistent_context(profile,viewport={'width':w,'height':h},
+                    has_touch=True,is_mobile=True,reduced_motion='reduce',**opts)
+            play(reopen,base,w,h)

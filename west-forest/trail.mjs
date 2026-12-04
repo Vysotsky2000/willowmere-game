@@ -4,8 +4,8 @@ import { brushAt, allPassages, openedPassages, crossingEnd, drawHawthorn, hawtho
 import { showSurvival } from './survival.mjs?v=oak1';
 import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=return-apron1';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
-import { baleFoot, balePlace, rollBale, finishBale, drawRoomBale } from './stable-bale.mjs';
-import { rowanHay, rowanFeet, rowanArt, rowanStage, advanceRowan, drawRowan, rowanDuel } from './stable-boy.mjs?v=1';
+import { baleFoot, balePlace, baleForVisit, finishBale, drawRoomBale } from './stable-bale.mjs?v=persistence1';
+import { rowanHay, rowanBase, hitsHideoutBale, rowanArt, rowanStage, advanceRowan, drawRowan, rowanDuel } from './stable-boy.mjs?v=hideout2';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
 import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
@@ -141,16 +141,25 @@ function loadRoom() {
   }
   return roomArt;
 }
-let rowanPicture;
+let rowanPictures;
 function loadRowan() {
-  rowanPicture ??= image('rowan',rowanArt).catch(() => { rowanPicture=null; });
+  rowanPictures ??= Promise.all([
+    image('rowan', rowanArt),
+    image('rowanHay', 'bale-art/bound.svg')
+  ]).catch(() => { rowanPictures = null; });
 }
 let baleArt;
 function setBale(fight) {
   roomBale = fight?.status === 'ready' || fight?.status === 'won' ? fight : null;
   savedBaleId = roomBale?.id;
-  if (roomBale?.status === 'ready') places.hayBale = balePlace;
-  else {
+  if (roomBale?.status === 'ready') {
+    places.hayBale = balePlace;
+    // Older visits could save the hero on the empty patch where the bale returns.
+    if (!feetFree('inside', hero.x, hero.y, [baleFoot])) {
+      hero.x = balePlace.x;
+      hero.y = balePlace.y;
+    }
+  } else {
     delete places.hayBale;
     if (selected === 'hayBale') selected = null;
   }
@@ -159,21 +168,24 @@ function readBale() {
   return JSON.parse(localStorage.getItem(baleKey));
 }
 let baleVisit = 0;
-async function prepareBale(resume, id) {
+async function prepareBale(entering = false) {
+  if (scene !== 'inside' || profiles.saveKey() !== key) return;
   const visit = ++baleVisit;
   try {
     const previous = readBale();
-    const record = resume ? previous : rollBale(previous, Date.now());
-    if (!record || (resume && record.fight?.id !== id) || record.fight.status === 'retreated') return;
+    const record = baleForVisit(previous, { entering, savedId: savedBaleId });
+    if (!record) {
+      setBale(null);
+      return;
+    }
+    if (record !== previous) localStorage.setItem(baleKey, JSON.stringify(record));
+    savedBaleId = record.fight.id;
     baleArt ??= Promise.all(['bound','fallen'].map(name => image('bale-' + name, 'bale-art/' + name + '.svg')))
       .catch(error => { baleArt = null; throw error; });
     await baleArt;
-    if (visit !== baleVisit || scene !== 'inside' || profiles.activeSlot() !== slot) return;
+    if (visit !== baleVisit || scene !== 'inside' || profiles.saveKey() !== key) return;
     // Another tab may have finished or spawned a fight while this art decoded.
-    const current = readBale();
-    if (current?.fight?.id !== previous?.fight?.id || current?.fight?.status !== previous?.fight?.status) return;
-    if (!resume) localStorage.setItem(baleKey, JSON.stringify(record));
-    setBale(record.fight);
+    setBale(baleForVisit(readBale(), { savedId: savedBaleId })?.fight);
     remember();
     sync();
   } catch { /* The stable and all horse actions remain usable if this optional art or storage fails. */ }
@@ -188,7 +200,7 @@ function recordWestVictory(id){
   return receipt;
 }
 function settleBale(id, status) {
-  if (profiles.activeSlot() !== slot || scene !== 'inside') return false;
+  if (profiles.saveKey() !== key || scene !== 'inside') return false;
   const next = finishBale(readBale(), id, status);
   if (!next) return false;
   const receipt=status==='won' ? recordWestVictory('bale-'+id) : null;
@@ -207,7 +219,7 @@ async function goInside(opening) {
     if (scene === 'stable' && profiles.activeSlot() === slot && openingAt(hero.x) === opening && hero.y < 205) {
       entryOpening = opening;
       enterScene('inside', roomSpawn);
-      void prepareBale(false);
+      void prepareBale(true);
       loadRowan();
     }
   } catch {
@@ -318,9 +330,12 @@ function horseActors() {
 }
 function footprints() {
   const bases = horseActors().map((h) => ({ x: h.x, y: h.y, rx: 19, ry: 6 }));
-  savedBaleId = roomBale?.id;
   if (roomBale?.status === 'ready') bases.push(baleFoot);
-  if (scene==='inside' && rowanStatus!=='hidden' && images.rowan && distance(hero,rowanFeet)>14) bases.push(rowanFeet);
+  if (scene === 'inside') {
+    const base = rowanBase(rowanStatus);
+    // Let an older saved position inside the new bale walk clear of it.
+    if (feetFree(scene, hero.x, hero.y, [base])) bases.push(base);
+  }
   return bases;
 }
 function active() {
@@ -355,6 +370,7 @@ function targetId() {
 }
 function nearby(place) {
   if (place === places.doorway) return openingAt(hero.x) === 0 && hero.y <= 198;
+  if (place === rowanHay && scene === 'inside' && distance(hero, rowanBase(rowanStatus)) <= 32) return true;
   return distance(hero, place) <= 26;
 }
 function verb(id) {
@@ -511,7 +527,7 @@ function packRideFeed() {
 function changeRowan(previous,next) {
   if(profiles.saveKey()!==key || scene!=='inside')return false;
   const save=read(),current=rowanStage(save);
-  if(current===next)return 'existing';
+  if(current===next){rowanStatus=current;return 'existing';}
   if(!advanceRowan(save,previous,next))return false;
   try { localStorage.setItem(key,JSON.stringify(save)); } catch { return false; }
   rowanStatus=next;
@@ -535,7 +551,7 @@ function meetRowan() {
     onCancel:end,onComplete(result){
       end();
       if(!result.success || scene!=='inside' || !nearby(rowanHay))return;
-      if(changeRowan('hidden','found')){rowanStatus='found';meetRowan();}
+      if(changeRowan('hidden','found'))meetRowan();
       else notice('Could not save your discovery. Search again.');
     }
   });
@@ -712,13 +728,9 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('storage', (e) => {
   if (profiles.activeSlot() !== slot) {liveRoam?.abort();location.replace('/village-2d/');}
-  else if (e.key === baleKey && roomBale) {
-    const record = readBale();
-    if (record?.fight?.id !== roomBale.id || record.fight.status !== roomBale.status) {
-      setBale(record?.fight?.id === roomBale.id ? record.fight : null);
-      if (sheet.classList.contains('bale-dialog')) close();
-      sync();
-    }
+  else if (e.key === baleKey && scene === 'inside') {
+    if (sheet.classList.contains('bale-dialog')) close();
+    void prepareBale();
   }
   else if (e.key === lightKey) void setForestLight(travel.lightMode(key), false);
   else if (e.key === key) {
@@ -742,6 +754,11 @@ canvas.addEventListener('pointerup', (e) => {
     x: (e.clientX - innerWidth / 2) / zoom + camera.x,
     y: (e.clientY - innerHeight / 2) / zoom + camera.y
   };
+  if (scene === 'inside' && rowanStatus === 'hidden' && hitsHideoutBale(pt)) {
+    if (nearby(rowanHay)) act('rowanHay');
+    else navigate('rowanHay');
+    return;
+  }
   if (places.hayBale && Math.abs(pt.x - baleFoot.x) < 40 && pt.y >= baleFoot.y - 52 && pt.y <= baleFoot.y + 5) {
     act('hayBale');
     return;
@@ -1088,7 +1105,12 @@ function render(now) {
   }
   drawTracks();
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
-  if (scene==='inside') actors.push({...rowanFeet,draw:brush=>drawRowan(brush,images.rowan,rowanStatus,now)});
+  if (scene === 'inside') {
+    actors.push({
+      ...rowanBase(rowanStatus),
+      draw: brush => drawRowan(brush, images.rowan, rowanStatus, now, images.rowanHay)
+    });
+  }
   if (roomBale) {
     const fallen = roomBale.status === 'won';
     actors.push({ ...baleFoot, draw: brush => drawRoomBale(brush, images[fallen ? 'bale-fallen' : 'bale-bound'], now, fallen) });
@@ -1178,7 +1200,7 @@ async function start() {
       try {
         await loadRoom();
         loadRowan();
-        await prepareBale(true, savedBaleId);
+        await prepareBale();
       } catch {
         goOutside();
         notice('The stable could not open. Try the doorway again.');
