@@ -102,6 +102,16 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             dims=dialog.locator('.fsk-clearing').get_attribute('aria-label')
             a,z=map(int,re.findall(r'\d+',dims))
             answers.append(a*z)
+            grid=dialog.locator('.fsk-grid')
+            expect(grid).to_have_css('background-image','none')
+            if n==1:
+                dialog.locator(f'.fsk-stone:not([data-value="{a*z}"])').first.tap()
+                expect(dialog).to_have_attribute('data-phase','miss')
+                expect(rounds).to_have_text('1 OF 2')
+                expect(grid).to_have_css('background-image',re.compile('linear-gradient'))
+                expect(dialog.locator('.fsk-prompt')).to_contain_text('Multiply the two sides.')
+                assert saved()['xp']==13
+                shot('area-hint')
             dialog.get_by_role('button',name=f'Seal {a*z} square paces').tap()
         assert len(set(answers))==2
         expect(dialog.locator('.vr-numbers')).to_have_text('+3 XP')

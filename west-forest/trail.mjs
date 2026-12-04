@@ -1023,7 +1023,7 @@ function beginRoam(ticket){
     }
   }
   liveRoam.abort=()=>{complete(false);controller.abort();};
-  import('./skirmishes/encounter.mjs?v=daily-hunt1').then(({openForestSkirmish})=>{
+  import('./skirmishes/encounter.mjs?v=area-hint1').then(({openForestSkirmish})=>{
     if(liveRoam?.ticket!==ticket)return;
     if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete(false);return;}
     const active=openForestSkirmish({

@@ -14,7 +14,7 @@ function swarm(tens,ones){
 }
 const url=file=>new URL(file,import.meta.url).href;
 const info={
-  rootlurker:{name:'Rootlurker',art:'rootlurker.svg',description:'A moss-backed beast pushes through the roots.',prompt:'Seal the clearing with its area.',miss:'Roots break the seal. Try again.',won:'The seal holds. The roots let go.'},
+  rootlurker:{name:'Rootlurker',art:'rootlurker.svg',description:'A moss-backed beast pushes through the roots.',prompt:'Choose the seal for the clearing’s area.',miss:'Roots break the seal. Multiply the two sides.',won:'The seal holds. The roots let go.'},
   'lantern-thief':{name:'Lantern Thief',art:'lantern-thief.svg',description:'A moth with vast leaf wings steals fireflies.',prompt:'Light the jar with the sparks left.',miss:'The thief snuffs your jar. Try again.',won:'The jar flares. The thief takes flight.'}
 };
 // Lazy encounter styles ship with this module. The old standalone sheet stays
@@ -43,7 +43,8 @@ const encounterStyle=String.raw`
 .fsk-dialog .fsk-prompt{margin:0 0 10px;text-align:center;font:600 clamp(16px,4.6vw,21px)/1.22 Georgia,serif;color:var(--ink);text-wrap:balance;min-height:1.22em}
 .fsk-dialog .fsk-board{display:grid;gap:10px}
 .fsk-dialog .fsk-clearing{display:grid;place-items:center;padding:23px 38px 10px;background:linear-gradient(125deg,#20271d,#12170f);border:1px solid #494c39;border-radius:4px}
-.fsk-dialog .fsk-grid{position:relative;width:min(100%,calc(var(--w) * 17px));aspect-ratio:var(--w)/var(--h);max-height:140px;outline:2px solid #bcb390;outline-offset:1px;background-color:#343f2d;background-size:calc(100%/var(--w)) 100%,100% calc(100%/var(--h));background-image:linear-gradient(90deg,#c7c59d70 1px,transparent 1px),linear-gradient(#c7c59d70 1px,transparent 1px);box-shadow:0 0 11px #c7d3a215}
+.fsk-dialog .fsk-grid{position:relative;width:min(100%,calc(var(--w) * 17px));aspect-ratio:var(--w)/var(--h);max-height:140px;outline:2px solid #bcb390;outline-offset:1px;background-color:#343f2d;background-size:calc(100%/var(--w)) 100%,100% calc(100%/var(--h));box-shadow:0 0 11px #c7d3a215}
+.fsk-dialog[data-phase=miss] .fsk-grid{background-image:linear-gradient(90deg,#c7c59d70 1px,transparent 1px),linear-gradient(#c7c59d70 1px,transparent 1px)}
 .fsk-dialog .fsk-grid i{pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse at 0 0,#ccd8a51c,transparent 64%)}
 .fsk-dialog .fsk-grid b{position:absolute;font:bold 22px/1 Georgia,serif;color:#f7eac1}
 .fsk-dialog .fsk-grid .fsk-w{left:50%;bottom:calc(100% + 2px);transform:translateX(-50%)}
