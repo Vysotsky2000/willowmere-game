@@ -48,6 +48,16 @@ def story_items(page):
     return {k: state.get(k) for k in ('story', 'inventory', 'gold', 'xp', 'hp', 'badges')}
 
 
+def assert_story_items_preserved(before, after):
+    # The village normalizes absent defaults when it saves the hero's position.
+    # Visiting Garrick must preserve every existing flag, item and reward.
+    for field in ('story', 'inventory'):
+        assert before[field].items() <= after[field].items()
+        assert not any(value for k, value in after[field].items() if k not in before[field])
+    for field in ('gold', 'xp', 'hp', 'badges'):
+        assert after[field] == before[field]
+
+
 def shot(page, name):
     if folder := os.getenv('WM_GARDEN_SHOTS'):
         page.screenshot(path=Path(folder) / f"{page.viewport_size['width']}-{name}.png")
@@ -335,7 +345,7 @@ def match_warden(page, start):
 def verify_restored_garden(page):
     restored = page.locator('.garden-wall.lamp-restored')
     expect(restored).to_contain_text('Gate lamp · Lit')
-    expect(page.locator('.garden-words')).to_contain_text('You brought the light back.')
+    expect(page.locator('.garden-words')).to_contain_text('The light is moving east.')
     restored.locator('img').evaluate('image => image.decode()')
     shot(page, 'garrick-restored')
     before = story_items(page)
@@ -343,19 +353,19 @@ def verify_restored_garden(page):
     page.reload(wait_until='domcontentloaded')
     at_door(page, [926, 721])
     hud = page.locator('#story-objective')
-    expect(hud).to_contain_text('Chapter complete')
+    expect(hud).to_contain_text('The roots are carrying daylight into East Village.')
     objective = hud.inner_text()
     shot(page, 'completed-hud')
     page.locator('#interact').tap()
     expect(restored).to_contain_text('Gate lamp · Lit')
-    button(page, 'Open Village Map').tap()
-    target = page.get_by_label('Current objective')
+    expect(button(page, 'Follow road to East Village')).to_be_visible()
+    button(page, 'Leave the garden').tap()
+    target = map_open(page)
     expect(target.locator('[data-story-objective]')).to_have_text(objective)
     expect(target).to_contain_text('Garrick’s lamp')
-    expect(button(page, 'Visit Garrick’s Cottage')).to_be_in_viewport()
-    expect(page.get_by_role('heading', name='Optional village activities')).to_be_visible()
-    expect(button(page, 'Catch a fish for supper')).to_be_in_viewport()
-    expect(button(page, 'Follow road to West Stable · Optional')).to_be_in_viewport()
+    expect(button(page, 'Follow road to East Village')).to_be_in_viewport()
+    expect(button(page, 'Find fishing spot')).to_be_visible()
+    expect(button(page, 'Follow road to West Stable · Optional')).to_be_visible()
     shot(page, 'completed-map')
     page.locator('#sheet-close').tap()
     page.locator('#character').tap()
@@ -363,7 +373,7 @@ def verify_restored_garden(page):
     expect(journal.locator('[data-story-objective]')).to_have_text(objective)
     expect(journal).to_contain_text('Garrick’s lamp')
     shot(page, 'completed-journal')
-    assert story_items(page) == before
+    assert_story_items_preserved(before, story_items(page))
 
 
 def completed_mill(page, base):
@@ -375,18 +385,14 @@ def completed_mill(page, base):
     page.goto(base + '/village-2d/')
     before = story_items(page)
     objective = map_open(page)
-    expect(objective).to_contain_text('Chapter complete')
-    objective.get_by_role('button', name='Visit Garrick’s Cottage').tap()
-    arrive_at_garrick(page)
+    expect(objective).to_contain_text('The roots are carrying daylight into East Village.')
+    expect(objective.get_by_role('button', name='Follow road to East Village')).to_be_visible()
+    page.locator('#sheet-close').tap()
+    at_door(page, [926, 721])
+    page.locator('#interact').tap()
     verify_restored_garden(page)
     after = story_items(page)
-    # The village normalizes absent defaults when it saves the hero's position.
-    # Visiting Garrick must preserve every existing flag, item and reward.
-    for field in ('story', 'inventory'):
-        assert before[field].items() <= after[field].items()
-        assert not any(value for k, value in after[field].items() if k not in before[field])
-    for field in ('gold', 'xp', 'hp', 'badges'):
-        assert after[field] == before[field]
+    assert_story_items_preserved(before, after)
     # Play every pair in a practice run. Replaying must never pay a second time.
     page.goto(base + '/sluice-warden/')
     original = save(page)

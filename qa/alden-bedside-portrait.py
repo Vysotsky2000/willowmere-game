@@ -65,8 +65,8 @@ STAGES = {
     "finished": Stage({"tavernQuestComplete": True, "libraryQuestComplete": True, "outfitterQuestComplete": True,
                        "cottageComplete": True, "alchemistWorkshopComplete": True, "gardenRootsComplete": True,
                        "sluiceWardenDefeated": True},
-                      "Old Mill · Chapter complete", "Village Map", "I want to visit the village",
-                      "Visit Garrick to see the light you freed, or choose an optional job on Village Map.",
+                      "East Village", "East Village", "I want to follow the roots",
+                      "Cross the stone bridge and walk past the Old Mill to East Village.",
                       "open the archive|fight the librarian"),
 }
 
