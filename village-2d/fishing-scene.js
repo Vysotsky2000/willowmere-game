@@ -25,7 +25,7 @@
     const dialog=scene.closest('[role="dialog"]'),oldTitle=dialog.getAttribute('aria-label'),oldClose=closeButton.getAttribute('aria-label');
     dialog.setAttribute('aria-label','Fishing');closeButton.setAttribute('aria-label','Put down the rod');
     let run,frameId,previous=null,time=0,smoothed=0,tug=0,landing=0,rollTime=0,slipTimer;
-    let bob={x:.56,y:.49},landingFrom=bob,load=null,rolling=false,saveFailed=false;
+    let bob={x:.56,y:.49},landingFrom=bob,load=null,rolling=false,saveFailed=false,alreadyFound=false;
     function layout(){
       const slots=scene.clientHeight<540?wideSlots:tallSlots;
       [...field.children].forEach((b,i)=>{
@@ -58,7 +58,7 @@
     }
     function cast(){
       run=fishing.cast();time=0;smoothed=run.progress;tug=0;landing=0;rollTime=0;
-      rolling=false;saveFailed=false;load=null;water.clear();
+      rolling=false;saveFailed=false;alreadyFound=false;load=null;water.clear();
       net.hidden=die.hidden=prize.hidden=footer.hidden=true;
       prize.replaceChildren();field.hidden=false;scene.dataset.stage='water';
       wave();request();
@@ -103,13 +103,14 @@
     function saveCatch(){
       if(!valid())return false;
       const state=read();
+      const previouslyFound=run.prize.item&&state.inventory?.[run.prize.item]===true;
       if(!fishing.land(state,run))return false;
       if(write(state)===false){
         // read() supplies a fresh copy for each retry. Keep the original roll.
         run.stage='reveal';saveFailed=true;scene.dataset.stage='saveerror';
         note('Catch on the bank','Couldn’t save this catch.','Retry save');return false;
       }
-      saveFailed=false;return true;
+      alreadyFound=previouslyFound;saveFailed=false;return true;
     }
     function rollCatch(){
       if(!valid()||!fishing.finishLanding(run)||!fishing.roll(run))return;
@@ -124,7 +125,7 @@
       rolling=false;scene.dataset.stage='done';
       prize.innerHTML=run.prize.id==='perch'?'<img src="./fishing-river-perch-v1.svg" alt="" width="100%" height="100%">':prizeArt(run.prize.id);
       prize.hidden=false;
-      note(run.prize.title,'Rolled '+run.die+' · '+(run.prize.id==='perch'?(run.die>=16&&run.die<=18?'A salmon in the net, too!':'Perch in your bag: '+fishing.count(read())):'Saved in Pack → Finds'),'Cast again');
+      note(run.prize.title,'Rolled '+run.die+' · '+(run.prize.id==='perch'?(run.die>=16&&run.die<=18?'A salmon in the net, too!':'Perch in your bag: '+fishing.count(read())):(alreadyFound?'Already in Pack → Finds':'Saved in Pack → Finds')),'Cast again');
     }
     function frame(now){
       frameId=0;if(document.hidden)return;

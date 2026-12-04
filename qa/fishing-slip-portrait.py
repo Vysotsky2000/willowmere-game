@@ -9,7 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
 KEY='math-quest-willowmere-v3'
-STATE={'started':True,'story':{'firstNightWarningSeen':True},'inventory':{'riverPerch':True},
+STATE={'started':True,'story':{'firstNightWarningSeen':True},'inventory':{'lockpickTools':False,'riverPerch':True,'riverBoot':True,'riverPearl':True},
        'villagePosition':{'x':1301,'y':574,'face':'up'}}
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -60,15 +60,33 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 expect(heading).to_have_text(f'Pop multiples of {table}.')
                 # Identify from visible values, not answer state.
                 correct=[n for n,b in answers(table) if n%table==0]
+                if table==7:page.evaluate('Math.random=()=>0.5')
                 for value in correct:scene.locator(f'.fish-bubble[value="{value}"]').tap()
                 expect(cue).to_be_empty()
             expect(scene).to_have_attribute('data-stage','done',timeout=10000)
+            expect(scene.locator('.fish-detail')).to_have_text('Rolled 11 · Perch in your bag: 2')
+            bag=page.evaluate('WillowmereProfiles.readSlot(1).inventory')
             scene.get_by_role('button',name='Cast again').tap()
             expect(scene).to_have_attribute('data-stage','water')
             expect(cue).to_be_empty()
+            for table in (4,6,7):
+                expect(heading).to_have_text(f'Pop multiples of {table}.')
+                if table==7:page.evaluate('Math.random=()=>'+('0' if w==393 else '0.99'))
+                for n,b in answers(table):
+                    if n%table==0:b.tap()
+            expect(scene).to_have_attribute('data-stage','done',timeout=10000)
+            expect(heading).to_have_text('A waterlogged boot!' if w==393 else 'A river pearl!')
+            expect(scene.locator('.fish-detail')).to_have_text(
+                ('Rolled 1' if w==393 else 'Rolled 20')+' · Already in Pack → Finds')
+            assert page.evaluate('WillowmereProfiles.readSlot(1).inventory')==bag
+            scene.get_by_role('button',name='Cast again').tap()
+            expect(scene).to_have_attribute('data-stage','water')
             page.get_by_role('button',name='Put down the rod').tap()
             expect(scene).to_be_hidden()
             expect(fish).to_be_visible()
+            page.reload(wait_until='domcontentloaded')
+            expect(fish).to_be_visible(timeout=25000)
+            assert page.evaluate('WillowmereProfiles.readSlot(1).inventory')==bag
             assert not errors,errors
             print(f'PASS {w}: wrong-bubble hint clears; waves, catch, recast and put down rod still work.',flush=True)
     browser.close()
