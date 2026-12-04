@@ -34,7 +34,10 @@
     clock: ['/forest-cottage/ilya-clock-face.svg', 'Ilya’s midnight clock'],
     ilya: ['/forest-cottage/bellmaker-portrait-v2.svg', 'Ilya, the bellkeeper'],
     alchemist: ['/assets/portrait-alchemist-quest-v1.webp', 'The village alchemist'],
+    eastStreet: ['/east-village/art/district.svg', 'The street through East Village'],
+    bakery: ['/east-village/art/brina.svg', 'Brina at her brick oven'],
     well: ['/east-village/art/oren.svg', 'Oren leaning over the stone well'],
+    underwell: ['/east-village/art/underwell.svg', 'Stone steps and roots beneath the well'],
     garrick: ['/assets/portrait-gardener-quest-v1.webp', 'Garrick, the gardener']
   };
   function illustrated(text, subject) {
@@ -174,9 +177,23 @@
       case 'mill':
         return goal('Follow the rubbing under the waterwheel.', 'garrick',
           'I want to follow the rubbing', 'Open Village Map and follow the road to the mill. Take the stairs under the waterwheel.');
-      case 'eastVillage':
-        return goal(campaign.eastObjective(save), 'well', 'I want to follow the roots',
+      case 'eastVillage': {
+        const text = campaign.eastObjective(save);
+        if (story.eastGuardianDefeated) return goal(text, 'underwell', 'I need to free the sunrise',
+          'Past the broken bell, look for a strip of gold between the roots.');
+        if (story.eastGrateRaised) return goal(text, 'underwell', 'I need to go beneath the well',
+          'Step through the raised grate and follow the stone path to the bell.');
+        if (story.eastBellHeard) return goal(text, 'well', 'I need to lift the well grate',
+          'Look for the two chains to the right of Oren’s well. Arrange their weights.');
+        if (story.eastBakeryLit) return goal(text, 'well', 'I need to find Oren’s well',
+          'Take the street to Oren’s well house, then choose Draw up the bucket.');
+        if (story.eastBrinaHeard) return goal(text, 'bakery', 'I need to save Brina’s oven',
+          'At the glowing roots beside Brina’s oven, choose Smother the Oven Briar.');
+        if (story.eastVisited) return goal(text, 'bakery', 'I need to find Brina’s bakery',
+          'Follow the main street and look for the door marked Brina’s bakery.');
+        return goal(text, 'eastStreet', 'I want to follow the roots',
           'Cross the stone bridge and walk past the Old Mill to East Village.');
+      }
       default:
         return goal(campaign.eastObjective(save), 'well', 'I want to read the sounding plate',
           'Your Pack holds the bronze plate from the well. The three notches mark the Third Arch.');

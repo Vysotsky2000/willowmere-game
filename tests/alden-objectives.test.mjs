@@ -162,3 +162,28 @@ test('after finding the rubbing, Alden names the real Old Mill stairs action', (
   story.sluiceWardenDefeated = true;
   assert.doesNotMatch(alden.objective(save).clue, /stairs under the waterwheel/);
 });
+
+test('Alden’s East Village advice follows the last saved clue without changing progress', () => {
+  const save = {story: {healerRescued: true, sluiceWardenDefeated: true}, inventory: {riverPerch: true}};
+  const beats = [
+    [null, 'I want to follow the roots', /stone bridge.*Old Mill/, 'district'],
+    ['eastVisited', 'I need to find Brina’s bakery', /main street.*door marked Brina/, 'brina'],
+    ['eastBrinaHeard', 'I need to save Brina’s oven', /Smother the Oven Briar/, 'brina'],
+    ['eastBakeryLit', 'I need to find Oren’s well', /Draw up the bucket/, 'oren'],
+    ['eastBellHeard', 'I need to lift the well grate', /two chains.*Arrange their weights/, 'oren'],
+    ['eastGrateRaised', 'I need to go beneath the well', /raised grate.*stone path/, 'underwell'],
+    ['eastGuardianDefeated', 'I need to free the sunrise', /broken bell.*strip of gold/, 'underwell'],
+    ['eastSunriseFreed', 'I want to read the sounding plate', /Third Arch/, 'oren']
+  ];
+  for (const [flag, intent, clue, art] of beats) {
+    if (flag) save.story[flag] = true;
+    const before = structuredClone(save);
+    const hint = alden.objective(save);
+    assert.equal(hint.intent, intent);
+    assert.match(hint.clue, clue);
+    assert.ok(hint.art.endsWith('/' + art + '.svg'));
+    assert.ok(hint.intent.length <= 38 && hint.clue.length <= 90);
+    assert.notEqual(hint.clue, hint.text);
+    assert.deepEqual(save, before);
+  }
+});
