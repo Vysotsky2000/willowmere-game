@@ -71,6 +71,16 @@ STAGES = {
 }
 
 
+STAGES['east-after-bakery'] = Stage({**STAGES['finished'].story, 'eastVisited': True, 'eastBrinaHeard': True, 'eastBakeryLit': True},
+                      'East Village', 'well house', 'I need to find Oren’s well',
+                      'Take the street to Oren’s well house, then choose Draw up the bucket.',
+                      'third arch|guardian|sunrise')
+STAGES['east-after-bell'] = Stage({**STAGES['east-after-bakery'].story, 'eastBellHeard': True},
+                      'East Village', 'counterweights', 'I need to lift the well grate',
+                      'Look for the two chains to the right of Oren’s well. Arrange their weights.',
+                      'third arch|guardian|sunrise')
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *_):
         pass
