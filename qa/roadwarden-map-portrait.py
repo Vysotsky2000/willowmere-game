@@ -42,6 +42,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
         card=page.get_by_role('region',name='Suggested next badge')
         expect(card.get_by_text('Roadwarden',exact=True)).to_be_visible()
         link=card.get_by_role('button',name='Open Village Map',exact=True)
+        expect(page.get_by_role('heading',name='Badge Book',exact=True)).to_be_in_viewport()
         if case=='qa':
             expect(link).to_have_count(0)
         else:

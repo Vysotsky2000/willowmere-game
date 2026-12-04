@@ -972,6 +972,7 @@
       openSheet('<h2>Badge Book</h2>');
       badgeView=window.WillowmereBadgeBook.mount({root:sheetContent,read:readProgress,write:saveProgress,
         onExit:showCharacter,onMap:developerMode?undefined:()=>showVillageMap(),onChange:refreshHeroButton,name:()=>profiles.displayName(profiles.activeSlot())});
+      sheetContent.closest('.sheet').scrollTop=0;
     }
     document.addEventListener('willowmere-new-day',e=>{
       if(!sheetContent.contains(e.detail.row))return;
