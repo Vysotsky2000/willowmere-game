@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101616">
+  <title>The Bell Beneath the Well · Willowmere</title>
+  <link rel="stylesheet" href="./world.css">
+  <link rel="stylesheet" href="./combat.css">
+  <link rel="stylesheet" href="./counterweight.css">
+  <script defer src="/profile-saves.js"></script>
+  <script defer src="/assets/willowmere-inventory.js?v=bell-well1"></script>
+  <script defer src="/assets/hero-appearance-v2.js"></script>
+  <script defer src="/village-campaign.js?v=bell-well1"></script>
+  <script defer src="/indoor-geometry.js"></script>
+  <script defer src="/indoor-joystick.js"></script>
+  <script defer src="/badges/six-win.js"></script>
+  <script defer src="/combat/legacy-encounters.js"></script>
+  <script defer src="/combat/rat-pack.js"></script>
+  <script defer src="./combat.js"></script>
+  <script defer src="./counterweight.js"></script>
+  <script defer src="./chapter.js"></script>
+  <script defer src="./layout.js"></script>
+  <script defer src="./world.js"></script>
+</head>
+<body>
+  <main id="east-world">
+    <header class="east-heading">
+      <h1 id="east-name">East Village</h1>
+      <p id="east-objective" role="status" aria-label="Current objective"></p>
+    </header>
+    <div id="east-view">
+      <canvas id="east-scene" tabindex="0" aria-label="Walk by tapping the ground, dragging the joystick, or using the arrow keys."></canvas>
+      <nav id="east-places" aria-label="Places in view"></nav>
+      <aside id="east-speech" hidden>
+        <img id="east-memory" alt="" hidden>
+        <span id="east-line" role="status"></span>
+        <button id="east-hush" type="button" aria-label="Close speech">×</button>
+      </aside>
+      <button id="east-retry" type="button" hidden>Retry painting</button>
+    </div>
+    <footer class="east-hands">
+      <div id="east-stick" class="wm-joystick" tabindex="0" role="group" aria-label="Drag joystick to walk">
+        <div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span>
+      </div>
+      <div class="east-actions">
+        <button type="button" id="east-interact" hidden></button>
+        <button type="button" id="east-leave">Return to the bridge</button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
