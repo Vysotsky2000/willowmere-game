@@ -76,7 +76,9 @@ test('Alden follows the saved chapter and the next unfinished interaction in eac
   save.inventory.millRootToken = true;
   expectNext('Old Mill', /rubbing under the waterwheel/);
   save.story.sluiceWardenDefeated = true;
-  expectNext('Chapter complete', /lamp is warm again/);
+  expectNext('East Village', /roots are carrying daylight/);
+  save.story.eastSunriseFreed = true;
+  expectNext('Chapter complete', /Third Arch/);
 });
 
 test('old saves with grandfathered access and an unfinished earlier chapter keep the real objective', () => {

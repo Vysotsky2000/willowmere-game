@@ -53,7 +53,7 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
             'rubbing': 'Next: Garrick’s Cottage. Open Village Map.',
             'rubbing-earned': 'Next: Old Mill. Open Village Map.',
             'old-compass': 'Next: Old Mill. Open Village Map.',
-            'defeated': 'Open Village Map to choose a visit.',
+            'defeated': 'Village Map → East Village.',
         }
         expected = f'Next: {title}. Open Village Map.' if title else mill_copy.get(mill, MOVEMENT)
         expect(hint).to_have_text(MOVEMENT if baseline else expected)
@@ -64,8 +64,8 @@ def play(browser, base, width, height, completed, title, baseline, mill=None):
             if mill == 'rubbing':
                 expect(objective).to_contain_text('Collect the Old Mill rubbing')
             elif mill == 'defeated':
-                expect(objective).to_contain_text('Chapter complete')
-                expect(objective.get_by_role('button', name='Visit Garrick’s Cottage')).to_be_visible()
+                expect(objective).to_contain_text('The roots are carrying daylight into East Village.')
+                expect(objective.get_by_role('button', name='Follow road to East Village')).to_be_visible()
             else:
                 expect(objective.get_by_role('button', name='Follow road to the Old Mill')).to_be_visible()
             page.locator('#sheet-close').tap()

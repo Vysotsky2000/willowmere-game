@@ -130,7 +130,7 @@
     if(root.WillowmereSixWin?.gameMode(root.location.search))streak=root.WillowmereSixWin.record(save,'sluice-warden',1);
     storage.setItem(key,JSON.stringify(save));
 
-    line='The water tore the roots loose. The light they took is back in Garrick’s gate lamp.';
+    line='The water tore the roots loose. Garrick’s lamp burns again. The roots are carrying daylight into East Village.';
     saved=true;
    }catch{line='The duel is over. This browser could not save the win.';}
   }else line=result==='already'?'Garrick’s gate lamp still burns. No new rewards.':'Practice victory. No rewards in Test Kit mode.';

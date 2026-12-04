@@ -13,7 +13,8 @@
     {id:'forestCottage',name:'Bellkeeper’s Cottage',complete:'cottageComplete',lead:'Free Ilya at the Bellkeeper’s Cottage. He saw the lights go out.',outcome:'Ilya has his name back. He saw the alchemist following a root under a dark lamp.',gate:'Finish Torren’s Missing Buckles quest at the Worn Shield.'},
     {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Find the root the Alchemist saw at his Workshop.',outcome:'The Alchemist traced a root from his dark lamp to Garrick’s wall.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
     {id:'gardenRoots',name:'Garrick’s Cottage',complete:'gardenRootsComplete',lead:'Follow the root under Garrick’s Cottage to find where the light goes.',outcome:'Stolen light ran along a root toward the Old Mill’s waterwheel.',gate:'Recover the Garden Survey Sketch from the Alchemist’s Workshop.'},
-    {id:'mill',name:'Old Mill',complete:'sluiceWardenDefeated',lead:'Go beneath the Old Mill to free the stolen light.',outcome:'The mill roots held the garden’s light. You opened the watergate. Water tore the roots loose. Garrick’s lamp burns again.',gate:'Take the Old Mill rubbing from the copper ring beneath Garrick’s Cottage.'}
+    {id:'mill',name:'Old Mill',complete:'sluiceWardenDefeated',lead:'Go beneath the Old Mill to free the stolen light.',outcome:'The mill roots held the garden’s light. You opened the watergate. Water tore the roots loose. Garrick’s lamp burns again.',gate:'Take the Old Mill rubbing from the copper ring beneath Garrick’s Cottage.'},
+    {id:'eastVillage',name:'East Village',complete:'eastSunriseFreed',lead:'The roots are carrying daylight into East Village.',outcome:'One piece of sunrise is free. The sounding plate marks the Third Arch beneath the Lower Cistern.',gate:'Open the watergate beneath the Old Mill.'}
   ].map(Object.freeze));
   const savedAccess={
     healer:['healerDoorOpen','healerRescued'],
@@ -23,7 +24,8 @@
     forestCottage:['cottageVisited','cottageJournalRead','cottageClockSet','cottageMirrorHeard','cottageBellTuned','cottageShadeDefeated','cottageComplete'],
     alchemistWorkshop:['alchemistWorkshopComplete'],
     gardenRoots:['gardenRootsComplete'],
-    mill:['sluiceWardenDefeated']
+    mill:['sluiceWardenDefeated'],
+    eastVillage:[]
   };
   const chapter=id=>chapters.find(c=>c.id===id);
   const grandfathered=(story,id)=>savedAccess[id].some(flag=>!!story[flag]);
@@ -38,7 +40,7 @@
     if(!chapter(id))return false;
     const story=save?.story||{};
     if(grandfathered(story,id))return true;
-    return (id==='library'||id==='forestCottage'||id==='alchemistWorkshop'||id==='gardenRoots'||id==='mill')&&chapterReady(save,id);
+    return (id==='library'||id==='forestCottage'||id==='alchemistWorkshop'||id==='gardenRoots'||id==='mill'||id==='eastVillage')&&chapterReady(save,id);
   }
   function healerLock(save){
     if(canEnter(save,'healer'))return 'open';
@@ -94,24 +96,38 @@
     if(inPursuit)return 'Follow the alchemist’s trail inside the workshop.';
     return 'Enter the violet glass room on the right.';
   }
+  function eastObjective(save,room){
+    const s=save?.story||{};
+    if(s.eastSunriseFreed)return 'Chapter complete · Your sounding plate marks the Third Arch of the Lower Cistern.';
+    if(s.eastGuardianDefeated)return 'Free the sunrise caught in the roots.';
+    if(s.eastGrateRaised)return room==='depth'?'Follow the roots to the bell guardian.':'Descend the well. Find what the roots are feeding.';
+    if(s.eastBellHeard)return 'Raise the grate with Oren’s counterweights.';
+    if(s.eastBakeryLit)return room==='well'?'Draw up Oren’s bucket. Listen below.':'Go to Oren’s well house. The oven root runs there.';
+    if(s.eastBrinaHeard)return 'Smother the Oven Briar to save Brina’s light.';
+    if(room==='bakery')return 'Talk to Brina beside the oven.';
+    if(room||s.eastVisited)return 'Find Brina’s bakery. Its window has gone dark.';
+    return chapter('eastVillage').lead;
+  }
   function describe(save){
     const story=save?.story||{};
-    const finished=!!story.sluiceWardenDefeated;
+    const millWon=!!story.sluiceWardenDefeated;
     // Some older heroes solved the room before its handoff item existed.
-    // Send them back only for the item they can collect. A mill victory
-    // remains the end even when an old hero lacks an earlier chapter flag.
-    let next=finished?null:chapters.find(c=>!story[c.complete])?.id;
+    // The original mill ending takes precedence over missing earlier flags.
+    let next=millWon?(story.eastSunriseFreed?null:'eastVillage'):chapters.find(c=>!story[c.complete])?.id;
     if(next==='gardenRoots'&&!chapterReady(save,'gardenRoots'))next='alchemistWorkshop';
     if(next==='mill'&&!chapterReady(save,'mill'))next='gardenRoots';
     const current=chapter(next);
-    let objective=current?.lead||'Old Mill · Chapter complete';
+    let objective=next==='eastVillage'?eastObjective(save):current?.lead||'The Bell Beneath the Well · Chapter complete';
     if(next==='library'&&story.libraryPageRead)objective='Follow the silver trail through the House of Books.';
     if(next==='shop'&&story.outfitterQuest)objective='Mend the gear at the Worn Shield so Torren’s neighbours can wear it.';
     if(next==='forestCottage'&&story.cottageShadeDefeated)objective='Ask Ilya at the Bellkeeper’s Cottage about the lost light.';
     if(next==='alchemistWorkshop'&&story.alchemistWorkshopComplete)objective='Collect the survey sketch at the Alchemist’s Workshop.';
     if(next==='gardenRoots'&&story.gardenRootsComplete)objective='Collect the Old Mill rubbing at Garrick’s Cottage.';
-    const previous=current?chapters[chapters.indexOf(current)-1]:chapter('mill');
+    const previous=current?chapters[chapters.indexOf(current)-1]:chapter('eastVillage');
     let discovery=previous?.outcome||'Shadows have trapped the healer behind his door.';
+    if(next==='eastVillage'&&story.eastBakeryLit)discovery='Brina’s oven lights the bakery again. Its roots led to the dry well.';
+    if(next==='eastVillage'&&story.eastBellHeard)discovery='The bucket came up dry. A bell answered from under the grate.';
+    if(next==='eastVillage'&&story.eastGuardianDefeated)discovery='The guardian has fallen. A sliver of dawn shines between its roots.';
     if(next==='tavern')discovery='Alden and Moth are safe. Mara’s last candle is going dark too.';
     if(next==='library')discovery='You saved Mara’s last candle. She saw the same silver trail in a book.';
     if(next==='library'&&story.libraryPageRead)discovery='The page explains the silver trail. A black root drank light from a burning lamp.';
@@ -126,10 +142,10 @@
     return {next,objective,discovery,purpose:'Find what is stealing Willowmere’s light—and stop it.',sisterLead:sisterLead(save),testKit:false,houses:chapters.map((c,i)=>{
       const enter=canEnter(save,c.id),ready=chapterReady(save,c.id),completed=!!story[c.complete],current=next===c.id;
       const status=completed?'Completed':enter?'Open':ready?(current?'Next':'Barred'):'Locked';
-      const lead=c.id==='alchemistWorkshop'?workshopLead(save):c.lead;
+      const lead=c.id==='alchemistWorkshop'?workshopLead(save):c.id==='eastVillage'?eastObjective(save):c.lead;
       const detail=completed?c.outcome:enter?lead:ready?details[c.id]:c.gate;
       return {...c,number:i+1,enter,ready,completed,current,status,detail};
     })};
   }
-  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,compassAvailable,keepSisterCompass,sisterLead,workshopLead,describe});
+  return Object.freeze({chapters,chapterReady,canEnter,healerLock,healerLockProgress,healerLockResult,settleHealerAmbush,HEALER_AMBUSH_FOE,compassAvailable,keepSisterCompass,sisterLead,workshopLead,eastObjective,describe});
 });

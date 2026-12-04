@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:#101616;color:#f5ead2;font:16px/1.35 Georgia,"Times New Roman",serif}
+.east-hands button,#east-retry,#east-hush,#east-places button{font:650 13px/1.25 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline-offset:2px}
+#east-world{height:100dvh;position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;background:radial-gradient(ellipse at 42% 60%,#29332e,#111819 75%)}
+.east-heading{min-height:84px;position:relative;z-index:2;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #a491655e;background:linear-gradient(100deg,#182324,#101b1d 75%);box-shadow:0 2px 9px #0006}
+.east-heading h1{font-size:clamp(23px,6.3vw,31px);line-height:1.04;font-weight:500;letter-spacing:.01em;color:#f0dcad;margin:0 0 5px}
+#east-objective{margin:0;max-width:65ch;color:#f4ead7;font:14px/1.35 system-ui,sans-serif}
+#east-view{min-height:0;position:relative;isolation:isolate;overflow:hidden;background:#131918}
+#east-scene,#east-places{position:absolute;inset:0;width:100%;height:100%}
+#east-scene{touch-action:none}
+#east-places{pointer-events:none}
+#east-places button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;color:#f9edc9;border:none;background:transparent;min-height:44px;min-width:44px;display:grid;place-items:end center;padding:0 0 7px;white-space:nowrap;filter:drop-shadow(0 1px 2px #15100b)}
+#east-places button span{padding:3px 6px;border-radius:4px;background:#17201fe8;border:1px solid #a58c62bd;max-width:136px;white-space:normal;text-align:center;line-height:1.18}
+#east-places button::after{content:"";position:absolute;bottom:2px;width:5px;height:5px;transform:rotate(45deg);background:#d6bb84}
+#east-places button[hidden],#east-world [hidden]{display:none}
+#east-speech{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 14px);width:max-content;padding:8px 26px 8px 10px;border-radius:10px 11px 11px 2px;border:1px solid #d5bd85;background:#ede2c7;color:#251f1a;box-shadow:0 2px 14px #0009;pointer-events:none;font-size:15px;line-height:1.25}
+#east-line{max-width:200px}
+#east-memory{width:63px;height:72px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1px #776646}
+#east-hush{position:absolute;right:0;top:0;width:31px;height:34px;background:transparent;border:0;color:#453f35;pointer-events:auto;font-size:18px}
+#east-retry{position:absolute;top:45%;left:50%;transform:translateX(-50%);background:#1d2c2d;color:#f1ddac;border:1px solid #c0a472;border-radius:8px;padding:12px}
+.east-hands{z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px max(14px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border-top:1px solid #88826166;background:linear-gradient(140deg,#1d2726,#10191b 70%);box-shadow:0 -4px 12px #0003}
+.east-hands #east-stick{width:84px;height:84px;min-width:84px;min-height:84px}
+#east-stick .wm-joystick-knob{width:35px;height:35px;font-size:16px}#east-stick::before{inset:14px}
+.east-actions{display:grid;justify-items:end;gap:4px}
+.east-actions button{min-height:42px;width:max-content;max-width:min(58vw,230px);padding:7px 12px;line-height:1.2;color:#fff0ce;background:linear-gradient(160deg,#63513a,#30352e);border:1px solid #bfa475;border-radius:6px}
+.east-actions #east-leave{min-height:36px;color:#ddd5bf;background:#172021;border-color:#716e5b;font-weight:500}
+@media(min-width:650px){.east-heading,.east-hands{padding-inline:max(20px,calc((100vw - 1060px)/2))}}
+@media(max-height:700px){.east-heading{min-height:70px;padding-block:7px}.east-hands{padding-block:5px}.east-hands #east-stick{width:75px;height:75px;min-width:75px;min-height:75px}#east-objective{font-size:13px}}

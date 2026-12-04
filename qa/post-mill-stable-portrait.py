@@ -108,9 +108,12 @@ def check(browser, base, width, height, variant):
     if early_tap:
         page.route(painting, lambda route: held.append(route))
     page.goto(base + '/village-2d/', wait_until='domcontentloaded', timeout=65000)
+    if early_tap:
+        expect(page.locator('#story-objective')).to_have_text('The roots are carrying daylight into East Village.')
+        assert held and page.locator('#world').get_attribute('data-ready-ms') is None
     if variant in ('new', 'started', 'trained') and not early_tap:
         hint = page.locator('#message')
-        expected = 'Open Village Map to choose a visit.'
+        expected = 'Village Map → East Village.'
         expect(hint).to_have_text(expected)
         assert hint.bounding_box()['height'] <= 43
         if variant == 'started':
@@ -124,9 +127,9 @@ def check(browser, base, width, height, variant):
     expect(stable).to_contain_text('Optional')
     expect(objective.locator('[data-sheet-action="west-stable"]')).to_have_count(0)
     if variant in ('new', 'started', 'old-mill-only', 'trained'):
-        expect(objective).to_contain_text('Chapter complete')
+        expect(objective).to_contain_text('The roots are carrying daylight into East Village.')
         expect(objective).to_contain_text('Garrick’s lamp')
-        expect(objective.get_by_role('button', name='Visit Garrick’s Cottage')).to_be_visible()
+        expect(objective.get_by_role('button', name='Follow road to East Village')).to_be_visible()
         expect(stable).to_have_text('Follow road to West Stable · Optional')
     elif variant == 'unfinished':
         expect(objective).to_contain_text('Garrick’s Cottage')

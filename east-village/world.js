@@ -1,0 +1,461 @@
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const scene = byId('east-scene'), ctx = scene.getContext('2d',{alpha:false});
+  const view = byId('east-view'), places = byId('east-places'), interact = byId('east-interact');
+  const speech = byId('east-speech'), line = byId('east-line'), memory = byId('east-memory');
+  const {rooms,names,exits} = window.WillowmereEastLayout;
+  const inside = window.WillowmereIndoorGeometry.inside;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (n,low,high) => Math.min(high,Math.max(low,n));
+  const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+  const hero = {x:0,y:0,face:'up'}, camera = {left:0,top:0,scale:1};
+  const images = new Map(), held = new Set(), buttons = new Map();
+  const fallback = new Image(); fallback.src='/assets/hero-walk-painterly-v1.webp';
+  const keys = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+  let chapter,room,layout,background,floor,targets=[],width=1000,height=667,route=[],destination=null;
+  let story={},near=null,actor=null,speaker=null,last=0,dirty=false;
+  let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
+  let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sunriseClock=-Infinity;
+  const point = (x,y) => ({x:width*x/100,y:height*y/100});
+  function image(name,retry=false) {
+    if(!images.has(name)||retry) {
+      const img = new Image();
+      img.decoding='async'; img.src='./art/'+name+'.svg'+(retry?'?retry='+Date.now():'');
+      images.set(name,img);
+    }
+    return images.get(name);
+  }
+  function stop(){
+    route=[];destination=null;held.clear();joystick?.reset();
+  }
+  function persist(){
+    if(ready&&dirty&&chapter.active()){chapter.remember(room,hero.x,hero.y);dirty=false;}
+  }
+  function hush(){speech.hidden=true;speaker=null;}
+  function speak(text,art){
+    if(!text)return;
+    line.textContent=text;memory.hidden=!art;
+    if(art){memory.src=art;memory.alt='Painted memory';}else memory.removeAttribute('src');
+    speaker=actor&&['brina','oren','oven','bucket','weights'].includes(lastPlace)?actor:null;
+    speech.hidden=false;positionSpeech();
+  }
+  let lastPlace=null;
+  function refresh(){
+    if(!chapter)return;
+    const latest=chapter.read()?.story||{};
+    if(ready&&room==='well'&&latest.eastGrateRaised&&!story.eastGrateRaised)grateClock=performance.now();
+    if(ready&&room==='depth'&&latest.eastSunriseFreed&&!story.eastSunriseFreed)sunriseClock=performance.now();
+    story={...latest};
+    byId('east-objective').textContent=chapter.objective(room)||'';
+    if(ready) updateTargets();
+  }
+  function suspend(value){
+    paused=Boolean(value);
+    if(paused){stop();persist();hush();return;}
+    if(resumePath?.room===room&&ready){
+      const target=targets.find(t=>t.id===resumePath.id);
+      if(target&&label(target.id))go(target,target.id);
+    }
+    resumePath=null;
+  }
+  function moveToRoom(id,entry){
+    if(!rooms[id] || (id==='depth'&&!chapter.read()?.story?.eastGrateRaised))return;
+    if(!chapter.active()){location.replace('/village-2d/');return;}
+    persist();stop();hush();ready=false;
+    const generation=++roomVersion;
+    room=id;layout=rooms[id];actor=null;chapter.setRoom(id);
+    if(id==='well'){image('dry-bucket');image('well-grate');}
+    byId('east-name').textContent=layout.title;
+    byId('east-leave').textContent=id==='street'?'Return to the bridge':id==='depth'?'Climb to the well house':'Step outside';
+    byId('east-retry').hidden=true;interact.hidden=true;places.replaceChildren();buttons.clear();
+    scene.dataset.room=id;delete scene.dataset.hero;
+    refresh();
+    function load(retry) {
+      const img=image(layout.art,retry);
+      function start(){
+        if(generation!==roomVersion)return;
+        background=img;width=1000;height=width*img.naturalHeight/img.naturalWidth;
+        floor=layout.floor.map(([x,y])=>[width*x/100,height*y/100]);
+        targets=Object.entries(layout.places).map(([id,[x,y,tx,ty]])=>({id,...point(x,y),anchor:point(tx,ty)}));
+        const spot=typeof entry==='string'?targets.find(t=>t.id===entry):entry;
+        const spawn=spot&&walkable(spot.x,spot.y)?spot:point(...layout.spawn);
+        Object.assign(hero,{x:spawn.x,y:spawn.y,face:'up'});
+        actor=layout.npc?{...point(layout.npc.x,layout.npc.y),goal:point(layout.npc.x,layout.npc.y),distance:0,art:image(layout.npc.id+'-standing')}:null;
+        ready=true;dirty=true;entryClock=performance.now();lastPlace=null;
+        setupPlaces();resize();followCamera();persist();refresh();
+      }
+      if(img.complete&&img.naturalWidth) start();
+      else {
+        const failed=()=>{if(generation===roomVersion)byId('east-retry').hidden=false;};
+        img.onload=start;img.onerror=failed;
+        if(img.complete&&!img.naturalWidth)failed();
+      }
+    }
+    byId('east-retry').onclick=()=>{byId('east-retry').hidden=true;load(true);};
+    load(false);
+  }
+  function walkable(x,y){
+    return Number.isFinite(x)&&Number.isFinite(y)&&inside(floor,x,y)&&
+      (!actor||((x-actor.x)/12)**2+((y-actor.y)/6)**2>1)&&
+      !(layout.obstacles||[]).some(poly=>inside(poly,x*100/width,y*100/height));
+  }
+  function clear(a,b){
+    const steps=Math.max(1,Math.ceil(dist(a,b)/5));
+    for(let i=1;i<=steps;i++)if(!walkable(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps))return false;
+    return true;
+  }
+  // Direct sight handles most hand-picked destinations. At a corner, use
+  // validated grid links and then remove redundant turns along visible floor.
+  function pathTo(target){
+    if(!walkable(target.x,target.y))return [];
+    if(clear(hero,target))return [target];
+    const step=16,cols=Math.ceil(width/step),rows=Math.ceil(height/step),count=cols*rows;
+    const at=i=>({x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step});
+    function nearest(p){
+      let best=-1,length=Infinity;
+      const col=Math.floor(p.x/step),row=Math.floor(p.y/step);
+      for(let y=Math.max(0,row-2);y<=Math.min(rows-1,row+2);y++)
+        for(let x=Math.max(0,col-2);x<=Math.min(cols-1,col+2);x++){
+          const n=y*cols+x,node=at(n),d=dist(node,p);
+          if(d<length && clear(p,node)){best=n;length=d;}
+        }
+      return best;
+    }
+    const start=nearest(hero),goal=nearest(target);
+    if(start<0||goal<0)return [];
+    const queue=[start],prev=new Int32Array(count);prev.fill(-2);prev[start]=-1;
+    for(let i=0;i<queue.length&&prev[goal]===-2;i++){
+      const n=queue[i],from=at(n);
+      for(const next of [n-1,n+1,n-cols,n+cols]){
+        if(next<0||next>=count||prev[next]!==-2||Math.abs(n%cols-next%cols)>1||!clear(from,at(next)))continue;
+        prev[next]=n;queue.push(next);
+      }
+    }
+    if(prev[goal]===-2)return [];
+    const vertices=[target];for(let n=goal;n!==-1;n=prev[n])vertices.push(at(n));
+    vertices.reverse();
+    const result=[];let from=hero;
+    for(let i=0;i<vertices.length;){
+      let j=vertices.length-1;while(j>i&&!clear(from,vertices[j]))j--;
+      result.push(vertices[j]);from=vertices[j];i=j+1;
+    }
+    return result;
+  }
+  function label(id){
+    if(id==='exit')return exits[room];
+    if(room==='street'&&(id==='bakery'||id==='well'))return names[id];
+    if(id==='down')return story.eastGrateRaised?'Descend the well':null;
+    return chapter.label(id);
+  }
+  function setupPlaces(){
+    for(const t of targets){
+      const b=document.createElement('button'),text=document.createElement('span');
+      b.type='button';b.dataset.place=t.id;b.append(text);places.append(b);buttons.set(t.id,b);
+      b.addEventListener('click',()=>{if(free()&&label(t.id))go(t,t.id);});
+    }
+  }
+  function updateTargets(){
+    for(const t of targets) {
+      t.label=label(t.id);
+      const b=buttons.get(t.id);
+      if(!b)continue;
+      let caption=names[t.id];
+      if(t.id==='exit')caption=exits[room];
+      if(t.id==='bucket'&&!story.eastBellHeard)caption='Well bucket';
+      if(t.id==='sunrise'&&story.eastSunriseFreed)caption='Sounding plate';
+      b.firstChild.textContent=caption;
+      b.setAttribute('aria-label',t.label||names[t.id]||exits[room]);
+    }
+  }
+  function go(p,id){
+    const path=pathTo(p);
+    if(!path.length)return;
+    stop();route=path;destination=id||null;hush();
+  }
+  function leave(){
+    if(!chapter.active()){location.replace('/village-2d/');return;}
+    if(room==='street'){persist();chapter.setRoom('street');location.assign('/village-2d/');}
+    else if(room==='depth')moveToRoom('well','down');
+    else moveToRoom('street',room);
+  }
+  function use(id){
+    if(!ready||!chapter.active()||!label(id))return;
+    stop();persist();lastPlace=id;
+    if(id==='exit'){leave();return;}
+    if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id);return;}
+    if(id==='down'){moveToRoom('depth');return;}
+    if(actor&&(id==='brina'||id==='oren'))actor.goal=point(layout.npc.toX,layout.npc.toY);
+    if(id==='bucket')bucketClock=performance.now();
+    chapter.action(id);refresh();
+  }
+  const screen=p=>({x:(p.x-camera.left)*camera.scale,y:(p.y-camera.top)*camera.scale});
+  function positionSpeech(){
+    if(speech.hidden||!ready)return;
+    const tracked=speaker||hero,pos=screen(tracked);
+    const head=(speaker?layout.npc.height:heroHeight())*camera.scale;
+    const x=clamp(pos.x-speech.offsetWidth*.30,6,view.clientWidth-speech.offsetWidth-6);
+    let y=pos.y-head-speech.offsetHeight-8;
+    if(y<5)y=Math.min(pos.y+8,view.clientHeight-speech.offsetHeight-6);
+    speech.style.left=x+'px';speech.style.top=clamp(y,5,view.clientHeight-speech.offsetHeight-6)+'px';
+  }
+  function resizing(){
+    const dpr=Math.min(devicePixelRatio||1,1.65),w=view.clientWidth,h=view.clientHeight;
+    const wPx=Math.round(w*dpr),hPx=Math.round(h*dpr);
+    if(scene.width!==wPx||scene.height!==hPx){scene.width=wPx;scene.height=hPx;}
+    return dpr;
+  }
+  let dpr=1;
+  function resize(){dpr=resizing();if(ready)followCamera();}
+  function followCamera(){
+    const sw=view.clientWidth,sh=view.clientHeight;
+    // Fill the stage. A player can pan across the entire painting by walking.
+    camera.scale=Math.max(sw/width,sh/height);
+    const visibleW=sw/camera.scale,visibleH=sh/camera.scale;
+    camera.left=clamp(hero.x-visibleW*.49,0,Math.max(0,width-visibleW));
+    camera.top=clamp(hero.y-visibleH*.70,0,Math.max(0,height-visibleH));
+    scene.dataset.camera=[camera.left.toFixed(1),camera.top.toFixed(1),camera.scale.toFixed(4)].join(',');
+  }
+  function free(){return ready&&!paused&&!document.querySelector('dialog[open]')&&!document.hidden;}
+  function heroHeight(){return layout.size*(room==='street'?.60+.68*hero.y/height:.74+.35*hero.y/height);}
+  function step(dt){
+    if(!free()){if(!previousDialog){stop();persist();}previousDialog=true;return;}
+    previousDialog=false;
+    let dx=joystick.x,dy=joystick.y;
+    for(const key of held){dx+=keys[key][0];dy+=keys[key][1];}
+    let length=Math.hypot(dx,dy),amount=0;
+    const speed=(room==='street'?180:164)*dt;
+    if(length){route=[];destination=null;amount=speed*Math.min(1,length);}
+    else if(route.length){
+      const to=route[0];dx=to.x-hero.x;dy=to.y-hero.y;length=Math.hypot(dx,dy);
+      amount=Math.min(length,speed);
+    }
+    if(amount>.01){
+      const old={x:hero.x,y:hero.y};
+      const next={x:old.x+dx*amount/length,y:old.y+dy*amount/length};
+      if(clear(hero,next))Object.assign(hero,next);
+      else if(clear(hero,{x:next.x,y:old.y}))hero.x=next.x;
+      else if(clear(hero,{x:old.x,y:next.y}))hero.y=next.y;
+      hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+      const moved=dist(hero,old);
+      if(moved>0){
+        dirty=true;
+        if(room==='street'&&speech.hidden&&targets.every(t=>dist(t,hero)>45)){
+          // A fight interrupts travel in the lane. Continue the walk to the
+          // chosen door after either fighting or backing away.
+          if(destination)resumePath={id:destination,room};
+          if(chapter.step(moved,room))return;
+          resumePath=null;
+        }
+      }
+      else if(route.length){route=[];destination=null;}
+    }
+    if(route.length&&dist(hero,route[0])<.2)route.shift();
+    if(!route.length&&destination){const id=destination;destination=null;use(id);return;}
+    if(!amount)persist();
+    if(actor){
+      const remaining=dist(actor,actor.goal),pace=Math.min(remaining,dt*42);
+      if(remaining>1){
+        actor.x+=(actor.goal.x-actor.x)*pace/remaining;actor.y+=(actor.goal.y-actor.y)*pace/remaining;
+        actor.distance+=pace;
+      }
+    }
+  }
+  function updatePrompts(){
+    const sw=view.clientWidth,sh=view.clientHeight,visible=free(),feet=screen(hero);
+    const head=feet.y-heroHeight()*camera.scale;
+    let closest=null,best=room==='street'?48:65;
+    for(const t of targets){
+      if(actor && t.id===layout.npc.id){
+        // Keep both the conversation and the touch target with the speaker.
+        t.anchor={x:actor.x,y:actor.y-5};
+        t.x=actor.x;t.y=actor.y+29;
+      }
+      const b=buttons.get(t.id),d=dist(t,hero),p=screen(t.anchor);
+      if(t.label&&d<best){best=d;closest=t;}
+      // Hidden places still remain discoverable by approaching their true door.
+      const canShow=visible&&t.label&&p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
+      b.hidden=!canShow;
+      if(canShow){
+        const half=b.offsetWidth/2;
+        const overFace=Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
+        const left=Math.round(clamp(p.x,half+2,sw-half-2))+'px';
+        const top=Math.round(overFace?Math.max(28,head-5):p.y)+'px';
+        if(b.style.left!==left)b.style.left=left;
+        if(b.style.top!==top)b.style.top=top;
+      }
+    }
+    near=closest;
+    interact.hidden=!visible||!near;
+    if(near&&interact.textContent!==near.label)interact.textContent=near.label;
+  }
+  function glow(x,y,r,colour,power){
+    if(power<=0)return;
+    ctx.save();ctx.globalCompositeOperation='screen';
+    const light=ctx.createRadialGradient(x,y,0,x,y,r);
+    light.addColorStop(0,'rgba('+colour+','+power+')');
+    light.addColorStop(.38,'rgba('+colour+','+power*.43+')');light.addColorStop(1,'rgba('+colour+',0)');
+    ctx.fillStyle=light;ctx.fillRect(x-r,y-r,2*r,2*r);ctx.restore();
+  }
+  function pulse(phase){
+    const path=layout.root.map(pair=>point(...pair)),travel=clamp(phase,0,1)*(path.length-1);
+    const i=Math.min(path.length-2,Math.floor(travel)),t=travel-i,a=path[i],b=path[i+1];
+    const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+    glow(x,y,19,'247,155,47',.8);
+    ctx.save();ctx.strokeStyle='#e6ac55';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.beginPath();
+    ctx.moveTo(x-(b.x-a.x)*.09,y-(b.y-a.y)*.09);ctx.lineTo(x,y);ctx.stroke();ctx.restore();
+  }
+  function wellRig(now){
+    const bucket=image('dry-bucket'),grate=image('well-grate');
+    const lift=story.eastGrateRaised?(reduced.matches?1:clamp((now-grateClock)/1100,0,1)):0;
+    const raised=story.eastBellHeard?(reduced.matches?1:clamp((now-bucketClock)/1250,0,1)):0;
+    const mouth=point(63.7,32.8),bucketAt=point(64,45-15.5*raised),winch=point(64,9.1);
+    const bucketW=width*.051*raised+width*.005*(1-raised),bucketH=bucketW*1.05,top=bucketAt.y-bucketH*.5;
+    const grateW=width*.262,grateH=height*.18,hingeY=mouth.y-grateH*.49;
+    function drawGrate(){
+      if(!grate.naturalWidth)return;
+      ctx.save();ctx.translate(mouth.x,hingeY);
+      // The bolted hinge remains fixed to the back lip while the front
+      // edge swings up. All visible bars come from its transparent painting.
+      ctx.scale(1,1-2.05*lift);ctx.drawImage(grate,-grateW/2,0,grateW,grateH);ctx.restore();
+    }
+    function drawBucket(){
+      ctx.save();
+      // The brick front rim hides a bucket below it. Only the moving prop is
+      // clipped; the well painting itself never becomes a foreground layer.
+      ctx.beginPath();ctx.rect(0,0,width,height*.409);ctx.clip();
+      const junction={x:bucketAt.x,y:top-bucketH*.78};
+      function cord(weight,color){
+        ctx.strokeStyle=color;ctx.lineWidth=weight;ctx.beginPath();
+        ctx.moveTo(winch.x,winch.y);ctx.lineTo(junction.x,junction.y);
+        ctx.lineTo(bucketAt.x-bucketW*.36,top+bucketH*.08);
+        ctx.moveTo(junction.x,junction.y);ctx.lineTo(bucketAt.x+bucketW*.36,top+bucketH*.08);ctx.stroke();
+      }
+      cord(2.9,'#3b3124');cord(1.2,'#947653');
+      if(bucket.naturalWidth)ctx.drawImage(bucket,bucketAt.x-bucketW/2,top,bucketW,bucketH);
+      ctx.restore();
+    }
+    if(raised>.56){drawGrate();drawBucket();}else{drawBucket();drawGrate();}
+  }
+  function freeSunrise(now){
+    const start=point(...layout.lamp),shaft=point(5.1,3.8);
+    const progress=reduced.matches?1:clamp((now-sunriseClock)/2400,0,1);
+    const bend=point(55,8);
+    const u=1-progress;
+    const front={x:u*u*start.x+2*u*progress*bend.x+progress*progress*shaft.x,
+      y:u*u*start.y+2*u*progress*bend.y+progress*progress*shaft.y};
+    // Daylight crosses the vault towards the ladder and stays caught on the
+    // damp stone by the shaft. Its reflection remains legible on a still frame.
+    ctx.save();ctx.globalCompositeOperation='screen';
+    const sun=ctx.createLinearGradient(shaft.x,shaft.y,start.x,start.y);
+    sun.addColorStop(0,'rgba(255,215,132,.72)');sun.addColorStop(.4,'rgba(240,175,74,.38)');sun.addColorStop(1,'rgba(233,143,45,.11)');
+    ctx.globalAlpha=.35+progress*.5;ctx.fillStyle=sun;ctx.beginPath();
+    const mid={x:start.x+(bend.x-start.x)*progress,y:start.y+(bend.y-start.y)*progress};
+    ctx.moveTo(start.x,start.y);ctx.quadraticCurveTo(mid.x,mid.y,front.x,front.y);
+    ctx.lineTo(front.x,front.y+11*progress);ctx.quadraticCurveTo(mid.x,mid.y+8*progress,start.x,start.y+1);ctx.fill();
+    ctx.restore();glow(front.x,front.y,progress===1?98:47,'255,199,92',.68);
+    if(progress<1){
+      glow(start.x,start.y,115*(1-progress)+22,'255,202,105',.76*(1-progress));
+    }
+  }
+  function atmosphere(now){
+    const t=reduced.matches?0.76:(Math.max(0,now-entryClock)%8200)/8200;
+    if(room==='street'){
+      const at=point(...layout.lamp);
+      if(!story.eastBakeryLit){
+        const travelling=Math.min(t/.72,1);
+        pulse(reduced.matches?.72:travelling);
+        const dim=reduced.matches?.55:clamp((t-.52)*7,0,1)*clamp((1-t)*9,0,1);
+        if(layout.window){
+          ctx.save();ctx.beginPath();layout.window.map(pair=>point(...pair)).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+          ctx.closePath();ctx.fillStyle='rgba(8,15,17,'+dim*.92+')';ctx.fill();ctx.restore();
+        }
+        glow(at.x,at.y,44,'246,174,75',.48*(1-dim));
+      }else glow(at.x,at.y,81,'255,166,63',.70);
+      if(story.eastGrateRaised&&layout.wellLight){
+        const p=point(...layout.wellLight);glow(p.x,p.y,51,'221,183,103',.4);
+      }
+    }else if(room==='bakery'){
+      const at=point(...layout.lamp),flicker=reduced.matches?1:.94+.06*Math.sin(now*.012);
+      if(!story.eastBakeryLit){
+        // The small flame keeps its colour as the pool it casts shrinks.
+        // On a still frame the room remains cold and the root shines.
+        const reach=reduced.matches?39:28+122*(1-t)*(1-t);
+        const shade=ctx.createRadialGradient(at.x,at.y,8,at.x,at.y,reach+67);
+        shade.addColorStop(0,'rgba(9,15,20,0)');shade.addColorStop(.55,'rgba(10,18,24,.24)');shade.addColorStop(1,'rgba(8,17,25,.43)');
+        ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+        glow(at.x,at.y,reach,'237,147,72',.43);
+      }
+      glow(at.x,at.y,story.eastBakeryLit?177:22,'255,146,52',(story.eastBakeryLit?.85:.58)*flicker);
+      if(!story.eastBakeryLit)pulse(t);
+    }else if(room==='well'){
+      wellRig(now);if(!story.eastBellHeard)return;
+      const at=point(...layout.lip);glow(at.x,at.y,story.eastGrateRaised?54:24,'246,176,77',.23);
+      if(t<.42||reduced.matches){ctx.save();ctx.strokeStyle='rgba(220,192,132,.48)';ctx.lineWidth=1.5;ctx.beginPath();
+        ctx.ellipse(at.x,at.y,reduced.matches?22:8+t*80,reduced.matches?6:2+t*18,0,0,2*Math.PI);ctx.stroke();ctx.restore();}
+    }else if(room==='depth'){
+      const at=point(...layout.lamp);
+      glow(at.x,at.y,story.eastSunriseFreed?57:55,'255,172,54',story.eastSunriseFreed?.43:.51);
+      if(story.eastSunriseFreed)freeSunrise(now);
+      pulse(reduced.matches?.56:t);
+    }
+  }
+  function drawActor(){
+    if(!actor?.art?.naturalWidth)return;
+    const art=actor.art,h=layout.npc.height,w=h*art.naturalWidth/art.naturalHeight;
+    const walking=dist(actor,actor.goal)>1;
+    const rise=walking&&!reduced.matches?Math.abs(Math.sin(actor.distance*.09))*2:0;
+    window.WillowmereAppearance.floorContact(ctx,actor.x,actor.y,w*.36,.16,.28);
+    ctx.drawImage(art,actor.x-w/2,actor.y-h-rise,w,h);
+  }
+  function paint(now){
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#131918';ctx.fillRect(0,0,view.clientWidth,view.clientHeight);
+    if(!ready)return;
+    followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);
+    ctx.drawImage(background,0,0,width,height);atmosphere(now);
+    const h=heroHeight(),row=hero.face==='up'?2:hero.face==='down'?0:1;
+    const side={left:-.22,right:.22,up:.18,down:-.16}[hero.face];
+    glow(hero.x+h*side,hero.y-h*.85,h*.99,'251,163,72',room==='depth'?.43:.27);
+    if(actor&&actor.y<=hero.y)drawActor();
+    window.WillowmereAppearance.draw(ctx,{...hero,frame:window.WillowmereAppearance.walkFrame(hero,h),row,height:h,fallback,grounded:true});
+    if(actor&&actor.y>hero.y)drawActor();
+    scene.dataset.hero=[hero.x.toFixed(1),hero.y.toFixed(1)].join(',');
+    updatePrompts();if(!speech.hidden)positionSpeech();
+  }
+  function loop(now){
+    const dt=Math.min(.05,(now-last)/1000||0);last=now;
+    if(!document.hidden&&!paused&&!document.querySelector('dialog[open]')){
+      step(dt);if(!paused)paint(now);
+    }
+    requestAnimationFrame(loop);
+  }
+  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,refresh,suspend});
+  const saved=chapter.location();
+  if(!saved||!chapter.active()){location.replace('/village-2d/');return;}
+  joystick=window.WillowmereIndoorJoystick.attach(byId('east-stick'),(x,y)=>{if(x||y){route=[];destination=null;}});
+  interact.addEventListener('click',()=>{if(free()&&near)use(near.id);});
+  byId('east-leave').addEventListener('click',()=>{if(free())leave();});
+  byId('east-hush').addEventListener('click',hush);
+  addEventListener('keydown',e=>{
+    if(!free()||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(keys[e.key]){e.preventDefault();held.add(e.key);route=[];destination=null;}
+    if(e.key==='Escape'){hush();stop();}
+    if((e.key==='Enter'||e.key===' ')&&!e.target.closest?.('button')&&near){e.preventDefault();use(near.id);}
+  });
+  addEventListener('keyup',e=>held.delete(e.key));
+  addEventListener('pagehide',persist);
+  addEventListener('blur',()=>{stop();persist();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();persist();}});
+  document.addEventListener('focusin',()=>{if(document.querySelector('dialog[open]'))stop();});
+  addEventListener('resize',resize);
+  let pointer=null;
+  scene.addEventListener('pointerdown',e=>{if(free())pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
+  scene.addEventListener('pointercancel',()=>pointer=null);
+  scene.addEventListener('pointerup',e=>{
+    if(!pointer||pointer.id!==e.pointerId||!free())return;
+    const start=pointer;pointer=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>14)return;
+    const rect=scene.getBoundingClientRect();
+    go({x:camera.left+(e.clientX-rect.left)/camera.scale,y:camera.top+(e.clientY-rect.top)/camera.scale});
+  });
+  moveToRoom(saved.room,saved);requestAnimationFrame(loop);
+})();

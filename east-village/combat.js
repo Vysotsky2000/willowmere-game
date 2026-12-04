@@ -1,0 +1,234 @@
+/* East Village fights run on the room's own stage. The chapter controller
+   settles a whole encounter in the active profile before this view offers Continue. */
+(function (root) {
+  'use strict';
+  const formation = root.WillowmereRatPack;
+  const gear = root.WillowmereInventory;
+  const foes = {
+    briar: {name:'Oven Briar', art:'/garden-roots/art/briar-husk.svg', hp:5},
+    stalker: {name:'Wellroot Stalker', art:'/assets/forest-briar-revenant-v1.svg', hp:5},
+    guardian: {name:'Bellbound Root', art:'/east-village/art/bellbound-root.svg', hp:14}
+  };
+  const streets = [['stalker'], ['briar','stalker'], ['briar'], ['stalker','briar']];
+  const areas = [[7,8],[9,7],[8,8],[9,8],[6,9],[7,7],[8,6]];
+  const spans = [[72,38],[81,26],[63,47],[92,57],[74,28],[83,59],[61,42]];
+  let active = null;
+
+  function shuffled(list) {
+    const copy = [...list];
+    for (let i=copy.length-1;i>0;i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [copy[i],copy[j]] = [copy[j],copy[i]];
+    }
+    return copy;
+  }
+  function options(value, step) {
+    return shuffled([value, value-step, value+step]);
+  }
+  function makePack(kind, save, serial) {
+    const family = kind === 'street' ? streets[Math.abs(serial)%streets.length] : [kind === 'oven' ? 'briar' : 'guardian'];
+    const members = family.map((type,i) => ({
+      ...foes[type], type, id:'foe-'+i, lane:i ? 'far' : 'near', maxHp:foes[type].hp,
+      turns:0, areaCards:shuffled(areas), spanCards:shuffled(spans)
+    }));
+    return {members, targetId:members[0].id, chargeId:null,
+      bow:gear.itemById(gear.wornId(save,'weapon'))?.attackMode === 'ranged'};
+  }
+  function exercise(foe) {
+    const exposed = foe.type === 'guardian' && foe.hp <= foe.maxHp/2;
+    const subtract = foe.type === 'stalker' || exposed && !foe.rang;
+    const [a,b] = (subtract ? foe.spanCards : foe.areaCards)[foe.turns % areas.length];
+    return {a,b,subtract,exposed,answer:subtract ? a-b : a*b, text:a+(subtract?' − ':' × ')+b};
+  }
+  function button(label, fn) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.addEventListener('click',fn);
+    return b;
+  }
+  function open({kind,save,onWin,onLeave,streetIndex=0}) {
+    if (active || !['oven','street','guardian'].includes(kind)) return false;
+    const shield = gear.itemById(gear.wornId(save,'shield'));
+    const quiet = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const force = Math.min(3, 1 + gear.weaponDamage(save));
+    let pack = makePack(kind,save,streetIndex), footing = 3, won = false, beat = 0, pending, frozen = false;
+    const stage = document.createElement('dialog');
+    stage.id = 'east-combat'; stage.className = 'east-combat'; stage.dataset.kind = kind;
+    stage.setAttribute('aria-labelledby','east-foe-title');
+    stage.innerHTML = '<header class="east-fight-head"><div><h2 id="east-foe-title"></h2><p class="east-footing"></p></div><button type="button" class="east-withdraw">Step back</button></header>'+
+      '<div class="east-fight-field" role="group" aria-label="Choose a foe"><div class="east-fighter"><canvas width="188" height="196" aria-hidden="true"></canvas></div></div>'+
+      '<section class="east-fight-controls"><p class="east-fight-tell" role="status"></p><div class="east-fight-actions"></div></section>';
+    const el = selector => stage.querySelector(selector);
+    const field = el('.east-fight-field'), actions = el('.east-fight-actions'), tell = el('.east-fight-tell'), title = el('h2');
+    const slots = new Map(), heroCanvas = el('canvas');
+    const view = {legacyUntimed:quiet};
+    // The existing defense handles visibility, timing, gear pace and input.
+    const host = {battle:view,battleDone:false,$:()=>actions,esc:s=>s,numberChoices:n=>options(n,10)};
+    active = stage;
+    document.body.append(stage);
+    stage.showModal();
+    const heroArt = new Image();
+    const shieldArt = shield ? new Image() : null;
+    if (shieldArt) { shieldArt.onload = paintHero; shieldArt.src = shield.picture; }
+    heroArt.onload = paintHero;
+    heroArt.src = '/assets/hero-walk-cloth-v2.webp';
+    function paintHero() {
+      if (!stage.isConnected || !heroArt.naturalWidth) return;
+      const ctx = heroCanvas.getContext('2d');
+      ctx.clearRect(0,0,188,196);
+      root.WillowmereAppearance?.draw(ctx,{x:91,y:191,row:1,frame:1,face:'right',height:179,fallback:heroArt,grounded:true,shadow:true});
+      if (stage.dataset.windup==='lunge' && shieldArt?.complete && shieldArt.naturalWidth) {
+        const h = shield.id==='buckler' ? 45 : 64;
+        ctx.drawImage(shieldArt,99,94,h*shieldArt.naturalWidth/shieldArt.naturalHeight,h);
+      }
+    }
+    function finish() {
+      beat++; frozen = true; host.battleDone = true;
+      stage.close();
+    }
+    stage.addEventListener('close',()=>{
+      active = null; host.battleDone = true; stage.remove();
+      onLeave?.({won});
+    },{once:true});
+    stage.addEventListener('cancel',e=>{ e.preventDefault(); finish(); });
+    el('.east-withdraw').onclick = finish;
+
+    function buildField() {
+      field.querySelectorAll('.east-foe').forEach(node=>node.remove());
+      slots.clear();
+      field.dataset.size = pack.members.length;
+      for (const foe of pack.members) {
+        const node = button('',()=>{
+          if (frozen || pack.targetId===foe.id || !formation.aim(pack,foe.id)) return;
+          turn();
+        });
+        node.className = 'east-foe'; node.dataset.foe = foe.type;
+        node.innerHTML = '<span class="east-foe-paint"><img alt="" draggable="false"><i aria-hidden="true"></i></span>'+
+          '<span class="east-foe-label"><b></b><small></small><meter></meter></span>';
+        node.querySelector('img').src = foe.art;
+        node.querySelector('b').textContent = foe.name;
+        const hp = node.querySelector('meter'); hp.max = foe.maxHp; hp.setAttribute('aria-label',foe.name+' health');
+        slots.set(foe.id,node); field.append(node);
+      }
+    }
+    function syncField() {
+      for (const foe of pack.members) {
+        const node = slots.get(foe.id), selected = foe.id===pack.targetId;
+        node.hidden = !foe.hp;
+        node.dataset.lane = foe.lane;
+        node.setAttribute('aria-pressed',String(selected));
+        node.disabled = frozen || pack.members.length===1;
+        const reach = pack.bow ? 'Bow reach' : foe.lane==='far' ? 'Sword · step closer' : 'Sword reach';
+        node.querySelector('small').textContent = pack.members.length>1 ? reach : foe.hp+' / '+foe.maxHp+' HP';
+        node.querySelector('meter').value = foe.hp;
+        node.setAttribute('aria-label',foe.name+', '+foe.lane+', '+reach+', '+foe.hp+' HP');
+      }
+      el('.east-footing').textContent = 'Footing '+footing+' / 3';
+    }
+    function settle() {
+      frozen = true;
+      syncField();
+      actions.replaceChildren();
+      const receipt = onWin({kind,count:pack.members.length});
+      if (!receipt) {
+        tell.textContent = 'The win could not be saved.';
+        actions.append(button('Save this win',settle));
+        return;
+      }
+      won = true;
+      title.textContent = kind==='guardian' ? 'The bell falls silent' : kind==='oven' ? 'The oven burns bright' : 'The street clears';
+      tell.textContent = kind==='guardian' ? 'Sunlight shines between the broken roots.' :
+        kind==='oven' ? 'Warm light spills back over the bread.' : 'The last root pulls away from the stones.';
+      const reward = document.createElement('p');
+      reward.className = 'east-payout';
+      reward.textContent = '+'+receipt.silver+' silver';
+      const next = button('Continue',finish); next.dataset.eastContinue = '';
+      actions.append(reward,next); next.focus({preventScroll:true});
+    }
+    function miss(q, message) {
+      --footing; beat++; frozen = true; syncField(); actions.replaceChildren();
+      stage.dataset.move = 'miss';
+      tell.textContent = message+' '+q.text+' = '+q.answer+'.';
+      if (footing) {
+        actions.append(button('Steady yourself',()=>turn()));
+      } else {
+        title.textContent = 'You lose your footing';
+        actions.append(button('Try again',()=>{
+          footing = 3; pack = makePack(kind,save,streetIndex); buildField(); turn();
+        }));
+      }
+    }
+    function hit(foe, q) {
+      const action = formation.correctAction(pack,performance.now());
+      const wasExposed = q.exposed;
+      const stepped = action==='step';
+      const dealt = stepped ? 0 : formation.hit(pack,force);
+      foe.turns++;
+      if (!stepped && foe.type==='guardian' && wasExposed) foe.rang = !foe.rang;
+      const remain = pack.members.filter(member=>member.hp>0);
+      if (!foe.hp && remain.length) {
+        pack.targetId = remain[0].id;
+        if (remain.length===1) remain[0].lane = 'near';
+      }
+      frozen = true; syncField(); actions.replaceChildren(); stage.dataset.move = stepped ? 'advance' : q.subtract ? (shield ? 'block' : 'dodge') : pack.bow ? 'shoot' : 'strike';
+      tell.textContent = stepped ? 'You step within sword reach.' : !foe.hp ? foe.name+' falls back.' :
+        foe.type==='briar' ? 'The flour smothers the glow. −'+dealt+' HP.' :
+        q.subtract ? (shield ? 'Your shield catches it.' : 'You slip past it.')+' Counterstrike! −'+dealt+' HP.' :
+        'A root binding snaps. −'+dealt+' HP.';
+      if (!remain.length) { settle(); return; }
+      const id = ++beat;
+      root.setTimeout(()=>{if(active===stage && !host.battleDone && beat===id)turn();},quiet?600:820);
+    }
+    function turn() {
+      const id = ++beat;
+      const foe = formation.target(pack), q = exercise(foe);
+      pending = q; frozen = false;
+      actions.replaceChildren();
+      stage.dataset.move = 'ready'; stage.dataset.phase = q.exposed ? '2' : '1';
+      const patch = slots.get(foe.id).querySelector('.east-foe-paint i');
+      patch.style.setProperty('--across',JSON.stringify(String(q.a)));
+      patch.style.setProperty('--down',JSON.stringify(String(q.b)));
+      stage.dataset.windup = q.subtract ? 'lunge' : foe.type==='briar' ? 'glow' : q.exposed ? 'ring' : 'lash';
+      title.textContent = pack.members.length===1 ? foe.name : 'Roots in the lane';
+      syncField(); paintHero();
+      const close = !pack.bow && foe.lane==='far';
+      const activeBeat = () => active===stage && !host.battleDone && id===beat && !won;
+      const solve = value => {
+        if (!activeBeat() || pending!==q) return;
+        pending = null;
+        if (value!==q.answer) miss(q,foe.type==='briar'?'The edge still glows.':'The root catches your boot.');
+        else hit(foe,q);
+      };
+      if (q.subtract) {
+        tell.textContent = foe.type==='guardian' ? 'The bell swings! '+q.a+' links, '+q.b+' pulled tight. How many are loose?' :
+          'It lunges! Roots cover '+q.b+' of '+q.a+' stones. How many are clear?';
+        if (close) tell.textContent = 'How many stones are clear? Find a path within sword reach.';
+        host.creatureQuestion = ()=>({question:q.text+' = ?',answer:q.answer});
+        const defense = close ? 'Step closer' : shield ? 'Raise your '+shield.name.toLowerCase() : foe.type==='guardian' ? 'Dodge the bell' : 'Dodge the lunge';
+        root.WillowmereLegacyEncounters.askShield(host,view,{regular:true,name:defense,attack:'lunge',dodge:!shield,
+          limit:shield?.id==='buckler'?7000:shield?.id==='runed-shield'?8000:11000}).then(result=>{
+          if (!activeBeat() || result==='stale') return;
+          if (result==='expired') { miss(q,'The lunge reached you.'); return; }
+          solve(result==='blocked'?q.answer:NaN);
+        });
+      } else {
+        tell.textContent = foe.type==='briar' ? 'Smother the ember patch with a flour cloth.' : q.exposed ?
+          'The bell hangs loose. Cut the last rows of root knots.' : 'The roots lift the bell. Cut the rows of binding knots.';
+        if (close) tell.textContent = 'Smother the glow to step within sword reach.';
+        const prompt = document.createElement('p');
+        prompt.className = 'east-equation'; prompt.textContent = q.text;
+        const desc = document.createElement('p');
+        desc.className = 'east-units'; desc.textContent = foe.type==='briar' ? 'squares to cover' : 'knots to cut';
+        const picks = document.createElement('div'); picks.className = 'east-picks';
+        for (const n of options(q.answer,q.a)) {
+          const btn = button(String(n),()=>solve(n)); btn.dataset.eastValue = n;
+          picks.append(btn);
+        }
+        actions.append(prompt,desc,picks);
+      }
+    }
+    buildField(); turn();
+    return true;
+  }
+  root.WillowmereEastCombat = Object.freeze({open});
+})(typeof globalThis !== 'undefined' ? globalThis : this);

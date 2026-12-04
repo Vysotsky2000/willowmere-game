@@ -153,7 +153,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         assert visit.bounding_box()['height']>=44
         visit.tap()
         expect(page.locator('.garden-wall.lamp-restored')).to_be_visible(timeout=30000)
-        expect(page.locator('.garden-words')).to_contain_text('I can see my steps again')
+        expect(page.locator('.garden-words')).to_contain_text('The light is moving east')
         page.goto(base+'/sluice-warden/',wait_until='domcontentloaded',timeout=65000)
         expect(status).to_contain_text('Replay the duel for practice.')
         replay_saved = read()

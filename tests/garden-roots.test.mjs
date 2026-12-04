@@ -29,7 +29,7 @@ test('Only the recovered Workshop sketch opens chapter seven; older garden erran
  assert.deepEqual(save,{...old,story:{...old.story,gardenRootsComplete:true},inventory:{...old.inventory,millRootToken:true}});
  assert.equal(quest.answer(save,17),'complete');assert.equal(campaign.describe(save).next,'mill');
  assert.match(quest.clue,/Old Mill.+stairs under the waterwheel/);
- assert.equal(campaign.chapters.at(-1).id,'mill');
+ assert.deepEqual(campaign.chapters.slice(6).map(c=>c.id),['gardenRoots','mill','eastVillage']);
 });
 test('Raised banks and ledge are solid, while chamber and stair approach stay clear',()=>{
  const {spawn,roots,exit}=layout.objects;

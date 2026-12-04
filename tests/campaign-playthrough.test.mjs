@@ -221,7 +221,7 @@ test('The mill road respects the garden gate and lets previous visitors return t
  vm.runInNewContext(road,scope);
  const state={story:{},inventory:{millRootToken:true}};
  assert.equal(scope.canFollowMillRoad(state),false);
- for(const {complete} of campaign.chapters.slice(0,-1))state.story[complete]=true;
+ for(const {complete} of campaign.chapters.slice(0,campaign.chapters.findIndex(ch=>ch.id==='mill')))state.story[complete]=true;
  assert.equal(scope.canFollowMillRoad(state),true);
  delete state.inventory.millRootToken;
  assert.equal(scope.canFollowMillRoad(state),false);
@@ -264,8 +264,8 @@ test('Old Mill separates the shutters from the watergate and keeps the recovered
  state={story:{sluiceWardenDefeated:true},inventory:{}};
  const before=structuredClone(state);
  scope.inspectMill();
- assert.match(markup,/open watergate washed the roots loose/);
- assert.match(markup,/class="primary" data-sheet-action="village-map-follow-garrick-cottage"/);
+ assert.match(markup,/The roots are carrying daylight into East Village/);
+ assert.match(markup,/class="primary" data-sheet-action="village-map-follow-eastVillage"/);
  assert.match(markup,/Practice the Warden duel · Optional/);
  assert.match(markup,/mill-listen/);
  assert.deepEqual(state,before);
