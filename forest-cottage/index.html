@@ -85,7 +85,7 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 <script src="./cottage-geometry.js"></script>
 <script src="./cottage-movement.js"></script>
 <script src="./clock-echo.js?v=oak1"></script><script src="./bell-echoes.js?v=true-equation1"></script>
-<script src="./small-echoes.js?v=1"></script>
+<script src="./small-echoes.js?v=save-retry1"></script>
 <script src="./foreground-alpha.js?v=bell-table-contact1"></script>
 <script src="/village-campaign.js?v=mill-light1"></script>
 <script src="/assets/story-language.js?v=name-echo1"></script>
@@ -142,10 +142,10 @@ const smallEchoes=window.WillowmereSmallEchoes?.attach({
   route=[];joystick?.reset();keys.clear();return true;
  },
  onWin:id=>{
-  if(profiles.saveKey()!==key)return;
+  if(profiles.saveKey()!==key)return false;
   const s=read();
   s.story.cottageMinorEchoes={...s.story.cottageMinorEchoes,[id]:true};
-  save(s);
+  return save(s);
  }
 });
 function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2800);}

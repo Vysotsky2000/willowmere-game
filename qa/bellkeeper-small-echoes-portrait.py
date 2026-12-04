@@ -62,7 +62,26 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                     button('Try again').tap()
                 hit(op); expect(p.locator('.minor-health')).to_have_text('Foe 1 / 2   ·   Guard 2 / 2')
                 p.wait_for_function("document.querySelector('.minor-choices button:not(:disabled)')")
-                hit(op); expect(button('Back to the cottage')).to_be_visible()
+                if not i:
+                    p.evaluate("""key=>{
+                        const setItem=Storage.prototype.setItem;
+                        window.rejectEchoSave=true;
+                        Storage.prototype.setItem=function(k,v){
+                            if(window.rejectEchoSave&&k===key&&JSON.parse(v).story?.cottageMinorEchoes?.spark)
+                                throw new DOMException('QA storage failure','QuotaExceededError');
+                            return setItem.call(this,k,v);
+                        };
+                    }""",KEY)
+                hit(op)
+                if not i:
+                    expect(p.locator('.minor-task')).to_have_text('Win not saved')
+                    expect(button('Back to the cottage')).to_have_count(0)
+                    assert not save()['story'].get('cottageMinorEchoes')
+                    button('Retry save').tap()
+                    expect(p.locator('.minor-task')).to_have_text('Win not saved')
+                    p.evaluate("window.rejectEchoSave=false")
+                    button('Retry save').tap()
+                expect(button('Back to the cottage')).to_be_visible()
                 if folder:=os.getenv('WM_SMALL_ECHO_SHOTS'):
                     p.screenshot(path=Path(folder)/f'{w}-{i}.png')
                 button('Back to the cottage').tap()

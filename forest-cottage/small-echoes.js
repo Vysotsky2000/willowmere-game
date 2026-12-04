@@ -58,9 +58,15 @@
     question.choices.forEach(n=>make(String(n),()=>strike(n)));
    }
    function finish(win){
+    if(win&&!onWin(foe.id)){
+     phase='done';dialog.dataset.strike='';el('.minor-task').textContent='Win not saved';
+     result.textContent='Try saving again.';answers.replaceChildren();
+     make('Retry save',()=>finish(true)).focus();return;
+    }
+    result.textContent='';
     phase='done';dialog.dataset.strike=win?'win':'miss';
     el('.minor-task').textContent=win?foe.name+' fades':'Your guard broke';answers.replaceChildren();
-    if(win){onWin(foe.id);el('.minor-exit').textContent='Back to the cottage';el('.minor-exit').focus();}
+    if(win){el('.minor-exit').textContent='Back to the cottage';el('.minor-exit').focus();}
     else make('Try again',()=>{enemy=guard=2;result.textContent='';show(true);}).focus();
    }
    function strike(n){
