@@ -44,6 +44,11 @@ test('Real marker, practice, failed dive, recovered dive and return work without
  x.button.onclick();x.toBed();x.active.run.collect('clapper');x.active.run.collect('clam');x.surface();
  assert.equal(x.scope.message.textContent,'Tap Return clapper.');
  assert.match(x.html,/Hang up the clapper/);assert.equal(step.stage(x.state),'found');assert.equal(x.state.inventory.riverClam,1);
+ x.rejectNextSave();x.scope.actThirdStep('return');
+ assert.match(x.html,/Could not save/);assert.match(x.html,/Hang up the clapper/);
+ assert.doesNotMatch(x.html,/The Third Step · Complete/);
+ assert.equal(step.stage(x.state),'found');assert.equal(x.state.gold,12);
+ assert.equal(x.scope.message.textContent,'Tap Return clapper.');
  x.scope.actThirdStep('return');assert.match(x.html,/The Third Step · Complete/);assert.equal(x.state.gold,16);
  assert.equal(x.scope.message.textContent,'Riverbank: tap Fish.');
  x.scope.actThirdStep('return');assert.equal(x.state.gold,16);assert.equal(x.writes,4);

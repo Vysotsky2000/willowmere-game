@@ -8,7 +8,7 @@ const source=readFileSync(new URL('../../village-2d/index.html',import.meta.url)
 export function diveWorld(seed={}, delayedEntry=false){
  const button={},returnClapper={},sheetShade={hidden:true},hero={...dive.spot};
  let state=structuredClone({story:{},skills:{Swim:4},gold:12,xp:3,inventory:{riverPerch:true},...seed});
- let key='hero-1',writes=0,positionWrites=0,html='',active=null,pending=null,entry=null;
+ let key='hero-1',writes=0,positionWrites=0,html='',active=null,pending=null,entry=null,failNextSave=false;
  const scope={
   hero,sheetShade,message:{textContent:'Riverbank: tap Fish.'},clapperArrivalCue:'Tap Return clapper.',
   villageArrivalHint:()=> 'Riverbank: tap Fish.',swimChecking:false,divePlaying:false,wraithRun:null,stepMarkerKey:null,saves:null,
@@ -19,7 +19,7 @@ export function diveWorld(seed={}, delayedEntry=false){
    WillowmereRiverEntry:{play(options){entry=options;pending=options.onDone;if(!delayedEntry)pending('played');}}
   },
   document:{querySelector:s=>s==='#return-clapper'?returnClapper:button},profiles:{saveKey:()=>key},navigator:{},litCanvas:{},
-  readProgress:()=>structuredClone(state),saveProgress:s=>{state=structuredClone(s);writes++;},
+  readProgress:()=>structuredClone(state),saveProgress:s=>{if(failNextSave){failNextSave=false;return false;}state=structuredClone(s);writes++;return true;},
   searchAvailable:()=>sheetShade.hidden&&!scope.swimChecking,free:()=>true,lineFree:()=>true,
   saveVillagePosition(){positionWrites++;state.villagePosition={x:hero.x,y:hero.y};},
   preparedHeroAtlas(){},cancelWalk(){},joystick:{reset(){}},pressed:new Set(),keyDirs:new Set(),horrorAudio:{enabled:()=>false},
@@ -43,7 +43,7 @@ export function diveWorld(seed={}, delayedEntry=false){
   close:()=>scope.closeSheet(),select:s=>{key=s;},
   resolveEntry:reason=>pending(reason),
   get entry(){return entry;},get active(){return active;},get html(){return html;},get state(){return state;},
-  get writes(){return writes;},get positionWrites(){return positionWrites;},
+  rejectNextSave(){failNextSave=true;},get writes(){return writes;},get positionWrites(){return positionWrites;},
   toBed(){if(active.run.view().phase==='practice')correct();for(let i=0;i<4;i++)correct();},
   surface(){active.run.ascend();correct();correct();return finish();},
   marker(){const cb=active.options.onMarker;active=null;cb();},

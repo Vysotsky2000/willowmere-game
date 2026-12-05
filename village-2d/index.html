@@ -3457,7 +3457,7 @@
       wraithRun={key:profiles.saveKey(),stage:'ready',fight:wraith.begin()};
       sheetContent.querySelector('[data-sheet-action="wraith-surface"]')?.focus();
     }
-    function showThirdStepMarker(){
+    function showThirdStepMarker(saveFailed=false){
       const state=readProgress(),stage=thirdStep?.stage(state);
       let line,action='';
       if(stage==='offer'){
@@ -3471,7 +3471,8 @@
         line='Hang the brass clapper on the ferryman’s marker.';
         action='<button class="primary" data-sheet-action="step-return">Hang up the clapper</button>';
       }else return;
-      openSheet('<h2>The Third Step</h2><p>'+line+'</p><div class="skill-actions">'+action+
+      const status=saveFailed?'<p role="status">Could not save. Try hanging up the clapper again.</p>':'';
+      openSheet('<h2>The Third Step</h2><p>'+line+'</p>'+status+'<div class="skill-actions">'+action+
         '<button data-sheet-action="close">Leave the marker</button></div>');
       stepMarkerKey=profiles.saveKey();
       sheetContent.querySelector('[data-sheet-action^="step-"]')?.focus();
@@ -3485,7 +3486,7 @@
       }else if(action==='dive'&&thirdStep.stage(state)==='looking'){
         closeSheet();startDive();
       }else if(action==='return'&&thirdStep.advance(state,'return')){
-        saveProgress(state);
+        if(!saveProgress(state)){showThirdStepMarker(true);return;}
         if(message.textContent===clapperArrivalCue)message.textContent=villageArrivalHint(state,hero);
         openSheet('<h2>The Third Step · Complete</h2><p>The clapper is still. From beneath the water, a bell rings once.</p>'+
           '<p><b>+'+thirdStep.rewardGold+' gold</b></p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
