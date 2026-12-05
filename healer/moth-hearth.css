@@ -71,13 +71,28 @@
 .mh-playing .mh-head h1,.mh-tools button{white-space:nowrap}
 @media(max-width:360px){.mh-playing .mh-head{padding-inline:14px;gap:5px}.mh-playing .mh-head h1{font-size:26px}.mh-playing .mh-tools button{padding-inline:8px}.mh-play-note{left:14px;top:76px}}
 
-/* Keep the cat and all arithmetic controls in view on portrait phones. */
-.mh-petting .mh-stage{flex-basis:clamp(200px,min(145vw,68dvh),680px)}
-.mh-petting .mh-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:370px;margin:auto}
-.mh-pet-equation{grid-column:1/-1;text-align:center;color:#fff0d0;font:700 clamp(23px,7vw,34px)/1.15 Georgia,serif;margin:0 0 2px}
-.mh-petting .mh-actions button{justify-content:center;text-align:center}
-.mh-petting [data-action="pet-answer"]{font-size:clamp(20px,6vw,27px)!important}
-.mh-petting [data-action="pet-stroke"]{grid-column:1/-1;min-height:44px}
-.mh-pet-pad{position:absolute;z-index:2;left:47%;top:40%;width:35%;height:17%;min-height:48px;display:grid;grid-template-columns:repeat(3,10px);align-items:end;justify-content:center;gap:7px;padding-bottom:8px;touch-action:none;cursor:grab}
-.mh-pet-pad i{display:block;width:9px;height:7px;transform:rotate(45deg);border-right:2px solid #fff0c7;border-bottom:2px solid #fff0c7;filter:drop-shadow(0 1px 3px #1e0e07)}
-.mh-pet-drag{cursor:grabbing}.mh-pet-drag i{opacity:.42}
+/* Petting only: numbered spots surround Moth, with room to scratch across the rug. */
+.mh-petting .mh-stage{flex:1 1 auto}
+.mh-petting .mh-head{z-index:3}
+.mh-petting .mh-panel{flex:0 0 auto;padding-inline:10px}
+.mh-petting .mh-actions{display:block}
+.mh-petting .mh-caption{height:66px}
+.mh-scratch-count{margin:2px 0 0;color:#ffe9bb;text-align:center;font:700 16px/1.3 Georgia,serif}
+.mh-scratch-field{position:absolute;inset:0;z-index:2;touch-action:none;user-select:none;cursor:grab}
+.mh-scratch-drag{cursor:grabbing}
+.mh-scratch-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mh-scratch-trail line{stroke:#ffe8b5a8;stroke-width:3;stroke-linecap:round}
+.mh-scratch-field:not(.mh-scratch-drag) line{display:none}
+#moth-hearth .mh-scratch-spot{position:absolute;transform:translate(-50%,-50%);width:clamp(46px,15%,65px);aspect-ratio:1;
+ padding:0;border:1px solid #d5ad76;border-radius:50%;background:radial-gradient(circle at 34% 26%,#6a4b35,#33221b 76%);
+ color:#fff1ca;box-shadow:0 3px 8px #170e0bcc,inset 0 0 0 3px #24170b63;
+ font:bold clamp(23px,7vw,34px)/1 Georgia,serif;text-shadow:0 1px 3px #160e0a;touch-action:none}
+#moth-hearth .mh-scratch-spot[data-reaction="purr"]{background:radial-gradient(circle at 34% 26%,#635f3c,#343724 76%);border-color:#e6d188;color:#fce7ac}
+#moth-hearth .mh-scratch-spot[data-reaction="purr"]::after{content:"✓";position:absolute;right:-5px;bottom:-2px;border-radius:50%;background:#494827;color:#fff4bb;font:700 13px/19px system-ui;width:19px}
+#moth-hearth .mh-scratch-spot[data-reaction="wince"]{background:#562c25;border-color:#ffc39c}
+.mh-scratch-mood{position:absolute;left:55%;top:56%;transform:translate(-50%,-50%);padding:4px 11px;
+ border:1px solid #a87d58;border-radius:14px;background:#281a14e8;color:#ffe7bd;font:italic 20px/1.25 Georgia,serif;pointer-events:none}
+.mh-scratch-mood:empty{display:none}
+.mh-scratch-field[data-reaction="wince"] .mh-scratch-mood{border-color:#b7654d}
+@media(max-width:360px){.mh-petting .mh-head{padding-inline:13px}.mh-petting .mh-head h1{font-size:28px}.mh-petting .mh-tools button{padding-inline:8px}}
+@media(max-height:500px){.mh-scratch-spot{max-width:48px}.mh-petting .mh-head{padding-top:7px}.mh-scratch-mood{font-size:16px}}

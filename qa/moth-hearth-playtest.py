@@ -10,7 +10,8 @@ from urllib.parse import urlparse
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-ORIGIN = "http://willowmere.test"
+LIVE = os.getenv("MOTH_LIVE_ORIGIN")
+ORIGIN = (LIVE or "https://willowmere.test").rstrip("/")
 GIFTS = ["mothHearthBell", "mothMoonButton", "mothHearthDrawing"]
 
 
@@ -91,49 +92,74 @@ async def drag(page, source, target, cancel=False):
 
 async def pet_moth(page, first=True):
     await page.locator('[data-action="scratch"]').tap()
-    equation = page.locator('.mh-pet-equation')
-    choices = page.locator('[data-action="pet-answer"]')
-    def solve(text):
-        a, op, b, _, _ = text.split()
-        return int(a) + int(b) if op == '+' else int(a) - int(b)
-    text = await equation.inner_text()
-    total = solve(text)
+    field = page.locator('.mh-scratch-field')
+    count = page.locator('.mh-scratch-count')
+    cat = page.locator('.mh-cat')
     old = await state(page)
-    for choice in await choices.all():
-        box = await choice.bounding_box()
-        assert box['height'] >= 44 and box['y'] + box['height'] <= page.viewport_size['height'], box
-    await choices.filter(has_not_text=re.compile(f"^{total}$")).first.tap()
-    assert await equation.inner_text() == text and await state(page) == old
+    async def divisor():
+        return int((await field.get_attribute("aria-label")).split()[-1])
+    table = await divisor()
+    assert await count.inner_text() == "0 / 5 good scratches"
     if first:
         await page.locator('[data-action="back"]').tap()
-        assert not await page.locator('.mh-pet-pad').count()
+        assert not await field.count()
         await page.locator('[data-action="scratch"]').tap()
-        assert await equation.inner_text() != text
-        total = solve(await equation.inner_text())
-    await choices.filter(has_text=re.compile(f"^{total}$")).tap()
-    pad = page.locator('.mh-pet-pad')
-    box = await pad.bounding_box()
-    assert box['width'] >= 44 and box['height'] >= 44
-    assert await equation.inner_text() == f"0 / {total} scratches"
+        assert await divisor() == (4 if table == 3 else 3)
+        table = await divisor()
+    spots = await field.locator('.mh-scratch-spot').all()
+    assert len(spots) == 10
+    tiles = []
+    for spot in spots:
+        box = await spot.bounding_box()
+        assert min(box['height'],box['width']) >= 44 and box['y'] > 70
+        assert box['x'] >= 0 and box['x']+box['width'] <= page.viewport_size['width']
+        assert box['y']+box['height'] <= page.viewport_size['height']
+        tiles.append((spot,int(await spot.inner_text()),box['x']+box['width']/2,box['y']+box['height']/2,box['width']/2))
+    good = [i for i in tiles if i[1]%table==0]
+    assert len(good) == 5 and len(set(t[1] for t in tiles)) == 10
+    assert min(t[1] for t in good) >= 12
     if shot := os.getenv('MOTH_PET_SHOTS'):
         await page.screenshot(path=f"{shot}-{page.viewport_size['width']}-pet.png")
+    wrong = next(t for t in tiles if t[1]%table)
+    await wrong[0].tap()
+    assert await cat.get_attribute('data-motion') == 'wince'
+    assert await wrong[0].get_attribute('data-reaction') == 'wince'
+    assert str(wrong[1]) in await page.locator('.mh-bubble').inner_text()
+    assert await count.inner_text() == "0 / 5 good scratches" and await state(page) == old
+    after = await wrong[0].bounding_box()
+    assert abs(after["y"]+after["height"]/2-wrong[3]) < .5, "Feedback moved the targets"
+
+    def clear(a,b):
+        dx,dy=b[2]-a[2],b[3]-a[3]
+        for c in tiles:
+            if c in (a,b): continue
+            t=max(0,min(1,((c[2]-a[2])*dx+(c[3]-a[3])*dy)/(dx*dx+dy*dy)))
+            if ((a[2]+dx*t-c[2])**2+(a[3]+dy*t-c[3])**2)**.5<=c[4]+2: return False
+        return True
+    a,b=next((x,y) for x in good for y in good if x!=y and clear(x,y))
     cdp = await page.context.new_cdp_session(page)
-    x,y = box['x'] + box['width']*.4,box['y'] + box['height']*.4
+    async def touch(kind,x=0,y=0):
+        await cdp.send('Input.dispatchTouchEvent',dict(type=kind,touchPoints=[] if kind in ('touchEnd','touchCancel') else [dict(x=x,y=y)]))
     try:
-        for type,dx in (('touchStart',0),('touchMove',3),('touchCancel',None)):
-            await cdp.send('Input.dispatchTouchEvent',dict(type=type,touchPoints=[] if dx is None else [dict(x=x+dx,y=y)]))
-        assert await equation.inner_text() == f"0 / {total} scratches"
-        for type,dx in (('touchStart',0),('touchMove',23),('touchMove',36),('touchEnd',None)):
-            await cdp.send('Input.dispatchTouchEvent',dict(type=type,touchPoints=[] if dx is None else [dict(x=x+dx,y=y)]))
-        assert await equation.inner_text() == f"1 / {total} scratches"
+        box=await field.bounding_box()
+        await touch('touchStart',box['x']+box['width']/2,box['y']+box['height']*.43)
+        await touch('touchCancel')
+        assert await count.inner_text() == "0 / 5 good scratches"
+        await touch('touchStart',a[2],a[3])
+        await touch('touchMove',b[2],b[3])
+        await touch('touchMove',a[2],a[3])
+        await touch('touchEnd')
+        assert await count.inner_text() == "2 / 5 good scratches"
+        assert await cat.get_attribute('data-motion') == 'rub'
     finally:
         await cdp.detach()
-    # Let touch synthesis finish after detaching the CDP swipe session.
     await page.wait_for_timeout(120)
-    for n in range(2,total+1):
-        await page.get_by_role('button',name='Give one scratch').tap()
-        if n<total:
-            assert await equation.inner_text() == f"{n} / {total} scratches", (n, await equation.inner_text())
+    remaining=[t for t in good if t not in (a,b)]
+    await remaining[0][0].focus()
+    await page.keyboard.press('Enter')
+    assert await count.inner_text() == "3 / 5 good scratches"
+    for t in remaining[1:]:
+        await t[0].tap()
     await page.locator('[data-action="thread"]').wait_for()
     await page.locator('.mh-cat[data-pose="sleep"]').wait_for()
     if not first:
@@ -188,7 +214,8 @@ async def interrupt_hunt(page):
 async def prepare(browser, old, size=(393,852), reduced=False):
     ctx = await browser.new_context(viewport={"width":size[0], "height":size[1]}, is_mobile=True, has_touch=True, device_scale_factor=2.625, reduced_motion="reduce" if reduced else "no-preference",
         user_agent="Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36")
-    await ctx.route(ORIGIN+"/**", serve)
+    if not LIVE:
+        await ctx.route(ORIGIN+"/**", serve)
     page = await ctx.new_page()
     # Use separate disposable profiles in the original slot format. No Test Kit or production save.
     s={"started":True,"className":"Fighter","level":5,"xp":0,"gold":27,"hp":20,"maxHp":20,"weapon":2,"armor":1,
@@ -226,6 +253,8 @@ async def exercise(browser, old, size, reduced=False):
     ctx,p = await prepare(browser, old, size, reduced)
     errors=[]
     p.on("pageerror", lambda e:errors.append(str(e)))
+    if LIVE:
+        p.on("response", lambda r:os._exit(49) if r.status==429 else None)
     await p.goto(ORIGIN+"/healer/")
     if not old:
         await cure(p)
@@ -299,7 +328,10 @@ async def exercise(browser, old, size, reduced=False):
 
 async def main():
     async with async_playwright() as pw:
-        browser=await pw.chromium.launch(executable_path=os.getenv("MOTH_CHROME"))
+        launch=dict(executable_path=os.getenv("MOTH_CHROME"))
+        if trust:=os.getenv("WM_TRUST_HOME"):
+            launch.update(proxy={"server":os.environ["HTTPS_PROXY"]},env={**os.environ,"HOME":trust})
+        browser=await pw.chromium.launch(**launch)
         try:
             if os.getenv('MOTH_POST_CURE_ONLY'):
                 await exercise(browser,True,(320,680))
