@@ -150,7 +150,11 @@ document.querySelector('#leave').onclick=leave;
 function mara(){const s=read();
  const kitchen=[{label:'Mara’s counter',act:maraKitchen}];
  if(s.story.tavernShadeCleared&&!s.story.tavernQuestComplete){
-  s.story.tavernQuestComplete=true;s.xp=(Number(s.xp)||0)+14;s.gold=(Number(s.gold)||0)+12;save(s);
+  s.story.tavernQuestComplete=true;s.xp=(Number(s.xp)||0)+14;s.gold=(Number(s.gold)||0)+12;
+  if(!save(s)){
+   openDialog('Mara Vell · The Last Candle','Your reward couldn’t save. Try again.',
+     [{label:'Retry save',primary:true,act:mara},{label:'Come back later',act:()=>{}}],maraPortrait);return;
+  }
   openDialog('Mara Vell · The Last Candle','Our candle is steady. I saw that silver trail in the open book at the House of Books.',
     [{label:'Got it',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')},...kitchen],maraPortrait);return;
  }
