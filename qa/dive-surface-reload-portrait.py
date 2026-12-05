@@ -77,6 +77,36 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             assert read()['story']['thirdStepRecovery'] == 'looking'
             assert read()['inventory']['riverClam'] == 1
 
+            # A failed landing write must not discard the solved dive or
+            # pretend the clapper is on the bank. Retry only the save.
+            collect_and_ascend()
+            stroke()
+            page.evaluate("""key => {
+                window.restoreDiveStorage = Storage.prototype.setItem;
+                Storage.prototype.setItem = function(k,v) {
+                    if (this === localStorage && k === key && JSON.parse(v).story?.thirdStepRecovery === 'found')
+                        throw new DOMException('Full', 'QuotaExceededError');
+                    return window.restoreDiveStorage.call(this,k,v);
+                };
+            }""", KEY)
+            stroke()
+            retry = page.get_by_role('button', name='Retry saving', exact=True)
+            expect(retry).to_be_visible(timeout=4000)
+            retry.tap()
+            expect(retry).to_be_visible()
+            assert read()['story']['thirdStepRecovery'] == 'looking'
+            assert read()['inventory']['riverClam'] == 1
+            page.evaluate("() => { Storage.prototype.setItem=window.restoreDiveStorage; }")
+            retry.tap()
+            expect(retry).to_be_hidden()
+            assert read()['story']['thirdStepRecovery'] == 'found'
+            assert read()['inventory']['riverClam'] == 2
+            # Restore only the disposable baseline for the independent
+            # immediate-reload landing path below.
+            page.evaluate("([k,s])=>localStorage.setItem(k,JSON.stringify(s))", [KEY,seed])
+            page.reload(wait_until='domcontentloaded')
+            expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
+
             # Trigger a real reload on the same JS task as the final stroke,
             # before the surface animation timer can expire.
             collect_and_ascend()

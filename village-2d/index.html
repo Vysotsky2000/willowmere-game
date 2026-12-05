@@ -3429,18 +3429,32 @@
           onDone:({outcome,run})=>{
             clear();
             if(outcome!=='surfaced'||!readyToFinish())return;
-            const current=readProgress();
-            const level={reachedBed:run.reachedBed,end:'surface'};
-            const trained=dive.finish(current,level);
-            const rescued=thirdStep?.advance(current,'land',{level,clapper:run.loot.clapper});
-            const landedClam=run.loot.clam&&!current.testKit;
-            if(landedClam)window.WillowmereInventory.changeIngredient(current,'riverClam',1);
-            if(trained||rescued||landedClam)saveProgress(current);
-            if(rescued){message.textContent=clapperArrivalCue;showThirdStepMarker();return;}
-            const title=landedClam?'River clam in your bag':trained?'Dive learned!':'Back on the bank';
-            const line=trained?'You reached the steps and surfaced.':landedClam?'Mara can cook it.':'You climb out on the same bank.';
-            openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
-            sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+            let landed=false;
+            const saveLanding=()=>{
+              if(landed||!readyToFinish())return;
+              const current=readProgress();
+              const level={reachedBed:run.reachedBed,end:'surface'};
+              const trained=dive.finish(current,level);
+              const rescued=thirdStep?.advance(current,'land',{level,clapper:run.loot.clapper});
+              const landedClam=run.loot.clam&&!current.testKit;
+              if(landedClam)window.WillowmereInventory.changeIngredient(current,'riverClam',1);
+              if((trained||rescued||landedClam)&&!saveProgress(current)){
+                openSheet('<h2>Back on the bank</h2><p role="status">Couldn’t save the dive. Retry without diving again.</p>'+
+                  '<div class="skill-actions"><button class="primary" id="retry-dive-save">Retry saving</button>'+
+                  '<button data-sheet-action="close">Leave without saving</button></div>');
+                const retry=sheetContent.querySelector('#retry-dive-save');
+                retry.addEventListener('click',saveLanding,{once:true});
+                retry.focus();
+                return;
+              }
+              landed=true;
+              if(rescued){message.textContent=clapperArrivalCue;showThirdStepMarker();return;}
+              const title=landedClam?'River clam in your bag':trained?'Dive learned!':'Back on the bank';
+              const line=trained?'You reached the steps and surfaced.':landedClam?'Mara can cook it.':'You climb out on the same bank.';
+              openSheet('<h2>'+title+'</h2><p>'+line+'</p><div class="skill-actions"><button class="primary" data-sheet-action="close">Keep exploring</button></div>');
+              sheetContent.querySelector('[data-sheet-action="close"]')?.focus();
+            };
+            saveLanding();
           }
         });
       };
