@@ -662,8 +662,13 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
      if(!s.story.healerInnerLockOpened){
        openDialog('An iron lock','The timber lies broken at your feet. Beneath it is an old iron lock.',[{label:'Pick the lock · Open Lock',primary:true,act:()=>skillCheck('lock')},{label:'Not yet',act:()=>{}}],'./lockpicks-discovery-v1.webp');return;
      }
-     s.story.healerRescued=true;s.story.nextHouse='tavern';s.story.healerDoorOpen=true;
-     s.xp=(Number(s.xp)||0)+12;save(s);
+     const rescued={...s,story:{...s.story,healerRescued:true,nextHouse:'tavern',healerDoorOpen:true},xp:(Number(s.xp)||0)+12};
+     if(!save(rescued)){
+       openDialog('Alden’s door','Your rescue couldn’t save. Try again.',
+         [{label:'Retry save',primary:true,immediate:true,act:talkHealer},{label:'Come back later',immediate:true}],
+         './lockpicks-discovery-v1.webp');
+       return;
+     }
      bedside.directions(true);
    }else bedside.hub();
  }
