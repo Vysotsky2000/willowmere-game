@@ -60,7 +60,7 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
 <script src="/scene-raster.js?v=1"></script><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script>
 <script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/village-campaign.js?v=mill-light1"></script>
 <script src="/indoor-joystick.js"></script><script src="/indoor-geometry.js"></script>
-<script src="./lantern.js"></script><script src="./encounters.js"></script>
+<script src="./lantern.js?v=resume1"></script><script src="./encounters.js"></script>
 <script src="./room-layout.js?v=gardenRoots1"></script><script src="./movement.js?v=gardenRoots1"></script><script src="./quest.js?v=riverbank-mill1"></script><script src="./root-wall.js?v=moonwhite2"></script><script src="./foreground-alpha.js?v=gardenRoots1"></script>
 <script>
 (()=>{'use strict';
@@ -180,20 +180,39 @@ button:focus-visible{outline:2px solid #f1cd8f;outline-offset:3px}button:active{
   const s=read(),result=quest.answer(s,n);
   if(result==='incorrect'){inspectRoots('Leave out the three wet marks. Try again.');return;}
   if(result!=='solved'){inspectRoots();return;}
+  delete s.story.gardenLanternRounds;
   if(!store(s)){inspectRoots('Could not save. Try your number again.');return;}
   completed=true;hasRubbing=true;guideMill=canGuideToMill(s);openedAt=performance.now();waterSound(220);showStone();
  }
  const nursery=$('moth-nursery'),lampButton=$('moth-lamp');
  function lightMarks(){
+  if(profiles.saveKey()!==key)return {saved:false,title:'The moths settle',clue:'The catch could not be saved.',action:'Retry save'};
   const s=read();
   if(s.story?.gardenRootsComplete)return {saved:true,title:'The moths settle',clue:'The wheel on the wall points to the Old Mill.',action:'Read the Old Mill mark',open:walkToRing};
-  // Mothlight reveals the same four knots. Watering the wall still earns the rubbing.
-  for(let i=0;i<quest.puzzle.groups;i++)quest.brush(s,i);
-  if(!store(s))return {saved:false,title:'The moths settle',clue:'The catch could not be saved.',action:'Retry save'};
+  if(lanternRounds(s)!==3||quest.brushed(s)!==quest.allRoots){
+   (s.story??={}).gardenLanternRounds=3;
+   // Mothlight reveals the same four knots. Watering the wall earns the rubbing.
+   for(let i=0;i<quest.puzzle.groups;i++)quest.brush(s,i);
+   if(!store(s))return {saved:false,title:'The moths settle',clue:'The catch could not be saved.',action:'Retry save'};
+  }
   mask=quest.brushed(s);
   return {saved:true,title:'The root marks glow',clue:'The mothlight reveals dry marks on the wall.',action:'Water the roots',open:walkToRing};
  }
- lampButton.onclick=()=>{disableMotion();window.WillowmereMothLantern.open(lightMarks);};
+ function lanternRounds(s){
+  const n=s.story?.gardenLanternRounds;
+  return !s.story?.gardenRootsComplete&&Number.isInteger(n)&&n>0&&n<=3?n:0;
+ }
+ function checkpointLantern(next){
+  if(profiles.saveKey()!==key)return false;
+  const s=read();
+  if(s.story?.gardenRootsComplete||lanternRounds(s)>=next)return true;
+  (s.story??={}).gardenLanternRounds=next;
+  return store(s);
+ }
+ lampButton.onclick=()=>{
+  disableMotion();
+  window.WillowmereMothLantern.open(lightMarks,{resume:lanternRounds(read()),checkpoint:checkpointLantern});
+ };
  const gardenFoes=window.WillowmereGardenEncounters;
  let goingToBattle=false,packVeil;
  addEventListener('DOMContentLoaded',()=>{packVeil=document.querySelector('.wmi-veil');});

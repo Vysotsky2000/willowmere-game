@@ -24,7 +24,7 @@
   ];
   const home = [16, 85],
     nest = [81, 84];
-  let round, caught, total, busy, gesture, timer, finish;
+  let round, caught, total, busy, gesture, timer, finish, checkpoint;
   function place(el, x, y) {
     el.style.left = x + '%';
     el.style.top = y + '%';
@@ -94,6 +94,34 @@
     swarm.replaceChildren();
     next.focus({ preventScroll: true });
   }
+  function settleMoth(slot) {
+    const settled = document.createElement('i');
+    settled.style.left = 14 + (slot % 3) * 17 + '%';
+    settled.style.top = 40 + Math.floor(slot / 3) * 18 + '%';
+    settled.style.transform = 'rotate(' + (slot * 13 - 20) + 'deg)';
+    cage.append(settled);
+  }
+  function nextRound() {
+    if (round + 1 === rounds.length) {
+      round++;
+      finishGame();
+      return;
+    }
+    if (!checkpoint(round + 1)) {
+      busy = true;
+      status.textContent = 'Could not save this round. Try again.';
+      next.textContent = 'Retry save';
+      next.hidden = false;
+      next.onclick = nextRound;
+      next.focus({ preventScroll: true });
+      return;
+    }
+    round++;
+    const focus = document.activeElement === next;
+    next.hidden = true;
+    render();
+    if (focus) title.focus({ preventScroll: true });
+  }
   function lure(moth) {
     if (busy || !moth || moth.disabled || !dialog.open) return;
     resetDemo();
@@ -124,19 +152,12 @@
         place(moth, nest[0], nest[1] - 1);
         timer = setTimeout(
           () => {
-            const settled = document.createElement('i'),
-              slot = total - 1;
-            settled.style.left = 14 + (slot % 3) * 17 + '%';
-            settled.style.top = 40 + Math.floor(slot / 3) * 18 + '%';
-            settled.style.transform = 'rotate(' + (slot * 13 - 20) + 'deg)';
-            cage.append(settled);
+            settleMoth(total - 1);
             moth.remove();
             place(lamp, ...home);
             busy = false;
-            if (caught === r.goal) {
-              if (++round === rounds.length) finishGame();
-              else render();
-            } else status.textContent = r.goal - caught === 1 ? 'One more moth.' : 'Two more moths.';
+            if (caught === r.goal) nextRound();
+            else status.textContent = r.goal - caught === 1 ? 'One more moth.' : 'Two more moths.';
           },
           motion.matches ? 0 : 620,
         );
@@ -193,16 +214,23 @@
     busy = false;
   });
   window.WillowmereMothLantern = {
-    open(onFinish) {
+    open(onFinish, { resume = 0, checkpoint: saveRound = () => true } = {}) {
       if (dialog.open) return;
-      round = 0;
-      total = 0;
+      round = resume;
+      total = rounds.slice(0, round).reduce((count, r) => count + r.goal, 0);
       finish = onFinish;
+      checkpoint = saveRound;
       cage.replaceChildren();
+      for (let i = 0; i < total; i++) settleMoth(i);
       next.hidden = true;
       dialog.showModal();
-      render();
-      title.focus({ preventScroll: true });
+      if (round === rounds.length) {
+        dialog.querySelector('.moth-count').textContent = '3 / 3';
+        finishGame();
+      } else {
+        render();
+        title.focus({ preventScroll: true });
+      }
     },
   };
 })();
