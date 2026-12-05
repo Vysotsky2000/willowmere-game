@@ -147,6 +147,12 @@
    const outside=button('Return to the Old Mill',canReturn);outside.className='';
    transitionTo(line,'See Garrick’s lamp',visitGarrick,rewardReceipt(),outside);
    if(streak)transition.insertAdjacentHTML('beforeend',root.WillowmereSixWin.panel(streak));
+  }else if(result==='earned'){
+   // Read a fresh save on each retry. The completed duel stays in memory,
+   // so a transient storage failure never costs the player eight matches.
+   stored=false;
+   const outside=button('Return to the Old Mill',canReturn);outside.className='';
+   transitionTo(line,'Retry save',victory,null,outside);
   }else{
    transitionTo(line,'Return to the Old Mill',canReturn);
   }
