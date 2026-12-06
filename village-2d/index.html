@@ -192,11 +192,11 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=bell-well1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=witness-result1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=missing-girl1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=bell-well1"></script>
+<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=missing-girl1"></script><script src="/village-campaign.js?v=missing-girl1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=catch-find1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -253,7 +253,7 @@
       if(pausedCampaignRoad===millRoadId){followMillRoad();return;}
       if(!pausedCampaignRoad)return;
       const id=pausedCampaignRoad;
-      const guide=campaign.describe(readProgress());
+      const guide=villageGuide(readProgress());
       const valid=pausedRoadRevisit?canResumeRevisit(guide,id):guide.next===id;
       const resumed=(!pausedRoadRevisit||valid)&&followVillageMap(id);
       if(resumed||!valid){
@@ -587,7 +587,7 @@
         inventory:{lockpickTools:false,...(saved.inventory||{})}};
     }
     function refreshStoryHud(s){
-      const title=document.getElementById('story-objective'),current=campaign.describe(s).objective;
+      const title=document.getElementById('story-objective'),current=villageGuide(s).objective;
       if(title.textContent!==current)title.textContent=current;
     }
     function saveProgress(s){
@@ -711,7 +711,7 @@
       const feats=Array.isArray(s.feats)?s.feats:[];
       let html='<div class="rune">✦</div><h2>'+escapeText(profiles.displayName(profiles.activeSlot()))+
         (window.WillowmereBadgeBook?.pinnedMarkup(s)||'')+'</h2><p>'+className+' · Level '+level+' · Save slot '+profiles.activeSlot()+'</p>';
-      const guide=campaign.describe(s),houses=guide.houses,nextHouse=houses.find(h=>h.current);
+      const guide=villageGuide(s),houses=guide.houses,nextHouse=houses.find(h=>h.current);
       html+='<section class="campaign-objective hero-objective" aria-labelledby="hero-next-title">'+
         '<h3 id="hero-next-title">What to do next</h3>'+
         storyGuidance(s,guide,nextHouse)+
@@ -784,6 +784,7 @@
       refreshStoryHud(readProgress());
       refreshHeroButton(readProgress());
       if(!sheetShade.hidden&&sheetContent.querySelector('#hero-next-title'))showCharacter();
+      else if(!sheetShade.hidden&&sheetContent.querySelector('[data-map-marker]'))showVillageMap();
     });
     window.addEventListener('pageshow',e=>{
       // Back can restore the pre-combat document with a spent navigation timer.
@@ -2447,6 +2448,10 @@
     }
     function villageArrivalHint(state,position,requestedFishing=false){
       const movement='Tap the path or drag the thumbstick to walk.';
+      if(!requestedFishing&&state.story?.compassMemoryTaken){
+        const guide=villageGuide(state);
+        if(guide.investigation)return 'Village Map → '+campaign.chapters.find(c=>c.id===guide.next).name+'.';
+      }
       if(!requestedFishing&&state.story?.sluiceWardenDefeated&&!state.story.eastSunriseFreed&&!state.testKit)return 'Village Map → East Village.';
       if(position&&thirdStep?.stage(state)==='found'&&diveHere(position))return clapperArrivalCue;
       if(position&&fishHere(state,position))return fishingArrivalCue;
@@ -2475,6 +2480,12 @@
       const herd=state.story?.westHerd;
       const trained=herd?.trained===true&&Array.isArray(herd.home)&&['bracken','ripple','ember'].every(id=>herd.home.includes(id));
       return !state.testKit&&state.story?.sluiceWardenDefeated===true&&!trained;
+    }
+    function torrenRescueHint(story){
+      if(story.forgeRescue==='ropes')return 'Untie Torren’s ropes.';
+      if(story.forgeRescue!=='free'&&!story.outfitterQuestComplete&&!story.cottageComplete&&
+        (story.libraryQuestComplete||story.outfitterQuest))return 'Face the raiders.';
+      return '';
     }
     function mapQuestHint(state,active){
       if(!active)return 'The sounding plate is in Pack → Finds.';
@@ -2505,15 +2516,13 @@
           if(story.libraryShadeDefeated)return 'Open the archive cabinet at the back right.';
           if(story.libraryPageRead)return 'Listen at the whispering shelf past the tables.';
           return 'Read the open book on the left table.';
-        case 'shop':
+        case 'shop':{
           if(!active.enter)return atBarredDoor();
-          if(story.forgeRescue==='ropes')return 'Untie Torren’s ropes.';
-          // The raid exists before the first taunt has been heard. Older
-          // completed repairs already open the shop, as in WornShieldRaid.phase.
-          if(story.forgeRescue!=='free'&&!story.outfitterQuestComplete&&!story.cottageComplete&&
-            (story.libraryQuestComplete||story.outfitterQuest))return 'Face the raiders.';
+          const rescue=torrenRescueHint(story);
+          if(rescue)return rescue;
           if(!story.outfitterQuest)return 'Talk to Torren.';
           return story.outfitterStage?'Inspect the old armour on the right.':'Inspect the chipped swords on the left.';
+        }
         case 'forestCottage':
           if(story.cottageShadeDefeated)return 'Talk to Ilya Thorn.';
           if(story.cottageBellTuned)return 'Ring the blue handbell again.';
@@ -2530,7 +2539,23 @@
         default:return active.detail||'Open the village map for directions.';
       }
     }
+    function villageGuide(state){
+      const guide=campaign.describe(state);
+      const trail=window.WillowmereMemoryTrail;
+      const destination=trail?.destination(state);
+      const house=guide.houses.find(h=>h.id===destination);
+      // A stolen memory can occur on the very first road. Continue guiding
+      // the player through real doors and rescues until that witness is ready.
+      if(!house?.enter)return guide;
+      if(house.id==='healer'&&!trail.available(state,'alden'))return guide;
+      if(house.id==='alchemistWorkshop'&&!trail.available(state,'alchemist'))return guide;
+      if(house.id==='shop'&&torrenRescueHint(state.story))return guide;
+      return {...guide,next:house.id,objective:trail.recall(state),investigation:true,
+        houses:guide.houses.map(h=>({...h,current:h.id===house.id}))};
+    }
     function storyGuidance(state,guide,active){
+      if(guide.investigation)return '<span class="story-purpose">The girl in the memory</span>'+
+        '<strong data-story-objective>'+escapeText(guide.objective)+'</strong>';
       return (active?'<span class="story-purpose">'+guide.purpose+'</span>':'')+
         '<strong data-story-objective>'+guide.objective+'</strong>'+
         (active?'<p>'+mapQuestHint(state,active)+'</p>':'')+
@@ -2538,12 +2563,13 @@
         (active?'':'<p>'+mapQuestHint(state,active)+'</p>');
     }
     function memoryRecap(guide){
+      if(guide.investigation)return '';
       const trail=window.WillowmereMemoryTrail?.recall(readProgress());
-      if(trail)return '<details open class="story-memory"><summary>The girl in the memory</summary><p>'+escapeText(trail)+'</p></details>';
+      if(trail)return '<details class="story-memory"><summary>The girl in the memory</summary><p>'+escapeText(trail)+'</p></details>';
       return guide.sisterLead?'<details class="story-memory"><summary>Optional memory</summary><p>'+guide.sisterLead+'</p></details>':'';
     }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
-      const state=readProgress(),guide=campaign.describe(state),hunt=!developerMode&&guide.next==='healer'&&pacing.isEarly(state);
+      const state=readProgress(),guide=villageGuide(state),hunt=!developerMode&&guide.next==='healer'&&pacing.isEarly(state);
       const tracks=!developerMode&&pacing.canTrackRatPacks(state);
       const huntPin=tracks?ratTrackGoal():westernHunt;
       const active=guide.houses.find(h=>h.current);
@@ -2642,7 +2668,7 @@
     const canResumeRevisit=(guide,id)=>!guide.testKit&&guide.houses.some(h=>h.id===id&&h.completed&&h.enter);
     function followVillageMap(id){
       if(id==='mill')return followMillRoad();
-      const state=readProgress(),guide=campaign.describe(state);
+      const state=readProgress(),guide=villageGuide(state);
       const fromSketch=id===sketchRoadId,houseId=fromSketch?'gardenRoots':id;
       const house=guide.houses.find(h=>h.id===houseId);
       if(fromSketch){
@@ -4310,7 +4336,7 @@
       const arrivalState=readProgress();
       refreshStoryHud(arrivalState);
       const showStableResume=pausedCampaignRoad===stableRoadId;
-      const guide=campaign.describe(arrivalState);
+      const guide=villageGuide(arrivalState);
       const resumeSketch=pausedCampaignRoad===sketchRoadId&&canVisitGarrick(arrivalState);
       const resumeMill=pausedCampaignRoad===millRoadId&&canFollowMillRoad(arrivalState,guide);
       const resumeEast=pausedCampaignRoad==='eastVillage'&&campaign.canEnter(arrivalState,'eastVillage');
