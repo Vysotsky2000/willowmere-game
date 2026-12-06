@@ -1447,7 +1447,12 @@
       const s=readProgress();if(s.story.forestCampSearched){inspectForestCamp();return;}
       s.story.forestCampSearched=true;
       const item=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.forestCamp);
-      saveProgress(s);
+      if(!saveProgress(s)){
+        questPanel('The abandoned pack','The search couldn’t save. Try again.',
+          '/assets/forest-battle-clearing-v1.svg',
+          [{label:'Retry save',action:'forest-camp-search',primary:true},{label:'Back into the trees',action:'close'}]);
+        return;
+      }
       questPanel('A soldier’s last watch',item?
         'Under a mouldering coat you find a dented iron helm. Its inside bears the scratched name EDRIC and a warning: DO NOT FOLLOW THE SECOND LANTERN. You place the helm in your Bag, ready to equip.':
         'A dented helm lies in the pack, but you already own one just like it. You leave this one for another lost traveller. A warning is scratched inside: DO NOT FOLLOW THE SECOND LANTERN.',
