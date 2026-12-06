@@ -1,6 +1,12 @@
 {
   "version": 1,
   "assets": [
+    {"path":"east-village/art/fight-lane.svg","role":"scene","usage":"Full-height, portrait East Village battle backdrop.","reason":"Hand-painted slate road and shuttered fronts; only the fixed street battle background."},
+    {"path":"east-village/art/fight-bakery.svg","role":"scene","usage":"Full-height, portrait East Village battle backdrop.","reason":"Hand-painted flour-dusted bakery, floor and oven; only the fixed oven battle background."},
+    {"path":"east-village/art/fight-cistern.svg","role":"scene","usage":"Full-height, portrait East Village battle backdrop.","reason":"Hand-painted underground slate platform, arches, and bell; only the fixed cistern battle background."},
+    {"path":"east-village/art/fight-oven-briar.svg","role":"cutout","kind":"character","usage":"Independently painted, footed East Village combat sprite.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only roots, limbs and the ember under the ribs. No floor or cast shadow."}},
+    {"path":"east-village/art/fight-wellroot.svg","role":"cutout","kind":"character","usage":"Independently painted, footed East Village combat sprite.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the wet root figure, with clear air between every dangling branch and its legs."}},
+    {"path":"east-village/art/fight-bellbound.svg","role":"cutout","kind":"character","usage":"Independently painted, footed East Village combat sprite.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the guardian roots and bronze bell held in its arms. No platform, backdrop or floor."}},
     {"path":"country/country.svg","role":"scene","usage":"Continuous painted terrain around the four village roads.","reason":"Background only. No part of the countryside is drawn over the character."},
     {"path":"assets/night-witness-apparition.svg","role":"cutout","kind":"character","usage":"The Night Witness close-up and combat sprite, with the original painted face feathered into the scene.","review":{"checkerboard":true,"noTerrain":true,"notes":"The silhouette contains only the original ghost. Its own alpha forms the feathering; no fog plate, backdrop, scenery or ground is embedded."}},
     {"path":"tavern/hearty-soups.svg","role":"scene","usage":"Two fixed close-up food paintings for Mara’s counter.","reason":"Two separate soups against the tavern table, rendered only as cropped illustrations inside the counter, never as foreground sprites."},

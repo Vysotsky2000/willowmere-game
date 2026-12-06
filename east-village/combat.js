@@ -5,11 +5,12 @@
   const formation = root.WillowmereRatPack;
   const gear = root.WillowmereInventory;
   const foes = {
-    briar: {name:'Oven Briar', art:'/garden-roots/art/briar-husk.svg', hp:5},
-    stalker: {name:'Wellroot Stalker', art:'/assets/forest-briar-revenant-v1.svg', hp:5},
-    guardian: {name:'Bellbound Root', art:'/east-village/art/bellbound-root.svg', hp:14}
+    briar: {name:'Oven Briar', art:'/east-village/art/fight-oven-briar.svg', hp:5},
+    stalker: {name:'Wellroot Stalker', art:'/east-village/art/fight-wellroot.svg', hp:5},
+    guardian: {name:'Bellbound Root', art:'/east-village/art/fight-bellbound.svg', hp:14}
   };
   const streets = [['stalker'], ['briar','stalker'], ['briar'], ['stalker','briar']];
+  const arenas={street:'East Village · Night lane',oven:'Brina’s bakery · Oven room',guardian:'Beneath the well · Bell chamber'};
   const areas = [[7,8],[9,7],[8,8],[9,8],[6,9],[7,7],[8,6]];
   let active = null;
 
@@ -60,8 +61,8 @@
     const stage = document.createElement('dialog');
     stage.id = 'east-combat'; stage.className = 'east-combat'; stage.dataset.kind = kind;
     stage.setAttribute('aria-labelledby','east-foe-title');
-    stage.innerHTML = '<header class="east-fight-head"><div><h2 id="east-foe-title"></h2><p class="east-footing"></p></div><button type="button" class="east-withdraw">Step back</button></header>'+
-      '<div class="east-fight-field" role="group" aria-label="Choose a foe"><div class="east-fighter"><canvas width="188" height="196" aria-hidden="true"></canvas></div></div>'+
+    stage.innerHTML = '<header class="east-fight-head"><div><small class="east-arena-name">'+arenas[kind]+'</small><h2 id="east-foe-title"></h2><p class="east-footing"></p></div><button type="button" class="east-withdraw">Step back</button></header>'+
+      '<div class="east-fight-field" role="group" aria-label="Choose a foe"><div class="east-fighter"><canvas width="290" height="270" aria-hidden="true"></canvas></div><span class="east-strike-flare" aria-hidden="true"></span></div>'+
       '<section class="east-fight-controls"><p class="east-fight-tell" role="status"></p><div class="east-fight-actions"></div></section>';
     const el = selector => stage.querySelector(selector);
     const field = el('.east-fight-field'), actions = el('.east-fight-actions'), tell = el('.east-fight-tell'), title = el('h2');
@@ -71,20 +72,37 @@
     const host = {battle:view,battleDone:false,$:()=>actions,esc:s=>s,numberChoices:n=>options(n,2)};
     active = stage;
     document.body.append(stage);
+    title.tabIndex=-1;
     stage.showModal();
-    const heroArt = new Image();
+    title.focus({preventScroll:true});
+    const heroArt = new Image(), battleArt = new Image();
+    const wooden = shield?.id==='wooden-shield';
+    if (!pack.bow) {
+      battleArt.onload = paintHero;
+      battleArt.src = wooden?'/assets/asset-7e8e866e56555c1b.webp':'/assets/hero-combat-unshielded-v1.svg';
+    }
     const shieldArt = shield ? new Image() : null;
-    if (shieldArt) { shieldArt.onload = paintHero; shieldArt.src = shield.picture; }
+    if (shieldArt && !wooden) { shieldArt.onload = paintHero; shieldArt.src = shield.picture; }
     heroArt.onload = paintHero;
     heroArt.src = '/assets/hero-walk-cloth-v2.webp';
     function paintHero() {
-      if (!stage.isConnected || !heroArt.naturalWidth) return;
-      const ctx = heroCanvas.getContext('2d');
-      ctx.clearRect(0,0,188,196);
-      root.WillowmereAppearance?.draw(ctx,{x:91,y:191,row:1,frame:1,face:'right',height:179,fallback:heroArt,grounded:true,shadow:true});
-      if (stage.dataset.windup==='lunge' && shieldArt?.complete && shieldArt.naturalWidth) {
-        const h = shield.id==='buckler' ? 45 : 64;
-        ctx.drawImage(shieldArt,99,94,h*shieldArt.naturalWidth/shieldArt.naturalHeight,h);
+      if (!stage.isConnected || !heroArt.naturalWidth&&!battleArt.naturalWidth) return;
+      const ctx=heroCanvas.getContext('2d'),move=stage.dataset.move;
+      ctx.clearRect(0,0,heroCanvas.width,heroCanvas.height);
+      const ready=move==='block'||(stage.dataset.windup==='lunge'&&move==='ready');
+      if(!pack.bow&&battleArt.naturalWidth){
+        // Reuse Willowmere's battle-painted stances, planting all frames on one floor line.
+        const pose=footing===0?3:move==='strike'||move==='advance'?1:ready||move==='dodge'||move==='miss'?2:0;
+        const atlas=[ [25,31,300,453], [402,78,420,410], wooden?[843,100,277,384]:[847,120,296,364], [1186,89,338,395] ];
+        const [sx,sy,sw,sh]=atlas[pose],scale=.53;
+        const w=sw*scale,h=sh*scale,x=pose===1?52:115-w/2;
+        ctx.drawImage(battleArt,sx,sy,sw,sh,x,246-h,w,h);
+      } else {
+        root.WillowmereAppearance?.draw(ctx,{x:108,y:246,row:1,frame:1,face:'right',height:192,fallback:heroArt,grounded:true});
+      }
+      if(ready&&shieldArt?.complete&&shieldArt.naturalWidth){
+        const h=shield.id==='buckler'?48:67;
+        ctx.drawImage(shieldArt,123,128,h*shieldArt.naturalWidth/shieldArt.naturalHeight,h);
       }
     }
     function finish() {
@@ -108,7 +126,7 @@
           turn();
         });
         node.className = 'east-foe'; node.dataset.foe = foe.type;
-        node.innerHTML = '<span class="east-foe-paint"><img alt="" draggable="false"><i aria-hidden="true"></i></span>'+
+        node.innerHTML = '<span class="east-foe-paint"><img alt="" draggable="false"><i aria-hidden="true"></i><span class="east-impact" aria-hidden="true"></span></span>'+
           '<span class="east-foe-label"><b></b><small></small><meter></meter></span>';
         node.querySelector('img').src = foe.art;
         node.querySelector('b').textContent = foe.name;
@@ -119,7 +137,7 @@
     function syncField() {
       for (const foe of pack.members) {
         const node = slots.get(foe.id), selected = foe.id===pack.targetId;
-        node.hidden = !foe.hp;
+        node.hidden = !foe.hp && !node.classList.contains('east-foe-hit');
         node.dataset.lane = foe.lane;
         node.setAttribute('aria-pressed',String(selected));
         node.disabled = frozen || pack.members.length===1;
@@ -128,7 +146,9 @@
         node.querySelector('meter').value = foe.hp;
         node.setAttribute('aria-label',foe.name+', '+foe.lane+', '+reach+', '+foe.hp+' HP');
       }
-      el('.east-footing').textContent = 'Footing '+footing+' / 3';
+      const gauge=el('.east-footing');
+      gauge.textContent='Footing '+footing+' / 3';
+      gauge.dataset.pips='◆'.repeat(footing)+'◇'.repeat(3-footing);
     }
     function settle() {
       frozen = true;
@@ -152,7 +172,7 @@
     }
     function miss(q, message) {
       --footing; beat++; frozen = true; syncField(); actions.replaceChildren();
-      stage.dataset.move = 'miss';
+      stage.dataset.move = 'miss';paintHero();
       tell.textContent = message+' '+q.text+' = '+q.answer+'.';
       if (footing) {
         actions.append(button('Steady yourself',()=>turn()));
@@ -176,7 +196,21 @@
         pack.targetId = remain[0].id;
         if (remain.length===1) remain[0].lane = 'near';
       }
-      frozen = true; syncField(); actions.replaceChildren(); stage.dataset.move = stepped ? 'advance' : q.subtract ? (shield ? 'block' : 'dodge') : pack.bow ? 'shoot' : 'strike';
+      const impact=slots.get(foe.id);
+      if(dealt) {
+        const label=impact.querySelector('.east-impact');
+        label.textContent='−'+dealt;
+        impact.classList.remove('east-foe-hit');void impact.offsetWidth;
+        impact.classList.add('east-foe-hit');
+        if(!foe.hp)impact.classList.add('east-foe-falling');
+        root.setTimeout(()=>{
+          impact.classList.remove('east-foe-hit','east-foe-falling');
+          if(!foe.hp)impact.hidden=true;
+        },quiet?100:455);
+      }
+      frozen = true; syncField(); actions.replaceChildren();
+      stage.dataset.move = stepped ? 'advance' : q.subtract ? (shield ? 'block' : 'dodge') : pack.bow ? 'shoot' : 'strike';
+      paintHero();
       tell.textContent = stepped ? 'You step within sword reach.' : !foe.hp ? foe.name+' falls back.' :
         foe.type==='briar' ? 'The flour smothers the glow. −'+dealt+' HP.' :
         q.subtract ? (shield ? 'Your shield catches it.' : 'You slip past it.')+' Counterstrike! −'+dealt+' HP.' :
