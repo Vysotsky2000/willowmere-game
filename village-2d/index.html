@@ -2243,6 +2243,7 @@
     let arrivedStoryDoor=null;
     const fishingArrivalCue='Riverbank: tap Fish.';
     const clapperArrivalCue='Tap Return clapper.';
+    const clapperDiveCue='Tap Dive to find the brass clapper.';
     function cueStoryDoor(door){
       if(!door)return false;
       updateNearby();
@@ -2458,12 +2459,14 @@
     }
     function villageArrivalHint(state,position,requestedFishing=false){
       const movement='Tap the path or drag the thumbstick to walk.';
+      const step=thirdStep?.stage(state);
+      if(position&&step==='found'&&diveHere(position))return clapperArrivalCue;
+      if(!requestedFishing&&position&&step==='looking'&&diveHere(position))return clapperDiveCue;
       if(!requestedFishing&&state.story?.compassMemoryTaken){
         const guide=villageGuide(state);
         if(guide.investigation)return 'Village Map → '+campaign.chapters.find(c=>c.id===guide.next).name+'.';
       }
       if(!requestedFishing&&state.story?.sluiceWardenDefeated&&!state.story.eastSunriseFreed&&!state.testKit)return 'Village Map → East Village.';
-      if(position&&thirdStep?.stage(state)==='found'&&diveHere(position))return clapperArrivalCue;
       if(position&&fishHere(state,position))return fishingArrivalCue;
       if(state.story?.sluiceWardenDefeated)return state.testKit?movement:'Open Village Map to choose a visit.';
       if(state.story?.healerRescued){
@@ -4219,7 +4222,7 @@
       if(now-lastNearbyUpdate>180){
         updateNearby();lastNearbyUpdate=now;
         if((message.textContent===fishingArrivalCue&&!fishHere())||
-           (message.textContent===clapperArrivalCue&&!diveHere()))message.textContent=villageArrivalHint(readProgress(),hero);
+           ([clapperArrivalCue,clapperDiveCue].includes(message.textContent)&&!diveHere()))message.textContent=villageArrivalHint(readProgress(),hero);
         if(arrivedStoryDoor&&nearby!==arrivedStoryDoor.door){
           if(message.textContent===arrivedStoryDoor.prompt)message.textContent=villageArrivalHint(readProgress(),hero);
           arrivedStoryDoor=null;
