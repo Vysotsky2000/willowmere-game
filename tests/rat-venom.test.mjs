@@ -4,26 +4,26 @@ import alchemy from '../assets/alchemy.js';
 
 const reload = save => JSON.parse(JSON.stringify(save));
 
-test('venom lasts three turns across reloads and repeated bites never extend it', () => {
+test('venom lasts five turns across reloads and repeated bites never extend it', () => {
   let hero = {hp: 6};
   assert.equal(alchemy.poisonTurns(hero), 0);
   assert.equal(alchemy.poison(hero), true);
-  for (const remaining of [3, 2, 1]) {
+  for (const remaining of [5, 4, 3, 2, 1]) {
     hero = reload(hero);
     assert.equal(alchemy.poisonTurns(hero), remaining);
     assert.equal(alchemy.poison(hero), false);
     assert.equal(alchemy.tickPoison(hero), true);
-    assert.equal(hero.hp, remaining + 2);
+    assert.equal(hero.hp, remaining);
   }
   assert.equal(alchemy.poisonTurns(hero), 0);
   assert.equal(alchemy.tickPoison(hero), false);
-  assert.equal(hero.hp, 3);
+  assert.equal(hero.hp, 1);
 });
 
 test('a hero with one quarter-heart can outlast poison without a recipe', () => {
   const hero = {hp: 1};
   assert(alchemy.poison(hero));
-  for (let turn = 0; turn < 3; turn++) assert(alchemy.tickPoison(hero));
+  for (let turn = 0; turn < alchemy.VENOM_TURNS; turn++) assert(alchemy.tickPoison(hero));
   assert.equal(hero.hp, 1);
   assert.equal(alchemy.poisonTurns(hero), 0);
   hero.hp = 0;

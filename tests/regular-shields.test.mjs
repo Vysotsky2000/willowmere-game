@@ -379,7 +379,7 @@ test('A selected rat pack can be won at full health by stopping rushes and defen
 });
 
 test('Only a landed venomous bite rolls CON once and only a failed save poisons the hero',async()=>{
-  for(const [equipped,defended,die,turns] of [[true,true,1,0],[false,true,1,0],[true,false,15,0],[false,false,2,3]]){
+  for(const [equipped,defended,die,turns] of [[true,true,1,0],[false,true,1,0],[true,false,15,0],[false,false,2,alchemy.VENOM_TURNS]]){
     const h=fight({size:4,save:hero({equipped,level:6,stats:{CON:14}}),conRoll:die}), {M}=h;
     M.answerCombat(M.battle.answer);await h.settle();
     assert.equal(M.battle.pack.chargeId,'brute');
