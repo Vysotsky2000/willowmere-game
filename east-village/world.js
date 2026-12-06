@@ -216,7 +216,8 @@
     camera.top=clamp(hero.y-visibleH*.70,0,Math.max(0,height-visibleH));
     scene.dataset.camera=[camera.left.toFixed(1),camera.top.toFixed(1),camera.scale.toFixed(4)].join(',');
   }
-  function free(){return ready&&!paused&&!document.querySelector('dialog[open]')&&!document.hidden;}
+  function controlsAvailable(){return !paused&&!document.querySelector('dialog[open]')&&!document.hidden;}
+  function free(){return ready&&controlsAvailable();}
   function heroHeight(){return layout.size*(room==='street'?.60+.68*hero.y/height:.74+.35*hero.y/height);}
   function step(dt){
     if(!free()){if(!previousDialog){stop();persist();}previousDialog=true;return;}
@@ -434,7 +435,8 @@
   if(!saved||!chapter.active()){location.replace('/village-2d/');return;}
   joystick=window.WillowmereIndoorJoystick.attach(byId('east-stick'),(x,y)=>{if(x||y){route=[];destination=null;}});
   interact.addEventListener('click',()=>{if(free()&&near)use(near.id);});
-  byId('east-leave').addEventListener('click',()=>{if(free())leave();});
+  // Leaving uses the current room, not its painting or projected walk targets.
+  byId('east-leave').addEventListener('click',()=>{if(controlsAvailable())leave();});
   byId('east-hush').addEventListener('click',hush);
   addEventListener('keydown',e=>{
     if(!free()||e.altKey||e.ctrlKey||e.metaKey)return;
