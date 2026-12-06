@@ -1068,6 +1068,7 @@
       }
       if(action==='forest-camp-search'){searchForestCamp();return;}
       if(action==='forest-nest-offer'){offerToForestCrow();return;}
+      if(action==='forest-nest-retry'){finishForestCrowTrade();return;}
       if(action==='mill-collect-bell'){
         const s=readProgress();
         if(!s.story.candlegrinDefeated||s.story.millBellFound){inspectMill();return;}
@@ -1477,18 +1478,26 @@
         skillName:'Spot',skillBonus:skillBonus(readProgress(),'Spot'),dc:10,
         onComplete:result=>{
           if(!result.success){toast('The crow snatches your berries. Its wings blot out the lantern!',3600);launchEncounter('crow');return;}
-          const s=readProgress();
-          if(s.story.forestCrowNestBefriended){inspectForestNest();return;}
-          s.story.forestCrowNestBefriended=true;
-          const found=window.WillowmereLoot.award(s,'leather-cap');
-          s.xp=Math.max(0,statNumber(s.xp))+4;
-          s.gold=Math.max(0,statNumber(s.gold))+2;
-          saveProgress(s);
-          questPanel('A trade beneath the pines',found?
-            'The dusk crow takes your berries with solemn care, drops a stiff leather cap into your hands, and makes a sound very like laughter. You gain 4 XP, 2 gold and a cap you can equip from your Bag.':
-            'The dusk crow takes your berries and offers a worn leather cap. You already have such a cap, so you leave it to warm the nest. You gain 4 XP and 2 gold.',
-            '/assets/creature-dusk-crow-v1.webp',[{label:'Thank the crow',action:'close',primary:true}]);
+          finishForestCrowTrade();
         }});
+    }
+    function finishForestCrowTrade(){
+      const s=readProgress();
+      if(s.story.forestCrowNestBefriended){inspectForestNest();return;}
+      s.story.forestCrowNestBefriended=true;
+      const found=window.WillowmereLoot.award(s,'leather-cap');
+      s.xp=Math.max(0,statNumber(s.xp))+4;
+      s.gold=Math.max(0,statNumber(s.gold))+2;
+      if(!saveProgress(s)){
+        questPanel('The feather thief','The trade couldn’t save. Try again.',
+          '/assets/creature-dusk-crow-v1.webp',
+          [{label:'Retry save',action:'forest-nest-retry',primary:true},{label:'Leave the bird alone',action:'close'}]);
+        return;
+      }
+      questPanel('A trade beneath the pines',found?
+        'The dusk crow takes your berries with solemn care, drops a stiff leather cap into your hands, and makes a sound very like laughter. You gain 4 XP, 2 gold and a cap you can equip from your Bag.':
+        'The dusk crow takes your berries and offers a worn leather cap. You already have such a cap, so you leave it to warm the nest. You gain 4 XP and 2 gold.',
+        '/assets/creature-dusk-crow-v1.webp',[{label:'Thank the crow',action:'close',primary:true}]);
     }
     function enterAlchemistWorkshop(){
       if(!campaign.canEnter(readProgress(),'alchemistWorkshop'))return;
