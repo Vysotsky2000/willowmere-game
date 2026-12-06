@@ -1,10 +1,15 @@
-/* Night Witness arithmetic: one drawn cut, three marks, no clock. */
+/* Night Witness arithmetic: one drawn cut, three marks through two fading waves. */
 (function(root,factory){
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.WillowmereWitnessSlash=api;
 })(typeof globalThis==='undefined'?window:globalThis,function(){
  'use strict';
+ const WAVE_MS=12000, FADE_MS=1700;
+ function phaseAt(ms){
+   const wave=Math.min(1,Math.floor(ms/WAVE_MS));
+   return {wave,fading:ms>=((wave+1)*WAVE_MS-FADE_MS),expired:ms>=2*WAVE_MS};
+ }
  function shuffled(values,random){
    const a=[...values];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
  }
@@ -12,7 +17,7 @@
    const pool=[30,36,42,48,54,60,66,72];
    const cut=shuffled(pool.filter(n=>!previous.includes(n)),random).slice(0,3);
    const nearby=[...new Set(cut.flatMap(n=>[n-2,n-1,n+1,n+2]))];
-   const marks=shuffled([...cut,...shuffled(nearby,random).slice(0,6)],random);
+   const marks=shuffled([...cut,...shuffled(nearby,random).slice(0,9)],random);
    return {cut,marks};
  }
  function touches(from,to,points){
@@ -23,15 +28,17 @@
      return near?[{index,t}]:[];
    }).sort((a,b)=>a.t-b.t).map(p=>p.index);
  }
- function mount({host,panel,board,finish}){
-   let active=null,hit=new Set(),locked=false,mode='drag',last=null,points=[],trail=[];
-   const field=document.createElement('div');field.id='witness-slash-field';field.className='witness-slash-field';
+ function mount({host,panel,board,nextBoard,finish}){
+   let active=null,hit=new Set(),locked=false,mode='drag',last=null,points=[],trail=[],raf=0,elapsed=0,lastFrame=null,wave=0;
+   const field=document.createElement('div');field.id='witness-slash-field';field.className='witness-slash-field';field.dataset.wave='1';
    field.setAttribute('role','group');field.setAttribute('aria-label','Night Witness: slice the multiples of six');
    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),wire=document.createElementNS(ns,'polyline');
    svg.setAttribute('aria-hidden','true');svg.append(wire);
    const marks=board.marks.map((n,i)=>{
      const b=document.createElement('button');b.type='button';b.className='witness-mark';
      b.dataset.mark=String(n);b.dataset.index=String(i);b.textContent=n;
+     b.style.setProperty('--drift-duration',(5500+(i%5)*700)+'ms');
+     b.style.setProperty('--drift-delay',(-(i*973%6600))+'ms');
      b.setAttribute('aria-pressed','false');field.append(b);return b;
    });
    field.append(svg);host.append(field);
@@ -46,12 +53,12 @@
      for(const m of marks){m.classList.remove('cut','bad');m.setAttribute('aria-pressed','false');}
      status.textContent=message||base();
    }
-   function commit(success){
-     if(locked)return;locked=true;
+   function commit(success,reason){
+     if(locked)return;locked=true;cancelAnimationFrame(raf);
      field.classList.add(success?'slice-good':'slice-bad');
-     status.textContent=success?'Cold iron cuts through!':'That wasn’t a multiple of 6.';
+     status.textContent=success?'Cold iron cuts through!':reason==='timeout'?'Too slow. The Witness strikes.':'That wasn’t a multiple of 6.';
      marks.forEach(b=>b.disabled=true);toggle.disabled=true;
-     finish(success);
+     finish(success,reason);
    }
    function mark(i,immediate=false){
      if(locked||hit.has(i))return;
@@ -75,12 +82,12 @@
    }
    function abandon(){
      if(active===null)return;
-     active=null;
+     active=null;field.classList.remove('steady');
      if(!locked)reset();
    }
    field.addEventListener('pointerdown',e=>{
      if(mode!=='drag'||locked||active!==null||e.button!==0)return;
-     active=e.pointerId;reset();measure();
+     active=e.pointerId;field.classList.add('steady');reset();measure();
      field.setPointerCapture?.(active);sample(e);e.preventDefault();
    });
    field.addEventListener('pointermove',e=>{
@@ -90,7 +97,7 @@
    });
    field.addEventListener('pointerup',e=>{
      if(active!==e.pointerId||locked)return;
-     sample(e);active=null;
+     sample(e);active=null;field.classList.remove('steady');
      if(!locked){
        if(hit.size===3)commit(true);
        else reset(hit.size?'Finish all three in one swipe. Try again.':base());
@@ -107,10 +114,31 @@
    toggle.addEventListener('click',()=>{
      mode=mode==='drag'?'tap':'drag';
      field.dataset.mode=mode;toggle.textContent=mode==='drag'?'Tap instead':'Swipe instead';
-     toggle.setAttribute('aria-pressed',String(mode==='tap'));active=null;reset();
+     toggle.setAttribute('aria-pressed',String(mode==='tap'));abandon();reset();
    });
-   measure();
-   return ()=>field.remove();
+   function refresh(){
+     abandon();board=nextBoard(board.cut);
+     for(const [i,b] of marks.entries()){b.dataset.mark=String(board.marks[i]);b.textContent=board.marks[i];}
+     field.dataset.wave=String(wave+1);
+     field.classList.remove('fading');reset('New numbers. You can still strike.');
+   }
+   function tick(now){
+     if(locked||!field.isConnected)return;
+     if(!document.hidden&&lastFrame!==null)elapsed+=Math.min(150,now-lastFrame);
+     lastFrame=document.hidden?null:now;
+     const clock=phaseAt(elapsed);
+     if(clock.expired){commit(false,'timeout');return;}
+     if(clock.wave!==wave){wave=clock.wave;refresh();}
+     if(clock.fading&&!field.classList.contains('fading')){
+       field.classList.add('fading');
+       if(!hit.size)status.textContent=wave?'It’s about to strike!':'These numbers are fading.';
+     }
+     raf=requestAnimationFrame(tick);
+   }
+   function pause(){lastFrame=null;}
+   document.addEventListener('visibilitychange',pause);
+   measure();raf=requestAnimationFrame(tick);
+   return ()=>{cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',pause);field.remove();};
  }
- return Object.freeze({makeBoard,touches,mount});
+ return Object.freeze({makeBoard,touches,phaseAt,mount});
 });

@@ -1,4 +1,4 @@
-.witness-slash-field{position:absolute;z-index:5;right:2%;top:32%;width:min(53%,246px);height:clamp(169px,30%,244px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;isolation:isolate}
+.witness-slash-field{position:absolute;z-index:5;right:2%;top:32%;width:min(53%,246px);height:clamp(190px,33%,270px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;isolation:isolate}
 .witness-slash-field[data-mode=tap]{touch-action:manipulation}
 .witness-slash-field svg{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .witness-slash-field polyline{fill:none;stroke:#f7ecdb;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #aee4ff)}
@@ -11,5 +11,16 @@
 .witness-mark:disabled{opacity:1}
 .witness-slash-note{font:500 14px/1.35 system-ui,sans-serif;margin:4px 0;color:#e9dfcc}
 .witness-slash-mode{font:600 13px/1 system-ui,sans-serif;min-height:44px;padding:6px 13px;background:#102633e8;border:1px solid #cab58a85;color:#f6e5bb;border-radius:8px;margin:2px 0 1px}
-@media (max-height:680px){.witness-slash-field{top:29%;height:clamp(152px,29%,195px)}}
+@media (max-height:680px){.witness-slash-field{top:29%;height:clamp(190px,33%,224px)}}
 .witness-mark:focus-visible,.witness-slash-mode:focus-visible{outline:2px solid #fff4d8;outline-offset:3px}
+
+/* Breathe rather than dart. While a finger is down all marks hold still. */
+@keyframes witness-mark-drift{0%,100%{translate:-3px 1px}50%{translate:3px -3px}}
+.witness-mark{animation:witness-mark-drift var(--drift-duration,6s) var(--drift-delay,0s) ease-in-out infinite;transition:opacity .42s ease-out}
+.witness-mark:nth-child(even){animation-direction:reverse}
+.witness-slash-field.steady .witness-mark{animation-play-state:paused}
+.witness-slash-field.fading .witness-mark:not(.cut):not(.bad){opacity:.25;transition:opacity 1.65s ease-in}
+.witness-slash-field[data-wave="2"].fading{filter:drop-shadow(0 0 6px #9a5d6e65)}
+#battle.witness-threat::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 130px 40px #050512c9;background:radial-gradient(ellipse at 68% 48%,transparent 7%,#17092230 50%,#03010b8c 100%)}
+@media (prefers-reduced-motion:reduce){.witness-mark{animation:none}.witness-slash-field.fading .witness-mark:not(.cut):not(.bad){transition:none;opacity:.72}}
+.witness-slash-field[data-mode=tap] .witness-mark{animation-play-state:paused}

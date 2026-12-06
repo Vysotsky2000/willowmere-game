@@ -49,7 +49,7 @@ def play(browser,base,w,h):
             localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});}}""")
         page.goto(base+'/combat/?villageEncounter=night-witness',wait_until='domcontentloaded')
         field=page.locator('#witness-slash-field')
-        expect(field.locator('button')).to_have_count(9,timeout=30000)
+        expect(field.locator('button')).to_have_count(12,timeout=30000)
         expect(page.get_by_text('Slice 3 multiples of 6')).to_be_visible()
         assert field.bounding_box()['width']>145
         initial=page.evaluate('MQ.battle.hp')
@@ -74,12 +74,12 @@ def play(browser,base,w,h):
         if shots:page.screenshot(path=Path(shots)/f'witness-sixes-swipe-{w}.png')
         touch('touchEnd')
         page.wait_for_function('MQ.battle.hp<'+str(initial))
-        expect(field.locator('button:enabled')).to_have_count(9,timeout=20000)
+        expect(field.locator('button:enabled')).to_have_count(12,timeout=20000)
         wrong=next(b for b in field.locator('button').all() if int(b.inner_text())%6)
         hp=page.evaluate('MQ.battle.hp')
         touch('touchStart',*centre(wrong));touch('touchEnd')
         expect(page.locator('.witness-slash-note')).to_contain_text('wasn’t a multiple')
-        expect(field.locator('button:enabled')).to_have_count(9,timeout=20000)
+        expect(field.locator('button:enabled')).to_have_count(12,timeout=20000)
         page.get_by_role('button',name='Tap instead',exact=True).tap()
         for b in field.locator('button').all():
             if int(b.inner_text())%6==0:b.tap()
