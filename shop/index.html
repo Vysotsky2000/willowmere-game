@@ -64,9 +64,10 @@
 <div id="note" class="note" role="status"></div>
 <div class="bottom"><div id="joystick" class="wm-joystick" role="group" tabindex="0" aria-label="Walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="inspect">Talk to Torren</button><button id="trade">🛡 Browse gear</button></div></div>
 <div id="veil" class="veil" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Shop conversation"><button id="close" class="close" aria-label="Close dialogue">✕</button><header><img class="portrait" src="./torren-blacksmith-v1.webp" alt="Torren Ash, the village blacksmith"><div><small id="speaker-label">The blacksmith</small><h2 id="speaker" tabindex="-1">Torren Ash</h2></div></header><p id="speech" aria-live="polite"></p><div id="extra"></div><div id="choices" class="choices"></div></section></div>
-<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=missing-girl1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=alchemy1"></script>
+<link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=alchemy1"></script>
 <script src="/memory-trail.js?v=missing-girl1"></script><script src="/village-campaign.js?v=missing-girl1"></script>
 <script src="./torren-first-night.js"></script>
+<script src="/skill-challenge.js?v=heirloom1"></script>
 <script src="./repair-bench.js?v=save-retry1"></script>
 <script src="/tavern/counter-ledger.js"></script>
 <script src="./paid-orders.js"></script>
@@ -141,7 +142,7 @@
   sisterGuide.hidden=!!raidRoom?.active()||!campaign.compassAvailable(s)||!!s.story?.compassMemoryTaken;
   document.body.classList.toggle('forge-visit',!!raidRoom?.active());
   document.querySelector('#trade').hidden=!!raidRoom?.active();
-  if(raidRoom?.mode==='ropes'){guide.hidden=true;}else guide.hidden=false;if(guide.textContent!==next)guide.textContent=next;questObjective.hidden=!next||guide.hidden;ledgerStage=ledger.stage(s);const v=stock.find(x=>x.id===s.weaponVariant);status.textContent=`${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
+  if(raidRoom?.mode==='ropes'){guide.hidden=true;}else guide.hidden=false;if(guide.textContent!==next)guide.textContent=next;questObjective.hidden=!next||guide.hidden;ledgerStage=ledger.stage(s);const v=window.WillowmereInventory.itemById(s.weaponVariant);status.textContent=`${Math.floor(Number(s.gold)||0)} gold · ${v?v.name:weaponNames[Math.max(0,Math.min(weaponNames.length-1,Number(s.weapon)||0))]}`;}
  function toast(msg){note.textContent=msg;note.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>note.classList.remove('show'),2900);}
  function close(){veil.hidden=true;if(typing)clearInterval(typing);typing=null;}
  function say(title,text,actions=[],detail=''){
@@ -240,6 +241,7 @@
   if(trail?.available(save,'torren'))actions.push({text:trail.question,primary:askingTorren(save),do:askTorrenAboutGirl});
   if(campaign.compassAvailable(save)&&!f.compassMemoryTaken)actions.push({text:'Look at the broken compass · Optional',do:()=>showSisterCompass()});
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
+  if(window.WillowmereInventory?.COLD_IRON_ID&&!owned(save,window.WillowmereInventory.COLD_IRON_ID))actions.push({text:'Ask about cold iron',do:discussColdIron});
   if(f.outfitterQuestComplete)actions.push({text:'Paid repairs · Optional',do:paidRepairs});
   actions.push({text:'Show me what you have salvaged',primary:!!f.outfitterQuestComplete&&!campaign.compassAvailable(save),do:trade},{text:'What happened to the shelves?',do:brokenShelves},...ledgerOptions());
   const level=Number(save.level);
@@ -281,7 +283,63 @@
    primary:true,do:()=>visitStop(repairStop(story(read())))};
  }
  function questHint(){const f=story(read());say('Torren Ash',outfitterObjective(f),[repairDirections(f),{text:'Browse the shelves',do:trade}],'Quest · The Missing Buckles');}
- function buy(id){const item=stock.find(x=>x.id===id);if(!item)return;const s=read(),f=story(s);if(item.quest&&!f.outfitterQuestComplete)return;
+ const coldIron=()=>window.WillowmereInventory.itemById(window.WillowmereInventory.COLD_IRON_ID);
+ function discussColdIron(){
+   const s=read(),blade=coldIron();
+   if(owned(s,blade.id)){trade();return;}
+   if(story(s).torrenColdIronAgreed){offerColdIron();return;}
+   say('Torren Ash','Only one. Grandfather gave it to me. I don’t know what makes it special, but it’s not for sale.',[
+     {text:'Tell him about the Witness · Diplomacy',primary:true,do:negotiateColdIron},
+     {text:'Back',do:torrenChoices}
+   ],'The cold iron sword');
+ }
+ function negotiateColdIron(){
+   const s=read(),score=Number(s.stats?.CHA)||10,rank=Number(s.skills?.Diplomacy)||0;
+   window.WillowmereSkillChallenge.open({title:'Torren’s heirloom · Diplomacy',
+     description:'Ask Torren to let the sword protect Willowmere again.',
+     skillName:'Diplomacy',skillBonus:Math.floor((score-10)/2)+rank,dc:11,
+     onComplete(result){
+       if(window.WillowmereProfiles.saveKey()!==saveKey){close();return;}
+       if(!result.success){
+         say('Torren Ash','Not yet. It’s the only thing he left me.',[
+           {text:'Try Diplomacy again',primary:true,do:negotiateColdIron},{text:'Back',do:torrenChoices}
+         ],'He’ll hear you out again');return;
+       }
+       saveColdIronAgreement();
+     }
+   });
+ }
+ function saveColdIronAgreement(){
+   if(window.WillowmereProfiles.saveKey()!==saveKey){close();return;}
+   const s=read();story(s).torrenColdIronAgreed=true;
+   if(write(s)){offerColdIron();return;}
+   say('Torren Ash','The agreement couldn’t save.',[{text:'Save agreement again',primary:true,do:saveColdIronAgreement}]);
+ }
+ function offerColdIron(){
+   if(window.WillowmereProfiles.saveKey()!==saveKey){close();return;}
+   const s=read(),blade=coldIron();
+   if(owned(s,blade.id)){trade();return;}
+   if(!story(s).torrenColdIronAgreed){discussColdIron();return;}
+   const enough=Number(s.gold)>=blade.cost;
+   say('Torren Ash','Grandfather would want it used. For '+blade.cost+' silver, it’s yours.',[
+     {text:enough?'Buy and equip · '+blade.cost+' silver':'Come back with '+blade.cost+' silver',primary:enough,do:enough?purchaseColdIron:close},
+     {text:'Back',do:torrenChoices}
+   ],'Cold iron sword · Your purse: '+(Number(s.gold)||0)+' silver');
+ }
+ function purchaseColdIron(){
+   if(window.WillowmereProfiles.saveKey()!==saveKey){close();return;}
+   const s=read();
+   if(!window.WillowmereInventory.buyColdIron(s)){offerColdIron();return;}
+   if(!write(s)){
+     say('Torren Ash','The sale couldn’t save. No silver was taken.',[
+       {text:'Retry purchase',primary:true,do:purchaseColdIron},{text:'Back',do:offerColdIron}
+     ]);return;
+   }
+   say('Torren Ash','There. My grandfather’s blade is in your hands. Bring it back from the dark.',[
+     {text:'Keep exploring',primary:true,do:close}
+   ],'Cold iron sword equipped');
+ }
+ function buy(id){const item=stock.find(x=>x.id===id)||window.WillowmereInventory.HEIRLOOMS.find(x=>x.id===id);if(!item)return;const s=read(),f=story(s);if(item.heirloom&&!owned(s,id)){discussColdIron();return;}if(item.quest&&!f.outfitterQuestComplete)return;
   if(!s.shopOwned)s.shopOwned={};if(!s.shopEquip)s.shopEquip={};if(!s.equipment)s.equipment={};
   if(!owned(s,id)){if((Number(s.gold)||0)<item.cost)return;s.gold-=item.cost;s.shopOwned[id]=true;
    if(item.slot==='shield'){write(s);toast(item.name+' added to Pack.');trade();return;}}
@@ -301,10 +359,10 @@
   choices.replaceChildren();const coins=document.createElement('div');coins.className='coins';coins.textContent=`Your purse: ${gold} ◈ · Modest village stock`;extra.append(coins);
   for(const [slot,heading] of [['shield','Shields'],['weapon','Chipped swords'],['torso','Old body armour'],['boots','Boots'],['gauntlets','Gloves and gauntlets'],['greaves','Greaves'],['helm','Helmets']]){
    const h=document.createElement('h3');h.textContent=heading;h.style.margin='15px 0 6px';extra.append(h);
-   for(const item of stock.filter(x=>x.slot===slot)){
+   for(const item of [...stock,...window.WillowmereInventory.HEIRLOOMS.filter(x=>owned(s,x.id))].filter(x=>x.slot===slot)){
     const row=document.createElement('div');row.className='gear'+(owned(s,item.id)?' sold':'');row.dataset.slot=slot;
     const icon=document.createElement('img');icon.className='gear-icon';icon.alt='';icon.width=44;icon.height=44;
-    icon.src=window.WillowmereStockIcons.url(item.id);
+    icon.src=window.WillowmereStockIcons.url(item.id)||item.picture;
     const about=document.createElement('div'),title=document.createElement('b'),sub=document.createElement('small');title.textContent=item.name;about.append(title);
     if(slot==='weapon'){
      const power=item.damage??window.WillowmereInventory.WEAPONS[item.rank].damage;
@@ -318,7 +376,7 @@
     button.disabled=isEquipped||locked||(!isOwned&&gold<item.cost);button.onclick=()=>buy(item.id);row.append(icon,about,button);extra.append(row);
    }
   }
-  const resale=stock.filter(item=>owned(s,item.id)&&window.WillowmereInventory.wornId(s,item.slot)!==item.id);
+  const resale=stock.filter(item=>!item.heirloom&&owned(s,item.id)&&window.WillowmereInventory.wornId(s,item.slot)!==item.id);
   if(resale.length){
    const h=document.createElement('h3');h.textContent='Sell spare gear';extra.append(h);
    for(const item of resale){
@@ -328,6 +386,9 @@
   }
   const line=document.createElement('p');line.className='notice';line.textContent='This is Willowmere’s humble secondhand outfitter. Proper steel, plate armour and fine clothing belong to larger settlements. Your purchases are saved to this character.';extra.append(line);
   const back=document.createElement('button');back.textContent='Speak with Torren';back.onclick=speak;choices.append(back);
+  if(!owned(s,coldIron().id)){
+   const heirloom=document.createElement('button');heirloom.textContent='Ask about cold iron';heirloom.onclick=discussColdIron;choices.append(heirloom);
+  }
   const dismiss=document.createElement('button');dismiss.textContent='Continue exploring';dismiss.onclick=close;choices.append(dismiss);
  }
  function trial(place){const f=story(read());

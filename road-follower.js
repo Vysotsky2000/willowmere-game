@@ -37,7 +37,7 @@ window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=
    else{const angle=Math.random()*Math.PI*2;roam={x:Math.max(40,Math.min(1496,ghost.x+Math.cos(angle)*150)),y:Math.max(80,Math.min(984,ghost.y+Math.sin(angle)*150))};roamTime=3+Math.random()*3;}
  }
  const dest=target||hide||roam;const dx=dest.x-ghost.x,dy=dest.y-ghost.y,d=Math.hypot(dx,dy),step=Math.min(d,dt*(target?85:40));if(d){ghost.x+=dx/d*step;ghost.y+=dy/d*step;}
- if(!hiddenPlayer&&Math.hypot(hero.x-ghost.x,hero.y-ghost.y)<27){catching=true;finish();window.WillowmereMoonScare.play({omen:'It found you.',image:'/assets/night-witness-face-v1.webp',alt:'The Night Witness, a ghostly face with black eyes and an impossibly deep mouth, materializes in the dark.'}).catch(()=>{}).then(()=>{catching=false;attack();});return;}
+ if(!hiddenPlayer&&Math.hypot(hero.x-ghost.x,hero.y-ghost.y)<27){catching=true;finish();window.WillowmereMoonScare.play({omen:'It found you.',image:'/assets/night-witness-apparition.svg',alt:'The Night Witness, a ghostly face with black eyes and an impossibly deep mouth, materializes in the dark.'}).catch(()=>{}).then(()=>{catching=false;attack();});return;}
  if(target&&d<8){search+=dt;if(search>1){target=null;roam=null;label.textContent='It keeps searching. Quiet your trail: '+score+'/6';}}
  }
  function draw(g,now,map){if(!active||blocked||quiet())return;

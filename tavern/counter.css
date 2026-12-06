@@ -81,3 +81,8 @@
   #mara-counter .mc-trade .mc-tray{margin-top:9px}
   #mara-counter .mc-trade .mc-instruction{margin-bottom:9px}
 }
+
+.mc-art[data-soup]{background-image:url('./hearty-soups.svg');background-size:200% 100%}
+.mc-art[data-soup="beef"]{background-position:left center}
+.mc-art[data-soup="fish"]{background-position:right center}
+.mc-hearty{margin:6px 0;color:#e8c886;font:700 13px/1.25 system-ui,sans-serif}
