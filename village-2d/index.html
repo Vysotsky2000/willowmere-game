@@ -162,6 +162,7 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your cold iron blade hums. The Witness draws back.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
+  <script src="/country/gates.js"></script>
   <script>
   (() => {
     // Keep recovery independent of the game scripts it helps the player retry.
@@ -1026,6 +1027,12 @@
       if(action==='battle-now'){startPracticeBattle();return;}
       if(action==='track-rat-packs'){followRatTracks();return;}
       if(action==='track-hushwood-rats'){followRatTracks(true);return;}
+      if(action.startsWith('country-road-')){
+        const gate=countryGates[action.slice(13)],path=gate&&planMapWalk(gate);
+        if(!path){toast('Reach the cobbled road first.');return;}
+        closeSheet();route=path;destination={x:gate.x,y:gate.y};
+        message.textContent='Follow the road to '+gate.name+'.';return;
+      }
       if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){followMillRoad();return;}
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
@@ -2228,6 +2235,7 @@
     // own transparent illustration and shares the same door navigation.
     const oldMill={id:'mill',name:'Old Mill',entry:millEntry,footprint:millFoundation};
     // The dirt lane passes the mill door and continues off the east edge of the painting.
+    const countryGates=window.WillowmereCountryGates;
     const eastLane={id:'eastVillage',name:'East Village',entry:[1512,653]};
     const villagePlaces=[...buildings,oldMill,eastLane];
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
@@ -2629,11 +2637,14 @@
         (guide.testKit?'<p class="campaign-test">Test Kit is on: all doors are accessible. Normal story order is shown below.</p>':'')+
         '<div class="cottage-chart"><img src="'+mapSource+'" width="'+W+'" height="'+H+'" alt="Painted map of Willowmere, north at the top">'+
         '<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><image href="'+millPaint.src+'" x="'+millPaint.x+'" y="'+millPaint.y+'" width="'+millPaint.w+'" height="'+millPaint.h+'"/>'+path+pins+fishingPin+
+        Object.values(countryGates).map(g=>'<text x="'+g.x+'" y="'+g.y+'" text-anchor="middle" fill="#ffe5a1" stroke="#1b251e" stroke-width="8" paint-order="stroke" font-size="36">'+g.mark+'</text>').join('')+
         (guideToStable?'<g data-optional-stable transform="translate('+stableLane.x+' '+stableLane.y+')" fill="#263d36" stroke="#f5d27b"><circle r="21" stroke-width="5"/><path d="M-8-8V1a8 8 0 0 0 16 0v-9" fill="none" stroke-width="4" stroke-linecap="round"/></g>':'')+
 
         (hunt||tracks?'<g data-western-hunt aria-hidden="true" transform="translate('+huntPin.x+' '+huntPin.y+')"><circle r="22" fill="#1d323c" stroke="#efbe78" stroke-width="6"/><path d="M-10 10L10 -10M-10 -10L10 10" stroke="#fbe1aa" stroke-width="6" stroke-linecap="round"/></g>':'')+
         '<circle cx="'+Math.round(hero.x)+'" cy="'+Math.round(hero.y)+'" r="17" fill="#a8e9ff" stroke="#103247" stroke-width="7"/></svg><div class="campaign-pin-targets">'+targets+'</div></div>'+
         '<div class="cottage-map-legend"><span>! Current quest</span><span>✓ Complete</span><span>● Blue dot · You</span></div>'+(active?fishingGuide:'')+
+        '<details><summary>Roads out of Willowmere</summary><div class="skill-actions">'+Object.entries(countryGates).map(([side,g])=>
+          '<button data-sheet-action="country-road-'+side+'">'+g.mark+' · '+g.name+'</button>').join('')+'</div></details>'+
         (deliverNell?'<div class="skill-actions"><button type="button" data-sheet-action="garden-follow-nell">Take flower to Nell · Optional</button></div>':'')+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt?'<div class="skill-actions">'+battleButton+'</div>':'')+
@@ -3751,6 +3762,12 @@
       if(Math.hypot(hero.x-bridlePost.x,hero.y-bridlePost.y)<32){
         nearby={id:'westStable'};interact.hidden=false;interact.textContent='Enter West Stable';interact.setAttribute('aria-label','Enter West Stable');return;
       }
+      for(const [side,gate] of Object.entries(countryGates)){
+        if(Math.hypot(hero.x-gate.x,hero.y-gate.y)>23)continue;
+        nearby={country:side};interact.hidden=false;
+        interact.textContent='Walk to '+gate.name;
+        interact.setAttribute('aria-label',interact.textContent);return;
+      }
       const state=candidate?readProgress():null;
       const cottageDoor=candidate?.id==='forestCottage';
       const cottageOpen=cottageDoor&&campaign.canEnter(state,'forestCottage');
@@ -3771,6 +3788,10 @@
     interact.onclick=()=>{
       // This frame can still have the old nearby action when a road fight commits.
       if(encounter.pending||!nearby||searchCheck)return;
+      if(nearby.country){
+        saveVillagePosition();
+        location.assign('/country/?gate='+nearby.country);return;
+      }
       if(nearby.id==='westStable'){
         if(!searchAvailable())return;
         saveVillagePosition();location.assign('/west-forest/?from=village');return;

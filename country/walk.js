@@ -1,0 +1,106 @@
+import {regions, gates, nearestRoad} from './terrain.js';
+
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const area=document.querySelector('#area'), enter=document.querySelector('#enter');
+const map=document.querySelector('dialog'), figure=map.querySelector('figure');
+const params=new URLSearchParams(location.search);
+const owner=WillowmereProfiles.saveKey();
+const storageKey=owner+'-country-position';
+const side=Object.hasOwn(gates,params.get('gate'))?params.get('gate'):'south';
+let position={...gates[side]},face='down',stride=0,goal=null,previous=0;
+if(!params.has('gate')){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(storageKey));
+    if(saved && nearestRoad(saved).distance<11)position=saved;
+  }catch{}
+}
+const origin=params.get('from');
+if(origin==='east' || origin==='forest')sessionStorage.setItem(storageKey+'-origin',origin);
+else if(params.has('gate'))sessionStorage.removeItem(storageKey+'-origin');
+history.replaceState(null,'','/country/');
+const terrain=new Image();terrain.src='country.svg';
+const fallback=new Image();fallback.src='/assets/hero-walk-painterly-v1.webp';
+const keys=new Set();
+const axes={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowRight:[1,0],d:[1,0],ArrowLeft:[-1,0],a:[-1,0]};
+const stick=WillowmereIndoorJoystick.attach(document.querySelector('#stick'),(x,y)=>{if(x||y)goal=null;});
+function save(){try{sessionStorage.setItem(storageKey,JSON.stringify(position));}catch{}}
+addEventListener('pagehide',save);
+addEventListener('blur',()=>{keys.clear();stick.reset();goal=null;save();});
+addEventListener('keydown',e=>{if(axes[e.key]&&!map.open){e.preventDefault();keys.add(e.key);goal=null;}});
+addEventListener('keyup',e=>keys.delete(e.key));
+for(const r of regions){
+  const label=document.createElement('b');label.textContent=r.name;
+  label.style.left=r.x/10.24+'%';label.style.top=r.y/10.24+'%';figure.append(label);
+}
+const marker=document.createElement('i');marker.textContent='●';figure.append(marker);
+document.querySelector('#map').onclick=()=>{
+  goal=null;keys.clear();stick.reset();marker.style.left=position.x/10.24+'%';marker.style.top=position.y/10.24+'%';map.showModal();
+};
+document.querySelector('#close').onclick=()=>map.close();
+let left=0,top=0,scale=1,currentGate=null;
+canvas.addEventListener('pointerdown',e=>{
+  if(map.open)return;
+  const target={x:left+e.clientX/scale,y:top+e.clientY/scale};
+  const hit=nearestRoad(target);
+  goal=hit.distance<15?hit.point:null;
+});
+enter.onclick=()=>{
+  if(!currentGate||WillowmereProfiles.saveKey()!==owner)return;
+  const source=sessionStorage.getItem(storageKey+'-origin');
+  if(source==='east'&&currentGate==='east'){location.assign('/east-village/');return;}
+  if(source==='forest'&&currentGate==='west'){location.assign('/west-forest/');return;}
+  const gate=WillowmereCountryGates[currentGate];
+  const state=JSON.parse(localStorage.getItem(owner)||'null');
+  if(state && WillowmereProfiles.selectedExplicitly()){
+    state.villagePosition={...state.villagePosition,x:gate.x,y:gate.y,face};
+    localStorage.setItem(owner,JSON.stringify(state));
+  }
+  location.assign('/village-2d/');
+};
+function advance(dx,dy,dt){
+  const len=Math.hypot(dx,dy);
+  if(!len)return;
+  const step=Math.min(1,len)*dt*43;
+  const next={x:position.x+dx/len*step,y:position.y+dy/len*step};
+  const hit=nearestRoad(next);
+  if(hit.distance>9){
+    const fraction=9/hit.distance;
+    next.x=hit.point.x+(next.x-hit.point.x)*fraction;
+    next.y=hit.point.y+(next.y-hit.point.y)*fraction;
+  }
+  const distance=Math.hypot(next.x-position.x,next.y-position.y);
+  if(distance<.01){goal=null;return;}
+  position=next;stride+=distance;
+  face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+}
+function frame(now){
+  const dt=Math.min(.045,(now-previous)/1000);previous=now;
+  let dx=stick.x,dy=stick.y;
+  for(const key of keys){dx+=axes[key][0];dy+=axes[key][1];}
+  if(goal){dx=goal.x-position.x;dy=goal.y-position.y;if(Math.hypot(dx,dy)<1.5){goal=null;dx=dy=0;}}
+  if(!map.open)advance(dx,dy,dt);
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  scale=Math.max(2.4,Math.min(w,h)/125,w/1024,h/1024);
+  left=Math.max(0,Math.min(1024-w/scale,position.x-w/(2*scale)));
+  top=Math.max(0,Math.min(1024-h/scale,position.y-h/(2*scale)));
+  ctx.setTransform(scale*dpr,0,0,scale*dpr,-left*scale*dpr,-top*scale*dpr);
+  if(terrain.complete&&terrain.naturalWidth)ctx.drawImage(terrain,0,0,1024,1024);
+  ctx.font='bold 4px Georgia';ctx.textAlign='center';
+  for(const g of Object.values(gates)){
+    if(Math.hypot(position.x-g.x,position.y-g.y)>80)continue;
+    ctx.fillStyle='#322b21';ctx.fillRect(g.x-12,g.y-10,24,6);
+    ctx.fillStyle='#efe1b7';ctx.fillText('Village',g.x,g.y-5.5);
+  }
+  WillowmereAppearance.draw(ctx,{...position,row:face==='up'?2:face==='down'?0:1,face,frame:dx||dy?Math.floor(stride/3)%4:0,height:49.6/4,grounded:true,fallback});
+  const closest=regions.reduce((a,b)=>Math.hypot(b.x-position.x,b.y-position.y)<Math.hypot(a.x-position.x,a.y-position.y)?b:a);
+  if(area.textContent!==closest.name)area.textContent=closest.name;
+  currentGate=Object.keys(gates).find(key=>Math.hypot(gates[key].x-position.x,gates[key].y-position.y)<13);
+  enter.hidden=!currentGate;
+  if(currentGate){
+    const origin=sessionStorage.getItem(storageKey+'-origin');
+    enter.textContent=currentGate==='east'&&origin==='east'?'Enter East Village':currentGate==='west'&&origin==='forest'?'Enter West Forest':'Enter Willowmere';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
