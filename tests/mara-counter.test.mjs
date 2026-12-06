@@ -45,6 +45,7 @@ test('Every recipe consumes its own stock once, keeps its serving and heals a bo
     assert(cooked.maraCounter.recipes[id]);assert.deepEqual(cooked.recipes,s.recipes);
     for(const key of r.needs)assert.equal(bag.ingredientCount(cooked,key),bag.ingredientCount(s,key)-1);
     if(id==='soup'){assert(supper.canDeliver(cooked,'alden'));assert(!L.quote(cooked,'cook',id));continue;}
+    if(r.hearty)continue;
     assert.equal(L.serving(cooked,id),1);
     for(const maxHp of [4,6,20])for(const hp of [1,maxHp-1,maxHp]){
       const z={...cooked,hp,maxHp},q=L.quote(z,'eat',id);
@@ -55,4 +56,20 @@ test('Every recipe consumes its own stock once, keeps its serving and heals a bo
       assert.equal(L.settle(result.save,q,0).status,'stale');assert(!L.serving(result.save,id));
     }
   }
+});
+
+
+test('hearty bowls can be bought without ingredients and may be eaten at full HP, without stacking',()=>{
+  const type=['heartyMeat','heartyFish'];
+  let s={...hero(),hp:6,maxHp:6,inventory:{}};
+  for(const id of type)s=reload(valid(s,'cook',id));
+  for(const id of type)assert.equal(L.serving(s,id),1);
+  const ate=L.settle(s,L.quote(s,'eat','heartyMeat'),0);
+  assert(ate.hearty);
+  assert.equal(ate.save.hp,6);
+  assert.equal(ate.save.maxHp,6);
+  assert.deepEqual(ate.save.heartyMeal,{left:3});
+  assert.equal(L.serving(ate.save,'heartyMeat'),0);
+  assert.equal(L.serving(ate.save,'heartyFish'),1);
+  assert.equal(L.quote(ate.save,'eat','heartyFish'),null);
 });

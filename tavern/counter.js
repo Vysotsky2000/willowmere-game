@@ -3,7 +3,10 @@
   'use strict';
   const L=root.MaraLedger,B=root.WillowmereInventory;
   const money=[['copper',1,9],['silver',10,10],['gold',100,11]];
-  const art=i=>'<span aria-hidden="true" class="mc-art" style="--col:'+i%4+';--row:'+Math.floor(i/4)+'"></span>';
+  const meal=root.WillowmereHeartyMeal;
+  const heartyAdvice='+2 on your next 3 Constitution saves';
+  const art=i=>i==='beef'||i==='fish'?'<span aria-hidden="true" class="mc-art" data-soup="'+i+'"></span>':
+    '<span aria-hidden="true" class="mc-art" style="--col:'+i%4+';--row:'+Math.floor(i/4)+'"></span>';
   const price=n=>L.amount(n).replaceAll(' copper','c').replaceAll(' silver','s').replaceAll(' gold','g').replaceAll(' + ',' ');
   const button=(act,name,cls='')=>'<button type="button" data-do="'+act+'" class="'+cls+'">'+name+'</button>';
   function open({read,save,key,getKey,back}){
@@ -48,12 +51,15 @@
       }else{
         for(const [id,r] of Object.entries(L.recipes)){
           if(Boolean(r.drink)!==(tab==='Brew')||(id==='pie'&&!B.ingredientCount(s,'crowMeat')&&!s.maraCounter?.recipes?.pie&&!L.serving(s,id)))continue;
-          const detail=r.needs.map(k=>L.ingredients[k][0]).join(' + ');
-          rows+=button('cook-'+id,art(r.art)+'<span>'+r.name+'<small>'+detail+' · '+(r.hp?'♥ '+Math.min(r.hp,Math.max(0,(s.maxHp||4)-2)):'Delivery')+'</small></span><em>'+price(r.price)+' ›</em>','mc-row');
+          const detail=r.hearty?heartyAdvice:r.needs.map(k=>L.ingredients[k][0]).join(' + ')+' · '+
+            (r.hp?'♥ '+Math.min(r.hp,Math.max(0,(s.maxHp||4)-2)):'Delivery');
+          rows+=button('cook-'+id,art(r.art)+'<span>'+r.name+'<small>'+detail+'</small></span><em>'+price(r.price)+' ›</em>','mc-row');
         }
       }
       const ready=Object.entries(L.recipes).filter(([id])=>L.serving(s,id)).map(([id,r])=>button('ready-'+id,(r.drink?'Sip ':'Eat ')+r.name+' · '+L.serving(s,id),'mc-serving')).join('');
+      const left=meal.remaining(s);
       main.innerHTML=tabs+(message?'<p role="status" class="mc-note">'+message+'</p>':'')+
+        (left?'<p class="mc-hearty">Fortified · '+left+' Constitution '+(left===1?'save':'saves')+' left at +2</p>':'')+
         (s.testKit?'<p class="mc-note">Trading needs normal equipment.</p>'+button('kit','Turn off Test Kit','mc-wide'):'')+
         (ready?'<div class="mc-ready"><small>KEPT WARM</small>'+ready+'</div>':'')+'<div class="mc-list">'+rows+'</div>';
     }
@@ -106,8 +112,8 @@
       const served=()=>{
         if(!live()||visit!==watch)return;
         title(r.name,'service','Mara’s counter');
-        main.innerHTML='<div class="mc-result"><div class="mc-plate">'+art(r.art)+'</div><p>'+(id==='soup'?'Wrapped for Alden, Nell or Ilya.':'“While it’s warm.”')+'</p>'+
-          (id==='soup'?button('menu','Back to menu','mc-primary'):button('eat-'+id,r.drink?'Sip the brew':'Eat the meal','mc-primary')+button('menu','Keep it warm','mc-text'))+'</div>';
+        main.innerHTML='<div class="mc-result"><div class="mc-plate">'+art(r.art)+'</div><p>'+(id==='soup'?'Wrapped for Alden, Nell or Ilya.':r.hearty?heartyAdvice+'.':'“While it’s warm.”')+'</p>'+
+          (id==='soup'?button('menu','Back to menu','mc-primary'):button('eat-'+id,r.drink?'Sip the brew':r.hearty?'Eat the soup':'Eat the meal','mc-primary')+button('menu','Keep it warm','mc-text'))+'</div>';
       };
       if(!animate){served();return;}
       const tile=['salmon','stew','roast','pie','soup','brew'].indexOf(id);
@@ -137,7 +143,7 @@
           title('“Fair trade.”','counter','Ingredient sold');
           main.innerHTML='<div class="mc-result"><h2>'+name('sell',q.id)+'</h2><p>Received '+L.amount(q.price)+'.</p>'+button('menu','Back to menu','mc-primary')+'</div>';
         }else if(result.status==='cooked')prepared(q.id,true);
-        else if(result.status==='eaten')menu('Restored '+result.gain+' health.');
+        else if(result.status==='eaten')menu(result.hearty?'Well fed. '+heartyAdvice+'.':'Restored '+result.gain+' health.');
         else menu(result.status==='storage'?'Couldn’t save. Try again.':'The order has changed. Choose again.');
       }finally{busy=false;}
     }
