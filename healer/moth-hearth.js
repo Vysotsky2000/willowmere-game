@@ -247,7 +247,9 @@
       }
       pet.phase='done';drag=null;pet.pad.classList.remove('mh-scratch-drag');
       paint.sound('purr');say('Purrrr.');
-      later(()=>{home();asleep=true;act('sleep');say('Moth purrs and curls up.');reveal(earn(gifts[0]));actions.querySelector('[data-action="scratch"]').focus({preventScroll:true});},760);
+      // The final scratch earns the bell; only its reveal waits for the purr.
+      const reward=earn(gifts[0]);
+      later(()=>{home();asleep=true;act('sleep');say('Moth purrs and curls up.');reveal(reward);actions.querySelector('[data-action="scratch"]').focus({preventScroll:true});},760);
     }
     function collar(){
       resetAwards();actions.replaceChildren();foot.replaceChildren();act('sit');touch.hidden=true;
