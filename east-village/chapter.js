@@ -3,6 +3,14 @@
   'use strict';
   const rooms=['street','bakery','well','depth'];
   const art=name=>'/east-village/art/'+name+'.svg';
+  const evidence={
+    brina:{name:'The copper fox button',room:'bakery',place:'brina',person:'Brina',lead:'Ask Brina about the girl at the bakery.',
+      line:'She paid for bread here with this fox button.',finding:'Her last stop for bread was Brina’s bakery.'},
+    oren:{name:'The two wrist straps',room:'well',place:'oren',person:'Oren',lead:'Ask Oren about the girl at the well house.',
+      line:'By the second morning, her claws had cut the longer strap.',finding:'Her changing hand outgrew both straps.'},
+    edra:{name:'The fallen lantern',room:'street',place:'gate',person:'Edra',lead:'Ask Edra about the girl at the East Gate.',
+      line:'I watched her carry my lantern down Oren’s well steps.',finding:'The lantern lies at the foot of the well steps.'}
+  };
 
   function bind(world){
     const profiles=root.WillowmereProfiles, campaign=root.WillowmereCampaign, memory=root.WillowmereMemoryTrail;
@@ -14,7 +22,15 @@
     }
     reload();
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
-    const legal=room=>rooms.includes(room)&&(room!=='depth'||!!save.story.eastGrateRaised);
+    const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
+    const legal=room=>rooms.includes(room)&&(room!=='depth'||stepsOpen());
+    function sceneStory(){
+      const story=save.story||{};
+      // Freeing the dawn required all of these encounters. A sparse old
+      // checkpoint should show the lit bakery and open grate immediately.
+      return story.eastSunriseFreed?{...story,eastBrinaHeard:true,eastBakeryLit:true,
+        eastBellHeard:true,eastGrateRaised:true,eastGuardianDefeated:true}:story;
+    }
     function write(change){
       reload();
       if(!active())return false;
@@ -25,11 +41,15 @@
     function location(){
       if(!active())return null;
       const pos=save.eastVillagePosition;
+      // An older checkpoint can still point below ground when the player
+      // returns with the cure. Let them actually take the marked steps.
+      if(pos?.room==='depth'&&memory?.hasCure(save)&&!memory.descended(save))return {room:'well'};
       return pos&&legal(pos.room)?{...pos}:{room:'street'};
     }
     function setRoom(room){
       return write(s=>{
         if(!legal(room))return false;
+        if(room==='depth'&&s.eastVillagePosition?.room==='well'&&memory?.hasCure(s))memory.recordDescent(s);
         s.story.eastVisited=true;
         if(s.eastVillagePosition?.room!==room)s.eastVillagePosition={room};
       });
@@ -44,14 +64,33 @@
     // One chapter-long reason, with a room-specific action that works after reload.
     // These are derived clues: visiting Edra/Sella never changes quest progress.
     function guidance(room){
-      const s=save.story||{};
-      const goal=memory?.active(save)?(s.eastSunriseFreed?'Find the girl from your memory.':'Bring back the dawn. Find the girl.'):s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
+      const s=sceneStory();
+      const goal=memory?.descended(save)?'You carried the cure below.':
+        memory?.hasCure(save)?'Take the cure below and find her before she loses herself.':
+        memory?.active(save)?(s.eastSunriseFreed?'Find the girl from your memory.':'Bring back the dawn. Find the girl.'):
+        s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
       function step(target,objective){return {goal,target,objective};}
       function toward(destination,target,objective,outside){
         return room===destination?step(target,objective):room==='street'?step(destination,outside):step('exit',outside);
       }
-      if(s.eastSunriseFreed&&memory?.active(save)&&!memory.asked(save,'edra')&&room!=='depth')
-        return step(room==='street'?'gate':'exit','Ask Edra about the girl at the East Gate.');
+      if(memory?.descended(save))return step(null,'Her trail leads deeper than the First Sounding.');
+      if(memory?.hasCure(save)){
+        return toward('well','down','Take the cure down the marked well steps.','Find the marked steps in Oren’s well house.');
+      }
+      if(memory?.active(save)&&memory.asked(save,'alchemist')){
+        if(memory.readyForCure(save))return step('exit',room==='street'?
+          'Cross the west bridge and bring the clues to the Alchemist.':'Go back to the Alchemist with the three clues.');
+        const remaining=Object.keys(evidence).filter(id=>memory.available(save,id)&&!memory.evidenceFound(save,id));
+        const id=remaining.find(id=>room!=='street'&&evidence[id].room===room)||remaining[0];
+        if(id){
+          const {room:where,place,person,lead}=evidence[id];
+          const target=room===where?place:room==='street'?where:'exit';
+          return step(target,room===where&&where!=='street'?'Ask '+person+' about the girl.':lead);
+        }
+      }
+      if(s.eastSunriseFreed&&memory?.active(save)&&!memory.asked(save,'alchemist')){
+        return step('exit',room==='street'?'Cross the west bridge. '+memory.recall(save):'Return to the west bridge to follow the girl’s trail.');
+      }
       if(s.eastSunriseFreed)return room==='depth'
         ?step(null,'Your bronze plate marks the Third Arch below.')
         :step(null,'Lead for later: the Third Arch on your bronze plate.');
@@ -65,13 +104,14 @@
       return toward('bakery','brina','Ask Brina why her flame casts no light.','Start at Brina’s bakery. Its window went dark.');
     }
     function label(id){
-      const s=save.story||{};
+      const s=sceneStory();
       switch(id){
         case 'brina':return 'Talk to Brina';
         case 'oven':return s.eastBakeryLit?'Look into the oven':s.eastBrinaHeard?'Smother the Oven Briar':null;
         case 'oren':return 'Talk to Oren';
         case 'bucket':return s.eastBakeryLit&&!s.eastGrateRaised?'Draw up the bucket':null;
         case 'weights':return s.eastBellHeard&&!s.eastGrateRaised?'Arrange counterweights':null;
+        case 'down':return stepsOpen()?(memory?.hasCure(save)&&!memory.descended(save)?'Take the cure down the well steps':'Descend the well'):null;
         case 'guardian':return s.eastGrateRaised&&!s.eastGuardianDefeated?'Face the bell guardian':null;
         case 'sunrise':return s.eastGuardianDefeated?(s.eastSunriseFreed?'Read the sounding plate':'Free the trapped sunrise'):null;
         case 'echo':return s.eastSunriseFreed&&s.compassMemoryTaken?'Look into the reflection':null;
@@ -124,7 +164,10 @@
           closed=true;
           pause(false);
           if(!receipt)return;
-          if(kind==='oven')world.speak('My light’s back! That root runs to Oren’s well.',art('oren'));
+          if(kind==='oven'){
+            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.',art('brina'),[['Ask about the girl',()=>askGirl('brina')]]);
+            else world.speak('My light’s back! That root runs to Oren’s well.',art('oren'));
+          }
           if(kind==='guardian')world.speak('The roots can’t hold it now. Free that piece of sunrise.',art('underwell'));
         }
       });
@@ -148,7 +191,10 @@
         },
         onClose(){
           pause(false);
-          if(save.story.eastGrateRaised)world.speak('That’s daylight under the grate. Take the steps.');
+          if(save.story.eastGrateRaised){
+            if(awaitingClue('oren'))world.speak('I kept the wrist straps she left beside the winch.',art('oren'),[['Ask about the girl',()=>askGirl('oren')]]);
+            else world.speak('That’s daylight under the grate. Take the steps.');
+          }
         }
       });
     }
@@ -175,16 +221,27 @@
         }
       }catch{/* The ripple and spoken clue also carry the bell beat. */}
     }
+    function awaitingClue(id){
+      return memory?.asked(save,'alchemist')&&memory.available(save,id)&&!memory.evidenceFound(save,id);
+    }
     function askGirl(id){
       reload();
       if(!active()||!memory?.active(save))return;
+      if(!memory.asked(save,'alchemist')){
+        world.speak('Ask the Alchemist who came to his workshop.',art(id));
+        return;
+      }
       if(!memory.available(save,id)){
         world.speak(memory.blocked[id],art(id));
         return;
       }
-      if(!memory.asked(save,id)&&!write(f=>memory.mark(f,id)))return;
-      world.refresh();
-      world.speak(memory.route[id],memory.picture);
+      const clue=evidence[id],picture='/investigation-art/'+id+'.svg';
+      function keep(){
+        if(!write(f=>memory.recordEvidence(f,id)))return;
+        world.refresh();
+        world.speak(clue.finding,picture,null,clue.name);
+      }
+      world.speak(clue.line,picture,memory.evidenceFound(save,id)?null:[['Keep the clue',keep]],clue.name);
     }
     const witnesses=[
       ['brina','Brina',1,'That woman with the black hair? Don’t go near her. The monsters turned her evil.'],
@@ -277,7 +334,7 @@
     function action(id){
       reload();
       if(!active()||busy||!label(id))return false;
-      const s=save.story;
+      const s=sceneStory();
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
@@ -351,7 +408,7 @@
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
     root.addEventListener('pagehide',()=>memoryWalk?.flush());
     root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
-    return {read:()=>save,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
+    return {read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);
