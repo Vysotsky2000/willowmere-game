@@ -77,6 +77,7 @@
         case 'echo':return s.eastSunriseFreed&&s.compassMemoryTaken?'Look into the reflection':null;
         case 'sella':return 'Visit Sella’s workshop';
         case 'gate':return 'Look at the East Gate';
+        case 'nera':return 'Talk to the woman';
         default:return null;
       }
     }
@@ -185,8 +186,33 @@
       world.refresh();
       world.speak(memory.route[id],memory.picture);
     }
+    const rumors={
+      brina:'People say the woman in the lane turned into a monster. I haven’t asked her.',
+      oren:'I saw her hair go black as the well. I keep my distance now.',
+      sella:'They say she’s a monster. She used to bring me broken bells to mend.',
+      edra:'People are afraid of the woman in the lane. Nobody can tell me what she’s done.'
+    };
     function offer(id){
-      return memory?.active(save)?()=>askGirl(id):null;
+      const choices=memory?.active(save)&&id!=='sella'?[['Ask about the girl',()=>askGirl(id)]]:[];
+      if(rumors[id])choices.push(['Ask about the woman',()=>world.speak(rumors[id],art(id),choices)]);
+      return choices;
+    }
+    function meetNera(){
+      const portrait=art('nera-portrait');
+      function fear(){
+        world.speak('You don’t need magic for that. I’m old enough to know what fear can do.',portrait);
+      }
+      function answer(){
+        world.speak('No. The worst thing it stole was people’s compassion.',portrait,[['How?',fear]]);
+      }
+      function losses(){
+        world.speak('I was lucky. Others lost far worse than the color of their hair.',portrait,[
+          ['Do you mean Dolin?',answer],['The singer who lost her voice?',answer]
+        ]);
+      }
+      world.speak('I’m Nera. A Shade stole the light from my hair. That’s all it took from me.',portrait,[
+        ['What did it take from others?',losses]
+      ]);
     }
     function action(id){
       reload();
@@ -224,7 +250,8 @@
         case 'echo':
           world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
           break;
-        case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',art('sella'));break;
+        case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',art('sella'),offer('sella'));break;
+        case 'nera':meetNera();break;
         case 'gate':
           world.speak(s.eastSunriseFreed?'You brought light back to our street. The rest of the light runs under the gate.':
             s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':

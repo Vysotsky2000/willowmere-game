@@ -37,9 +37,16 @@
   function speak(text,art,ask){
     if(!text)return;
     line.textContent=text;memory.hidden=!art;
-    const request=byId('east-ask');request.hidden=!ask;request.onclick=ask||null;
-    if(art){memory.src=art;memory.alt='Painted memory';}else memory.removeAttribute('src');
-    speaker=actor&&['brina','oren','oven','bucket','weights'].includes(lastPlace)?actor:null;
+    const choices=typeof ask==='function'?[['Ask about the girl',ask]]:ask||[];
+    ['east-ask','east-ask-other'].forEach((id,i)=>{
+      const b=byId(id),choice=choices[i];b.hidden=!choice;b.onclick=choice?.[1]||null;
+      b.textContent=choice?.[0]||'';
+    });
+    const portrait=art?.includes('/nera-portrait.svg');
+    memory.toggleAttribute('data-nera',portrait);
+    if(art){memory.src=art;memory.alt=portrait?'Nera, with long pitch-black hair':'Painted story illustration';}
+    else memory.removeAttribute('src');
+    speaker=actor&&['brina','oren','oven','bucket','weights','nera'].includes(lastPlace)?actor:null;
     speech.hidden=false;positionSpeech();
   }
   let lastPlace=null;
@@ -280,12 +287,12 @@
       if(actor && t.id===layout.npc.id){
         // Keep both the conversation and the touch target with the speaker.
         t.anchor={x:actor.x,y:actor.y-5};
-        t.x=actor.x;t.y=actor.y+29;
+        if(room!=='street'){t.x=actor.x;t.y=actor.y+29;}
       }
       const b=buttons.get(t.id),d=dist(t,hero),p=screen(t.anchor);
       if(t.label&&d<best){best=d;closest=t;}
       // Hidden places still remain discoverable by approaching their true door.
-      const canShow=visible&&t.label&&p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
+      const canShow=visible&&t.label&&!(t.id==='nera'&&!speech.hidden&&speaker===actor)&&p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
       b.hidden=!canShow;
       if(canShow){
         const half=b.offsetWidth/2;

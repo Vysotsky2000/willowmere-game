@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"east-village/art/nera-standing.svg","role":"cutout","kind":"character","usage":"Nera waiting in the East Village lane; depth sorted at her boots.","review":{"checkerboard":true,"noTerrain":true,"notes":"Long hair, shawl, hands, skirt and both boots. No floor or cast shadow; the existing renderer adds contact shadow."}},
+    {"path":"east-village/art/nera-portrait.svg","role":"cutout","kind":"character","usage":"Small illustrated close-up for Nera's dialogue choices.","review":{"checkerboard":true,"noTerrain":true,"notes":"Head and shoulders from the same artwork; the speech bubble renders its own portrait backing."}},
     {"path":"east-village/art/dry-bucket.svg","role":"cutout","kind":"prop","usage":"Empty pail rising from Oren’s well.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the original painted barrel staves, hoops and two lugs appear inside the alpha silhouette. The winch supplies the moving rope."}},
     {"path":"east-village/art/well-grate.svg","role":"cutout","kind":"prop","usage":"The iron grate lifted by counterweights.","review":{"checkerboard":true,"noTerrain":true,"notes":"The metal rim, hinge and crossing bars are opaque. The openings expose the well shaft behind the raised iron."}},
     {"path":"east-village/art/district.svg","role":"scene","usage":"East Village street and gate.","reason":"A fixed town vista forms the walkable background, including streets, facades, and the closed portcullis."},
