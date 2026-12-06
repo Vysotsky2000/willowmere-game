@@ -11,7 +11,6 @@
   };
   const streets = [['stalker'], ['briar','stalker'], ['briar'], ['stalker','briar']];
   const areas = [[7,8],[9,7],[8,8],[9,8],[6,9],[7,7],[8,6]];
-  const spans = [[72,38],[81,26],[63,47],[92,57],[74,28],[83,59],[61,42]];
   let active = null;
 
   function shuffled(list) {
@@ -29,7 +28,7 @@
     const family = kind === 'street' ? streets[Math.abs(serial)%streets.length] : [kind === 'oven' ? 'briar' : 'guardian'];
     const members = family.map((type,i) => ({
       ...foes[type], type, id:'foe-'+i, lane:i ? 'far' : 'near', maxHp:foes[type].hp,
-      turns:0, areaCards:shuffled(areas), spanCards:shuffled(spans)
+      turns:0, areaCards:shuffled(areas), defense:null
     }));
     return {members, targetId:members[0].id, chargeId:null,
       bow:gear.itemById(gear.wornId(save,'weapon'))?.attackMode === 'ranged'};
@@ -37,8 +36,14 @@
   function exercise(foe) {
     const exposed = foe.type === 'guardian' && foe.hp <= foe.maxHp/2;
     const subtract = foe.type === 'stalker' || exposed && !foe.rang;
-    const [a,b] = (subtract ? foe.spanCards : foe.areaCards)[foe.turns % areas.length];
-    return {a,b,subtract,exposed,answer:subtract ? a-b : a*b, text:a+(subtract?' − ':' × ')+b};
+    if (subtract) {
+      // Retrying or reselecting a foe keeps its clue and its answer together.
+      foe.defense ||= root.WillowmereLegacyEncounters.defenseQuestion();
+      const {a,b} = foe.defense;
+      return {...foe.defense,subtract,exposed,text:a+' − '+b};
+    }
+    const [a,b] = foe.areaCards[foe.turns % foe.areaCards.length];
+    return {a,b,subtract,exposed,answer:a*b,text:a+' × '+b};
   }
   function button(label, fn) {
     const b = document.createElement('button');
@@ -63,7 +68,7 @@
     const slots = new Map(), heroCanvas = el('canvas');
     const view = {legacyUntimed:quiet};
     // The existing defense handles visibility, timing, gear pace and input.
-    const host = {battle:view,battleDone:false,$:()=>actions,esc:s=>s,numberChoices:n=>options(n,10)};
+    const host = {battle:view,battleDone:false,$:()=>actions,esc:s=>s,numberChoices:n=>options(n,2)};
     active = stage;
     document.body.append(stage);
     stage.showModal();
@@ -164,6 +169,7 @@
       const stepped = action==='step';
       const dealt = stepped ? 0 : formation.hit(pack,force);
       foe.turns++;
+      foe.defense = null;
       if (!stepped && foe.type==='guardian' && wasExposed) foe.rang = !foe.rang;
       const remain = pack.members.filter(member=>member.hp>0);
       if (!foe.hp && remain.length) {
@@ -203,9 +209,8 @@
         tell.textContent = foe.type==='guardian' ? 'The bell swings! '+q.a+' links, '+q.b+' pulled tight. How many are loose?' :
           'It lunges! Roots cover '+q.b+' of '+q.a+' stones. How many are clear?';
         if (close) tell.textContent = 'How many stones are clear? Find a path within sword reach.';
-        host.creatureQuestion = ()=>({question:q.text+' = ?',answer:q.answer});
         const defense = close ? 'Step closer' : shield ? 'Raise your '+shield.name.toLowerCase() : foe.type==='guardian' ? 'Dodge the bell' : 'Dodge the lunge';
-        root.WillowmereLegacyEncounters.askShield(host,view,{regular:true,name:defense,attack:'lunge',dodge:!shield,
+        root.WillowmereLegacyEncounters.askShield(host,view,{regular:true,exercise:q,name:defense,attack:'lunge',dodge:!shield,
           limit:shield?.id==='buckler'?7000:shield?.id==='runed-shield'?8000:11000}).then(result=>{
           if (!activeBeat() || result==='stale') return;
           if (result==='expired') { miss(q,'The lunge reached you.'); return; }
