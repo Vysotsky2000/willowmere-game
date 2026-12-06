@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#141714"><title>Willowmere · Alchemist’s Workshop</title>
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
-  <link rel="stylesheet" href="./search-room.css?v=fullscreen-pack1">
+  <link rel="stylesheet" href="./search-room.css?v=missing-girl1">
   <link rel="stylesheet" href="./chase-puzzles.css?v=repair-payoff1">
   <link rel="stylesheet" href="/combat/victory-rewards.css?v=pour1">
   <link rel="stylesheet" href="./brewing.css?v=forest-recipes1">
@@ -15,7 +15,7 @@
   <script defer src="/assets/willowmere-inventory.js?v=forest-recipes1"></script>
   <script defer src="/assets/willowmere-inventory-ui.js?v=venom-treatment1"></script>
   <script defer src="/assets/hero-appearance-v2.js?v=boot-contact1"></script>
-  <script defer src="/village-campaign.js?v=mill-light1"></script>
+  <script defer src="/village-campaign.js?v=missing-girl1"></script>
   <script defer src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=daily-hunt1"></script>
 
@@ -33,8 +33,8 @@
   <script defer src="./chase-effects.js?v=potion-floor2"></script>
   <script defer src="/assets/hero-training.js?v=alchemy-rank1"></script><script defer src="/combat/victory-rewards.js?v=mill-light1"></script>
   <script defer src="./repair-payoff.js?v=1"></script>
-  <script defer src="/memory-trail.js?v=girl-trail1"></script>
-  <script defer src="./chase-reveal.js?v=mill-light1"></script><script defer src="./search-room.js?v=repair-payoff1"></script>
+  <script defer src="/memory-trail.js?v=missing-girl1"></script>
+  <script defer src="./chase-reveal.js?v=mill-light1"></script><script defer src="./girl-investigation.js?v=missing-girl1"></script><script defer src="./search-room.js?v=missing-girl1"></script>
 </head>
 <body>
   <canvas id="scene" tabindex="0" aria-label="Walk with the joystick or tap the painted floor."></canvas>
@@ -48,6 +48,12 @@
   </div>
   <dialog id="discovery" aria-labelledby="discovery-title">
     <header><h2 id="discovery-title"></h2><button class="dismiss" aria-label="Close">×</button></header>
-    <img id="detail" hidden alt=""><p id="description" role="status"></p><div id="vial-chart" hidden></div><div id="repair-receipt" hidden></div><div id="choices"></div>
+    <img id="detail" hidden alt="">
+    <blockquote id="prescription" hidden><span>On the back · Patient’s name <i aria-label="washed away">&nbsp;</i></span><strong>“Girl with the brass compass. One potion requested.”</strong></blockquote>
+    <p id="description" role="status"></p>
+    <figure id="book-clue" hidden><img src="./chase-inspect-herbarium.svg" alt="The open herb book"><figcaption>A folded corner sticks out of his herb book.</figcaption></figure>
+    <div id="oil-order" hidden><strong></strong><span></span></div>
+    <figure id="cure-mark" hidden><img src="/east-village/art/well-grate.svg" alt="The open grate"><figcaption>Marked on your map<strong>Oren’s well house · Well steps</strong></figcaption></figure>
+    <div id="vial-chart" hidden></div><div id="repair-receipt" hidden></div><div id="choices"></div>
   </dialog>
 </body></html>

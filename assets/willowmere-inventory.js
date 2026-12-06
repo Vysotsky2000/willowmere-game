@@ -86,6 +86,8 @@
     villagerFlower:{name:'Pale garden flower',symbol:'✿',detail:'A whole flower for Nell in the west cottage.'},
     mothglassCharm:{name:'Mothglass charm',symbol:'☽',detail:'Its dim glow calms the forest: encounters build up more slowly. Always active while carried.'},
     bellkeeperCharm:{name:'Ilya’s Listening Bell',symbol:'♫',detail:'Its whisper grants +1 to forest-trail Spot checks. Always active while carried.'},
+    girlPrescription:{name:'Folded potion request',symbol:'✉',picture:'/investigation-art/proof.svg',detail:'The Alchemist wrote the request. His hooked letters are clear, but the girl’s name has washed away.'},
+    girlRemedy:{name:'Sealed cure for the girl',symbol:'⚗',picture:'/investigation-art/cure.svg',detail:'Carry this bottle down the steps in Oren’s well house.'},
     sisterCompass:{name:'Broken brass compass',symbol:'⌖',detail:'A cracked compass from Torren’s workbench. Its needle is bent.'},
     silverBookmark:{name:'Silver bookmark',symbol:'✧',detail:'A silver bookmark rescued from the House of Books.'},
     eastSoundingPlate:{name:'Well sounding plate',symbol:'♢',detail:'A bronze depth plate from Oren’s well. Three notches mark the Third Arch beneath the Lower Cistern.'},

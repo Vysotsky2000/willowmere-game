@@ -61,40 +61,108 @@
   }
   const asked=(s,id)=>s?.story?.girlTrail?.[id]===true;
   const route=Object.freeze({
-    alden:'A girl came from the East Gate. Ask the alchemist. He used to help people from that lane.',
-    torren:'I saw a girl by the East Gate. She asked where the alchemist lived.',
-    brina:'I saw her when the lamps went out. She was walking toward the East Gate.',
-    oren:'A girl asked where this root went. She wore a cloak with a brass clasp.',
-    edra:'I saw her go past this gate. She asked for a potion first. The alchemist knows more.',
-    alchemist:'She came for a potion months ago. She said she was changing. I saw what the dark had done to her. I was afraid, so I turned her away.',
-    alchemistLead:'She was trying to stop the change. She left for the East Gate. I should have gone after her.'
+    alden:'She had bitterleaf oil on her sleeve. Only the Alchemist presses it here.',
+    torren:'I fixed her compass hinge. She asked me the way to the Alchemist’s workshop.'
   });
   const blocked=Object.freeze({
-    brina:'I’m sorry. I can’t think while that thing is in my oven.',
-    oren:'The roots are under our feet. Help me open the grate, then we can talk.',
-    edra:'Not while the roots are feeding. Bring back some light first.'
+    brina:'Help me get the light back in my oven.',
+    oren:'Help me raise the well grate first.',
+    edra:'Bring the dawn back so I can show you.'
   });
+  const witnesses=Object.freeze(['brina','oren','edra']);
   function available(s,id){
-    if(!active(s)||!Object.hasOwn(route,id)||id==='alchemistLead')return false;
+    if(!active(s))return false;
     const f=s.story;
-    if(id==='brina')return !!f.eastBakeryLit;
-    if(id==='oren')return !!f.eastGrateRaised;
-    if(id==='edra')return !!f.eastSunriseFreed;
-    if(id==='alchemist')return !!(f.alchemistSearch?.rescued||f.alchemistWorkshopComplete);
-    return id==='alden'?!!f.healerRescued:true;
+    switch(id){
+      case 'brina':return !!(f.eastBakeryLit||f.eastSunriseFreed);
+      case 'oren':return !!(f.eastGrateRaised||f.eastSunriseFreed);
+      case 'edra':return !!f.eastSunriseFreed;
+      case 'alchemist':return !!(f.alchemistSearch?.rescued||f.alchemistWorkshopComplete||asked(s,'alchemist'));
+      case 'alden':return !!f.healerRescued;
+      case 'torren':return true;
+      default:return false;
+    }
   }
   function mark(s,id){
-    if(!available(s,id))return false;
+    if(!Object.hasOwn(route,id)||!available(s,id)||asked(s,id))return false;
     (s.story.girlTrail||={})[id]=true;
     return true;
   }
+  // Old witness conversations stay in girlTrail. Only an inspected object is
+  // evidence. The original confession flag still means the player heard it.
+  const evidenceFound=(s,id)=>witnesses.includes(id)&&s?.story?.girlTrail?.evidence?.[id]===true;
+  function recordEvidence(s,id){
+    if(!witnesses.includes(id)||!asked(s,'alchemist')||!available(s,id)||evidenceFound(s,id))return false;
+    (s.story.girlTrail.evidence||={})[id]=true;
+    return true;
+  }
+  const hasCure=s=>s?.inventory?.girlRemedy===true;
+  const readyForCure=s=>active(s)&&asked(s,'alchemist')&&witnesses.every(id=>evidenceFound(s,id));
+  const descended=s=>asked(s,'descended');
+  function recordDescent(s){
+    if(!active(s)||!hasCure(s)||descended(s)||!(s.story.eastGrateRaised||s.story.eastSunriseFreed))return false;
+    (s.story.girlTrail||={}).descended=true;
+    return true;
+  }
+  const workshopSteps=Object.freeze({
+    ask:       ['deny','find-proof'],
+    'find-proof':['take-proof','show-proof'],
+    'show-proof':['show-proof','diplomacy'],
+    diplomacy: ['trust','measure'],
+    measure:   ['measure','fill'],
+    fill:      ['fill','confess'],
+    confess:   ['confess','east'],
+    return:    ['give-cure','cured']
+  });
+  function workshopStage(s){
+    if(!available(s,'alchemist'))return '';
+    if(hasCure(s))return 'cured';
+    if(asked(s,'alchemist'))return readyForCure(s)?'return':'east';
+    const stage=s.story.girlTrail?.workshop;
+    return stage!=='return'&&Object.hasOwn(workshopSteps,stage)?stage:'ask';
+  }
+  function advanceWorkshop(s,action){
+    const step=workshopSteps[workshopStage(s)];
+    if(!step||step[0]!==action)return false;
+    const trail=s.story.girlTrail||={};
+    if(action==='confess')trail.alchemist=true;
+    else if(action==='give-cure')(s.inventory||={}).girlRemedy=true;
+    else{
+      if(action==='take-proof')(s.inventory||={}).girlPrescription=true;
+      trail.workshop=step[1];
+      return true;
+    }
+    delete trail.workshop;
+    return true;
+  }
+  function destination(s){
+    if(!active(s)||descended(s))return null;
+    const stage=workshopStage(s);
+    if(stage==='east'||stage==='cured')return 'eastVillage';
+    if(stage&&stage!=='ask'||asked(s,'alden')||asked(s,'torren'))return 'alchemistWorkshop';
+    return s.story.healerRescued?'healer':'shop';
+  }
+  const objectives=Object.freeze({
+    'find-proof':'Look inside the herb book in the Alchemist’s workshop.',
+    'show-proof':'Show the folded request to the Alchemist.',
+    diplomacy:'Ask the Alchemist to trust you with the truth.',
+    measure:'Help the Alchemist measure the order at his bench.',
+    fill:'Finish filling the order at the Alchemist’s bench.',
+    confess:'Ask the Alchemist what happened to the girl.',
+    return:'Bring the three clues back to the Alchemist for the cure.',
+    cured:'Take the cure below and find her before she loses herself.'
+  });
   function recall(s){
     if(!active(s))return '';
-    if(asked(s,'alchemist')&&asked(s,'edra'))return 'The girl passed the East Gate. The alchemist turned her away. Keep her trail in mind as you search below.';
-    if(asked(s,'edra'))return 'Edra saw the girl go past the East Gate after asking for a potion. Ask the alchemist what happened.';
-    if(asked(s,'alchemist'))return 'The alchemist turned the girl away. Ask Edra what happened at the East Gate.';
-    if(asked(s,'brina')||asked(s,'oren'))return 'People saw the girl near the East Gate. Get the dawn back so Edra will talk.';
-    if(asked(s,'torren')||asked(s,'alden'))return 'The girl was seen by the East Gate. Ask the alchemist and look for witnesses in East Village.';
+    if(descended(s))return 'You carried the cure down Oren’s well steps. Her trail leads deeper.';
+    const stage=workshopStage(s);
+    if(stage==='east'){
+      if(!evidenceFound(s,'brina'))return 'Follow the copper fox button to Brina’s bakery through the East Gate.';
+      if(!evidenceFound(s,'oren'))return 'Ask Oren at the well house what happened to her hands.';
+      return 'Ask Edra at the East Gate where the girl went.';
+    }
+    if(objectives[stage])return objectives[stage];
+    if(asked(s,'torren')||asked(s,'alden'))return 'Ask the Alchemist at his workshop about the girl.';
     return 'You remember a girl and a brass compass, but not her face. Ask Alden or Torren about her.';
   }
   function cast(s,token){
@@ -109,10 +177,8 @@
     delete s.story.girlTrail.roadSpell;
     return true;
   }
-  // Existing sample and repair rewards are evidence of trust; neither has to
-  // be repeated. Diplomacy is the other route, not a prerequisite for favors.
-  const helped=s=>[2,3,4].includes(Number(s?.story?.alchemistErrand))||
-    asked(s,'workshopHelp');
+  // The separate repair quest records earlier assistance for its own receipt.
+  const helped=s=>[2,3,4].includes(Number(s?.story?.alchemistErrand))||asked(s,'workshopHelp');
   function ticket(storage,key,token){
     try{
       const data=JSON.parse(storage.getItem(ticketKey)||'null');
@@ -123,5 +189,5 @@
     try{return ticket(storage,key,token)&&JSON.parse(storage.getItem(ticketKey))[2]==='east';}
     catch{return false;}
   }
-  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,fromEast,asked,route,blocked,available,mark,recall,cast,finish,helped,ticket});
+  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,fromEast,asked,route,blocked,available,mark,recall,destination,workshopStage,advanceWorkshop,evidenceFound,recordEvidence,readyForCure,hasCure,recordDescent,descended,cast,finish,helped,ticket});
 });

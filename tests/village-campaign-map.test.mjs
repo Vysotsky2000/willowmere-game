@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
+import memory from '../memory-trail.js';
 import pacing from '../village-2d/encounter-pacing.js';
 import fishing from '../assets/river-fishing.js';
 const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
@@ -197,4 +198,41 @@ test('Hero gives the same short current step as Village Map before the collectio
  assert.equal(show(),ending,'optional rewards do not replace the main outcome');
  state.story.eastSunriseFreed=true;
  assert.match(show(),/Chapter complete.*Third Arch/);
+});
+
+test('The missing girl has one reachable road destination and returns the map to its chapter after descent',()=>{
+ const start=html.indexOf('    function torrenRescueHint(');
+ const end=html.indexOf('    function showVillageMap(',start);
+ const context={campaign,window:{WillowmereMemoryTrail:memory},escapeText:String};
+ vm.runInNewContext(html.slice(start,end),context);
+ const save={story:{compassMemoryTaken:true},inventory:{}};
+ function current(){
+  const guide=context.villageGuide(save);
+  const marked=guide.houses.filter(h=>h.current);
+  assert.equal(marked.length,guide.next?1:0);
+  if(guide.investigation){
+   assert(marked[0].enter,'the marked door must be open');
+   assert.equal(marked[0].id,guide.next);
+   assert.equal(guide.objective,memory.recall(save));
+   assert(context.storyGuidance(save,guide,marked[0]).includes(guide.objective));
+  }
+  return guide.next;
+ }
+ assert.equal(current(),'healer','the first road cannot bypass the cottage rescue');
+ save.story.healerRescued=true;
+ assert.equal(current(),'healer','a rescued Alden can be asked');
+ assert(memory.mark(save,'alden'));
+ assert.equal(current(),'tavern','the workshop is still locked');
+ Object.assign(save.story,{cottageComplete:true,alchemistWorkshopComplete:true});
+ assert.equal(current(),'alchemistWorkshop');
+ save.story.girlTrail.alchemist=true;
+ save.story.eastSunriseFreed=true;
+ assert.equal(current(),'eastVillage','an old dawn save reopens the existing entrance');
+ for(const id of ['edra','brina','oren'])assert(memory.recordEvidence(save,id));
+ assert.equal(current(),'alchemistWorkshop');
+ assert(memory.advanceWorkshop(save,'give-cure'));
+ assert.equal(current(),'eastVillage');
+ assert(memory.recordDescent(save));
+ assert.equal(current(),campaign.describe(save).next);
+ assert.equal(context.villageGuide(save).investigation,undefined);
 });

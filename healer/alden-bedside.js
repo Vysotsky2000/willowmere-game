@@ -47,10 +47,15 @@
 
     function hub() {
       const delivery = supper().map(choice => ({...choice, act() { close(); choice.act(); }}));
+      const state=read(),trail=window.WillowmereMemoryTrail;
+      const questionsForAlden=[nextQuestion(), ...ironClue(), {label:'Ask about the village',act:questions}];
+      if(trail?.available(state,'alden')){
+        const aboutGirl={label:trail.question,act:askAboutGirl};
+        if(trail.destination(state)==='healer')questionsForAlden.unshift({...aboutGirl,primary:true});
+        else questionsForAlden.push(aboutGirl);
+      }
       show({...topics.bed, text: 'Warm your hands. What are you trying to do?'}, [
-        nextQuestion(), ...ironClue(), {label: 'Ask about the village', act: questions},
-        ...(window.WillowmereMemoryTrail?.available(read(),'alden')?[{label:window.WillowmereMemoryTrail.question,act:askAboutGirl}]:[]),
-        {label: 'Let me rest', act() { close(); heal(); }}, ...delivery, goodbye
+        ...questionsForAlden, {label: 'Let me rest', act() { close(); heal(); }}, ...delivery, goodbye
       ]);
     }
     function askAboutGirl() {
@@ -60,7 +65,7 @@
       if(!sameProfile()||(!trail.asked(fresh,'alden')&&(!trail.mark(fresh,'alden')||!save(fresh)))){
         show({...topics.bed,text:'Couldn’t save that clue.'},[{label:'Try again',act:askAboutGirl},goodbye]);return;
       }
-      show({text:trail.route.alden,art:trail.picture,alt:'A girl holding a compass, her face lost in light.'},[{label:'Back',act:hub},goodbye]);
+      show({text:trail.route.alden,art:trail.picture,alt:'A girl holding a compass, her face lost in light.'},[{label:'Back to village',act:leave,primary:true},{label:'Back',act:hub},goodbye]);
     }
     function directions(rescued = false) {
       const goal = objective(read());

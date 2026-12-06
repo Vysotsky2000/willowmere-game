@@ -51,3 +51,11 @@ The main Workshop painting in `alchemist-workshop/scene-raster.json` contains th
 - `alchemist-workshop/chase-spell-sprites.svg` isolates four effects on a 2×2 transparent atlas. The ember, fern-shaped ice, broken blue glass and silver threads appear over the actual room. Reviewed on checkerboard and in both portrait sizes. Only the crystals cover the floor; there is no ground patch in their alpha.
 
 The ingredient pictures in `alchemist-workshop/brewing-ingredients.svg` are transparent miniatures of mint, chamomile and garden vegetables. The three cells contain leaves, stems, petals or roots against clear alpha. They appear alongside the matching ingredient clues on the recipe buttons.
+
+## Missing-girl investigation
+
+These three scene illustrations fill the workshop's inspection panel. The painted table and candlelight belong inside the picture frame.
+
+- `investigation-art/proof.svg` shows the water-damaged request and its compass seal.
+- `investigation-art/measure.svg` shows the lamp-oil order at the measuring bench.
+- `investigation-art/cure.svg` shows the sealed blue flask with the matching compass mark.

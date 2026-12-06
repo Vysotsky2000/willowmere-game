@@ -78,15 +78,22 @@ def shot(page, name):
         page.screenshot(path=folder / f'{name}-{page.viewport_size["width"]}.png')
 
 
-def enter_district(page, base):
+def enter_district(page, base, investigating):
     page.goto(base + '/village-2d/', wait_until='domcontentloaded')
     viewport(page, page.locator('#village-map'))
     page.locator('#village-map').tap()
     objective = page.get_by_label('Current objective')
-    expect(objective).to_contain_text('East Village')
-    expect(objective).to_contain_text('The roots are carrying daylight into East Village.')
-    road = objective.locator('[data-sheet-action="village-map-follow-eastVillage"]')
-    viewport(page, road)
+    if investigating:
+        expect(objective).to_contain_text('Ask Alden or Torren')
+    else:
+        expect(objective).to_contain_text('The roots are carrying daylight into East Village.')
+    road = page.locator('[data-sheet-action="village-map-follow-eastVillage"]')
+    def select_road():
+        if investigating:
+            page.locator('[data-map-row="eastVillage"]').tap()
+            road.scroll_into_view_if_needed()
+        viewport(page, road)
+    select_road()
     shot(page, 'map-destination')
     bridge = []
     ordinary_fights = 0
@@ -98,6 +105,7 @@ def enter_district(page, base):
                 ordinary_fights += 1
                 runpy.run_path(str(ROOT / 'qa/garden-roots-portrait.py'))['finish_road_encounter'](page)
                 page.locator('#village-map').tap()
+                select_road()
                 break
             world = page.locator('#world')
             hero = world.get_attribute('data-hero')
@@ -397,11 +405,15 @@ def play(browser, base, width, height):
                                             y=721 if width == 393 else 544, face='up')
         if width == 320:
             completed['story']['compassMemoryTaken'] = True
+        else:
+            # Walk this independent dawn route before the Shade is due. Its
+            # outdoor distance still advances at the normal rate.
+            completed['story']['memoryRoadPace'] = dict(walked=24000, after=96000)
         seed(page, completed)
         instrument_battles(page)
         battles = []
         try:
-            bridge, road_count = enter_district(page, base)
+            bridge, road_count = enter_district(page, base, width == 320)
             wait_room(page, 'street')
             arrival = state(page)
             shot(page, 'district')
@@ -481,7 +493,7 @@ def play(browser, base, width, height):
             assert state(page)['story']['eastGuardianDefeated']
             go(page, 'sunrise', battles, 'speech')
             keep_speech_clear(page)
-            expect(page.locator('#east-objective')).to_contain_text('Third Arch')
+            expect(page.locator('#east-objective')).to_contain_text('west bridge' if width == 320 else 'Third Arch')
             expect(page.locator('#east-purpose')).to_contain_text('Find the girl from your memory' if width == 320 else 'Dawn is back here')
             shot(page, 'dawn-freed')
             finished = state(page)
@@ -493,7 +505,13 @@ def play(browser, base, width, height):
             keep_speech_clear(page)
             again = state(page)
             assert all(again.get(k) == finished.get(k) for k in ('inventory','silver','xp','gold','sixWinStreak')), (finished,again)
-            assert all(again['story'].get(k) == v for k,v in arrival['story'].items() if not k.startswith('east')), (arrival['story'],again['story'])
+            if width == 393:
+                arrival_pace = arrival['story']['memoryRoadPace']
+                end_pace = again['story']['memoryRoadPace']
+                assert arrival_pace['walked'] < end_pace['walked'] < arrival_pace['after']
+                assert end_pace['after'] == arrival_pace['after']
+            assert all(again['story'].get(k) == v for k,v in arrival['story'].items()
+                       if not k.startswith('east') and k != 'memoryRoadPace'), (arrival['story'],again['story'])
             assert all(again['inventory'].get(k) == v for k,v in arrival['inventory'].items()), (arrival['inventory'],again['inventory'])
             reflection = page.locator('[data-place="echo"]')
             if width == 320:
