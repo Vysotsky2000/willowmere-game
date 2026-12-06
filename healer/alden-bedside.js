@@ -43,10 +43,12 @@
       panel.scrollTop = 0;
     }
 
+    const ironClue = () => !window.WillowmereInventory?.owns(read(),'cold-iron-sword') ? [ask('iron')] : [];
+
     function hub() {
       const delivery = supper().map(choice => ({...choice, act() { close(); choice.act(); }}));
       show({...topics.bed, text: 'Warm your hands. What are you trying to do?'}, [
-        nextQuestion(), {label: 'Ask about the village', act: questions},
+        nextQuestion(), ...ironClue(), {label: 'Ask about the village', act: questions},
         ...(window.WillowmereMemoryTrail?.available(read(),'alden')?[{label:window.WillowmereMemoryTrail.question,act:askAboutGirl}]:[]),
         {label: 'Let me rest', act() { close(); heal(); }}, ...delivery, goodbye
       ]);
@@ -63,7 +65,7 @@
     function directions(rescued = false) {
       const goal = objective(read());
       const actions = [{label: 'Back to village', act: leave, primary: true}];
-      if (rescued) actions.push({label: 'Keep exploring', act: close}, {label: 'Hear Alden’s story', act: questions});
+      if (rescued) actions.push(...ironClue(), {label: 'Keep exploring', act: close}, {label: 'Hear Alden’s story', act: questions});
       else actions.push(more, goodbye);
       if (rescued && goal.place === 'Lantern Tavern') {
         show({...goal, text: 'Moth can sleep here again. Look at Mara’s window. Her light is fading.'}, actions, goal.text);
@@ -79,12 +81,13 @@
       const topic = topics[id];
       const actions = topic.follow ? [ask(topic.follow)] : [];
       if (id === 'doors' || id === 'cracks') actions.push(ask('neighbours'));
+      if (id === 'cracks') actions.unshift(ask('iron'));
       show(topic, [...actions, more, goodbye]);
     }
     function questions() {
       const knowsSecret = trust.status(read()) === 'trusted';
       show({...topics.moth, text: 'Moth listens, too. Go on, ask me.'}, [
-        ask('bed'), ask('doors'), ask('bell'),
+        ask('bed'), ask('doors'), ask('bell'), ask('iron'),
         {label: knowsSecret ? 'The mark on the door' : 'Your secret · Diplomacy', act: secret},
         {label: 'Back', act: hub, quiet: true}
       ]);

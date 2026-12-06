@@ -179,7 +179,7 @@
         content.textContent='Opening the Dressing Room…';
         if(!dressingLoad){
           const suffix=dressingRetry?'&retry='+dressingRetry:'';
-          dressingLoad=import('./dressing-room/view.mjs?v=portrait-retry1'+suffix).then(module=>{
+          dressingLoad=import('./dressing-room/view.mjs?v=cold-iron2'+suffix).then(module=>{
             dressingRoom=module;
             if(!veil.hidden&&tab==='dressing')render();
           }).catch(()=>{
