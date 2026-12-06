@@ -20,7 +20,7 @@
   return '<span class="badge-favorite" role="img" aria-label="'+label+'" title="'+label+'">'+icon(id,'badge-pin-image')+'</span>';
  }
  function mount({root:host,read,write,onExit,onMap,onChange=()=>{},name='Hero'}){
-  let justEarned=[],alive=true,practice=null,riddlePractice=null,echo=null,echoIndex=0,echoUntimed,notice='';
+  let justEarned=[],alive=true,practice=null,riddlePractice=null,echo=null,echoUntimed,notice='';
   const item=id=>P.catalog.find(x=>x.id===id);
   const saveError='Could not save your badge changes. Try again.';
   function commit(change,onFailure){
@@ -119,8 +119,9 @@
    host.innerHTML='<div class="badge-practice"><h2>Bellwraith’s echo</h2><p>Solve the math to block. No damage, XP or loot.</p>'+
      '<div data-badge-echo-prompt></div>'+button('Back to badges','back')+'</div>';
    const panel=host.querySelector('[data-badge-echo-prompt]'),battle={id:'bellwraith',legacyUntimed:echoUntimed};
-   const facts=[[6,4],[8,3],[7,5],[9,4]], [a,b]=facts[echoIndex++%facts.length];
-   echo={battle,battleDone:false,$:()=>panel,creatureQuestion:()=>({question:a+' × '+b+' = ?',answer:a*b}),esc:escape,numberChoices:n=>[n+a,n,n-b].sort((x,y)=>x-y)};
+   echo={battle,battleDone:false,$:()=>panel,esc:escape,numberChoices:n=>{
+    const choices=[n-2,n+2];choices.splice(Math.floor(Math.random()*3),0,n);return choices;
+   }};
    const run=echo,result=await root.WillowmereLegacyEncounters.askShield(run,battle);
    if(!alive||echo!==run||result==='stale')return;
    if(result==='blocked'){
