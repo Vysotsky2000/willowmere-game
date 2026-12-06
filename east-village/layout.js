@@ -15,7 +15,8 @@
         [64.1,83.8],[61,83.6],[59.2,86.8],[58.2,89.7],[53.9,91.4],[53.1,88.3],[50.6,86.8],
         [47,86.7],[45,87.7],[43.9,82.5],[42,80.8],[35.8,81.8],[34.6,79.7],[30.9,80.2],
         [26.2,81],[24.4,81.6],[22.7,85.5],[19.9,86.4],[18.5,87.7],[15,88.5],[11.3,89.5],[9.5,90.5],[8.5,96],[.6,97]],
-      places:{bakery:[38.7,65.2,38.5,61.8],well:[76.4,69.5,76.4,67.5],sella:[12.2,35.7,12.7,32],gate:[53.1,28,53,25.7],exit:[4,87.4,3.8,83]},
+      places:{bakery:[38.7,65.2,38.5,61.8],well:[76.4,69.5,76.4,67.5],sella:[12.2,35.7,12.7,32],gate:[53.1,28,53,25.7],nera:[45.6,74,49,66.8],exit:[4,87.4,3.8,83]},
+      npc:{id:'nera',x:49,y:71.4,height:56},
       lamp:[28.9,55.8], window:[[26.7,53.6],[30.9,52.4],[30.9,57.3],[26.7,58.5]],wellLight:[69.6,55.4],bakeryLantern:[34.9,52.4],gateSill:[53.1,26.2],
       root:[[3,88],[11,82],[16,79],[20,78],[24,75],[29,74],[31,71],[33,69],[32,65],[30.8,63],[29.5,57]]
     },
@@ -53,7 +54,7 @@
     }
   };
   const names = {bakery:'Brina’s bakery',well:'Oren’s well house',sella:'Bell workshop',gate:'East Gate',
-    brina:'Brina',oren:'Oren',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
+    brina:'Brina',oren:'Oren',nera:'Woman by the lane',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
     down:'Well steps',guardian:'The bell roots',sunrise:'Trapped sunrise',echo:'Reflection'};
   const exits={street:'West bridge',bakery:'Bakery door',well:'Well house door',depth:'Well steps'};
   window.WillowmereEastLayout={rooms,names,exits};

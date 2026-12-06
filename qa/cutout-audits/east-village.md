@@ -30,3 +30,9 @@ These square crops come from the original **Willowmere East Village - Four House
 - `east-village/art/oren.svg` shows Oren and the empty bucket above a glint of light.
 - `east-village/art/sella.svg` shows the workshop bell above Sella’s bench.
 - `east-village/art/edra.svg` shows Edra, her map and the barred view of the East Gate.
+
+## Nera in the lane
+
+- `east-village/art/nera-standing.svg`: Original character-only alpha, inspected on a checkerboard at asset and game sizes. Both boots and clear negative space retained; no cobbles, scenery, or baked shadow. The street draws a small independent contact shadow at her boots and uses foot depth.
+- `east-village/art/nera-portrait.svg`: Head and shoulders from the same artwork, with four transparent pixels of added pad. The speech bubble owns the separate backdrop; no street pixels in the portrait.
+- On both 393×852 and 320×680, a real street interaction can reach the woman from outside her footprint and read her optional conversation without advancing quests.
