@@ -55,13 +55,30 @@ function make(options){
   card.append(face,label,heading,description,question,answers,bar,remaining);root.append(card);document.body.append(root);
   const maxTime=9000;let ended=false,elapsed=0,lastTick=performance.now();
   let interval=null,cleanup=null;
-  function finish(success){
-   if(ended)return;ended=true;clearInterval(interval);root.classList.add(success?'win':'fail');
+  function settle(success){
+   const s=read();
+   if(success&&!s.story.libraryListenerResolved){
+    s.story.libraryListenerResolved=true;s.xp=(Number(s.xp)||0)+5;
+    if(save(s)===false){
+     question.textContent='THE LATCH IS SHUT';
+     description.textContent='Could not save your escape.';remaining.textContent='';
+     const retry=document.createElement('button');retry.type='button';retry.textContent='Try saving again';retry.style.gridColumn='1 / -1';
+     retry.addEventListener('click',()=>settle(true));
+     answers.replaceChildren(retry);retry.focus({preventScroll:true});
+     return;
+    }
+   }else if(!success){
+    s.story.libraryListenerResolved=true;save(s);
+   }
+   root.classList.add(success?'win':'fail');
    question.textContent=success?'THE LATCH SLAMS SHUT!':'IT IS THROUGH THE DOOR!';
    description.textContent=success?'You hear its claws scrape the other side.':'The shadow unfolds toward you. Draw your weapon!';
-   answers.replaceChildren();fill.style.width='0%';
-   const s=read();s.story.libraryListenerResolved=true;if(success)s.xp=(Number(s.xp)||0)+5;save(s);
+   answers.replaceChildren();
    cleanup=setTimeout(()=>{root.remove();scene.active=false;scene.done=true;if(success)onEscape?.();else onFight?.();},success?1050:750);
+  }
+  function finish(success){
+   if(ended)return;ended=true;clearInterval(interval);fill.style.width='0%';
+   settle(success);
   }
   for(const value of values){const button=document.createElement('button');button.textContent=String(value);button.addEventListener('click',()=>finish(value===task.answer));answers.append(button);}
   function tick(){if(ended)return;const now=performance.now();if(!document.hidden)elapsed+=Math.max(0,Math.min(250,now-lastTick));lastTick=now;const remainingMs=Math.max(0,maxTime-elapsed);fill.style.width=(remainingMs/maxTime*100)+'%';remaining.textContent=(remainingMs/1000).toFixed(1)+' seconds';if(remainingMs===0)finish(false);}
