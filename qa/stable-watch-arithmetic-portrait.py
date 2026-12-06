@@ -60,8 +60,17 @@ def test(page, base, width, height):
                     page.screenshot(path=f'{shots}-{width}.png')
             button.tap()
         expect(state).to_have_attribute('data-watch-state','won' if idx==2 else 'broken')
-        if idx<2:
-            role('Next buckle').tap()
+        if idx==0:
+            page.reload(wait_until='domcontentloaded')
+            inspect()
+            role('Continue at buckle 2').tap()
+            expect(page.locator('.watch-count')).to_contain_text('Buckle 2 of 3')
+            expect(page.locator('.watch-count')).to_contain_text('Footing 1 of 2')
+        elif idx==1:
+            role('Retreat safely').tap()
+            inspect()
+            role('Continue at buckle 3').tap()
+            expect(page.locator('.watch-count')).to_contain_text('Buckle 3 of 3')
     role('Return to yard').tap()
     page.reload(wait_until='domcontentloaded')
     inspect()

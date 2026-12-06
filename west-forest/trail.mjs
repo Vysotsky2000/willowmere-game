@@ -582,7 +582,7 @@ function act(id, crossedRoad = false) {
   }
   if (watchSites[id]) {
     const room = scene;
-    import('./west-watch.mjs?v=daily-hunt1').then(({ inspectWatch }) => {
+    import('./west-watch.mjs?v=resume-round1').then(({ inspectWatch }) => {
       if (scene !== room || sheet.open || !nearby(places[id]) || profiles.activeSlot() !== slot) return;
       selected = null;
       sheet.classList.add('watch-dialog');

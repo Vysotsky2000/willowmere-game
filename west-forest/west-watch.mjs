@@ -46,15 +46,31 @@ function instructions(state) {
 }
 export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot,onFirstWin}) {
   const enemy=site.enemy,foe=foes[enemy],key=quietKey(slotKey,enemy);
+  const resumeKey=key+'-resume';
   let state=beginWatch(enemy),page='intro',warn='',streak=null;
+  try {
+    const saved=JSON.parse(localStorage.getItem(resumeKey));
+    if(!hasWon(key) && [1,2].includes(saved?.round) && [1,2].includes(saved?.footing))
+      state={...state,round:saved.round,footing:saved.footing};
+  } catch {}
+  function checkpoint(state) {
+    try {
+      const round=state.round+Number(state.phase==='broken');
+      if(round>0&&['broken','miss'].includes(state.phase)&&!hasWon(key))
+        localStorage.setItem(resumeKey,JSON.stringify({round,footing:state.footing}));
+      else if(state.phase==='won'||state.phase==='driven')localStorage.removeItem(resumeKey);
+    } catch {}
+  }
   const style=site.map==='inside'?'43% 30%':site.map==='stable'?'77% 33%':'57% 45%';
   function draw(focus='') {
     const live=page==='battle',sums=enemy==='tackling'?totals(state):[0,0];
     const phase=state.phase;
     let hint='',controls='',readout='';
     if(page==='intro'){
-      hint=hasWon(key)?foe.quiet+' You can face it again.':foe.opening;
-      controls=button('start',hasWon(key)?'Face it again':foe.call,'primary')+button('leave','Leave it be','light-action');
+      const resumed=state.round>0;
+      const task=enemy==='tackling'?'buckle':'root wave';
+      hint=hasWon(key)?foe.quiet+' You can face it again.':resumed?'You already cleared '+state.round+' of 3.':foe.opening;
+      controls=button('start',hasWon(key)?'Face it again':resumed?'Continue at '+task+' '+(state.round+1):foe.call,'primary')+button('leave','Leave it be','light-action');
     } else if(phase==='won'){
       hint=foe.win;controls=button('leave','Return to '+(site.map==='forest'?'forest':site.map==='inside'?'stalls':'yard'),'primary');
     } else if(phase==='driven'){
@@ -104,6 +120,7 @@ export function inspectWatch(site,{show,close,panel,paint,slotKey,sameSlot,onFir
     const next=playWatch(state,action,value===undefined?undefined:Number(value));
     if(next===state)return;
     state=next;
+    checkpoint(state);
     if(action==='again')westBattle(foe.cue);
     if(state.phase==='won'){
       westBattle();
