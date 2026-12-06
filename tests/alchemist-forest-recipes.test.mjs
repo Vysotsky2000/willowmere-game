@@ -47,6 +47,6 @@ test('one charge per potion; no stacking, no consumption on a harmless hit, no p
   assert.equal(A.guardVenom(h),false);
   assert(A.poison(h));
   assert.equal(A.drink(h,'bitterroot'),false);
-  assert.equal(A.poisonTurns(h),3);
+  assert.equal(A.poisonTurns(h),A.VENOM_TURNS);
   assert.equal(A.count(h,'bitterroot'),1);
 });
