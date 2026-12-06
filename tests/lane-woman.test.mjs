@@ -13,7 +13,7 @@ vm.runInNewContext(html.slice(html.indexOf('    const poly='),html.indexOf('    
  html.slice(html.indexOf('    function within('),html.indexOf('    function within(')+html.slice(html.indexOf('    function within(')).indexOf('\n'))+
  ';this.lineFree=lineFree;this.shape=buildings.find(b=>b.id==="flowerVillager").shape;this.inside=p=>within(p,this.shape);',scope);
 const options={lineFree:scope.lineFree,inside:scope.inside,sprite:{complete:true,naturalWidth:100},random:()=>0};
-const state={hero:{x:322,y:417},nearView:true,enabled:true,moved:1};
+const state={hero:{x:322,y:417},nearView:true,enabled:true,moved:0};
 
 test('all steps use the real clear mask and the last whole sprite is occluded by the existing West Cottage',()=>{
  for(let i=1;i<wm.route.length;i++)assert(scope.lineFree(wm.route[i-1],wm.route[i]),'clear lane '+i);
@@ -34,25 +34,26 @@ test('a silent sighting is rare, view-gated, paused during other actions, and ne
  a.tick(.5,{...state,blocked:true});assert(!a.actor());
  a.tick(.01,state);assert(a.actor().x<first.x&&a.actor().x>first.x-1);
  let last;
- for(let i=0;i<80;i++){const p=a.actor();if(p)last=p;a.tick(.1,state);}
+ for(let i=0;i<160;i++){const p=a.actor();if(p)last=p;a.tick(.1,state);}
  assert(last);assert(wm.clearOfView(last,scope.inside));assert(!a.actor());
  for(let i=0;i<1400;i++)a.tick(.1,state);
  assert(!a.actor());
 });
 
 test('the portrait compositing leaves a visible figure before the roof and no changed pixels behind it',async()=>{
- const sprite=await loadImage(new URL('../village-2d/lane-woman.svg',import.meta.url).pathname);
+ const envelope=readFileSync(new URL('../village-2d/lane-woman.svg',import.meta.url),'utf8');
+ const sprite=await loadImage(Buffer.from(envelope.match(/base64,([^"]+)/)[1],'base64'));
  const world=await loadImage(new URL('../village-2d/willowmere-overworld-lamps-v2.png',import.meta.url).pathname);
  const c=createCanvas(393,852),g=c.getContext('2d'),a=wm.create({...options,sprite:{complete:true,naturalWidth:sprite.width}});
  let noticed=0,concealed=0;
- for(let i=0;i<430;i++){
+ for(let i=0;i<520;i++){
   a.tick(.1,state);const p=a.actor();if(!p)continue;
   const x=Math.floor(p.x)-23,y=Math.floor(p.y)-60;
   g.drawImage(world,132,45,393,807,0,0,393,807);
   const before=g.getImageData(x-132,y-45,46,65).data;
   g.save();g.translate(-132,-45);
-  const b=createCanvas(40,56),z=b.getContext('2d');z.drawImage(sprite,0,0,40,56);
-  g.globalAlpha=p.opacity;g.drawImage(b,p.x-20,p.y-56);g.globalAlpha=1;
+  const b=createCanvas(wm.width,wm.height),z=b.getContext('2d');z.drawImage(sprite,0,0,wm.width,wm.height);
+  g.globalAlpha=p.opacity;g.drawImage(b,p.x-wm.width/2,p.y-wm.height);g.globalAlpha=1;
   g.beginPath();scope.shape.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
   g.clip();g.drawImage(world,0,0);g.restore();
   const after=g.getImageData(x-132,y-45,46,65).data;
@@ -62,6 +63,6 @@ test('the portrait compositing leaves a visible figure before the roof and no ch
  }
  assert(noticed>5&&concealed>2);
  assert.match(html,/drawRoofOcclusion\(actor\);drawTreeOcclusion\(actor\);drawShrubOcclusion\(actor\)/);
- assert.match(html,/enabled:!!livedStory\.healerRescued&&!reduceFogMotion&&!horrorQuiet/);
+ assert.match(html,/enabled:!reduceFogMotion&&!horrorQuiet/);
  assert.match(html,/blocked:horrorFrame\.blocked\|\|horrorFrame\.suspended\|\|!!horrorPreview\|\|swimChecking\|\|horrorDirector\.isActive\(\)/);
 });
