@@ -147,7 +147,7 @@
     if(n>1)s.inventory.riverPerchCount=n;else delete s.inventory.riverPerchCount;
     return true;
   }
-  const provisions={'riverSalmon': 'River salmon', 'riverClam': 'River clam', 'gardenVegetables': 'Garden vegetables', 'crowMeat': 'Crow meat', 'burdockRoot': 'Burdock root', 'wildMint': 'Wild mint', 'chamomile': 'Chamomile'};
+  const provisions={'riverSalmon': 'River salmon', 'riverClam': 'River clam', 'gardenVegetables': 'Garden vegetables', 'crowMeat': 'Crow meat', 'burdockRoot': 'Burdock root', 'wildMint': 'Wild mint', 'chamomile': 'Chamomile', 'pineResin': 'Pine resin'};
   function ingredientCount(s,key){
     if(key==='riverPerch')return perchCount(s);
     if(!Object.hasOwn(provisions,key))return 0;
@@ -165,7 +165,7 @@
   }
   function keepsakes(s){
     return Object.keys(s&&s.inventory||{}).filter(key=>s.inventory[key]===true||ingredientCount(s,key)>0).map(key=>{
-      const info=KEEPSAKES[key]||(provisions[key]?{name:provisions[key],symbol:"♧",detail:"An ingredient for Mara at the Lantern Tavern."}:null)||{name:key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()),symbol:'◇',detail:'An item from your adventures.'};
+      const info=KEEPSAKES[key]||(provisions[key]?{name:provisions[key],symbol:"♧",detail:key==='pineResin'||key==='burdockRoot'?"A forest ingredient for the Alchemist.":"An ingredient for Mara at the Lantern Tavern."}:null)||{name:key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()),symbol:'◇',detail:'An item from your adventures.'};
       const quantity=ingredientCount(s,key)||1;
       return {id:key,...info,...(quantity>1?{name:info.name+' ×'+quantity}:{})};
     });

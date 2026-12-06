@@ -61,3 +61,8 @@ body:has(#ac-combat) .heading .wmi-open{display:none}
 .brew-antidote .second .brew-glass i{filter:none}
 .brew-antidote .brew-vial::after{content:'';position:absolute;top:21%;right:0;width:38%;border-top:2px solid #ead097}
 .brew-antidote[data-stage=filled] .first .brew-glass i{height:4%}
+
+.brew-forest-job{padding:10px;margin:6px 0 10px;border:1px solid #92774c70;border-radius:8px}
+.brew-forest-job .brew-samples{margin:8px 0}
+.brew-forest-job p{margin:6px 0}
+.brew-herb.brew-symbol{background:none;color:#f0d7a3;font:700 21px/1 Georgia,serif;text-align:center;display:inline-grid;place-items:center}
