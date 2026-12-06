@@ -33,7 +33,7 @@ function harness({bow = false, hp = 4, size = 3, id = 'rat', source = 'roam', te
       return elements.get(id);
     }
   };
-  const window = {MQ: M, WillowmereRatPack: packs,
+  const window = {MQ: M, WillowmereRatPack: packs, WillowmereAlchemy: require('../assets/alchemy.js'),
     WillowmereLegacyEncounters: {...require('../combat/legacy-encounters.js'), askShield: async () => M.battle.lastAnswerCorrect ? 'blocked' : 'wrong'},
     WillowmereInventory: {
     wornId: () => bow ? 'shortbow' : 'legacy-weapon-0',
@@ -284,4 +284,19 @@ test('Switching off a rat rush timer pauses its budget until the player switches
   await h.settle();
   assert.equal(pack.members[1].hp, 1, 'correct answer still interrupts the rush');
   assert.equal(packs.remaining(pack, 27000), packs.WINDOW_MS, 'the next round gets its own budget');
+});
+
+
+test('an actual missed pack defense spends Barkskin once and reduces the hit',async()=>{
+  const h=harness({hp:7,size:2}),{M}=h;
+  M.s.alchemy={barkskin:true};
+  M.battle.lastAnswerCorrect=false;
+  const first=M.enemyStrike();
+  await h.settle();await first;
+  assert.equal(M.s.hp,7);
+  assert.equal(M.s.alchemy.barkskin,undefined);
+  M.battle.lastAnswerCorrect=false;
+  const second=M.enemyStrike();
+  await h.settle();await second;
+  assert.equal(M.s.hp,6);
 });

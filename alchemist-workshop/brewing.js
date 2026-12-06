@@ -30,7 +30,9 @@
       return b;
     }
     function herb(id){
-      return '<i class="brew-herb" aria-hidden="true" style="background-position:'+A.ingredients[id].tile*50+'% center"></i>';
+      const item=A.ingredients[id];
+      if(item.symbol)return '<i class="brew-herb brew-symbol" aria-hidden="true">'+item.symbol+'</i>';
+      return '<i class="brew-herb" aria-hidden="true" style="background-position:'+item.tile*50+'% center"></i>';
     }
     function antidoteQuest(){
       const s = read(), stage = s.alchemy?.antidoteQuest;
@@ -62,13 +64,49 @@
         button(page,'Leave the bench',()=>dialog.close());
       }
     }
+    function forestJobs(){
+      const s=read(),page=frame('Forest ingredients');
+      for(const [id,r] of Object.entries(A.recipes).filter(([,v])=>v.forest)){
+        const item=A.ingredients[r.need],card=document.createElement('section'),stage=A.forestStage(s,id);
+        const held=window.WillowmereInventory.ingredientCount(s,r.need);
+        card.className='brew-forest-job';
+        card.innerHTML='<div class="brew-master"><img src="'+alchemistPortrait+'" alt=""><p>“'+r.ask+'”</p></div>'+
+          '<div class="brew-samples"><span>'+herb(r.need)+'<strong>'+item.name+'</strong><b>'+Math.min(1,held)+'/1</b></span></div>';
+        const hint=document.createElement('p');
+        hint.textContent=stage==='learned'?r.learned:item.clue;
+        card.append(hint);
+        if(stage==='learned'){
+          const b=button(card,'Brew '+r.name,()=>mix(id), 'brew-recipe');
+          b.disabled=!held;
+        }else if(!stage){
+          button(card,'Take request: '+item.name,()=>{
+            if(change(draft=>A.askForest(draft,id)))forestJobs();
+            else hint.textContent='Couldn’t save the request. Try again.';
+          },'brew-primary');
+        }else if(held){
+          button(card,'Show him the '+item.name.toLowerCase(),()=>{
+            if(change(draft=>A.teachForest(draft,id))){
+              const learned=frame('Recipe learned');
+              learned.innerHTML='<div class="brew-master"><img src="'+alchemistPortrait+'" alt=""><p>“'+r.learned+'”</p></div>';
+              const now=read();
+              if(!A.unavailable(now,A.batch(now,id)))button(learned,'Brew '+r.name,()=>mix(id),'brew-primary');
+              button(learned,'Back to forest ingredients',forestJobs,'brew-return');
+            }else hint.textContent='Couldn’t save the recipe. Try again.';
+          },'brew-primary');
+        }
+        page.append(card);
+      }
+      button(page,'‹ Recipes',menu,'brew-return');
+    }
     function menu(){
       const s = read();
       if (!A.trusted(s)){dialog.close();return;}
       if (!s.alchemy?.taught){mix('mending');return;}
       preparePortrait();
       const page = frame('Brew a potion');
+      button(page,'Ask about forest ingredients',forestJobs,'brew-primary');
       for (const [id,r] of Object.entries(A.recipes)){
+        if(r.forest&&A.forestStage(s,id)!=='learned')continue;
         if (id === 'antidote' && s.alchemy?.antidoteQuest !== 'learned'){
           button(page,s.alchemy?.antidoteQuest?'Antidote · Show the herbs':'Ask about an antidote',antidoteQuest,'brew-recipe');
           continue;
@@ -130,7 +168,10 @@
         button(page.querySelector('.brew-amounts'),'Back to recipes',menu);
       });
       if (!b.guided) button(page,'‹ Recipes',menu,'brew-return');
-      else button(page,read().alchemy?.antidoteQuest === 'learned'?'Brew Antidote':'Antidote recipe',antidoteQuest,'brew-return');
+      else {
+        button(page,read().alchemy?.antidoteQuest === 'learned'?'Brew Antidote':'Antidote recipe',antidoteQuest,'brew-return');
+        button(page,'Ask about forest ingredients',forestJobs,'brew-return');
+      }
     }
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     if (recipe === 'antidote') antidoteQuest(); else menu();

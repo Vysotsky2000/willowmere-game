@@ -20,7 +20,7 @@
     const load=url=>import(url+(extra?(url.includes('?')?'&':'?')+extra:''));
     try{
       const [view]=await Promise.all([load('./collection-view.mjs?v=alchemy-rank1'),
-        window.WillowmereAlchemy || load('./alchemy.js?v=rat-packs-antidote1'),
+        window.WillowmereAlchemy || load('./alchemy.js?v=forest-recipes1'),
         window.WillowmereClarity || load('./clarity-potion.js'),
         window.WillowmereLetters || load('../village-2d/letters.js'),
         window.WillowmereBadgeProgress || load('../badges/progress.js?v=trail-rider1')]);
@@ -214,10 +214,11 @@
       content.innerHTML='<h3>Potions</h3>'+poison+recipes.map(([id,r])=>{
         const count=A.count(s,id);
         if(id==='antidote'&&!turns&&!count&&s.alchemy?.antidoteQuest!=='learned')return '';
-        const active=id==='clarity'?(clarity.primed?'Ready for your next Dusk Crow fight.':clarity.active && window.MQ?.battle?.clarityToken===clarity.active?'Active in this Dusk Crow fight.':''):
+        if(r.forest&&!count&&!s.alchemy?.[id]&&A.forestStage(s,id)!=='learned')return '';
+        const active=r.forest?(s.alchemy?.[id]?(id==='bitterroot'?'Ready for one poison bite.':'Ready for one physical hit.'):''):id==='clarity'?(clarity.primed?'Ready for your next Dusk Crow fight.':clarity.active && window.MQ?.battle?.clarityToken===clarity.active?'Active in this Dusk Crow fight.':''):
           id==='frostward'&&s.alchemy?.frostward?'Active until one magic hit.':'';
         const full=id==='mending'&&s.hp>=s.maxHp;
-        const disabled=!count || !!active || full || (id==='antidote'?!turns||!canUseAntidoteHere(openKey):isFighting()) || s.testKit;
+        const disabled=!count || !!active || full || (id==='bitterroot'&&turns>0) || (id==='antidote'?!turns||!canUseAntidoteHere(openKey):isFighting()) || s.testKit;
         const label=id==='antidote'?'Drink Antidote':full?'Health full':'Drink';
         return '<article class="wmi-potion"><img alt="" src="/alchemist-workshop/chase-flask.svg" style="filter:hue-rotate('+r.hue+'deg)"><div><strong>'+r.name+'</strong><small>'+r.effect+'</small><b>'+count+(count===1?' dose':' doses')+'</b></div>'+
           (active?'<p>'+active+'</p>':'')+(count?'<button data-wmi-drink="'+id+'" '+(disabled?'disabled':'')+'>'+label+'</button>':'')+'</article>';
@@ -267,7 +268,8 @@
         const s=read(),before=s.hp;
         if(!A.drink(s,id)){render();return;}
         notice=id==='mending'?'Restored '+(s.hp-before===2?'½':'¼')+' heart.':
-          id==='clarity'?'Clarity ready for your next Dusk Crow fight.':'Frostward ready for one magic hit.';
+          id==='clarity'?'Clarity ready for your next Dusk Crow fight.':id==='bitterroot'?'Ready to stop one venomous bite.':
+          id==='barkskin'?'Ready to soften one physical hit.':'Frostward ready for one magic hit.';
         if(write(s)){
           content.innerHTML='<h3>'+esc(A.recipes[id].name)+'</h3><p>'+esc(notice)+'</p><button data-wmi-tab="potions">Back to Potions</button>';
           noticeElement.textContent='';
