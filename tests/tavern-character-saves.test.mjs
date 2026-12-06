@@ -192,7 +192,7 @@ assert(combat.includes("if(id==='candlegrin')")&&combat.includes('M.candleSpeak=
 // Execute the actual combat problem generator with randomized dice rather
 // than merely checking that its text appears. The hound practices
 // regrouping; other creatures retain their established multiplication levels.
-const creatureMethod=source('combat/index.html').match(/const battleTables=[\s\S]*?M\.creatureQuestion=function\(id,phase\)\{[\s\S]*?\n\};/);
+const creatureMethod=source('combat/index.html').match(/const battleTables=[\s\S]*?M\.creatureQuestion=function\([^)]*\)\{[\s\S]*?\n\};/);
 assert(creatureMethod,'combat question generator should exist');
 const mathWorld=createContext({M:{dice:n=>1+Math.floor(Math.random()*n)}});
 new Script(creatureMethod[0]).runInContext(mathWorld);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
-const method=html.match(/const battleTables=[\s\S]*?M\.creatureQuestion=function\(id,phase\)\{[\s\S]*?\n\};/)[0];
+const method=html.match(/const battleTables=[\s\S]*?M\.creatureQuestion=function\([^)]*\)\{[\s\S]*?\n\};/)[0];
 function ctx(source,origin,side=n=>Math.ceil(n/2)){
  const M={battle:{source},dice:side};vm.runInNewContext(method,{M,sessionStorage:{getItem:()=>origin}});return M;
 }
