@@ -12,7 +12,7 @@ import { firstRide, advanceRide, perHorse, spare, choices, reward } from './firs
 import { watchSites } from './west-watch-rules.mjs?v=root-arithmetic1';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs?v=roam1';
-const places = { ...trailPlaces, ...watchSites, rowanHay };
+const places = { ...trailPlaces, ...watchSites, mosswood:{map:"forest",name:"Mosswood path",x:92,y:555}, rowanHay };
 const forestAnchors=Object.values(places).filter(p=>p.map==='forest');
 const $ = (id) => document.getElementById(id);
 const canvas = $('trail'),
@@ -365,6 +365,7 @@ function targetId() {
   if (scene === 'stable' && nearby(places.doorway)) return 'doorway';
   if (places.hayBale && nearby(balePlace)) return 'hayBale';
   if (scene==='inside' && nearby(rowanHay)) return 'rowanHay';
+  if (scene==='forest' && nearby(places.mosswood)) return 'mosswood';
   if (!main) return Object.keys(places).find(id => places[id].map === scene && nearby(places[id])) || null;
   return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
 }
@@ -374,6 +375,7 @@ function nearby(place) {
   return distance(hero, place) <= 26;
 }
 function verb(id) {
+  if (id === 'mosswood') return 'Walk to Mosswood';
   if (id === 'hayBale') return 'Face the bale';
   if (id === 'rowanHay') return rowanStatus==='hidden'?'Search the hay':rowanStatus==='found'?'Face the stable boy':'Talk to Rowan';
   if (watchSites[id]) return watchSites[id].verb;
@@ -568,6 +570,7 @@ function act(id, crossedRoad = false) {
     navigate(id);
     return;
   }
+  if (id === 'mosswood') {location.assign('/country/?gate=west&from=forest');return;}
   if (id === 'hayBale') {
     const fight = roomBale;
     import('./bale-fight.mjs?v=daily-hunt1').then(({ faceBale }) => {

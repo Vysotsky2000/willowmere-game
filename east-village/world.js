@@ -171,6 +171,7 @@
     return result;
   }
   function label(id){
+    if(id==='towpath')return 'Walk to Millstream Towpath';
     if(id==='exit')return exits[room];
     if(room==='street'&&(id==='bakery'||id==='well'))return names[id];
     return chapter.label(id);
@@ -213,6 +214,7 @@
   function use(id){
     if(!ready||!chapter.active()||!label(id))return;
     stop();persist();lastPlace=id;
+    if(id==='towpath'){location.assign('/country/?gate=east&from=east');return;}
     if(id==='exit'){leave();return;}
     if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id);return;}
     if(id==='down'){moveToRoom('depth');return;}
