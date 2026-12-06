@@ -254,10 +254,11 @@
       if (!finished) hooks.onExit?.();
       if (origin?.isConnected) origin.focus({preventScroll:true});
     }
-    modal.addEventListener('cancel', e => { e.preventDefault(); if (!locked) leave(); });
+    modal.addEventListener('cancel', e => { e.preventDefault(); if (!locked||modal.dataset.saveRetry) leave(); });
 
     function render() {
       const t = series[step];
+      delete modal.dataset.saveRetry;
       modal.dataset.kind = t.kind;
       modal.dataset.step = String(step);
       modal.classList.remove('ac-solved');
@@ -290,15 +291,33 @@
           miss(controls,'Couldn’t save. Tap again.');
           return;
         }
+        if(final&&hooks.commitRepair&&hooks.commitRepair()===false){
+          locked=true;
+          back.disabled=false;
+          modal.dataset.saveRetry='1';
+          back.onclick=()=>leave();
+          feedback.dataset.ok='false';feedback.textContent='The repair couldn’t save.';
+          const retry=button('ac-pour','Try saving again',()=>{locked=false;succeed();});
+          controls.replaceChildren(retry);retry.focus({preventScroll:true});
+          return;
+        }
         locked = true;
         back.disabled = true;
         feedback.dataset.ok = 'true';
-        feedback.textContent = t.result;
+        feedback.textContent = final&&hooks.resultText?hooks.resultText:t.result;
+        delete modal.dataset.saveRetry;
+        if(final&&hooks.onRepairSettled){
+          readout.hidden=true;
+          controls.classList.add('ac-repair-finished');
+          heading.textContent='Repair complete';
+          feedback.classList.add('ac-result');
+        }
         modal.classList.add('ac-solved');
-        const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 320 : 860;
+        const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 320 : (final&&hooks.onRepairSettled?1080:860);
         timer = setTimeout(() => {
           if (current !== modal) return;
           if (!final) { step++; render(); return; }
+          if(hooks.onRepairSettled){leave(true);hooks.onRepairSettled();return;}
           if (hooks.onSuccess?.() === false) {
             render();
             modal.querySelector('.ac-feedback').textContent = 'Couldn’t save. Try again.';

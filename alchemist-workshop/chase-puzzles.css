@@ -137,3 +137,14 @@ dialog.ac-action::backdrop {background:linear-gradient(180deg,#05090a14 30%,#060
 #ac-combat[data-pattern=frost] .ac-world-number {color:#dcfbff}
 #ac-combat .ac-world-number[hidden] {display:none}
 #ac-combat .ac-world-number[aria-pressed=true] {outline:0;color:white;background:radial-gradient(ellipse,#677d76dc,#2b3f3c33 57%,transparent 75%)}
+
+/* Let the settled prop, not the math controls, hold the eye for the payoff. */
+.ac-frame .ac-repair-finished{visibility:hidden;min-height:0;height:0;margin:0;padding:0;overflow:hidden}
+.ac-solved .ac-result{color:#f3e5b3;font-size:clamp(17px,5vw,23px);font-weight:bold;line-height:1.28;text-align:center;padding:8px 0}
+#repair-receipt:not([hidden]){margin:8px 0;overflow:hidden;border:1px solid #977e52;border-radius:7px}
+#repair-receipt .vr-purse{aspect-ratio:3}
+#repair-receipt .vr-money{white-space:nowrap}
+#discovery:has(#repair-receipt:not([hidden])){max-height:calc(100dvh - 26px);overflow:auto}
+.ac-action.ac-solved:has(.ac-result) .ac-stage{isolation:isolate}
+.ac-action.ac-solved:has(.ac-result) .ac-stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:8px;box-shadow:inset 0 0 32px #c0994755;animation:ac-repair-glow 1s ease-out both}
+@keyframes ac-repair-glow{0%{opacity:0}38%{opacity:1}to{opacity:.42}}
