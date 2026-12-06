@@ -97,7 +97,7 @@ test('Antidote requires the trusted herb quest and a paid pour, even before the 
   assert(A.batch(s,'mending').guided);
   assert.equal(A.drink(s,'antidote'),false);
   assert(A.poison(s));assert(!A.poison(s));assert(A.tickPoison(s));
-  assert(!A.poison(s));assert.equal(A.poisonTurns(s),2);
+  assert(!A.poison(s));assert.equal(A.poisonTurns(s),A.VENOM_TURNS-1);
   const loaded=JSON.parse(JSON.stringify(s)), bitten=loaded.hp;
   assert(A.drink(loaded,'antidote'));assert.equal(loaded.hp,bitten);
   assert.equal(A.count(loaded,'antidote'),0);assert(!A.tickPoison(loaded));
