@@ -88,3 +88,10 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 - Only normal road-rat encounters load it in place of the shared foe sheet. Solo rats and big pack rats use this picture. The sheet supplies the fallback if the crop fails and remains the primary source for legacy encounters.
 - `combat/lean-road-rat.svg` holds the painted running rat. The long tail, open space between the legs and individual whiskers were inspected against a checkerboard. The feet sit on a separate moving shadow.
 - `combat/sickly-road-rat.svg` holds Pale Fang. Transparent space remains beneath the belly and inside the tail curl. The fighter's shadow follows its feet through the venom windup and lunge. Both cutouts were checked in four-rat Hushwood fights at 320×680 and 393×852.
+
+## The Night Witness
+
+- `assets/night-witness-apparition.svg` is the painted face as a transparent WebP inside SVG transport. A softened copy of its own silhouette attenuates the edges, and a radial veil reduces the remaining opacity without blurring the eyes or mouth. A transparent safety margin surrounds the ghost. No backdrop, ground, props or contact shadow are part of these pixels.
+- Compared original and treated art on the checkerboard and inspected the capture and lit road in battle at 393×852 and 320×680. The road and bridge remain visible through the ghost; the eye and mouth shapes still read clearly. The tiny window cameo keeps the original asset.
+- `qa/night-witness-cold-iron-portrait.py` opens Alden's clue before obtaining iron, checks the ordinary iron’s direct-entry gate and capture blackout, then follows the cold iron sword’s actual capture button into combat for both layouts. It uses disposable profiles and deterministic capture, not a real player's save.
+- The cold iron heirloom now replaces the old rank-based gate; equipped ordinary iron and stronger ordinary blades still fail. The same portrait remains in use.
