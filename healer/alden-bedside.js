@@ -43,7 +43,7 @@
       panel.scrollTop = 0;
     }
 
-    const ironClue = () => Number(read()?.weapon || 0) < 2 ? [ask('iron')] : [];
+    const ironClue = () => !window.WillowmereInventory?.owns(read(),'cold-iron-sword') ? [ask('iron')] : [];
 
     function hub() {
       const delivery = supper().map(choice => ({...choice, act() { close(); choice.act(); }}));
