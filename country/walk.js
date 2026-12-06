@@ -1,4 +1,5 @@
 import {regions, gates, nearestRoad} from './terrain.js';
+import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=journey1';
 
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const area=document.querySelector('#area'), enter=document.querySelector('#enter');
@@ -6,6 +7,13 @@ const map=document.querySelector('dialog'), figure=map.querySelector('figure');
 const params=new URLSearchParams(location.search);
 const owner=WillowmereProfiles.saveKey();
 const storageKey=owner+'-country-position';
+const pacingKey=owner+'-country-walk-math';
+let walked=0,lastCard='',nextStop=FIRST_WALK,roadDialog=null;
+try{const pace=JSON.parse(sessionStorage.getItem(pacingKey));if (pace){
+  if(Number.isFinite(pace.walked))walked=Math.max(0,Math.min(REPEAT_WALK,pace.walked));
+  if(pace.started)nextStop=REPEAT_WALK;
+  lastCard=typeof pace.lastCard==='string'?pace.lastCard:'';
+}}catch{}
 const side=Object.hasOwn(gates,params.get('gate'))?params.get('gate'):'south';
 let position={...gates[side]},face='down',stride=0,goal=null,previous=0;
 if(!params.has('gate')){
@@ -23,10 +31,31 @@ const fallback=new Image();fallback.src='/assets/hero-walk-painterly-v1.webp';
 const keys=new Set();
 const axes={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowRight:[1,0],d:[1,0],ArrowLeft:[-1,0],a:[-1,0]};
 const stick=WillowmereIndoorJoystick.attach(document.querySelector('#stick'),(x,y)=>{if(x||y)goal=null;});
-function save(){try{sessionStorage.setItem(storageKey,JSON.stringify(position));}catch{}}
+function save(){try{
+  sessionStorage.setItem(storageKey,JSON.stringify(position));
+  sessionStorage.setItem(pacingKey,JSON.stringify({walked,lastCard,started:nextStop===REPEAT_WALK}));
+}catch{}}
+function roadside(closest){
+  if(roadDialog||map.open||walked<nextStop||currentGate||WillowmereProfiles.saveKey()!==owner)return;
+  walked=0;nextStop=REPEAT_WALK;goal=null;keys.clear();stick.reset();
+  const job=regionJob(closest.name),q=question(job,Math.random,lastCard);
+  lastCard=q.tag;save();
+  roadDialog=openRoadMath({job,area:closest.name,q,onClose(){roadDialog=null;},
+    commit(){
+      if(WillowmereProfiles.saveKey()!==owner)return null;
+      if(!WillowmereProfiles.selectedExplicitly())return 0;
+      try{
+        const s=JSON.parse(localStorage.getItem(owner)||'null');
+        if(!s)return 0;
+        const next=award(s,job);
+        if(next?.silver)localStorage.setItem(owner,JSON.stringify(next.save));
+        return next?.silver??null;
+      }catch{return null;}
+    }});
+}
 addEventListener('pagehide',save);
 addEventListener('blur',()=>{keys.clear();stick.reset();goal=null;save();});
-addEventListener('keydown',e=>{if(axes[e.key]&&!map.open){e.preventDefault();keys.add(e.key);goal=null;}});
+addEventListener('keydown',e=>{if(axes[e.key]&&!map.open&&!roadDialog){e.preventDefault();keys.add(e.key);goal=null;}});
 addEventListener('keyup',e=>keys.delete(e.key));
 for(const r of regions){
   const label=document.createElement('b');label.textContent=r.name;
@@ -39,7 +68,7 @@ document.querySelector('#map').onclick=()=>{
 document.querySelector('#close').onclick=()=>map.close();
 let left=0,top=0,scale=1,currentGate=null;
 canvas.addEventListener('pointerdown',e=>{
-  if(map.open)return;
+  if(map.open||roadDialog)return;
   const target={x:left+e.clientX/scale,y:top+e.clientY/scale};
   const hit=nearestRoad(target);
   goal=hit.distance<15?hit.point:null;
@@ -70,7 +99,7 @@ function advance(dx,dy,dt){
   }
   const distance=Math.hypot(next.x-position.x,next.y-position.y);
   if(distance<.01){goal=null;return;}
-  position=next;stride+=distance;
+  position=next;stride+=distance;walked+=distance;
   face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
 }
 function frame(now){
@@ -78,7 +107,7 @@ function frame(now){
   let dx=stick.x,dy=stick.y;
   for(const key of keys){dx+=axes[key][0];dy+=axes[key][1];}
   if(goal){dx=goal.x-position.x;dy=goal.y-position.y;if(Math.hypot(dx,dy)<1.5){goal=null;dx=dy=0;}}
-  if(!map.open)advance(dx,dy,dt);
+  if(!map.open&&!roadDialog)advance(dx,dy,dt);
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,2);
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
   scale=Math.max(2.4,Math.min(w,h)/125,w/1024,h/1024);
@@ -101,6 +130,7 @@ function frame(now){
     const origin=sessionStorage.getItem(storageKey+'-origin');
     enter.textContent=currentGate==='east'&&origin==='east'?'Enter East Village':currentGate==='west'&&origin==='forest'?'Enter West Forest':'Enter Willowmere';
   }
+  if(dx||dy)roadside(closest);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

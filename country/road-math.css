@@ -1,0 +1,25 @@
+#country-math{box-sizing:border-box;width:min(410px,calc(100vw - 22px));max-height:calc(100dvh - 26px);padding:12px 13px;color:#fff0d6;background:linear-gradient(145deg,#294036,#0e181b);border:1px solid #aa9267;border-radius:12px;box-shadow:0 12px 35px #0a1009dc;text-align:center;overflow:auto}
+#country-math::backdrop{background:#07120bbd}
+#country-math header{position:static;display:flex;align-items:flex-start;justify-content:space-between;text-align:left;padding:0;gap:8px;pointer-events:auto}
+#country-math header small{font:650 11px/1.2 system-ui,sans-serif;letter-spacing:.07em;color:#e3c991}
+#country-math h2{font-size:clamp(20px,5.6vw,27px);line-height:1.04;margin:2px 0 0}
+#country-math h2:focus{outline:none}
+#country-math button{min-height:44px;background:linear-gradient(#3c4b38,#152822);border:1px solid #c1a66d;border-radius:7px;color:#fff0cf;padding:7px 10px}
+#country-math button:focus-visible{outline:2px solid #fff2ae;outline-offset:3px}
+#country-math .country-skip{white-space:nowrap;font-size:12px}
+#country-math .country-math-art{display:grid;grid-template-columns:1fr 30px 1fr;gap:5px;margin:12px 0 5px}
+.country-math-art span{display:grid;place-items:center;gap:2px;padding:8px 4px;background:linear-gradient(150deg,#61543565,#11232be0);border:1px solid #a48d667d;border-radius:8px}
+.country-math-art b{font-size:22px;color:#f0c77e}
+.country-math-art strong{font:700 29px/1 Georgia,serif}
+.country-math-art em{font:500 11px/1.2 system-ui,sans-serif;color:#efdfbb}
+.country-math-art i{align-self:center;font-size:24px;color:#f1d198}
+#country-math[data-job=water] .country-math-art span{background:linear-gradient(#29404c,#0c212a)}
+.country-math-line{font:600 clamp(14px,4vw,16px)/1.35 system-ui,sans-serif;margin:9px 0 4px}
+.country-equation{font:700 clamp(28px,8vw,40px)/1.1 Georgia,serif;margin:3px 0 8px}
+.country-answers{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+#country-math .country-answers button{font:700 25px/1 Georgia,serif;min-width:28%}
+#country-math .country-answers button:disabled{opacity:.42}
+.country-math-status{min-height:1.3em;font:500 13px/1.25 system-ui,sans-serif;margin:8px 0 0;color:#f2d394}
+@keyframes road-solved{0%{box-shadow:0 0 1px #e6bc62}50%{box-shadow:0 0 14px #caa248aa}100%{box-shadow:none}}
+.country-solved .country-math-art span{animation:road-solved .65s ease-out}
+@media(prefers-reduced-motion:reduce){.country-solved .country-math-art span{animation:none}}
