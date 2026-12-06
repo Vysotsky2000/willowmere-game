@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"assets/night-witness-apparition.svg","role":"cutout","kind":"character","usage":"The Night Witness close-up and combat sprite, with the original painted face feathered into the scene.","review":{"checkerboard":true,"noTerrain":true,"notes":"The silhouette contains only the original ghost. Its own alpha forms the feathering; no fog plate, backdrop, scenery or ground is embedded."}},
     {"path":"tavern/hearty-soups.svg","role":"scene","usage":"Two fixed close-up food paintings for Mara’s counter.","reason":"Two separate soups against the tavern table, rendered only as cropped illustrations inside the counter, never as foreground sprites."},
     {"path":"east-village/art/nera-standing.svg","role":"cutout","kind":"character","usage":"Nera waiting in the East Village lane; depth sorted at her boots.","review":{"checkerboard":true,"noTerrain":true,"notes":"Long hair, shawl, hands, skirt and both boots. No floor or cast shadow; the existing renderer adds contact shadow."}},
     {"path":"east-village/art/nera-portrait.svg","role":"cutout","kind":"character","usage":"Small illustrated close-up for Nera's dialogue choices.","review":{"checkerboard":true,"noTerrain":true,"notes":"Head and shoulders from the same artwork; the speech bubble renders its own portrait backing."}},

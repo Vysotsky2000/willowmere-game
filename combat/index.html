@@ -1949,7 +1949,7 @@ if(healerSafe){
  try{history.replaceState({...history.state,aldenRescueFor:M.KEY},'', '?villageLevel=1');}catch(e){}
 }
 if(witness){
- M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-face-v1.webp" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
+ M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-apparition.svg" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
 }else if(healerSafe&&b.id==='rat-duke'&&b.source==='tavern'&&!M.s.story.tavernRatsCleared){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><figure class="duke-retreat"><img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="" width="76" height="76"><figcaption><strong>Duke Gnaw</strong>“Back to my pantry, if you dare!”</figcaption></figure><p>When you’re ready: Search the tavern’s pantry sacks.</p><div class="warning">−'+loss+' gold · XP safe · Health restored</div></div>'+M.options([{text:'Wake at the healer’s house',action:'end-battle'}]),false);
 }else if(healerSafe){
@@ -2148,7 +2148,7 @@ B.loadEnemy=function(battle){
   else image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');
  }
  if(roam==='shadecat')image('shadecat','/healer/shadecat-v1.webp');
- if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');
+ if(roam==='night-witness')image('night-witness','/assets/night-witness-apparition.svg');
  if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');
  if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');
  if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');
