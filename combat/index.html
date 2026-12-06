@@ -812,7 +812,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" data-defer-pack-preview defer></script>
-<script src="/memory-trail.js?v=girl-trail1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
+<script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
 <script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=rat-packs-antidote1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=rat-packs-antidote1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
@@ -2487,6 +2487,8 @@ if(villageEncounter||villageLevel){
     sessionStorage.setItem('willowmere-healer-wake','1');
    }catch(e){}
    location.replace('/healer/');
+  }else if(history.state?.memoryEastFor===M.KEY&&history.state?.victorySource==='memory-road'){
+   location.replace('/east-village/');
   }else if(gardenOrigin){
    location.replace('/garden-roots/');
   }else if(encounterOutcome==='victory'&&healerOrigin){
@@ -2519,14 +2521,17 @@ if(villageEncounter){
   finally{M.illustratedVillageTransition=false;}
   if(!M.levelling)returnToIllustratedVillage();
  };
- if(M.s.pendingLevel&&!healerAmbush){
+ if(M.s.pendingLevel&&!healerAmbush&&!roadMemory){
   M.maybeLevel();
   document.documentElement.classList.add('encounter-ready');
  }else {
   var fromHealer=false,fromTavern=false,fromLibrary=false,fromCottage=false;try{fromHealer=sessionStorage.getItem('willowmere-healer-combat')==='1';fromTavern=sessionStorage.getItem('willowmere-tavern-combat')==='1';fromLibrary=sessionStorage.getItem('willowmere-library-combat')==='1';fromCottage=sessionStorage.getItem('willowmere-cottage-combat')==='1';}catch(e){}
   var source=healerAmbush?'healer-ambush':roadMemory?'memory-road':gardenFoe?'garden':entryParams.has('adventure')?'roam':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam';
   var begin=function(){
-   if(roadMemory)M.startBattle(villageEncounter,source,packSize,roadMemory);
+   if(roadMemory){
+    if(memoryTrail.fromEast(sessionStorage,M.KEY,roadMemory))history.replaceState({...history.state,memoryEastFor:M.KEY},'');
+    M.startBattle(villageEncounter,source,packSize,roadMemory);
+   }
    else M.startBattle(villageEncounter,source,packSize);
    document.documentElement.classList.add('encounter-ready');
   };
