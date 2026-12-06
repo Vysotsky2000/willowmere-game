@@ -196,7 +196,7 @@
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=girl-trail1"></script><script src="/village-campaign.js?v=bell-well1"></script>
+<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=bell-well1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=catch-find1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -468,7 +468,7 @@
       return foe;
     }
     let enteringWorkshopPack=false;
-    function launchEncounter(forcedFoe,trailSize=0,hunt=null,workshopPack=false){
+    function launchEncounter(forcedFoe,trailSize=0,hunt=null,workshopPack=false,memoryAmbush=false){
       if(encounter.pending||changingCharacter||profiles.saveKey()!==saveKey)return;
       encounter.pending=true;encounter.count++;
       const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
@@ -481,11 +481,6 @@
       document.body.classList.add('encountering');
       let foe=typeof forcedFoe==='string'?forcedFoe:trailSize>1?'rat':hunt?.foe||encounterFoe();
       const zone=forest.zoneAt(hero);
-      // One of the ordinary town-road fights carries the story. Do not steal
-      // a known enemy from a Hunt, a tracked pack, a forest or a door encounter.
-      const memory=window.WillowmereMemoryTrail;
-      const memoryToken=!forcedFoe&&!trailSize&&!hunt&&!zone&&!workshopPack&&
-        !campaignRoad&&!stableRoadFor&&memory?.eligible(readProgress())?Date.now().toString(36)+'-'+Math.random().toString(36).slice(2):'';
       const biome=zone&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest&villageForestZone='+encodeURIComponent(zone.id):'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
       // save with the RPG; no duplicate combat engine or separate progression.
@@ -528,15 +523,8 @@
           toast('The battle didn’t open. You can keep walking.',4200);
         };
         encounterRecoveryTimer=setTimeout(recover,8000);
-        let roadSpell='';
-        if(memoryToken&&memory.eligible(readProgress())){
-          try{
-            sessionStorage.setItem(memory.ticketKey,JSON.stringify([saveKey,memoryToken]));
-            sessionStorage.removeItem('willowmere-first-battle-origin');
-            foe='moonshade';adventure='';roadSpell='&memoryRoad='+encodeURIComponent(memoryToken);
-          }catch{}
-        }
-        try{location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure+roadSpell);}
+        const ambush=memoryAmbush&&memoryTrail.due(readProgress())&&memoryTrail.openRoad(sessionStorage,saveKey);
+        try{location.assign(ambush||('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure));}
         catch(e){recover();}
       },320);
     }
@@ -551,6 +539,15 @@
     // A lightweight character sheet reads the *same* save as the classic
     // battle/level-up engine. No alternate XP pool or parallel character.
     const saveKey=window.WillowmereProfiles.saveKey();
+    const memoryTrail=window.WillowmereMemoryTrail;
+    let memoryDue=false,memoryRemaining=Infinity;
+    const memoryWalk=memoryTrail.tracker(ms=>{
+      if(changingCharacter||profiles.saveKey()!==saveKey||!profiles.selectedExplicitly())return false;
+      const s=readProgress();
+      if(!memoryTrail.eligible(s)){memoryDue=false;return true;}
+      if(!memoryTrail.advance(s,ms)||!saveProgress(s))return false;
+      memoryDue=memoryTrail.due(s);memoryRemaining=memoryTrail.remaining(s);return true;
+    });
     const woodlandTravel=window.WillowmereWoodlandTravel;
     let forestLight=woodlandTravel.lightMode(saveKey), woodlandBlend=0;
     let gateLampLit=!!savedHero?.story?.sluiceWardenDefeated;
@@ -3915,6 +3912,7 @@
     const villageLife=window.WillowmereVillageLife.create({windows:watchingWindows.windows,
       sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
     let livedState=readProgress(),livedStory=livedState.story,readLivedStoryAt=0,firstNightWalk=0;
+    memoryDue=memoryTrail.due(livedState);memoryRemaining=memoryTrail.remaining(livedState);
     resetEncounters(livedState,encounterResult);
     function warmBoardingArt(state){
       if(!boardingArt&&(!doorIsOpen(state,'tavern')||!doorIsOpen(state,'shop'))){
@@ -4100,6 +4098,10 @@
       if(!millWhispered&&!livedStory.sluiceWardenDefeated&&!livedStory.candlegrinDefeated&&moved>.01&&Math.hypot(hero.x-millEntry[0],hero.y-millEntry[1])<92){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
+      if(ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
+        !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
+        witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')&&
+        memoryTrail.eligible(livedState)&&!memoryDue)memoryWalk.walk(dt,memoryRemaining);
       const earlyEncounters=pacing.isEarly(livedState);
       const atTracks=destination?.ratTracks&&!route.length&&Math.hypot(hero.x-destination.x,hero.y-destination.y)<1;
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
@@ -4114,15 +4116,18 @@
         else if(!destination?.ratTracks){
           const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
           encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
-          if(weight>0){
+          const ordinaryLane=weight>0||(!forestHere&&!riverSwim.entryAt(hero,82)&&!(hero.x>1060&&hero.x<1400&&hero.y>610&&hero.y<754));
+          if(weight>0||memoryDue&&ordinaryLane){
             const workshopPack=encounter.walked>=35&&now>=encounter.readyAt&&
               pacing.workshopRoadPack(livedState,{x:priorX,y:priorY},hero,workshopApproach);
             const firstPack=developerMode?0:pacing.firstWesternPack(livedState);
             // An outbound patrol can find its first duo during the opening rest.
             // Walking back from the fork toward the healer keeps the normal rest.
-            if(workshopPack)launchEncounter(undefined,workshopPack,null,true);
-            else if(firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
-            else if(encounter.walked>=encounter.next&&now>=encounter.readyAt){
+            if(weight>0&&workshopPack)launchEncounter(undefined,workshopPack,null,true);
+            else if(memoryDue&&ordinaryLane&&!developerMode&&now>=encounter.readyAt)
+              launchEncounter(undefined,0,null,false,true);
+            else if(weight>0&&firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
+            else if(weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt){
               const keepTarget=firstPack===1&&onWesternLane();
               launchEncounter(undefined,keepTarget?1:0);
             }
@@ -4136,6 +4141,7 @@
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){
         livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;
+        memoryDue=memoryTrail.due(livedState);memoryRemaining=memoryTrail.remaining(livedState);
         const restored=!!livedStory.sluiceWardenDefeated;
         if(gateLampLit!==restored){gateLampLit=restored;prepareVillagePaint();}
       }
@@ -4386,7 +4392,8 @@
       }
       saveVillagePosition();
     });
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)saveVillagePosition();});
+    window.addEventListener('pagehide',memoryWalk.flush);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){memoryWalk.flush();saveVillagePosition();}});
     const startParams=new URLSearchParams(location.search),startRoute=startParams.get('route');
     if(!profiles.selectedExplicitly()||startParams.get('characters')==='1')
       openCharacters();

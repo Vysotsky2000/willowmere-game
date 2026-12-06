@@ -24,8 +24,10 @@ def walk(page):
             page.keyboard.down(key)
             page.wait_for_timeout(1700)
             page.keyboard.up(key)
-            if '/combat/' in page.url:
+            if 'memoryRoad=' in page.url:
                 return
+            if '/combat/' in page.url:
+                finish_fight(page)
     raise AssertionError(('No road fight',page.url,page.locator('#world').get_attribute('data-hero')))
 
 def finish_fight(page):
@@ -59,6 +61,7 @@ def adventure(browser,base,w,h):
         errors=[]
         page.on('pageerror',lambda e: (errors.append(str(e)),print('PAGE ERROR',e,flush=True)))
         s=fresh()
+        s['story']['memoryRoadPace']={'walked':95900,'after':96000}
         s['story']['alchemistSearch']={'started':True,'clues':1023,'rescued':True}
         s['story']['alchemistErrand']=2 if w==320 else 0
         s['skills']={'Diplomacy':20}

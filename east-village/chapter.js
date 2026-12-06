@@ -235,6 +235,15 @@
       world.refresh();
       return true;
     }
+    const memoryWalk=memory?.tracker(ms=>!memory.eligible(save)||write(s=>memory.advance(s,ms)));
+    function streetWalk(dt,clear){
+      if(!active()||busy||!memory?.eligible(save))return false;
+      if(!memory.due(save))memoryWalk.walk(dt,memory.remaining(save));
+      if(!clear||!memory.due(save))return false;
+      const url=memory.openRoad(root.sessionStorage,key,true);
+      if(!url)return false;
+      pause(true);root.location.assign(url);return true;
+    }
     function step(length,room){
       if(room!=='street'||busy||!Number.isFinite(length)||length<=0)return false;
       distance+=length;
@@ -253,7 +262,9 @@
     });
     root.addEventListener('pagehide',()=>{if(bellAudio){bellAudio.close().catch(()=>{});bellAudio=null;nextBell=0;}});
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
-    return {read:()=>save,objective:room=>guidance(room).objective,guidance,action,step,location,remember,active,label,setRoom};
+    root.addEventListener('pagehide',()=>memoryWalk?.flush());
+    root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
+    return {read:()=>save,objective:room=>guidance(room).objective,guidance,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);

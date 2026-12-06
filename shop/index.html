@@ -226,18 +226,9 @@
     {text:'Listen to the whisper',primary:true,do:()=>showSisterCompass(2)}],'Optional · The compass');
    compassPicture(true);return;
   }
-  if(step===2){
-   say('A whisper','“May I hold one thing you love?”',[
-    {text:'Stay with the memory',primary:true,do:()=>showSisterCompass(3)}],'Optional · The compass');
-   compassPicture(true,true);return;
-  }
-  f.compassMemoryTaken=true;
-  if(!write(s)){
-   say('A whisper','Couldn’t save the memory.',[{text:'Try again',do:()=>showSisterCompass(3)}]);return;
-  }
-  say('The spirit','“I’ll keep that.” The girl fades. The compass stays in your hand.',[
-   {text:'Back to Torren',primary:true,do:torrenChoices}],'Optional · A stolen memory');
-  compassPicture();
+  say('A whisper','“May I hold one thing you love?” The voice fades. You still remember her.',[
+   {text:'Back to Torren',primary:true,do:torrenChoices}],'Optional · The compass');
+  compassPicture(true,true);
  }
  function torrenChoices(){const save=read(),f=story(save),actions=[];
   const trail=window.WillowmereMemoryTrail;

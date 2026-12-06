@@ -249,7 +249,9 @@
       const moved=dist(hero,old);
       if(moved>0){
         dirty=true;
-        if(room==='street'&&speech.hidden&&targets.every(t=>dist(t,hero)>45)){
+        const openStreet=room==='street'&&speech.hidden&&targets.every(t=>dist(t,hero)>45);
+        if(room==='street'&&chapter.streetWalk(dt,openStreet))return;
+        if(openStreet){
           // A fight interrupts travel in the lane. Continue the walk to the
           // chosen door after either fighting or backing away.
           if(destination)resumePath={id:destination,room};

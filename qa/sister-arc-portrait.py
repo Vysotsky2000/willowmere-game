@@ -65,27 +65,23 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             expect(picture).to_be_in_viewport()
             shot('memory')
             button('Listen to the whisper').tap()
-            expect(page.locator('#speech')).to_have_text('“May I hold one thing you love?”')
+            expect(page.locator('#speech')).to_contain_text('“May I hold one thing you love?”')
             button('Close').tap()
             assert 'compassMemoryTaken' not in saved()['story']
             page.reload(wait_until='domcontentloaded')
             compass.tap()
             button('Listen to the whisper').tap()
-            button('Stay with the memory').tap()
-            expect(page.locator('#speech')).to_contain_text('I’ll keep that.')
+            expect(page.locator('#speech')).to_contain_text('You still remember her.')
             page.wait_for_function("document.querySelector('.sister-picture img')?.naturalWidth>0")
             shot('spirit')
-            assert saved()['story']=={**earned,'sisterCompass':True,'compassMemoryTaken':True}
+            assert saved()['story']=={**earned,'sisterCompass':True}
             assert saved()['inventory']=={**seed['inventory'],'sisterCompass':True}
             for key in ('gold','xp','hp'):
                 assert saved()[key]==seed[key]
             button('Back to Torren').tap()
-            button('Look at the broken compass · Optional').tap()
-            expect(page.locator('#speech')).to_have_text('The compass is here. The memory is gone.')
-            expect(button('Listen to the whisper')).to_have_count(0)
             page.reload(wait_until='domcontentloaded')
-            expect(compass).to_be_hidden()
-            assert saved()['story']['compassMemoryTaken']
+            expect(compass).to_be_visible()
+            assert not saved()['story'].get('compassMemoryTaken')
             assert not errors,errors
-            print(f'PASS {w}: optional memory, cancel/reload, legacy={repaired}, one-time loss, unchanged rewards',flush=True)
+            print(f'PASS {w}: optional memory, cancel/reload, legacy={repaired}, foreshadowing without theft, unchanged rewards',flush=True)
     browser.close()
