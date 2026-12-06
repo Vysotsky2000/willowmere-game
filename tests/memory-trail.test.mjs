@@ -16,28 +16,88 @@ test('the first road spell is slot-bound and leaves a faceless memory, never a n
   assert(trail.ticket(storage,'slot1','road-1'));
   assert.equal(trail.ticket(storage,'slot2','road-1'),false);
 });
-test('existing memory saves pick up the route without replay; asked clues stay independent',()=>{
-  const s={story:{compassMemoryTaken:true,healerRescued:true,alchemistWorkshopComplete:true}};
-  assert.equal(trail.eligible(s),false);
-  assert(trail.mark(s,'alden'));
-  assert.match(trail.recall(s),/East Gate/);
-  assert.equal(trail.mark(s,'edra'),false);
-  assert.equal(trail.mark(s,'brina'),false);
-  s.story.eastBakeryLit=true;
-  assert(trail.mark(s,'brina'));
-  assert.match(trail.recall(s),/Get the dawn back/);
-  s.story.eastSunriseFreed=true;
-  assert(trail.mark(s,'edra'));
-  assert.match(trail.recall(s),/alchemist/);
-  assert(trail.mark(s,'alchemist'));
-  assert.match(trail.recall(s),/turned her away/);
-  assert.doesNotMatch(Object.values(trail.route).join(' '),/sister/i);
+const copy=s=>JSON.parse(JSON.stringify(s));
+function memorySave(extra={}){
+  return {story:{compassMemoryTaken:true,healerRescued:true,alchemistWorkshopComplete:true,...extra},xp:24,inventory:{compass:true}};
+}
+
+test('either village clue leads to the workshop without revealing the girl',()=>{
+  for(const id of ['alden','torren']){
+    const s=memorySave();
+    assert.equal(trail.destination(s),'healer');
+    assert(trail.mark(s,id));
+    assert(!trail.mark(s,id));
+    assert.equal(trail.destination(s),'alchemistWorkshop');
+    assert.match(trail.recall(s),/Alchemist/);
+    assert.doesNotMatch(trail.route[id],/sister/i);
+  }
+  assert.notEqual(trail.route.alden,trail.route.torren);
 });
-test('samples and workshop repairs are independent evidence of trust; test saves are excluded',()=>{
-  assert.equal(trail.helped({story:{alchemistErrand:1}}),false);
-  assert(trail.helped({story:{alchemistErrand:3}}));
-  assert(trail.helped({story:{girlTrail:{workshopHelp:true}}}));
-  assert.equal(trail.eligible({testKit:true,story:{outfitterQuestComplete:true}}),false);
+
+test('the denial, physical proof, trust and both favor steps must be saved in order',()=>{
+  let s=memorySave({alchemistErrand:3,girlTrail:{workshopHelp:true}});
+  for(const [stage,action] of [
+    ['ask','deny'],['find-proof','take-proof'],['show-proof','show-proof'],['diplomacy','trust'],
+    ['measure','measure'],['fill','fill'],['confess','confess']
+  ]){
+    assert.equal(trail.workshopStage(s),stage);
+    const before=copy(s);
+    assert(!trail.advanceWorkshop(s,'give-cure'));
+    if(stage!=='confess')assert(!trail.advanceWorkshop(s,'confess'));
+    assert(!trail.recordEvidence(s,'brina'));
+    assert.deepEqual(s,before);
+    assert(trail.advanceWorkshop(s,action));
+    assert(!trail.advanceWorkshop(s,action));
+    s=copy(s);
+  }
+  assert.equal(trail.workshopStage(s),'east');
+  assert.equal(trail.destination(s),'eastVillage');
+  assert.deepEqual(s.inventory,{compass:true,girlPrescription:true});
+  assert.equal(s.xp,24);
+  assert(trail.asked(s,'alchemist'));
+});
+
+test('legacy confession, freed dawn and rumors survive; only new physical clues earn one cure',()=>{
+  for(const order of [['brina','edra','oren'],['oren','brina','edra'],['edra','oren','brina']]){
+    let s=memorySave({eastSunriseFreed:true,eastNera:{heard:7,met:true},girlTrail:{alchemist:true,edra:true,oren:true,brina:true}});
+    assert.equal(trail.workshopStage(s),'east');
+    assert.equal(trail.eligible(s),false);
+    for(const witness of order){
+      assert(!trail.advanceWorkshop(s,'give-cure'));
+      assert(!trail.evidenceFound(s,witness));
+      assert(trail.recordEvidence(s,witness));
+      assert(!trail.recordEvidence(s,witness));
+      s=copy(s);
+    }
+    assert.equal(trail.workshopStage(s),'return');
+    assert.equal(trail.destination(s),'alchemistWorkshop');
+    assert(!trail.recordDescent(s));
+    assert(trail.advanceWorkshop(s,'give-cure'));
+    s=copy(s);
+    assert.equal(trail.recall(s),'Take the cure below and find her before she loses herself.');
+    assert.equal(trail.destination(s),'eastVillage');
+    assert(!trail.advanceWorkshop(s,'give-cure'));
+    assert(trail.recordDescent(s));
+    assert(!trail.recordDescent(s));
+    assert.equal(trail.destination(copy(s)),null);
+    assert.deepEqual(s.inventory,{compass:true,girlRemedy:true});
+    assert.equal(s.xp,24);
+    assert.deepEqual(s.story.eastNera,{heard:7,met:true});
+    assert(s.story.eastSunriseFreed);
+  }
+});
+
+test('investigating only grants evidence after each original East Village trust gate',()=>{
+  const s=memorySave({girlTrail:{alchemist:true}});
+  for(const [id,flag] of [['brina','eastBakeryLit'],['oren','eastGrateRaised'],['edra','eastSunriseFreed']]){
+    assert(!trail.recordEvidence(s,id));
+    s.story[flag]=true;
+    assert(trail.recordEvidence(s,id));
+  }
+  assert(!trail.recordEvidence(s,'nera'));
+  assert.equal(trail.readyForCure(s),true);
+  assert(!trail.advanceWorkshop({...s,testKit:true},'give-cure'));
+  assert(!trail.recordEvidence(memorySave({eastSunriseFreed:true}),'edra'));
 });
 
 test('fresh saves get rising odds and cannot miss the last checkpoint, even before the shield',()=>{
