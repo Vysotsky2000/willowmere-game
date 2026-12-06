@@ -73,7 +73,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             page.reload(wait_until='domcontentloaded')
             expect(page.locator('#dive-button')).to_be_visible(timeout=20000)
             expect(turn_in).to_be_hidden()
-            expect(hint).to_have_text('Riverbank: tap Fish.')
+            expect(hint).to_have_text('Tap Dive to find the brass clapper.')
             assert read()['story']['thirdStepRecovery'] == 'looking'
             assert read()['inventory']['riverClam'] == 1
 

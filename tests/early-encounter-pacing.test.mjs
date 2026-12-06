@@ -94,7 +94,7 @@ test('Starter approach reaches the normal first roll while cottage steps and pav
 test('The arrival note names the actual map button before the first win and the door afterward',()=>{
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
  const scope={pacing,campaign,thirdStep,diveHere:p=>dive.at(p,()=>true),healerDoorCheck:{entry:[438,563]},
-  clapperArrivalCue:'Tap Return clapper.',fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
+  clapperArrivalCue:'Tap Return clapper.',clapperDiveCue:'Tap Dive to find the brass clapper.',fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
  assert.equal(scope.hint({story:{},inventory:{}}),'Village Map → Battle now for lockpicks.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
@@ -113,6 +113,12 @@ test('The arrival note names the actual map button before the first win and the 
  const postMill={story:{...Object.fromEntries(campaign.chapters.filter(chapter=>chapter.id!=='eastVillage').map(chapter=>[chapter.complete,true])),sluiceWardenDefeated:true}};
  assert.equal(scope.hint(postMill),'Village Map → East Village.');
  assert.equal(scope.hint(postMill,{x:1301,y:574}),'Village Map → East Village.');
+ const nearbyClapper={story:{...postMill.story,gardenRootsComplete:true,thirdStepRecovery:'looking'}};
+ assert.equal(scope.hint(nearbyClapper,dive.spot),'Tap Dive to find the brass clapper.');
+ assert.equal(scope.hint(nearbyClapper,dive.spot,true),'Riverbank: tap Fish.');
+ assert.equal(scope.hint(nearbyClapper,{x:1200,y:574}),'Village Map → East Village.');
+ const foundClapper={story:{...nearbyClapper.story,thirdStepRecovery:'found'}};
+ assert.equal(scope.hint(foundClapper,dive.spot),'Tap Return clapper.');
  assert.equal(scope.hint({...postMill,testKit:true}),'Tap the path or drag the thumbstick to walk.');
  const trained={...postMill,story:{...postMill.story,westHerd:{trained:true,home:['bracken','ripple','ember']}}};
  assert.equal(scope.hint(trained),'Village Map → East Village.');
