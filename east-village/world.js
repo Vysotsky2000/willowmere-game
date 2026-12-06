@@ -34,7 +34,7 @@
     if(ready&&dirty&&chapter.active()){chapter.remember(room,hero.x,hero.y);dirty=false;}
   }
   function hush(){speech.hidden=true;speaker=null;}
-  function speak(text,art,ask){
+  function speak(text,art,ask,evidenceName){
     if(!text)return;
     line.textContent=text;memory.hidden=!art;
     const choices=typeof ask==='function'?[['Ask about the girl',ask]]:ask||[];
@@ -42,9 +42,12 @@
       const b=byId(id),choice=choices[i];b.hidden=!choice;b.onclick=choice?.[1]||null;
       b.textContent=choice?.[0]||'';
     });
+    const title=byId('east-evidence-name');
+    title.hidden=!evidenceName;title.textContent=evidenceName||'';
+    speech.toggleAttribute('data-evidence',!!evidenceName);
     const portrait=art?.includes('/nera-portrait.svg');
     memory.toggleAttribute('data-nera',portrait);
-    if(art){memory.src=art;memory.alt=portrait?'Nera, with long pitch-black hair':'Painted story illustration';}
+    if(art){memory.src=art;memory.alt=evidenceName||(portrait?'Nera, with long pitch-black hair':'Painted story illustration');}
     else memory.removeAttribute('src');
     speaker=actor&&['brina','oren','oven','bucket','weights','nera'].includes(lastPlace)?actor:null;
     speech.hidden=false;positionSpeech();
@@ -52,7 +55,7 @@
   let lastPlace=null;
   function refresh(){
     if(!chapter)return;
-    const latest=chapter.read()?.story||{};
+    const latest=chapter.sceneStory();
     if(ready&&room==='well'&&latest.eastGrateRaised&&!story.eastGrateRaised)grateClock=performance.now();
     if(ready&&room==='depth'&&latest.eastSunriseFreed&&!story.eastSunriseFreed)sunriseClock=performance.now();
     story={...latest};
@@ -83,11 +86,13 @@
     if(!actor)actor={...point(npc.x,npc.y),goal:point(npc.x,npc.y),distance:0,art:image(npc.id+'-standing')};
   }
   function moveToRoom(id,entry){
-    if(!rooms[id] || (id==='depth'&&!chapter.read()?.story?.eastGrateRaised))return;
+    if(!rooms[id])return;
     if(!chapter.active()){location.replace('/village-2d/');return;}
-    persist();stop();hush();ready=false;
+    persist();
+    if(!chapter.setRoom(id))return;
+    stop();hush();ready=false;
     const generation=++roomVersion;
-    room=id;layout=rooms[id];actor=null;chapter.setRoom(id);
+    room=id;layout=rooms[id];actor=null;
     if(id==='well'){image('dry-bucket');image('well-grate');}
     byId('east-name').textContent=layout.title;
     byId('east-leave').textContent=id==='street'?'Return to the bridge':id==='depth'?'Climb to the well house':'Step outside';
@@ -168,7 +173,6 @@
   function label(id){
     if(id==='exit')return exits[room];
     if(room==='street'&&(id==='bakery'||id==='well'))return names[id];
-    if(id==='down')return story.eastGrateRaised?'Descend the well':null;
     return chapter.label(id);
   }
   function setupPlaces(){
@@ -187,6 +191,7 @@
       if(t.id==='exit')caption=exits[room];
       if(t.id==='bucket'&&!story.eastBellHeard)caption='Well bucket';
       if(t.id==='sunrise'&&story.eastSunriseFreed)caption='Sounding plate';
+      if(t.id==='down'&&t.id===focus&&t.label==='Take the cure down the well steps')caption='Marked well steps';
       if(t.id==='nera'&&story.eastNera?.met)caption='Nera';
       b.firstChild.textContent=caption;
       b.toggleAttribute('data-current',t.id===focus);

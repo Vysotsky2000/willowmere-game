@@ -25,10 +25,11 @@
     alchemistWorkshop:['alchemistWorkshopComplete'],
     gardenRoots:['gardenRootsComplete'],
     mill:['sluiceWardenDefeated'],
-    eastVillage:[]
+    eastVillage:['eastSunriseFreed']
   };
   const chapter=id=>chapters.find(c=>c.id===id);
-  const grandfathered=(story,id)=>savedAccess[id].some(flag=>!!story[flag]);
+  const grandfathered=(story,id)=>savedAccess[id].some(flag=>!!story[flag])||
+    (id==='alchemistWorkshop'&&story.girlTrail?.alchemist===true);
   function chapterReady(save,id){
     const i=chapters.findIndex(c=>c.id===id);if(i<0)return false;
     const story=save?.story||{};

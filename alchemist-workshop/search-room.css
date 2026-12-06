@@ -36,3 +36,18 @@ button:focus-visible,#scene:focus-visible{outline:2px solid #ffe6a3;outline-offs
 
 .in-potion-fight .bottom,.in-potion-fight #trail{visibility:hidden;pointer-events:none}
 .in-potion-fight .location{background:linear-gradient(90deg,#101510b8,transparent)}
+
+#ask-workshop-girl{border-color:#b79257;color:#ffebbb;background:linear-gradient(135deg,#635035,#303328)}
+#discovery.alchemist-speaking #detail{float:left;width:61px;height:76px;margin:12px 12px 15px 0;object-fit:cover;object-position:50% 24%;border:1px solid #aa926b;border-radius:4px}
+#discovery.alchemist-speaking #description{min-height:62px;display:grid;align-content:center;margin:15px 0;font:italic 18px/1.35 Georgia,serif}
+#discovery.alchemist-speaking #choices{clear:both}
+#prescription{color:#422d1e;background:linear-gradient(100deg,#c59f69,#ead2a3 24%,#dfbe89 80%,#c59961);border-left:3px solid #977546;padding:8px 13px;margin:0 2px;box-shadow:0 2px 6px #0005;font:italic 16px/1.22 Georgia,serif}
+#prescription span{display:flex;align-items:center;gap:6px;color:#60452c;font-size:13px;margin-bottom:4px}
+#prescription i{display:inline-block;width:38%;height:13px;border-bottom:1px solid #73573a;background:radial-gradient(ellipse at 34% 64%,#4a3d3299,transparent 58%),radial-gradient(ellipse at 66% 60%,#6e735c99,transparent 59%)}
+#prescription strong{font-weight:500}
+#oil-order{margin:8px 0 16px;padding:8px 12px;border-left:3px solid #c29457;background:#382f21;font:15px/1.4 Georgia,serif;color:#f8e6bf}
+#oil-order strong{display:block;font:600 25px/1.3 Georgia,serif}
+#book-clue,#cure-mark{clear:both;display:flex;align-items:center;gap:10px;margin:6px 0 15px;padding:6px;background:#282c22;border:1px solid #655b44;border-radius:6px}
+#book-clue img,#cure-mark img{width:63px;height:48px;object-fit:cover;object-position:50% 50%;border-radius:3px}
+#book-clue figcaption,#cure-mark figcaption{font:13px/1.4 Georgia,serif;color:#dec99d}
+#cure-mark strong{display:block;color:#ffebc5;font-size:15px}

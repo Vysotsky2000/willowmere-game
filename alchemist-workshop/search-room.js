@@ -110,7 +110,7 @@
   replayButton.textContent = replayMode ? 'Exit replay' : parkedReplay ? 'Resume the chase' : 'Replay the chase';
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
-  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || bellCheck || askedRoll || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
+  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || bellCheck || investigation.rolling || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
   let musicScene='';
   function updateMusicScene(combat){
     const next=puzzles.active&&!combat?'puzzle':'alchemist-workshop';
@@ -298,6 +298,8 @@
   }
   function populate(title,text,image){
     stop();
+    panel.classList.remove('alchemist-speaking');
+    for (const id of ['prescription','book-clue','oil-order','cure-mark']) $(id).hidden=true;
     $('discovery-title').textContent = title;
     $('description').textContent = text;
     const art = $('detail'); art.hidden = !image;
@@ -321,7 +323,7 @@
       ['Drain the cellar valve','cellar'], ['Fix the refuge winch','refuge']
     ]) choice(label+(window.WillowmereRepairPayoff.done(save,beat)?' · Practice':''),()=>{
       panel.close();
-      let result=null,before=null,after=null,earnedTrust=false;
+      let result=null,before=null,after=null;
       const rewards=window.WillowmereVictoryRewards;
       puzzles.open(beat,{workshopHelp:true,resultText:window.WillowmereRepairPayoff.actions[beat].done,
         commitRepair(){
@@ -331,7 +333,6 @@
             if(!result)return false;
             if(memory?.available(s,'alchemist')&&!memory.helped(s)){
               (s.story.girlTrail||={}).workshopHelp=true;
-              earnedTrust=true;
             }
             after=rewards.snapshot(s);
             return true;
@@ -348,54 +349,20 @@
             const w=image?.naturalWidth/4,h=image?.naturalHeight/3;
             rewards.animate(receipt,w&&h?{image,rect:[0,0,w,h]}:null);
           }
-          choice('Back to the workshop',()=>{
-            panel.close();if(earnedTrust)note('He will talk about the girl now.');
-          });
+          choice('Back to the workshop',()=>panel.close());
         }
       });
     });
   };
   const memory=window.WillowmereMemoryTrail, girlButton=$('ask-workshop-girl');
-  const askable=()=>main&&!replayMode&&memory?.available(save,'alchemist')&&['done','sketch'].includes(progress.beat);
-  let askedRoll=false;
-  function showConfession(){
-    populate('The alchemist',memory.route.alchemist,memory.picture);
-    choice('Where did she go?',()=>{
-      populate('The alchemist',memory.route.alchemistLead,memory.picture);
-      choice('Follow her trail',()=>panel.close());
-    });
-  }
-  function confess(){
-    if(!change(s=>memory.mark(s,'alchemist'))){
-      populate('The alchemist','That clue couldn’t save.',memory.picture);
-      choice('Try again',confess);return;
-    }
-    showConfession();
-  }
-  function askAboutGirl(){
-    if(!askable()||askedRoll)return;
-    const fresh=read();
-    if(memory.asked(fresh,'alchemist')){showConfession();return;}
-    if(memory.helped(fresh)){confess();return;}
-    populate('The alchemist','A girl? I don’t want to talk about her.',memory.picture);
-    choice('Please. I need to find her · Diplomacy',()=>{
-      panel.close();askedRoll=true;
-      const s=read(),bonus=(Number(s.skills?.Diplomacy)||0)+Math.floor(((Number(s.stats?.CHA)||10)-10)/2);
-      window.WillowmereSkillChallenge.openQuick({
-        title:'Ask about the girl',description:'Give him a reason to trust you.',
-        skillName:'Diplomacy',skillBonus:bonus,dc:11,labels:['He opens up','He isn’t ready'],
-        onComplete:r=>{
-          askedRoll=false;
-          if(r.success){confess();return;}
-          populate('The alchemist','Help me set the workshop right. Then I’ll tell you what I saw.',memory.picture);
-          choice('Help the alchemist',()=>helpButton.onclick());
-        },
-        onCancel:()=>{askedRoll=false;}
-      });
-    });
-    choice('Help him first',()=>helpButton.onclick());
-  }
-  girlButton.onclick=askAboutGirl;
+  const askable=()=>main&&!replayMode&&memory.available(save,'alchemist');
+  const investigation=window.WillowmereGirlInvestigation.create({
+    memory,read,change,panel,populate,choice,
+    goBook:()=>approach({...objects.props.find(p=>p.id==='herbarium'),type:'prop'}),
+    goBench:()=>approach({...objects.bench,type:'oil'}),
+    goEast:()=>{persist();location.assign('/village-2d/?route=east-village');}
+  });
+  girlButton.onclick=()=>{if(askable())investigation.open();};
   const alchemy = window.WillowmereAlchemy;
   const canBrew = () => main && !replayMode && alchemy.trusted(save);
   function openBrewing(recipe){
@@ -472,7 +439,9 @@
       travel(p.id);return;
     }
     if (p.type==='brew' || p.type==='antidote'){openBrewing(p.type);return;}
+    if (p.type==='oil' || p.type==='bench' && askable() && ['measure','fill'].includes(memory.workshopStage(save))){investigation.measureOil();return;}
     if (p.type==='bench'){bench();if(canBrew()) choice('Brew a potion',()=>{panel.close();openBrewing();});return;}
+    if (p.type==='prop' && p.id==='herbarium' && askable() && investigation.inspectBook())return;
     if (p.type==='prop'){populate(p.label,p.text,p.art);return;}
     if (p.type==='person' && !actors.busy && p.id===state.status(read()).beat){
       hero.face=Math.abs(hero.x-p.x)>35?(hero.x>p.x?'left':'right'):(hero.y>p.y?'up':'down');
@@ -513,7 +482,9 @@
     const opening = main && ['glass','catch1'].includes(progress.beat);
     glassButton.hidden = busy || !opening;
     brewButton.hidden = busy || !canBrew();
-    girlButton.hidden=busy||!askable();
+    const girlAction=askable()?investigation.button(save):'';
+    girlButton.hidden=busy||!girlAction;
+    if(girlAction&&girlButton.textContent!==girlAction)girlButton.textContent=girlAction;
     helpButton.hidden = busy || !main || replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued;
     trail.hidden=!guide || opening;
     if (guide && !opening){
@@ -534,7 +505,7 @@
     const garrickNext = !replayMode && showGarden && progress.beat==='done' && !save.story?.gardenRootsComplete;
     garden.hidden=replayMode || busy || !showGarden || (!main && !(room==='refuge' && (progress.beat==='sketch' || garrickNext)));
     const rematch=state.bellRetries(save)&&room==='refuge'&&progress.beat==='cellar';
-    const nextClue=garrickNext&&(main||room==='refuge')?'Take the sketch to Garrick’s Cottage.':text[progress.beat];
+    const nextClue=girlAction?memory.recall(save):garrickNext&&(main||room==='refuge')?'Take the sketch to Garrick’s Cottage.':text[progress.beat];
     const line=puzzles.combat?'':now<toastUntil?toastText:actors.busy?'':rematch?'Follow him to the cellar.':nextClue;
     if (hint.textContent!==line) hint.textContent=line;
   }
