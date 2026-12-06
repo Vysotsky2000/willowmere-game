@@ -57,7 +57,13 @@ def test(page, base, width, height):
         expect(role(f'Stone {answer}, Ward')).to_have_attribute('aria-pressed','true')
         role('Set the ward').tap()
         expect(state).to_have_attribute('data-watch-state','won' if idx==2 else 'broken')
-        if idx<2:
+        if idx==0:
+            page.reload(wait_until='domcontentloaded')
+            inspect()
+            role('Continue at root wave 2').tap()
+            expect(page.locator('.watch-count')).to_contain_text('Root wave 2 of 3')
+            expect(page.locator('.watch-count')).to_contain_text('Footing 1 of 2')
+        elif idx==1:
             role('Next root wave').tap()
     role('Return to forest').tap()
     page.reload(wait_until='domcontentloaded')
