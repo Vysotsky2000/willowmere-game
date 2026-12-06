@@ -214,7 +214,7 @@
   <script src="/horror/watching-windows.js?v=visibility2"></script>
   <script src="./west-garden-fence.js?v=1"></script>
   <script src="./village-life.js?v=life1"></script>
-  <script src="./lane-woman.js?v=1"></script>
+  <script src="./lane-woman.js?v=2"></script>
   <script src="./lamp-lighting.js?v=tiny2-garrick"></script>
   <script src="./bridge-boundaries.js?v=2"></script>
   <script src="./river-depth.js?v=visible-strokes1"></script>
@@ -3957,7 +3957,7 @@
       }});
     const scarecrow=window.WillowmereScarecrowHaunting.create({audio:horrorAudio});
     const westCottage=buildings.find(b=>b.id==='flowerVillager');
-    const laneWomanArt=new Image();laneWomanArt.src='./lane-woman.svg?v=1';
+    const laneWomanArt=new Image();laneWomanArt.src='./lane-woman.svg?v=2';
     const laneWoman=window.WillowmereLaneWoman?.create({sprite:laneWomanArt,lineFree,
       inside:p=>within(p,westCottage.shape)});
     function drawLaneWoman(){
@@ -4150,7 +4150,7 @@
       const horrorFrame=horrorState(moved);
       villageLife.tick(dt,{hero,story:livedStory,blocked:horrorFrame.blocked||!!horrorPreview||riverSwim.isActive()});
       horrorDirector.tick(dt,horrorFrame);
-      laneWoman?.tick(dt,{hero,moved,enabled:!!livedStory.healerRescued&&!reduceFogMotion&&!horrorQuiet,
+      laneWoman?.tick(dt,{hero,enabled:!reduceFogMotion&&!horrorQuiet,
         nearView:Math.abs(camera.x-280)<horrorFrame.view.halfX+50&&Math.abs(camera.y-348)<horrorFrame.view.halfY+35,
         blocked:horrorFrame.blocked||horrorFrame.suspended||!!horrorPreview||swimChecking||horrorDirector.isActive()});
       pilgrimHide.tick(dt,horrorFrame.blocked);

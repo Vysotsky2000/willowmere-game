@@ -196,11 +196,11 @@
       "path": "village-2d/lane-woman.svg",
       "role": "cutout",
       "kind": "character",
-      "usage": "Isolated old woman walking toward the West Cottage side lane.",
-      "reason": "Only the hood, face, layered walking cloak, boots and carried stick are drawn. The game provides the ground and cottage independently.",
+      "usage": "Stooped witch on the shaded lane behind West Cottage.",
+      "reason": "Isolated painted kerchief, grey hair, shawl, skirt, boots and crooked walking stick. The game provides the ground and cottage independently.",
       "review": {
         "checkerboard": true, "noTerrain": true,
-        "notes": "Reviewed entire figure at 300 px and in the native 393 px portrait scene. No backdrop, floor, scene rectangle or ground shadow in this asset."
+        "notes": "Reviewed the source cutout on a checkerboard and the shaded walk at 393 and 320 px portrait widths. No backdrop, floor, scene rectangle or ground shadow in this asset."
       }
     },
     {
