@@ -51,12 +51,13 @@
     s.alchemy.antidoteQuest = 'learned';
     return true;
   }
+  const VENOM_TURNS=5;
   function poisonTurns(s){
-    return Number.isInteger(s?.poisonTurns) ? Math.min(3,Math.max(0,s.poisonTurns)) : 0;
+    return Number.isInteger(s?.poisonTurns) ? Math.min(VENOM_TURNS,Math.max(0,s.poisonTurns)) : 0;
   }
   function poison(s){
     if (!s || s.testKit || !(s.hp > 0) || poisonTurns(s)) return false;
-    s.poisonTurns = 3;
+    s.poisonTurns = VENOM_TURNS;
     return true;
   }
   function tickPoison(s){
@@ -165,7 +166,7 @@
   function transaction(key,update){
     return navigator.locks ? navigator.locks.request('willowmere-potions-'+key, update) : Promise.resolve(update());
   }
-  const api = Object.freeze({recipes,ingredients,trusted,requestAntidote,hasAntidoteHerbs,learnAntidote,
+  const api = Object.freeze({recipes,ingredients,trusted,requestAntidote,hasAntidoteHerbs,learnAntidote,VENOM_TURNS,
     poisonTurns,poison,tickPoison,count,batch,unavailable,brew,drink,absorb,forestStage,askForest,teachForest,guardPhysical,guardVenom,transaction});
   root.WillowmereAlchemy = api;
   if (typeof module === 'object' && module.exports) module.exports = api;
