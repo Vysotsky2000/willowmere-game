@@ -24,6 +24,7 @@ export const portraitArt = {
   "duke-needle": {"file": "duke-needle", "box": [41.666667, 35.329861, 18.359375, 22.309028]},
   "legacy-weapon-0": {"file": "wooden-sword", "box": [18.6, 35, 20.2, 41.6]},
   "stone-greatsword": {"file": "stone-greatsword", "box": [61.6, 36.4, 35.6, 55.0]},
+  "cold-iron-sword": {"file": "iron-greatsword", "box": [62.4, 36.7, 33.3, 56.0]},
   "iron-greatsword": {"file": "iron-greatsword", "box": [62.4, 36.7, 33.3, 56.0]},
   "legacy-torso-1": {"file": "cracked-leather", "box": [36.458333, 20.3125, 25.911458, 17.447917]},
   "legacy-torso-2": {"file": "mail-armour", "box": [28.125, 19.965278, 44.140625, 32.8125]},
