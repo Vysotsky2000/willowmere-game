@@ -253,7 +253,10 @@
       if(pausedCampaignRoad===millRoadId){followMillRoad();return;}
       if(!pausedCampaignRoad)return;
       const id=pausedCampaignRoad;
-      if(followVillageMap(id)||campaign.describe(readProgress()).next!==id){
+      const guide=campaign.describe(readProgress());
+      const valid=pausedRoadRevisit?canResumeRevisit(guide,id):guide.next===id;
+      const resumed=(!pausedRoadRevisit||valid)&&followVillageMap(id);
+      if(resumed||!valid){
         clearPausedCampaignRoad();
         resumeStableButton.hidden=true;
       }
@@ -329,9 +332,9 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='',pausedCampaignRoad=null;
+    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false;
     function clearPausedCampaignRoad(){
-      pausedCampaignRoad=null;
+      pausedCampaignRoad=null;pausedRoadRevisit=false;
       try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
     }
     try{
@@ -348,7 +351,9 @@
       else{
         const paused=JSON.parse(sessionStorage.getItem(pausedCampaignRoadKey)||'null');
         const age=at-paused?.at;
-        if(paused?.save===roadOwner&&typeof paused.id==='string'&&age>=0&&age<roadResumeTimeout)pausedCampaignRoad=paused.id;
+        if(paused?.save===roadOwner&&typeof paused.id==='string'&&age>=0&&age<roadResumeTimeout){
+          pausedCampaignRoad=paused.id;pausedRoadRevisit=paused.revisit===true;
+        }
       }
       if(saved&&at-saved.at>=0&&at-saved.at<roadResumeTimeout&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
         if(saved.returnDoor==='mill'&&battleOwner===roadOwner){
@@ -365,7 +370,8 @@
               ?saved.campaignRoad.id:null;
           if(id){
             pausedCampaignRoad=id;
-            sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at}));
+            pausedRoadRevisit=saved.campaignRoad?.id===id&&saved.campaignRoad?.save===roadOwner&&saved.campaignRoad.revisit===true;
+            sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at,...(pausedRoadRevisit?{revisit:true}:{})}));
           }
         }
       }
@@ -468,7 +474,7 @@
       const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
       const stableRoadFor=naturalRoad&&destination?.westStable?saveKey:null;
       const campaignId=workshopPack?'alchemistWorkshop':naturalRoad?destination?.campaignId:null;
-      const campaignRoad=campaignId?{id:campaignId,save:saveKey}:null;
+      const campaignRoad=campaignId?{id:campaignId,save:saveKey,...(naturalRoad&&destination?.revisit?{revisit:true}:{})}:null;
       clearPausedCampaignRoad();
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       toast(trailSize>1?['','','Two rats','Three rats','Four rats'][trailSize]+' spring from the shadows!':'Something rustles in the dark…');
@@ -1012,7 +1018,13 @@
       if(action==='village-map-fishing'){followFishingMap();return;}
       if(action==='village-map-optional-mill'){followMillRoad();return;}
       if(action.startsWith('village-map-select-')){showVillageMap(action.slice('village-map-select-'.length),true,button.hasAttribute('data-map-marker'));return;}
-      if(action.startsWith('village-map-follow-')){closeSheet();followVillageMap(action.slice('village-map-follow-'.length));return;}
+      if(action.startsWith('village-map-follow-')){
+        closeSheet();
+        if(followVillageMap(action.slice('village-map-follow-'.length))){
+          clearPausedCampaignRoad();resumeStableButton.hidden=true;
+        }
+        return;
+      }
       if(action==='show-healer-map'){showHealerMap();return;}
       if(action==='follow-healer-map'){closeSheet();followHealerMap();return;}
       if(action==='enter-healer')enterHealer();
@@ -2593,6 +2605,7 @@
     function canVisitGarrick(state){
       return !!(state.story?.sluiceWardenDefeated||(state.inventory?.gardenSurveySketch&&campaign.canEnter(state,'gardenRoots')));
     }
+    const canResumeRevisit=(guide,id)=>!guide.testKit&&guide.houses.some(h=>h.id===id&&h.completed&&h.enter);
     function followVillageMap(id){
       if(id==='mill')return followMillRoad();
       const state=readProgress(),guide=campaign.describe(state);
@@ -2604,7 +2617,9 @@
       const planned=planVillageMapRoute(houseId);
       if(!planned){toast('Use the thumbstick to reach the cobbled road, then reopen Village Map to follow it.',4400);return;}
       route=planned;
-      destination={...planned.at(-1),...(fromSketch||id==='eastVillage'?{campaignId:id,arrivalDoorId:houseId}:guide.next===id&&!guide.testKit?{campaignId:id}:{})};
+      const special=fromSketch||id==='eastVillage';
+      const revisit=!special&&guide.next!==id&&canResumeRevisit(guide,id);
+      destination={...planned.at(-1),...(special||revisit?{campaignId:id,arrivalDoorId:houseId,...(revisit?{revisit:true}:{})}:guide.next===id&&!guide.testKit?{campaignId:id}:{})};
       message.textContent='Following the road to '+(fromSketch?'Garrick’s Cottage':house.name)+'…';
       return true;
     }
@@ -4256,8 +4271,11 @@
       const resumeSketch=pausedCampaignRoad===sketchRoadId&&canVisitGarrick(arrivalState);
       const resumeMill=pausedCampaignRoad===millRoadId&&canFollowMillRoad(arrivalState,guide);
       const resumeEast=pausedCampaignRoad==='eastVillage'&&campaign.canEnter(arrivalState,'eastVillage');
-      const resumeHouse=resumeEast?eastLane:resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
-        ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
+      const revisit=pausedRoadRevisit&&canResumeRevisit(guide,pausedCampaignRoad);
+      const resumeHouse=pausedRoadRevisit
+        ?(revisit?guide.houses.find(h=>h.id===pausedCampaignRoad):null)
+        :resumeEast?eastLane:resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
+          ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null;
       if(!showStableResume&&!resumeHouse)clearPausedCampaignRoad();
       resumeStableButton.hidden=!showStableResume&&!resumeHouse;
       resumeStableButton.textContent=resumeHouse?'Resume to '+resumeHouse.name:'Resume to West Stable';
