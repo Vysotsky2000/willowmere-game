@@ -70,9 +70,13 @@ def solve(page, hunt, exclude=False):
         a,op,b=match.groups()
         a,b=int(a),int(b)
         if not exclude:
-            if hunt=='carry':assert op=='+' and a>=10 and b>=10 and a%10+b%10>=10,equation
-            if hunt=='sixes':assert op=='×' and a==6,equation
-            if is_block:assert op=='−' and a%10<b%10,equation
+            timed_rush=page.evaluate('!!(MQ.battle.pack?.chargeId && !MQ.battle.pack.practice)')
+            if is_block or timed_rush:
+                assert op=='−' and 10<=a<=99 and 1<=b<=a%10,equation
+            elif hunt=='carry':
+                assert op=='+' and a>=10 and b>=10 and a%10+b%10>=10,equation
+            elif hunt=='sixes':
+                assert op=='×' and a==6,equation
         answer={'×':a*b,'+':a+b,'−':a-b}[op]
         attr='data-shield-value' if is_block else 'data-combat-answer'
         page.locator(f'[{attr}="{answer}"]:enabled').tap()

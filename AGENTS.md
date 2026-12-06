@@ -7,6 +7,13 @@ editing, inspect the latest remote `main` and preserve concurrent changes.
 
 Before editing the game, read [Willowmere Build](.agents/skills/willowmere-build/SKILL.md). It applies to all Willowmere art, interaction, dialogue, performance, and gameplay work. Use its relevant review pass and the project rules below.
 
+## Timed defense math
+
+For a block, dodge, escape or interception with a countdown, use the shared
+`WillowmereLegacyEncounters.defenseQuestion()`. It subtracts a single digit
+from a two-digit number without borrowing. Keep the same question when the
+player switches the timer on or off.
+
 ## Foreground art: clean cutouts are mandatory
 
 ### Foreground occlusion: use real alpha, never a background repaint

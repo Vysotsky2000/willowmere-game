@@ -20,7 +20,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
     browser=pw.chromium.launch(**opts)
     base=os.getenv('WM_BELL_REPLAY_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
     for w,h in ((320,680),(393,852)):
-        with browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,reduced_motion='reduce') as ctx:
+        with browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True,reduced_motion='reduce' if w==320 else 'no-preference') as ctx:
             page=ctx.new_page()
             errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
@@ -39,18 +39,26 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
             expect(row).to_contain_text('Earned')
             before=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
             again=row.get_by_role('button',name='Practise with Bellwraith’s echo',exact=True)
-            for _ in range(2):
+            for correct in (True,False,True):
                 again.tap()
                 prompt=page.locator('.legacy-shield-frame')
                 expect(prompt).to_contain_text('Raise your shield')
-                a,b=map(int,re.findall(r'\d+',prompt.inner_text()))
-                page.locator(f'[data-shield-value="{a*b}"]').tap()
-                expect(page.get_by_role('status').get_by_text('Shield holds!',exact=True)).to_be_visible()
+                equation=prompt.locator('p').inner_text()
+                match=re.fullmatch(r'(\d{2}) − ([1-9]) = \?',equation)
+                assert match,equation
+                a,b=map(int,match.groups())
+                assert b<=a%10,equation
+                if correct:
+                    page.locator(f'[data-shield-value="{a-b}"]').tap()
+                    expect(page.get_by_role('status').get_by_text('Shield holds!',exact=True)).to_be_visible()
+                else:
+                    page.locator(f'[data-shield-value]:not([data-shield-value="{a-b}"])').first.tap()
+                    expect(page.locator('.badge-notice')).to_contain_text('The echo passes through.')
             expect(again).to_be_visible()
             after=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
             for key in ('hp','gold','xp','story','inventory'):
                 assert after[key]==before[key],(key,after[key])
             assert after['badgeBook']['blocks']==3 and after['badgeBook']['earned']==['bellbreaker']
             assert not errors,errors
-            print(f'PASS {w}: earned Bellbreaker can replay and block twice without new rewards.',flush=True)
+            print(f'PASS {w}: earned Bellbreaker can miss and block twice without new rewards.',flush=True)
     browser.close()

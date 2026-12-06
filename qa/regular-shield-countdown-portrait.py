@@ -38,17 +38,27 @@ with sync_playwright() as pw:
         for b in shield.locator('[data-shield-value]').all():
             box=b.bounding_box(); assert box['x']>=0 and box['x']+box['width']<=w+1 and box['height']>=44 and box['y']+box['height']<=h
         page.screenshot(path=f'/tmp/wm-shield-{w}.png',timeout=1800)
+        prompt=shield.locator('.legacy-shield-frame p')
+        original=prompt.inner_text()
+        match=re.fullmatch(r'(\d{2}) − ([1-9]) = \?',original)
+        assert match, original
+        minuend, subtrahend=map(int,match.groups())
+        assert minuend % 10 >= subtrahend, original
+        correct=minuend-subtrahend
+        options=shield.locator('[data-shield-value]').all_text_contents()
+        assert len(set(options))==3 and str(correct) in options, options
         shield.locator('[data-shield-untimed]').tap()
         expect(clock).to_have_text('No time limit')
         expect(shield).to_have_attribute('data-urgent','false')
-        a,b=map(int,re.findall(r'\d+',shield.locator('.legacy-shield-frame p').inner_text()))
+        expect(prompt).to_have_text(original)
+        assert shield.locator('[data-shield-value]').all_text_contents()==options
         prior=page.evaluate('MQ.s.hp')
         if os.getenv('WM_SHIELD_MISS'):
-            shield.locator(f'[data-shield-value]:not([data-shield-value="{a*b}"])').first.tap()
-            expect(page.locator('#battle-message')).to_have_text(f'Block missed · {a} × {b} = {a*b}')
+            shield.locator(f'[data-shield-value]:not([data-shield-value="{correct}"])').first.tap()
+            expect(page.locator('#battle-message')).to_have_text('Block missed · '+original.replace('?',str(correct)))
             assert page.evaluate('MQ.s.hp') < prior
         else:
-            shield.locator(f'[data-shield-value="{a*b}"]').tap()
+            shield.locator(f'[data-shield-value="{correct}"]').tap()
             expect(page.locator('#battle-message')).to_contain_text('No damage taken')
             assert page.evaluate('MQ.s.hp') == prior
         print(w,h,'regular road rat countdown, untimed, and expected block outcome',flush=True)

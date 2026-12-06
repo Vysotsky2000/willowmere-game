@@ -514,6 +514,7 @@ html.library-encounter .battle:not(.hidden){background-image:linear-gradient(180
 html[data-library-shade] .battle:not(.hidden){background-image:linear-gradient(180deg,#08111b60 0%,#08111b20 58%,#08111b94 100%),url('/house-books/library-battle-hall-v1.svg')!important}
 html.garden-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#0715114f,transparent 58%,#06100fde),url('/garden-roots/art/root-chamber.svg')!important;background-size:cover!important;background-position:center 57%!important}
 html.garden-encounter .battle .pod-web{position:absolute;z-index:3;top:17%;left:13%;width:78%;height:28%;margin:0;pointer-events:none;color:#f7efce;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 3px #102923)}
+html.garden-encounter .battle:has(.legacy-shield) .pod-web{visibility:hidden}
 .pod-web figcaption{display:flex;gap:12px;padding:3px 10px;border:1px solid #a79868;border-radius:12px;background:#1a2a23e8;font:650 clamp(14px,4vw,17px)/1.2 system-ui}.pod-web svg{width:100%;height:calc(100% - 25px);overflow:visible}.pod-web.web-broken svg{opacity:.15;transform:translateY(12px) rotate(3deg);transition:transform .26s,opacity .26s}.garden-encounter .battle-math-hint{margin:2px 0 4px}.garden-encounter .battle .battle-message{top:11.5%}
 @media(max-width:370px){html.garden-encounter .battle .pod-web{top:max(145px,22%);height:21%}html.garden-encounter .battle .battle-message{top:43%}}
 @media(prefers-reduced-motion:reduce){.pod-web.web-broken svg{transform:none;transition:none}}
@@ -806,7 +807,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=rat-packs-antidote1"></script><script src="/combat/legacy-encounters.js?v=rat-packs-antidote1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=rat-packs-antidote1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
+<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=rat-packs-antidote1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=rat-packs-antidote1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
 
@@ -1352,16 +1353,9 @@ function placeValueQuestion(subtract){
  return {question:left+(subtract?' − ':' + ')+right+' = ?',answer:subtract?left-right:left+right,
   kind:subtract?'Subtraction':'Addition',carrying:!subtract};
 }
-M.creatureQuestion=function(id,phase){
+M.creatureQuestion=function(id){
  var a,b,answer;
  const fight=M.battle?.id===id?M.battle:null;
- if(fight?.pack){
-  if(phase==='bite'||phase==='venom')return placeValueQuestion(true);
-  if(phase==='scratch'){
-   b=takeBattleMultiplier(id);return {question:'6 × '+b+' = ?',answer:6*b,kind:'Multiplication',fact:[6,b]};
-  }
- }
- // A counter from Ilya’s bell asks for subtraction. The hero adds to strike.
  if(fight?.hunt?.guided){
   if(fight.hunt.id==='carry')return placeValueQuestion(false);
   if(fight.hunt.id==='sixes'){
@@ -1373,16 +1367,9 @@ M.creatureQuestion=function(id,phase){
  }
  if(id==='seedglass-spider'){
   b=takeBattleMultiplier(id);
-  if(phase==='shield')window.WillowmereGardenBattleArt?.pods(M.$('battle'),7,b);
   return {question:'7 × '+b+' = ?',answer:7*b,kind:'Multiplication',fact:[7,b],hint:'Break the web. How many pods?'};
  }
- if(id==='bellwraith'&&fight?.source==='cottage')return placeValueQuestion(phase==='shield');
- // Defense keeps the family identity without advancing the next strike's
- // arithmetic sequence. The hound's blow is subtraction with a real borrow.
- if(phase==='shield'&&id==='rat'){
-  b=takeBattleMultiplier(id);return {question:'6 × '+b+' = ?',answer:6*b,kind:'Multiplication',fact:[6,b]};
- }
- if(phase==='shield'&&id==='hound')return placeValueQuestion(true);
+ if(id==='bellwraith'&&fight?.source==='cottage')return placeValueQuestion(false);
  // Preserve the first road fight and the opening sixes question in later
  // fights. Alternate place-value moves with the same rat family’s table.
  if(id==='rat'&&fight?.source==='roam'&&!M.s?.testKit&&M.s?.roamWins>0){
@@ -1431,8 +1418,12 @@ M.creatureQuestion=function(id,phase){
 };
 M.combatQuestion=function(){
 if(!M.battle||M.battleDone)return;
-if(M.battle.pack)ratPack.beginRound(M.battle.pack,performance.now(),document.hidden);
-var exercise=M.creatureQuestion(M.battle.id),answer=exercise.answer;
+const pack=M.battle.pack;
+if(pack)ratPack.beginRound(pack,performance.now(),document.hidden);
+// A rush can be intercepted as soon as the player aims at its attacker.
+// Choose once per round so aiming or changing pace never rerolls the math.
+var exercise=pack?.chargeId&&!pack.practice?window.WillowmereLegacyEncounters.defenseQuestion():M.creatureQuestion(M.battle.id);
+var answer=exercise.answer;
 M.battle.carryQuestion=exercise.carrying===true;
 M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.ratReviewQuestion=exercise.ratReview===true;M.battle.busy=false;M.animateBattle("idle");
 var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.battle.streak?"NEXT CORRECT: COMBINATION":"COMBINATION 0 / 2"):"";
@@ -1678,7 +1669,6 @@ if(regularShield||dodge){
    limit:gear?.id==='buckler'?7000:gear?.id==='runed-shield'||attack==='scratch'?8000:11000,
    onPace:b.pack?untimed=>ratPack.setUntimed(b.pack,untimed,performance.now()):null,
    onBlock:ms=>{
-     if(attack==='scratch'&&b.hunt?.id==='sixes')b.huntSix=true;
      if(!regularShield)return;
      if(b.id==='hound'&&b.hunt?.id==='block')b.huntBlock=true;
      if(gear.id==='buckler' && ms<=3000)b.riposte=true;

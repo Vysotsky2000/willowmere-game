@@ -247,11 +247,22 @@ def battle(page, name, records):
             if name == 'guardian':
                 shot(page, 'underground-encounter')
         if shield.is_visible():
+            equation = shield.inner_text()
+            numbers = re.fullmatch(r'([1-9]\d) − ([1-9]) = \?', equation)
+            assert numbers, equation
+            total, removed = map(int, numbers.groups())
+            assert total % 10 >= removed
+            cue = dialog.locator('.east-fight-tell').inner_text()
+            if name == 'guardian':
+                assert f'{total} links, {removed} pulled tight' in cue, cue
+            else:
+                assert f'{removed} of {total} stones' in cue, cue
             # The untimed option is also available on the narrow phone.
             free = dialog.locator('[data-shield-untimed]:visible')
             if page.viewport_size['width'] == 320 and free.is_visible():
                 free.tap()
-            value = numeric(shield.inner_text())
+                expect(shield).to_have_text(equation)
+            value = total - removed
             choice = dialog.locator(f'[data-shield-value="{value}"]:visible')
             prompts.append(shield.inner_text())
         else:

@@ -48,12 +48,13 @@ that original hit once, with its original damage rules. Regular shield blocks
 do not advance the Bellbreaker badge. The Bellwraith and its Badge Book replay
 retain their self-contained shield behavior and do not require purchased gear.
 
-The prompt retains the existing 11-second timer, its untimed option, and its
-visibility-based pause behavior. Rats use meaningful sixes facts; hounds use
-subtraction with borrowing. Drawing the block question does not advance the
-normal strike question sequence. Rat-pack practice, target selection, lane
-movement, and the identity of the attacking rat remain part of the existing
-pack battle flow.
+Timed blocks and dodges ask the player to subtract one digit from a two-digit
+number without borrowing. The countdown uses the existing 7-, 8-, or 11-second
+window for the equipped shield and incoming attack. It pauses when the tab is
+hidden. Switching to untimed keeps the same question and answer choices.
+Drawing the block question preserves the normal strike sequence. Rat-pack
+practice, target selection, lane movement, and the identity of the attacking
+rat remain part of the existing pack battle flow.
 
 The new painted wood-and-iron shield cutout is reused in the shop, Pack, and
 Dressing Room. The Dressing Room places it over the hero’s free left forearm,

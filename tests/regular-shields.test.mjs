@@ -206,23 +206,26 @@ test('Correct shared shield answer prevents one real hit, never grants Bellbreak
   assert.equal(stats.prompts, 1); assert.equal(M.s.hp, 6); assert.equal(stats.healthWrites, 1);
 });
 
-test('Garden attackers use the equipped shield and keep their own arithmetic on defense', async () => {
+function defenseAnswer(html) {
+  const match=html.match(/>(\d{2}) − ([1-9]) = \?</);
+  assert.ok(match,'a two-digit minus one-digit defense is visible');
+  const a=Number(match[1]), b=Number(match[2]);
+  assert(a%10>=b,'no borrowing in a defense');
+  return a-b;
+}
+
+test('Garden attackers keep their authored attacks and use simple subtraction to block', async () => {
   for (const id of ['briar-husk', 'seedglass-spider']) {
     const h = fight({id, source: 'garden'});
     assert.equal(h.M.battle.regularShieldSelected, true);
     const model = selectionModel();
     assert.equal(model.eligible({id, source: 'roam'}, h.M.s), false);
     assert.equal(model.eligible({id, source: 'garden'}, hero({equipped: false})), false);
+    const opening=h.host.innerHTML;
+    assert.match(opening,id==='briar-husk'?/\d{2} − \d{2} = \?/:/7 × \d+ = \?/);
     await h.strike();
     assert.equal(h.stats.prompts, 1);
-    const equation = h.host.innerHTML.match(/(\d+) ([−×]) (\d+) = \?/);
-    assert.ok(equation);
-    const [,left,op,right] = equation;
-    if (id === 'briar-husk') {
-      assert.equal(op, '−'); assert.ok(left % 10 < right % 10);
-    } else {
-      assert.equal(op, '×'); assert.equal(Number(left), 7);
-    }
+    assert.equal(defenseAnswer(h.host.innerHTML),Number(h.panel.buttons[1].dataset.shieldValue));
     await h.answer();
     assert.equal(h.M.s.hp, 8);
     assert.ok(h.stats.animations.includes('hero-block'));
@@ -322,25 +325,19 @@ test('Owned but unequipped, unselected and tutorial fights never offer a regular
   assert(!h.stats.animations.includes('hero-block')); assert.equal(h.M.s.hp, 8);
 });
 
-test('Shield questions retain the rat sixes family and hound borrowing without advancing strike arithmetic', () => {
-  const rat = fight().M;
-  const roadTurn = rat.battle.roadMathTurn;
-  const question = rat.creatureQuestion('rat', 'shield');
-  assert.equal(question.kind, 'Multiplication');
-  assert.equal(question.fact[0], 6); assert(question.fact[1] >= 6);
-  assert.equal(rat.battle.roadMathTurn, roadTurn);
-  const hound = fight({id: 'hound'}).M;
-  for (const turn of [0, 1, 2]) {
-    hound.battle.houndMathTurn = turn;
-    const q = hound.creatureQuestion('hound', 'shield');
-    assert.equal(q.kind, 'Subtraction');
-    const [left, right] = q.question.match(/\d+/g).map(Number);
-    assert(left % 10 < right % 10 && left > right, q.question);
-    assert.equal(q.answer, left - right); assert.equal(hound.battle.houndMathTurn, turn);
+test('A timed defense leaves the next rat or hound strike in its original arithmetic sequence',async()=>{
+  for(const [id,counter] of [['rat','roadMathTurn'],['hound','houndMathTurn']]){
+    const h=fight({id});
+    const turn=h.M.battle[counter];
+    await h.strike();
+    defenseAnswer(h.host.innerHTML);
+    assert.equal(h.M.battle[counter],turn);
+    await h.answer();
+    assert.equal(h.M.battle[counter],turn+1);
   }
 });
 
-test('A pack scratch uses sixes to dodge, then a different rat bites through a missed subtraction block', async () => {
+test('A scratch dodge and a bite block both use simple defense math and keep the real attacker', async () => {
   const h = fight({size: 3}), {M} = h, pack = M.battle.pack;
   M.aimRat('lurker');
   await h.strike();
@@ -352,7 +349,7 @@ test('A pack scratch uses sixes to dodge, then a different rat bites through a m
   await h.strike();
   assert.equal(h.stats.prompts, 1); assert.equal(pack.attackerId, 'runner');
   assert.match(h.host.innerHTML,/data-defense="dodge" data-attack="scratch"/);
-  assert.match(h.host.innerHTML,/6 × \d+ = \?/);
+  defenseAnswer(h.host.innerHTML);
   M.aimRat('biter');
   assert.equal(pack.targetId, 'lurker', 'taps during defense cannot change the player target');
   assert.equal(pack.attackerId, 'runner', 'the pending counter stays with the same rat');
@@ -363,8 +360,7 @@ test('A pack scratch uses sixes to dodge, then a different rat bites through a m
   await h.strike();
   assert.equal(h.stats.prompts, 2); assert.equal(pack.attackerId, 'biter');
   assert.match(h.host.innerHTML,/data-defense="block" data-attack="bite"/);
-  const [,left,right]=h.host.innerHTML.match(/(\d+) − (\d+) = \?/);
-  assert(Number(left)%10 < Number(right)%10);
+  defenseAnswer(h.host.innerHTML);
   await h.answer(false);
   assert.equal(M.s.hp, 6);
 });
@@ -409,6 +405,7 @@ test('Bellwraith remains a self-contained every-third-hit shield encounter witho
     await h.strike();
     if (counter === 0 || counter === 3) {
       assert(h.panel); assert.match(h.host.innerHTML, /Bellwraith/);
+      defenseAnswer(h.host.innerHTML);
       await h.answer();
     }
   }
@@ -428,7 +425,8 @@ test('Badge Book echo still works without equipment before and after earning Bel
     assert.match(host.innerHTML, /Practise with Bellwraith’s echo/);
     host.fire('click', {target: {closest: () => ({dataset: {badgeAction: 'echo'}})}});
     assert.match(h.host.innerHTML, /Bellwraith/);
-    h.panel.buttons[1].click();
+    const answer=defenseAnswer(h.host.innerHTML);
+    h.panel.buttons.find(b=>Number(b.dataset.shieldValue)===answer).click();
     await new Promise(setImmediate);
     assert.match(host.innerHTML, /Shield holds/);
     assert.match(host.innerHTML, /Practise with Bellwraith’s echo/, 'the replay stays available after a block');

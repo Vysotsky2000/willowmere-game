@@ -68,14 +68,20 @@
     });
     render();
   }
+  function defenseQuestion(random=Math.random){
+    const tens=1+Math.floor(random()*9);
+    const ones=3+Math.floor(random()*7);
+    const a=10*tens+ones, b=2+Math.floor(random()*(ones-1));
+    return {a,b,question:a+' − '+b+' = ?',answer:a-b,kind:'Subtraction'};
+  }
   function askShield(M,b,options={}){
-    const host=M.$('combat-question'),exercise=M.creatureQuestion(b.id,options.attack || 'shield');
+    const host=M.$('combat-question'),exercise=options.exercise||defenseQuestion();
     const regular=options.regular===true;
     const defense=options.dodge?'dodge':'block';
     const paceLabel=options.attack?'defense':'shield';
     const limit=regular ? (options.limit || SHIELD_MS) : SHIELD_MS;
     if(typeof b.legacyUntimed!=='boolean')b.legacyUntimed=reduced();
-    const choices=options.attack==='scratch'?M.shuffled([exercise.answer-6,exercise.answer,exercise.answer+6]):M.numberChoices(exercise.answer);
+    const choices=M.numberChoices(exercise.answer);
     host.innerHTML='<div class="legacy-shield'+(regular?' regular-shield':'')+'" data-defense="'+defense+'" data-attack="'+(options.attack||'')+'" aria-label="'+(regular?(options.dodge?'Dodge the attack':'Block the attack'):'Bellwraith shield challenge')+'">'+
       '<div class="legacy-shield-frame"><strong>'+(regular?M.esc(options.name || 'Block!'):'Raise your shield')+'</strong><p>'+M.esc(exercise.question)+'</p></div>'+
       (regular?'':'<p class="legacy-instructions" role="status">Answer correctly to block the Bellwraith’s strike.</p>')+
@@ -131,5 +137,5 @@
       display();
     });
   }
-  return Object.freeze({applies,ringAttack,makeMouseRound,mountRats,askShield,SHIELD_MS,SCURRY_MS});
+  return Object.freeze({applies,ringAttack,makeMouseRound,mountRats,defenseQuestion,askShield,SHIELD_MS,SCURRY_MS});
 });

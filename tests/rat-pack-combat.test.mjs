@@ -34,7 +34,7 @@ function harness({bow = false, hp = 4, size = 3, id = 'rat', source = 'roam', te
     }
   };
   const window = {MQ: M, WillowmereRatPack: packs,
-    WillowmereLegacyEncounters: {applies: () => null, askShield: async () => M.battle.lastAnswerCorrect ? 'blocked' : 'wrong'},
+    WillowmereLegacyEncounters: {...require('../combat/legacy-encounters.js'), askShield: async () => M.battle.lastAnswerCorrect ? 'blocked' : 'wrong'},
     WillowmereInventory: {
     wornId: () => bow ? 'shortbow' : 'legacy-weapon-0',
     itemById: require('../assets/willowmere-inventory.js').itemById, evasionBonus: () => 0
@@ -215,25 +215,40 @@ test('Returning road rats mix sixes with carry and borrow; the starting battle s
   assert(rounds.every(q=>q.fact?q.fact[0]===6:q.fact===undefined));
 });
 
-test('Hound and cottage Bellwraith use real carrying and borrowing across every possible roll',()=>{
+test('Hound strikes keep carrying and borrowing; cottage Bellwraith strikes keep carrying',()=>{
   for(const dice of [()=>1,n=>n,n=>Math.ceil(n/2)]) {
     const {M}=harness({id:'hound'});
-    M.dice=dice;
-    M.battle.houndMathTurn=0;
-    for(const [add,sub] of [
-      [M.creatureQuestion('hound'),M.creatureQuestion('hound')],
-      [(M.battle={id:'bellwraith',source:'cottage'},M.creatureQuestion('bellwraith')),M.creatureQuestion('bellwraith','shield')]
-    ]) {
-      const operands=q=>q.question.match(/^(\d+) [−+] (\d+) = \?$/).slice(1).map(Number);
-      const [a,b]=operands(add),[c,d]=operands(sub);
-      assert(a>=10&&b>=10&&c>=10&&d>=10);
-      assert.equal(add.answer,a+b);
-      assert.equal(sub.answer,c-d);
-      assert(a%10+b%10>=10&&c%10<d%10&&c>d);
+    M.dice=dice; M.battle.houndMathTurn=0;
+    const add=M.creatureQuestion('hound'),sub=M.creatureQuestion('hound');
+    M.battle={id:'bellwraith',source:'cottage'};
+    for(const q of [add,sub,M.creatureQuestion('bellwraith')]){
+      const [a,b]=q.question.match(/\d+/g).map(Number);
+      assert(a>=10&&b>=10);
+      if(q===sub){assert(a%10<b%10);assert.equal(q.answer,a-b);}
+      else{assert(a%10+b%10>=10);assert.equal(q.answer,a+b);}
     }
   }
 });
 
+test('A telegraphed rush gets one simple question across aim and pace changes; clear openings keep family math',async()=>{
+ const h=harness({size:2}),{M}=h;
+ const panel=M.$('combat-question');
+ assert.match(panel.innerHTML,/6 ×/,'untimed practice');
+ M.answerCombat(M.battle.answer);await h.settle();
+ assert.equal(M.battle.pack.chargeId,'runner');
+ const markup=panel.innerHTML;
+ const [,a,b]=markup.match(/>(\d{2}) − ([1-9]) = \?</);
+ assert(Number(a)%10>=Number(b));assert.equal(M.battle.answer,Number(a)-Number(b));
+ M.setRatUntimed(true);M.aimRat('runner');M.setRatUntimed(false);
+ assert.equal(panel.innerHTML,markup);
+ M.battle.hunt={id:'sixes',guided:true};
+ M.answerCombat(M.battle.answer);await h.settle();
+ assert.equal(M.battle.huntSix,undefined);
+ assert.equal(M.battle.pack.chargeId,null);
+ assert.match(panel.innerHTML,/6 ×/);
+ M.answerCombat(M.battle.answer);await h.settle();
+ assert.equal(M.battle.huntSix,true);
+});
 
 test('Ordinary Dusk Crow distractors are near the missing factor and not obvious throwaways',()=>{
   const {M,seenChoices}=harness({id:'crow'});

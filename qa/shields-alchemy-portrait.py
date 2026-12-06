@@ -69,8 +69,11 @@ def run(browser,base,width,height):
         panel=p.locator('.regular-shield')
         expect(panel).to_be_visible()
         question=panel.locator('.legacy-shield-frame p').inner_text()
-        a,b=map(int,re.findall(r'\d+',question))
-        answer=b//a if '?' in question.split('=')[0] else a*b
+        match=re.fullmatch(r'(\d{2}) − ([1-9]) = \?',question)
+        assert match,question
+        a,b=map(int,match.groups())
+        assert a%10>=b,question
+        answer=a-b
         btn=panel.locator(f'[data-shield-value="{answer}"]')
         fit(btn);btn.tap()
     try:
@@ -209,6 +212,7 @@ def test_garden_and_runes(browser,base,width,height):
             if garden:
                 page.goto(base+'/village-2d/')
                 page.locator('#interact').tap()
+                button('Talk to Garrick').tap()
                 button('Visit the flower bed · Optional').tap()
                 button('Gather garden vegetables').tap()
                 assert read()['inventory']['gardenVegetables']==1

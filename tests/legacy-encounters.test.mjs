@@ -30,22 +30,37 @@ test('A wrong mouse nibbles at most once and never resolves; first correct tap d
  assert.deepEqual(still(30,360,true),{kind:'strike',responseMs:200});
 });
 
-function fixture({motion=false}={}){
+test('Defense draws cover varied two-digit minus one-digit facts without borrowing',()=>{
+ const values=new Set();
+ for(const x of [0,.25,.5,.75,.99999])for(const y of [0,.5,.99999])for(const z of [0,.5,.99999]){
+  const draws=[x,y,z],q=patterns.defenseQuestion(()=>draws.shift());
+  assert.equal(q.kind,'Subtraction');
+  assert.match(q.question,/^\d{2} − [1-9] = \?$/);
+  assert(q.a%10>=q.b);
+  assert.equal(q.question,q.a+' − '+q.b+' = ?');
+  assert.equal(q.answer,q.a-q.b);
+  values.add(q.question);
+ }
+ assert(values.size>=30);
+});
+
+function fixture({motion=false,exercise}={}){
  let now=0,tick=null,docEvent=null;
  function el(){
   const events={};
   return {dataset:{},setAttribute(){},addEventListener:(k,f)=>events[k]=f,click(){if(!this.disabled)events.click?.();}};
  }
- const clock=el(),toggle=el(),buttons=[18,24,27].map(v=>({...el(),dataset:{shieldValue:String(v)}}));
+ const clock=el(),toggle=el(),buttons=[el(),el(),el()];
  const panel={querySelector:k=>k.includes('clock')?clock:toggle,querySelectorAll:()=>buttons};
  const host={querySelector:()=>panel};panel.parentNode=host;
  const document={hidden:false,addEventListener:(k,f)=>docEvent=f,removeEventListener:()=>docEvent=null};
  const ctx=vm.createContext({performance:{now:()=>now},document,matchMedia:()=>({matches:motion}),setInterval:f=>(tick=f,1),clearInterval:()=>tick=null});
  vm.runInContext(model,ctx);
- const battle={id:'bellwraith'},M={battle,$:()=>host,creatureQuestion:()=>({question:'6 × 4 = ?',answer:24}),
-  esc:s=>s,numberChoices:()=>[18,24,27]};
- const p=ctx.WillowmereLegacyEncounters.askShield(M,battle);
- return {M,p,clock,toggle,buttons,advance(ms){now+=ms;tick?.();},visible(yes){document.hidden=!yes;docEvent?.();}};
+ const battle={id:'bellwraith'},M={battle,$:()=>host,esc:s=>s,numberChoices:n=>{
+  const choices=[n-2,n,n+2];buttons.forEach((b,i)=>{b.dataset.shieldValue=String(choices[i]);});return choices;
+ }};
+ const p=ctx.WillowmereLegacyEncounters.askShield(M,battle,{exercise});
+ return {M,p,host,clock,toggle,buttons,advance(ms){now+=ms;tick?.();},visible(yes){document.hidden=!yes;docEvent?.();}};
 }
 
 test('Real rendered shield answers settle block and wrong exactly once; timed defense pauses while hidden',async()=>{
@@ -62,4 +77,15 @@ test('Untimed and stale battle state never force a hit after the original timer'
  f.advance(42000);f.buttons[1].click();assert.equal(await f.p,'blocked');
  f=fixture();f.toggle.click();f.advance(42000);f.buttons[1].click();assert.equal(await f.p,'blocked');
  f=fixture();f.M.battle={};f.advance(130);assert.equal(await f.p,'stale');
+});
+
+test('An encounter can provide the exact defense shown in its story cue; toggling pace preserves it',async()=>{
+ const q={a:27,b:4,answer:23,question:'27 − 4 = ?',kind:'Subtraction'};
+ const f=fixture({exercise:q});
+ assert.match(f.host.innerHTML,/27 − 4 = \?/);
+ const question=f.host.innerHTML;
+ f.toggle.click();f.toggle.click();
+ assert.equal(f.host.innerHTML,question);
+ f.buttons.find(b=>b.dataset.shieldValue==='23').click();
+ assert.equal(await f.p,'blocked');
 });

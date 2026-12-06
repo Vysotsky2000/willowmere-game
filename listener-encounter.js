@@ -36,21 +36,18 @@ function make(options){
   ctx.drawImage(portrait,scene.spot.x-57+scene.spot.shift*(1-remain),scene.spot.y-233,114,246);
   ctx.restore();
  }
- function randomQuestion(){
-  const a=3+Math.floor(Math.random()*7),b=3+Math.floor(Math.random()*7),correct=a*b;
-  const candidates=new Set([correct]);
-  const offsets=[a,-b,b,-a,2,-2,3,-3,7,-7];
-  for(const offset of offsets){const guess=correct+offset;if(guess>0&&guess!==correct)candidates.add(guess);if(candidates.size===3)break;}
-  const answers=[...candidates].sort(()=>Math.random()-.5);return {question:`${a} × ${b} = ?`,correct,answers};
- }
  function panic(){
-  const task=randomQuestion();
+  const task=window.WillowmereLegacyEncounters.defenseQuestion();
+  const values=[task.answer-1,task.answer,task.answer+1];
+  for(let i=values.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));[values[i],values[j]]=[values[j],values[i]];
+  }
   const root=document.createElement('div');root.className='wm-listener-panic';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','The Listener is pursuing you. Answer the math question to escape.');
   const card=document.createElement('section');card.className='wm-listener-panic-card';
   const face=document.createElement('img');face.className='wm-listener-panic-eyes';face.src=art;face.alt='';
   const label=document.createElement('p');label.className='wm-listener-panic-label';label.textContent='The Listener is coming';
   const heading=document.createElement('h2');heading.textContent='SEAL THE IRON LATCH';
-  const description=document.createElement('p');description.textContent='A long hand is sliding between the shelves. Solve the multiplication before it reaches you!';
+  const description=document.createElement('p');description.textContent='A long hand is sliding between the shelves. Solve the subtraction to seal the latch!';
   const question=document.createElement('div');question.className='wm-listener-question';question.textContent=task.question;
   const answers=document.createElement('div');answers.className='wm-listener-answers';
   const bar=document.createElement('div');bar.className='wm-listener-timer';const fill=document.createElement('div');fill.className='wm-listener-timer-fill';bar.append(fill);
@@ -66,7 +63,7 @@ function make(options){
    const s=read();s.story.libraryListenerResolved=true;if(success)s.xp=(Number(s.xp)||0)+5;save(s);
    cleanup=setTimeout(()=>{root.remove();scene.active=false;scene.done=true;if(success)onEscape?.();else onFight?.();},success?1050:750);
   }
-  for(const value of task.answers){const button=document.createElement('button');button.textContent=String(value);button.addEventListener('click',()=>finish(value===task.correct));answers.append(button);}
+  for(const value of values){const button=document.createElement('button');button.textContent=String(value);button.addEventListener('click',()=>finish(value===task.answer));answers.append(button);}
   function tick(){if(ended)return;const now=performance.now();if(!document.hidden)elapsed+=Math.max(0,Math.min(250,now-lastTick));lastTick=now;const remainingMs=Math.max(0,maxTime-elapsed);fill.style.width=(remainingMs/maxTime*100)+'%';remaining.textContent=(remainingMs/1000).toFixed(1)+' seconds';if(remainingMs===0)finish(false);}
   interval=setInterval(tick,95);tick();
   root.querySelector('button')?.focus({preventScroll:true});

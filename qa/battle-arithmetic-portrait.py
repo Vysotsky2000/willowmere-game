@@ -85,6 +85,10 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                              inventory={'healerCottageMap': True, 'lockpickTools': True},
                              villagePosition=dict(x=316,y=589,face='left'),
                              cottagePosition=dict(x=176,y=1298,face='up'))
+                if enemy == 'rat':
+                    # Check the ordinary attack sequence after the hero earns
+                    # the shortbow from their first two-rat encounter.
+                    state['shopOwned'] = {'shortbow': True}
                 roll = .25 if enemy == 'rat' else .97
                 page.add_init_script(f"""if(!sessionStorage.arithmeticSeed){{
                   sessionStorage.arithmeticSeed=1;
@@ -93,7 +97,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 }}
                 if(location.pathname==='/village-2d/'){{
                   const rand=Math.random;Math.random=()=>{{const s=new Error().stack;
-                    if(s.includes('at encounterFoe'))return {roll};if(s.includes('ratPackSize'))return .74;return rand();}};
+                    if(s.includes('at encounterFoe'))return {roll};if(s.includes('ratPackSize'))return .10;return rand();}};
                 }}""")
                 entry = '/forest-cottage/' if bell else f'/combat/?villageEncounter={enemy}' if enemy in ('hound','crow') else '/village-2d/'
                 page.goto(base+entry,wait_until='domcontentloaded',timeout=30000)
@@ -124,12 +128,23 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                         answer(page,'+')
                         if turn in (0,3):
                             expect(shield).to_be_visible(timeout=15000)
-                            expect(shield.locator('[data-shield-clock]')).to_have_text('No time limit')
-                            value=calculation(shield.locator('.legacy-shield-frame p').inner_text(),'−')
+                            clock=shield.locator('[data-shield-clock]')
+                            equation=shield.locator('.legacy-shield-frame p')
+                            prompt=equation.inner_text()
+                            match=re.fullmatch(r'(\d{2}) − ([1-9]) = \?',prompt)
+                            assert match,prompt
+                            left,right=map(int,match.groups())
+                            assert right<=left%10,prompt
+                            value=left-right
                             if turn==0:
+                                expect(clock).to_have_text('No time limit')
+                                shield.locator('[data-shield-untimed]').tap()
+                                expect(clock).to_have_text(re.compile(r'^\d+s remaining$'))
+                                expect(equation).to_have_text(prompt)
                                 shield.locator(f'[data-shield-value="{value}"]').tap()
                                 assert page.evaluate("window.MQ.s.hp")==before
                             else:
+                                expect(clock).to_have_text(re.compile(r'^\d+s remaining$'))
                                 shield.locator(f'[data-shield-value]:not([data-shield-value="{value}"])').first.tap()
                         page.wait_for_function("t=>window.MQ.battle.questionAt>t",arg=prior)
                         if turn in (0,3):
