@@ -1,18 +1,21 @@
 """Play the story encounter and dated clues in disposable mobile-browser saves."""
+import argparse
+import math
 import os
+import time
 import re
 import runpy
 from functools import partial
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright,expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 bell=runpy.run_path(str(ROOT/'qa/bell-beneath-well-portrait.py'))
 fresh=bell['old_save']
 seed,state,button=bell['seed'],bell['state'],bell['button']
-shots=Path(os.environ.get('WM_BELL_SHOTS','/tmp'))
+shots=Path(os.environ.get('WM_INVESTIGATION_SHOTS',os.environ.get('WM_BELL_SHOTS','/tmp')))
 shots.mkdir(parents=True,exist_ok=True)
 
 def walk(page):
@@ -32,110 +35,341 @@ def walk(page):
 
 def finish_fight(page):
     end=button(page,'Continue the adventure')
-    for _ in range(12):
-        if end.is_visible():
+    for _ in range(90):
+        ready=page.wait_for_function("""()=>{
+          if(document.querySelector('[data-training-choice]:enabled')?.offsetWidth)return 'train';
+          if([...document.querySelectorAll('button')].some(b=>b.offsetWidth && b.textContent.trim()==='Continue the adventure'))return 'end';
+          if(document.querySelector('[data-shield-value]:enabled')?.offsetWidth)return 'shield';
+          if(document.querySelector('[data-combat-answer]:enabled')?.offsetWidth && !window.MQ?.battle?.busy)return 'attack';
+        }""").json_value()
+        if ready=='end':
             end.tap()
             expect(page).to_have_url(re.compile(r'/village-2d/'))
             return
-        q=page.locator('#combat-question .question')
-        q.or_(end).first.wait_for()
-        if end.is_visible():continue
-        text=q.inner_text()
-        if '?' in text and '=' in text and (m:=re.search(r'(?:\?\s*×\s*(\d+)|(\d+)\s*×\s*\?)\s*=\s*(\d+)',text)):
-            answer=int(m[3])//int(m[1] or m[2])
-        else:
-            a,op,b=re.search(r'(\d+)\s*([×+−-])\s*(\d+)',text).groups()
-            answer=int(a)*int(b) if op=='×' else int(a)+int(b) if op=='+' else int(a)-int(b)
-        old=q.element_handle()
-        button(page,str(answer)).tap()
-        page.wait_for_function("old=>!old.isConnected||!!document.querySelector('[data-action=end-battle]')",arg=old)
+        if ready=='train':
+            page.locator('[data-training-choice]:visible').first.tap()
+            continue
+        is_block=ready=='shield'
+        q=page.locator('.legacy-shield-frame p:visible' if is_block else '#combat-question .question:visible')
+        prompt=q.inner_text()
+        missing=re.search(r'(?:\?\s*×\s*(\d+)|(\d+)\s*×\s*\?)\s*=\s*(\d+)',prompt)
+        answer=int(missing[3])//int(missing[1] or missing[2]) if missing else bell['numeric'](prompt)
+        extra=re.search(r'×\s*\d+\s*([+−-])\s*(\d+)',prompt)
+        if extra: answer+=int(extra[2])*(1 if extra[1]=='+' else -1)
+        field='data-shield-value' if is_block else 'data-combat-answer'
+        choice=page.locator(f'[{field}="{answer}"]:enabled:visible')
+        old=choice.element_handle()
+        choice.tap()
+        page.wait_for_function("old=>!old.isConnected||old.disabled||!old.offsetWidth||!!document.querySelector('[data-action=end-battle]')",arg=old)
     raise AssertionError('Road fight did not finish')
 
 def never_exactly_name(page,locator):
     assert not re.search(r'\bsister\b',locator.inner_text(),re.I)
 
-def adventure(browser,base,w,h):
-    with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,reduced_motion='reduce') as context:
-        page=context.new_page()
-        page.set_default_timeout(12000)
-        errors=[]
-        page.on('pageerror',lambda e: (errors.append(str(e)),print('PAGE ERROR',e,flush=True)))
-        s=fresh()
-        s['story']['memoryRoadPace']={'walked':95900,'after':96000}
-        s['story']['alchemistSearch']={'started':True,'clues':1023,'rescued':True}
-        s['story']['alchemistErrand']=2 if w==320 else 0
-        s['skills']={'Diplomacy':20}
-        s['weapon']=2
-        s['villagePosition']={'x':303,'y':578,'face':'down'}
-        seed(page,s)
-        page.goto(base+'/village-2d/',wait_until='domcontentloaded')
-        walk(page)
-        expect(page).to_have_url(re.compile(r'villageEncounter=moonshade&memoryRoad='))
-        memory=page.get_by_label('The stolen memory',exact=True)
-        expect(memory).to_contain_text('stole her face')
-        expect(memory.locator('img')).to_be_visible()
-        never_exactly_name(page,memory)
-        page.screenshot(path=shots/f'memory-spell-{w}.png')
-        once=state(page)['story']['girlTrail']['roadSpell']
-        page.reload(wait_until='domcontentloaded')
-        expect(memory).to_be_visible()
-        assert state(page)['story']['girlTrail']['roadSpell']==once
-        button(page,'Fight the shade').tap()
-        finish_fight(page)
-        expect(page).to_have_url(re.compile(r'/village-2d/'))
-        page.locator('#village-map').tap()
-        expect(page.locator('.story-memory')).to_contain_text('Ask Alden or Torren')
-        assert state(page)['story']['compassMemoryTaken'] and 'roadSpell' not in state(page)['story']['girlTrail']
-        settled=state(page)
-        page.goto(base+'/combat/?villageEncounter=moonshade&memoryRoad='+once,wait_until='domcontentloaded')
-        expect(page).to_have_url(re.compile(r'/village-2d/'))
-        assert state(page)['xp']==settled['xp'] and state(page)['gold']==settled['gold']
-        page.goto(base+'/alchemist-workshop/',wait_until='domcontentloaded')
-        action=button(page,'Ask about the girl')
-        expect(action).to_be_visible()
-        action.tap()
-        if w==393:
-            button(page,'Please. I need to find her · Diplomacy').tap()
-            equation=page.locator('.wm-quick-equation')
-            expect(equation).to_be_visible()
-            left,op,right=re.search(r'(\d+)\s*([×+−-])\s*(\d+)',equation.inner_text()).groups()
-            n=int(left)*int(right) if op=='×' else int(left)+int(right) if op=='+' else int(left)-int(right)
-            page.locator(f'.wm-quick-answers [data-answer="{n}"]').tap()
-            expect(page.locator('.wm-check-overlay')).to_have_count(0)
-        expect(page.locator('#description')).to_contain_text('I turned her away.')
-        never_exactly_name(page,page.locator('#description'))
-        button(page,'Where did she go?').tap()
-        expect(page.locator('#description')).to_contain_text('East Gate')
-        page.reload(wait_until='domcontentloaded')
-        expect(action).to_be_visible()
-        action.tap()
-        expect(page.locator('#description')).to_contain_text('I turned her away.')
-        assert state(page)['story']['girlTrail']['alchemist']
-        # A returning player who already freed the dawn can ask Edra straight
-        # away. This separate disposable checkpoint models that older save.
-        checkpoint=state(page)
-        checkpoint['story'].update(eastBakeryLit=True,eastBellHeard=True,eastGrateRaised=True,
-                                   eastGuardianDefeated=True,eastSunriseFreed=True)
-        checkpoint['eastVillagePosition']={'room':'street','x':490,'y':460}
-        page.evaluate("([key,value])=>localStorage.setItem(key,JSON.stringify(value))",[bell['KEY'],checkpoint])
-        page.goto(base+'/east-village/',wait_until='domcontentloaded')
-        bell['wait_room'](page,'street')
-        expect(page.locator('#east-objective')).to_contain_text('Ask Edra')
-        bell['go'](page,'gate',[],'speech')
+# The physical door is identified by its painted map coordinates. Each trip
+# uses the real map and its walking route, including ordinary road encounters.
+DOORS = {'shop': (602, 803, '/shop/'), 'alchemistWorkshop': (1215, 354, '/alchemist-workshop/'),
+         'eastVillage': (1512, 653, '/east-village/')}
+
+
+def road(page, place):
+    tx, ty, dest = DOORS[place]
+    world = page.locator('#world')
+    for _ in range(12):
+        page.wait_for_function("document.querySelector('#world')?.dataset.hero")
+        door = button(page,'Enter East Village') if place=='eastVillage' else page.locator('#interact')
+        at_door = math.dist(tuple(map(float, world.get_attribute('data-hero').split(','))), (tx, ty)) < 20
+        if not (at_door and door.is_visible() and not page.get_by_label('Current objective').is_visible()):
+            if not page.get_by_label('Current objective').is_visible():
+                page.locator('#village-map').tap()
+            route = page.locator(f'[data-sheet-action="village-map-follow-{place}"]:visible').first
+            if not route.is_visible():
+                page.locator(f'[data-map-row="{place}"]').tap()
+            route.tap()
+            reached = page.wait_for_function("""([x,y,id])=>{
+              if(location.pathname==='/combat/')return 'fight';
+              const world=document.querySelector('#world')?.dataset, action=document.querySelector('#interact');
+              const [hx,hy]=(world?.hero||'').split(',').map(Number);
+              return world?.route==='0' && action?.offsetWidth && Math.hypot(x-hx,y-hy)<22 &&
+                (id!=='eastVillage'||action.textContent==='Enter East Village') && 'door';
+            }""", arg=[tx, ty, place], timeout=110000).json_value()
+            if reached == 'fight':
+                finish_fight(page)
+                continue
+        try:
+            door.tap(timeout=3000)
+        except PlaywrightTimeout:
+            # A hostile encounter can begin its transition on the last road
+            # step, just as the real doorway first becomes available.
+            if '/combat/' not in page.url:
+                raise
+            finish_fight(page)
+            continue
+        if place == 'alchemistWorkshop':
+            button(page, 'Enter the workshop').tap()
+        page.wait_for_url('**'+dest+'**')
+        print(f'{page.viewport_size["width"]}: entered {place} by its door', flush=True)
+        return
+    raise AssertionError(f'Could not reach {place}')
+
+
+def check_diplomacy(page, roll):
+    q = page.locator('.wm-quick-equation')
+    answer = bell['numeric'](q.inner_text())
+    tap = page.locator(f'.wm-quick-answers [data-answer="{answer}"]')
+    # Fix only the actual die thrown by this tap; keep its arithmetic, UI and
+    # onComplete path real, and the rest of the world’s randomness untouched.
+    tap.evaluate('''(button,roll)=>button.addEventListener('click',()=>{
+      const previous=Math.random;
+      Math.random=()=>{Math.random=previous;return (roll-.5)/20};
+      setTimeout(()=>{Math.random=previous},0);
+    },{once:true,capture:true})''', roll)
+    tap.tap()
+    expect(page.locator('.wm-check-overlay')).to_have_count(0, timeout=16000)
+
+
+def visit_torren(page):
+    road(page, 'shop')
+    page.locator('#inspect').tap()
+    button(page, 'Ask about the girl').tap()
+    expect(page.locator('#speech')).to_contain_text(re.compile('alchemist',re.I))
+    never_exactly_name(page, page.locator('#speech'))
+    assert state(page)['story']['girlTrail']['torren']
+    page.locator('#close').tap()
+    page.locator('#leave').tap()
+    page.wait_for_url('**/village-2d/**')
+
+
+def picture(page, selector):
+    image = page.locator(selector)
+    expect(image).to_be_in_viewport()
+    image.evaluate('img=>img.decode()')
+    assert image.evaluate('img=>img.naturalWidth>0')
+
+
+def investigate_workshop(page):
+    ask = page.locator('#ask-workshop-girl')
+    panel = page.locator('#discovery')
+    close = panel.get_by_role('button', name='Close')
+    ask.tap()
+    expect(panel).to_contain_text('I’ve never met her')
+    expect(button(page,'Ask him to help · Diplomacy')).to_have_count(0)
+    assert not state(page)['inventory'].get('girlPrescription')
+    assert not state(page)['story']['girlTrail'].get('alchemist')
+    close.tap()
+    page.reload(wait_until='domcontentloaded')
+    expect(ask).to_have_text('Look in the herb book')
+    ask.tap()
+    expect(panel).to_contain_text('The folded request')
+    expect(page.locator('#prescription')).to_be_visible()
+    picture(page,'#detail')
+    page.screenshot(path=shots/f'folded-request-{page.viewport_size["width"]}.png')
+    button(page,'Keep the request').tap()
+    assert state(page)['inventory']['girlPrescription']
+    ask.tap()
+    button(page,'Ask him to help · Diplomacy').tap()
+    check_diplomacy(page,1)
+    expect(button(page,'Try Diplomacy again')).to_be_visible()
+    assert not state(page)['story']['girlTrail'].get('alchemist')
+    button(page,'Try Diplomacy again').tap()
+    check_diplomacy(page,20)
+    button(page,'Go to the measuring bench').tap()
+    button(page,'48 mL').tap()
+    expect(page.locator('#description')).to_contain_text('eight millilitres')
+    button(page,'56 mL').tap()
+    expect(page.locator('#oil-order')).to_contain_text('56 mL − 19 mL')
+    close.tap()
+    page.locator('#leave').tap()
+    page.wait_for_url('**/village-2d/**')
+    page.reload(wait_until='domcontentloaded')
+    road(page,'alchemistWorkshop')
+    expect(ask).to_have_text('Finish the lamp oil')
+    ask.tap()
+    button(page,'37 mL').tap()
+    button(page,'Ask what happened').tap()
+    button(page,'What for?').tap()
+    expect(panel).to_contain_text('turning into a creature')
+    button(page,'Did you help?').tap()
+    expect(panel).to_contain_text('keep myself safe')
+    button(page,'Where did she go?').tap()
+    expect(panel).to_contain_text('copper fox button')
+    never_exactly_name(page, panel)
+    s=state(page)
+    assert s['story']['girlTrail']['alchemist'] and not s['inventory'].get('girlRemedy')
+    button(page,'Follow her trail').tap()
+    page.wait_for_url('**/village-2d/**')
+    print(f'{page.viewport_size["width"]}: denial, proof, failed and successful rolls, resumed favor and confession',flush=True)
+
+
+# Walkable stones between the three buildings and the bridge. These extend
+# the original Bell playtest paths so witnesses can be visited in either order.
+BAKERY = [(210,505),(275,492),(340,468),(387,435)]
+JUNCTION = [(422,465),(464,461),(513,460)]
+GATE = [(525,365),(530,260),(531,187)]
+WELL = [(520,495),(600,494),(690,465),(764,463)]
+
+
+def east_clues(page, width):
+    road(page,'eastVillage')
+    bell['wait_room'](page,'street')
+    order = ('brina','oren','edra') if width==393 else ('edra','brina','oren')
+    trails = bell['go'].__globals__['APPROACH']
+    trails[('street','gate')] = (BAKERY[:3]+JUNCTION if width==320 else list(reversed(WELL))) + GATE
+    trails[('street','bakery')] = BAKERY if width==393 else list(reversed(GATE[:-1]))+list(reversed(JUNCTION))+[BAKERY[-1]]
+    trails[('street','well')] = JUNCTION+WELL
+    battles=[]
+    for id in order:
+        room={'brina':'bakery','oren':'well','edra':'street'}[id]
+        if room!='street':
+            bell['go'](page,room,battles,room)
+            bell['wait_room'](page,room)
+        bell['go'](page,'gate' if id=='edra' else id,battles,'speech')
         button(page,'Ask about the girl').tap()
-        expect(page.locator('#east-line')).to_contain_text('past this gate')
         never_exactly_name(page,page.locator('#east-line'))
-        assert state(page)['story']['girlTrail']['edra']
-        page.reload(wait_until='domcontentloaded')
-        bell['wait_room'](page,'street')
-        expect(page.locator('#east-objective')).to_contain_text('Third Arch')
-        assert not errors,errors
-        print(f'PASS {w}: natural road fight, faceless memory, reload, no replay payout, re-opened confession',flush=True)
+        picture(page,'#east-memory')
+        assert page.locator('#east-memory').get_attribute('src').endswith(f'/{id}.svg')
+        assert not state(page)['story']['girlTrail'].get('evidence',{}).get(id)
+        bell['viewport'](page,button(page,'Keep the clue'))
+        button(page,'Keep the clue').tap()
+        assert state(page)['story']['girlTrail']['evidence'][id]
+        page.locator('#east-hush').tap()
+        expect(page.locator('#east-speech')).to_be_hidden()
+        if room!='street':
+            page.locator('#east-leave').tap()
+            bell['wait_room'](page,'street')
+    s=state(page)
+    assert all(s['story']['girlTrail']['evidence'][id] for id in order)
+    assert s['story']['eastSunriseFreed'] and s['inventory']['eastSoundingPlate']
+    assert not s['inventory'].get('girlRemedy') and not s['story'].get('eastNera')
+    expect(page.locator('#east-objective')).to_contain_text('Alchemist')
+    page.reload(wait_until='domcontentloaded')
+    bell['wait_room'](page,'street')
+    expect(page.locator('#east-objective')).to_contain_text('Alchemist')
+    page.locator('#east-leave').tap()
+    page.wait_for_url('**/village-2d/**')
+    print(f'{width}: all evidence by touch, in order {order}',flush=True)
+
+
+def cure_and_descend(page):
+    road(page,'alchemistWorkshop')
+    ask=page.locator('#ask-workshop-girl')
+    expect(ask).to_have_text('Show the east clues')
+    ask.tap()
+    before=state(page)
+    button(page,'Take the cure').tap()
+    expect(page.locator('#description')).to_have_text('Take the cure below and find her before she loses herself.')
+    picture(page,'#detail')
+    expect(page.locator('#cure-mark')).to_be_visible()
+    page.screenshot(path=shots/f'cure-handoff-{page.viewport_size["width"]}.png')
+    assert state(page)['inventory']=={**before['inventory'],'girlRemedy':True}
+    page.reload(wait_until='domcontentloaded')
+    expect(ask).to_have_text('Check the marked steps')
+    ask.tap()
+    expect(button(page,'Take the cure')).to_have_count(0)
+    assert all(state(page)[k]==before[k] for k in ('gold','xp'))
+    button(page,'Find the marked steps').tap()
+    page.wait_for_url('**/village-2d/**')
+    road(page,'eastVillage')
+    bell['wait_room'](page,'street')
+    trails=bell['go'].__globals__['APPROACH']
+    trails[('street','well')]=list(reversed(GATE))+WELL
+    trails[('well','down')]=[(465,511),(515,493),(574,454),(635,429)]
+    battles=[]
+    bell['go'](page,'well',battles,'well')
+    bell['wait_room'](page,'well')
+    expect(page.locator('#east-objective')).to_contain_text('marked well steps')
+    bell['go'](page,'down',battles,'depth')
+    bell['wait_room'](page,'depth')
+    page.reload(wait_until='domcontentloaded')
+    bell['wait_room'](page,'depth')
+    s=state(page)
+    assert s['inventory']['girlRemedy'] and s['story']['girlTrail']['descended']
+    expect(page.locator('#east-objective')).to_contain_text('leads deeper')
+
+
+def old_confession(browser, base, w, h):
+    with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,
+                             reduced_motion='reduce') as context:
+        page=context.new_page()
+        hero=fresh()
+        # #464 wrote these flags when each character spoke. No physical clues
+        # existed then, including in saves with every old conversation heard.
+        hero['story'].update(compassMemoryTaken=True,eastSunriseFreed=True,
+                             girlTrail=dict(alchemist=True,brina=True,oren=True,edra=True))
+        hero['villagePosition']={'x':1215,'y':354,'face':'up'}
+        hero['inventory']['eastSoundingPlate']=True
+        seed(page,hero)
+        page.goto(base+'/village-2d/',wait_until='domcontentloaded')
+        road(page,'alchemistWorkshop')
+        expect(page.locator('#ask-workshop-girl')).to_have_text('Recall his clue')
+        page.locator('#ask-workshop-girl').tap()
+        expect(page.locator('#description')).to_contain_text('East Gate')
+        assert state(page)['story']['girlTrail']==hero['story']['girlTrail']
+        assert not state(page)['inventory'].get('girlRemedy')
+        assert state(page)['story']['eastSunriseFreed']
+        print(f'{w}: old confession and completed dawn kept without awarding evidence or cure',flush=True)
+
+
+def adventure(browser, base, w, h):
+    with browser.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True,
+                             user_agent=bell['AGENT'], reduced_motion='reduce') as context:
+        page = context.new_page()
+        page.set_default_timeout(16000)
+        errors=[]
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        hero=fresh()
+        hero['story'].update(memoryRoadPace={'walked':95900,'after':96000},
+                             alchemistSearch={'started':True,'clues':1023,'rescued':True},
+                             alchemistErrand=2 if w==320 else 0,
+                             shopDoorOpen=True, forgeRescue='free', torrenNightSeen=True,
+                             eastBakeryLit=True,eastBellHeard=True,eastGrateRaised=True,
+                             eastGuardianDefeated=True,eastSunriseFreed=True)
+        hero['inventory']['eastSoundingPlate']=True
+        hero['weapon']=2
+        hero['villagePosition']={'x':303,'y':578,'face':'down'}
+        seed(page, hero)
+        bell['instrument_battles'](page)
+        try:
+            page.goto(base+'/village-2d/',wait_until='domcontentloaded')
+            walk(page)
+            memory=page.get_by_label('The stolen memory',exact=True)
+            expect(memory).to_contain_text('stole her face')
+            never_exactly_name(page,memory)
+            expect(memory.locator('img')).to_be_visible()
+            once=state(page)['story']['girlTrail']['roadSpell']
+            page.reload(wait_until='domcontentloaded')
+            expect(memory).to_be_visible()
+            assert state(page)['story']['girlTrail']['roadSpell']==once
+            button(page,'Fight the shade').tap()
+            finish_fight(page)
+            settled=state(page)
+            assert settled['story']['compassMemoryTaken'] and 'roadSpell' not in settled['story']['girlTrail']
+            page.goto(base+'/combat/?villageEncounter=moonshade&memoryRoad='+once,wait_until='domcontentloaded')
+            expect(page).to_have_url(re.compile(r'/village-2d/'))
+            assert all(state(page)[k]==settled[k] for k in ('gold','xp'))
+            visit_torren(page)
+            road(page, 'alchemistWorkshop')
+            investigate_workshop(page)
+            east_clues(page, w)
+            cure_and_descend(page)
+            assert not errors, errors
+            print(f'PASS {w}×{h}: road Shade, witness, proof, Diplomacy retry, interrupted favor, confession, all evidence, cure and descent',flush=True)
+        except Exception:
+            page.screenshot(path=shots/f'investigation-failure-{w}.png')
+            print('Failure at',page.url,page.locator('body').inner_text()[:2500],errors,flush=True)
+            raise
+
 
 if __name__=='__main__':
+    args=argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--width',type=int,choices=(320,393))
+    width=args.parse_args().width
     with ThreadingHTTPServer(('127.0.0.1',0),partial(bell['Quiet'],directory=str(ROOT))) as host,sync_playwright() as pw:
         Thread(target=host.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(executable_path=os.environ.get('WM_CHROME'),args=['--mute-audio'])
         for w,h in ((393,852),(320,680)):
-            adventure(browser,f'http://127.0.0.1:{host.server_port}',w,h)
+            if width is None or width==w:
+                base=f'http://127.0.0.1:{host.server_port}'
+                old_confession(browser,base,w,h)
+                adventure(browser,base,w,h)
         browser.close()

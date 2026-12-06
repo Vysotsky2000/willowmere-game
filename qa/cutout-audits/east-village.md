@@ -36,3 +36,11 @@ These square crops come from the original **Willowmere East Village - Four House
 - `east-village/art/nera-standing.svg`: Original character-only alpha, inspected on a checkerboard at asset and game sizes. Both boots and clear negative space retained; no cobbles, scenery, or baked shadow. The street draws a small independent contact shadow at her boots and uses foot depth.
 - `east-village/art/nera-portrait.svg`: Head and shoulders from the same artwork, with four transparent pixels of added pad. The speech bubble owns the separate backdrop; no street pixels in the portrait.
 - On both 393×852 and 320×680, a real street interaction can reach the woman from outside her footprint and read her optional conversation without advancing quests.
+
+## The girl's trail
+
+These scene illustrations appear when the player inspects a witness's evidence. Each includes its own background inside the dialogue panel.
+
+- `investigation-art/brina.svg` shows the copper fox button from the bakery.
+- `investigation-art/oren.svg` shows the two different wrist straps and the claw cuts.
+- `investigation-art/edra.svg` shows Edra's lantern on the wet well steps.
