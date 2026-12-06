@@ -20,7 +20,7 @@
     const load=url=>import(url+(extra?(url.includes('?')?'&':'?')+extra:''));
     try{
       const [view]=await Promise.all([load('./collection-view.mjs?v=alchemy-rank1'),
-        window.WillowmereAlchemy || load('./alchemy.js?v=forest-recipes1'),
+        window.WillowmereAlchemy || load('./alchemy.js?v=venom-treatment1'),
         window.WillowmereClarity || load('./clarity-potion.js'),
         window.WillowmereLetters || load('../village-2d/letters.js'),
         window.WillowmereBadgeProgress || load('../badges/progress.js?v=trail-rider1')]);
@@ -179,7 +179,7 @@
         content.textContent='Opening the Dressing Room…';
         if(!dressingLoad){
           const suffix=dressingRetry?'&retry='+dressingRetry:'';
-          dressingLoad=import('./dressing-room/view.mjs?v=portrait-retry1'+suffix).then(module=>{
+          dressingLoad=import('./dressing-room/view.mjs?v=cold-iron2'+suffix).then(module=>{
             dressingRoom=module;
             if(!veil.hidden&&tab==='dressing')render();
           }).catch(()=>{
