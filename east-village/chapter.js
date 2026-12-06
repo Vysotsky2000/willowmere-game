@@ -77,7 +77,7 @@
         case 'echo':return s.eastSunriseFreed&&s.compassMemoryTaken?'Look into the reflection':null;
         case 'sella':return 'Visit Sella’s workshop';
         case 'gate':return 'Look at the East Gate';
-        case 'nera':return 'Talk to the woman';
+        case 'nera':return s.eastNera?.met?'Talk to Nera':s.eastNera?.sent?'Confront the woman':null;
         default:return null;
       }
     }
@@ -186,16 +186,76 @@
       world.refresh();
       world.speak(memory.route[id],memory.picture);
     }
-    const rumors={
-      brina:'People say the woman in the lane turned into a monster. I haven’t asked her.',
-      oren:'I saw her hair go black as the well. I keep my distance now.',
-      sella:'They say she’s a monster. She used to bring me broken bells to mend.',
-      edra:'People are afraid of the woman in the lane. Nobody can tell me what she’s done.'
-    };
+    const witnesses=[
+      ['brina','Brina',1,'That woman with the black hair? Don’t go near her. The monsters turned her evil.'],
+      ['oren','Oren',2,'Her hair was brown. I saw it turn black the night the well went dark. I ran.'],
+      ['sella','Sella',4,'She knocked after dark. I heard nails scrape the door. I kept it barred.']
+    ];
+    const trail=s=>s.story?.eastNera||{};
+    const missing=s=>witnesses.find(([, ,bit])=>!(trail(s).heard&bit));
+    function side(room){
+      const t=trail(save);
+      if(t.met||(!t.heard&&!t.asked))return null;
+      if(t.sent)return room==='street'
+        ?{target:'nera',text:'Optional: Confront the woman in the lane south of Oren’s well.'}
+        :{target:'exit',text:'Optional: Go outside to the lane south of the well.'};
+      const next=missing(save);
+      if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Take the warnings to Edra at the East Gate.'};
+      const [id,name]=next;
+      const interior=id==='brina'?'bakery':id==='oren'?'well':null;
+      return {target:room==='street'?(interior||id):room===interior?id:'exit',
+        text:'Optional: Ask '+name+' about the black-haired woman.'};
+    }
+    function writeTrail(change){
+      const ok=write(s=>change(s.story.eastNera||={}));
+      if(ok)world.refresh();
+      return ok;
+    }
+    function rumor(id){
+      reload();
+      if(!active()||busy)return;
+      const person=witnesses.find(([who])=>who===id);
+      if(trail(save).met){
+        const aftermath={brina:'You spoke to her? I never did. I just passed on what I heard.',
+          oren:'She only lost her hair color? I wish I hadn’t run.',
+          sella:'She was scared of us, too? Next time I’ll open the door.',
+          edra:'I sent you after a woman I’d never spoken to. I owe her an apology.'};
+        return world.speak(aftermath[id],art(id));
+      }
+      if(person){
+        const bit=person[2];
+        if(!(trail(save).heard&bit)&&!writeTrail(t=>{t.heard=(t.heard||0)|bit;}))return;
+        world.speak(person[3],art(id),offer(id).filter(([text])=>text==='Ask about the girl'));
+        return;
+      }
+      if(trail(save).sent)return world.speak('Take your torch. She was in the lane south of Oren’s well.',art('edra'));
+      if(missing(save)){
+        if(!trail(save).asked&&!writeTrail(t=>{t.asked=true;}))return;
+        const [,name]=missing(save);
+        world.speak('They say the dark turned her. Ask '+name+' what happened.',art('edra'));
+        return;
+      }
+      function accept(){
+        if(!writeTrail(t=>{if((t.heard&7)!==7||t.met)return false;t.sent=true;})){
+          world.speak('Couldn’t save Edra’s request.',art('edra'),[['Try again',accept]]);return;
+        }
+        world.speak('Take your torch. If they’re right, be ready to fight.',art('edra'));
+      }
+      world.speak('They all warned me about her. Will you go and face her?',art('edra'),[['I’ll confront her',accept]]);
+    }
     function offer(id){
       const choices=memory?.active(save)&&id!=='sella'?[['Ask about the girl',()=>askGirl(id)]]:[];
-      if(rumors[id])choices.push(['Ask about the woman',()=>world.speak(rumors[id],art(id),choices)]);
+      choices.push(['Ask about the black-haired woman',()=>rumor(id)]);
       return choices;
+    }
+    function shadow(){
+      function raiseTorch(){
+        if(!writeTrail(t=>{if(!t.sent)return false;t.met=true;})){
+          world.speak('Couldn’t save the encounter.',null,[['Try again',raiseTorch]]);return;
+        }
+        meetNera();
+      }
+      world.speak('“You’re here to drive me out, too?”',null,[['Lift your torch',raiseTorch]]);
     }
     function meetNera(){
       const portrait=art('nera-portrait');
@@ -251,7 +311,7 @@
           world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
           break;
         case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',art('sella'),offer('sella'));break;
-        case 'nera':meetNera();break;
+        case 'nera':if(trail(save).met)meetNera();else shadow();break;
         case 'gate':
           world.speak(s.eastSunriseFreed?'You brought light back to our street. The rest of the light runs under the gate.':
             s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':
@@ -291,7 +351,7 @@
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
     root.addEventListener('pagehide',()=>memoryWalk?.flush());
     root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
-    return {read:()=>save,objective:room=>guidance(room).objective,guidance,action,step,streetWalk,location,remember,active,label,setRoom};
+    return {read:()=>save,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);

@@ -7,12 +7,14 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 .east-heading{min-height:84px;position:relative;z-index:2;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #a491655e;background:linear-gradient(100deg,#182324,#101b1d 75%);box-shadow:0 2px 9px #0006}
 .east-heading h1{font-size:clamp(23px,6.3vw,31px);line-height:1.04;font-weight:500;letter-spacing:.01em;color:#f0dcad;margin:0 0 5px}
 #east-objective{margin:0;max-width:65ch;color:#f4ead7;font:14px/1.35 system-ui,sans-serif}
+#east-side{margin:4px 0 0;color:#d9c392;font:12px/1.3 system-ui,sans-serif}
 #east-view{min-height:0;position:relative;isolation:isolate;overflow:hidden;background:#131918}
 #east-scene,#east-places{position:absolute;inset:0;width:100%;height:100%}
 #east-scene{touch-action:none}
 #east-places{pointer-events:none}
 #east-places button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;color:#f9edc9;border:none;background:transparent;min-height:44px;min-width:44px;display:grid;place-items:end center;padding:0 0 7px;white-space:nowrap;filter:drop-shadow(0 1px 2px #15100b)}
 #east-places button span{padding:3px 6px;border-radius:4px;background:#17201fe8;border:1px solid #a58c62bd;max-width:136px;white-space:normal;text-align:center;line-height:1.18}
+#east-places button[data-side] span{border-style:dashed;color:#eed398}
 #east-places button::after{content:"";position:absolute;bottom:2px;width:5px;height:5px;transform:rotate(45deg);background:#d6bb84}
 #east-places button[hidden],#east-world [hidden]{display:none}
 #east-speech{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 14px);width:max-content;padding:8px 26px 8px 10px;border-radius:10px 11px 11px 2px;border:1px solid #d5bd85;background:#ede2c7;color:#251f1a;box-shadow:0 2px 14px #0009;pointer-events:none;font-size:15px;line-height:1.25}

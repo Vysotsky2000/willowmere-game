@@ -1,4 +1,4 @@
-"""Use the on-map people and both dialogue branches in a disposable East Village save."""
+"""Follow four witnesses through normal East Village touch routes, then meet Nera."""
 import os
 import runpy
 from functools import partial
@@ -16,55 +16,125 @@ def play(browser,base,w,h):
     with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,reduced_motion='reduce') as context:
         page=context.new_page()
         page.set_default_timeout(12000)
-        errors=[]
+        errors=[]; battles=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         hero=bell['old_save']()
         hero['story'].update(compassMemoryTaken=True,eastBakeryLit=True,eastBellHeard=True,
                              eastGrateRaised=True,eastGuardianDefeated=True,eastSunriseFreed=True)
-        for start, target in [({'room':'street','x':500,'y':205},'gate'),({'room':'street','x':490,'y':505},'nera')]:
-            hero['eastVillagePosition']=start
-            bell['seed'](page,hero)
-            page.goto(base+'/east-village/',wait_until='domcontentloaded')
-            bell['wait_room'](page,'street')
-            if target=='nera':
-                page.wait_for_function("performance.getEntriesByName(location.origin+'/east-village/art/nera-standing.svg').length>0")
-            page.locator(f'[data-place="{target}"]').tap()
-            line=page.locator('#east-line')
-            if target=='gate':
-                expect(line).to_contain_text('You brought light back')
-                bell['button'](page,'Ask about the woman').tap()
-                expect(line).to_contain_text('People are afraid')
-                continue
-            expect(line).to_contain_text('A Shade stole the light from my hair.')
-            expect(page.get_by_alt_text('Nera, with long pitch-black hair')).to_be_visible()
-            page.wait_for_function("document.querySelector('#east-memory')?.naturalWidth>0")
-            page.screenshot(path=shots/f'nera-intro-{w}.png')
-            bell['button'](page,'What did it take from others?').tap()
-            expect(line).to_contain_text('I was lucky.')
-            expect(bell['button'](page,'Do you mean Dolin?')).to_be_visible()
-            expect(bell['button'](page,'The singer who lost her voice?')).to_be_visible()
-            bell['button'](page,'Do you mean Dolin?' if w==393 else 'The singer who lost her voice?').tap()
-            expect(line).to_contain_text('people’s compassion')
-            bell['button'](page,'How?').tap()
-            expect(line).to_contain_text('You don’t need magic')
-            expect(line).to_contain_text('what fear can do')
-            page.screenshot(path=shots/f'nera-story-{w}.png')
-            current=bell['state'](page)
-            assert current['story']['eastSunriseFreed'] and current['story']['compassMemoryTaken']
-            assert current['inventory']==hero['inventory']
-            assert current['xp']==hero['xp']
-            assert current['gold']==hero['gold']
-            page.reload(wait_until='domcontentloaded')
-            bell['wait_room'](page,'street')
-            expect(page.locator('[data-place="nera"]')).to_be_visible()
-            page.locator('[data-place="nera"]').tap()
-            expect(line).to_contain_text('A Shade stole the light from my hair.')
+        hero['eastVillagePosition']={'room':'street','x':620,'y':514}
+        bell['seed'](page,hero)
+        bell['instrument_battles'](page)
+        page.goto(base+'/east-village/',wait_until='domcontentloaded')
+        bell['wait_room'](page,'street')
+        actor=page.locator('[data-place=nera]')
+        line=page.locator('#east-line')
+        side=page.get_by_label('Optional objective')
+        button=lambda name:bell['button'](page,name)
+        def walk(place,result):
+            if page.locator('#east-speech').is_visible():page.locator('#east-hush').tap()
+            bell['go'](page,place,battles,result)
+            print(f'{w}: reached {place}',flush=True)
+        def rumor():
+            button('Ask about the black-haired woman').tap()
+        def checkpoint(room):
+            page.reload(wait_until='domcontentloaded');bell['wait_room'](page,room)
+        def matters(s):
+            return {k:v for k,v in s['story'].items() if k not in ('eastStreetWins','eastVisited','eastNera','girlTrail')}
+        expect(actor).to_be_hidden()
+        assert page.evaluate("!performance.getEntriesByName(location.origin+'/east-village/art/nera-standing.svg').length")
+        expect(side).to_be_hidden()
+        bell['go'].__globals__['APPROACH'][('street','gate')]=[(590,491),(550,443),(524,372),(530,254),(531,187)]
+        walk('gate','speech')
+        expect(line).to_contain_text('You brought light back')
+        # The missing-girl storyline keeps its own action alongside these rumors.
+        expect(button('Ask about the girl')).to_be_visible()
+        rumor()
+        expect(line).to_contain_text('Ask Brina')
+        expect(button('I’ll confront her')).to_have_count(0)
+        expect(side).to_contain_text('Ask Brina')
+        expect(actor).to_be_hidden()
+
+        bell['go'].__globals__['APPROACH'][('street','bakery')]=[(527,316),(513,404),(464,461),(422,465),(387,435)]
+        walk('bakery','bakery')
+        bell['wait_room'](page,'bakery')
+        walk('brina','speech')
+        rumor()
+        expect(line).to_contain_text('The monsters turned her evil.')
+        assert bell['state'](page)['story']['eastNera']['heard']==1
+        checkpoint('bakery')
+        expect(side).to_contain_text('Ask Oren')
+        walk('brina','speech')
+        rumor()
+        assert bell['state'](page)['story']['eastNera']['heard']==1
+        page.locator('#east-leave').tap()
+        bell['wait_room'](page,'street')
+        bell['go'].__globals__['APPROACH'][('street','well')]=[(445,474),(520,495),(600,494),(690,465),(764,463)]
+        walk('well','well')
+        bell['wait_room'](page,'well')
+        walk('oren','speech')
+        rumor()
+        expect(line).to_contain_text('I saw it turn black')
+        assert bell['state'](page)['story']['eastNera']['heard']==3
+        page.locator('#east-leave').tap()
+        bell['wait_room'](page,'street')
+        bell['go'].__globals__['APPROACH'][('street','sella')]=[(705,479),(622,486),(534,494),(445,480),(352,496),(230,500),(151,459),(96,390),(80,320),(122,238)]
+        walk('sella','speech')
+        rumor()
+        expect(line).to_contain_text('I kept it barred.')
+        assert bell['state'](page)['story']['eastNera']['heard']==7
+        expect(actor).to_be_hidden()
+        assert page.evaluate("!performance.getEntriesByName(location.origin+'/east-village/art/nera-standing.svg').length")
+        expect(side).to_contain_text('Take the warnings to Edra')
+
+        bell['go'].__globals__['APPROACH'][('street','gate')]=[(95,322),(111,402),(167,458),(260,509),(351,486),(446,471),(494,447),(524,372),(530,254),(531,187)]
+        walk('gate','speech')
+        rumor()
+        expect(button('I’ll confront her')).to_be_visible()
+        expect(actor).to_be_hidden()
+        button('I’ll confront her').tap()
+        expect(line).to_contain_text('be ready to fight')
+        expect(side).to_contain_text('lane south of Oren’s well')
+        page.screenshot(path=shots/f'nera-assigned-{w}.png')
+        checkpoint('street')
+        expect(side).to_contain_text('Confront the woman')
+        assert 'met' not in bell['state'](page)['story']['eastNera']
+        bell['go'].__globals__['APPROACH'][('street','nera')]=[(526,330),(510,420),(524,475),(580,492),(621,512)]
+        walk('nera','speech')
+        expect(line).to_contain_text('drive me out, too?')
+        expect(page.get_by_alt_text('Nera, with long pitch-black hair')).to_have_count(0)
+        page.screenshot(path=shots/f'nera-shadow-{w}.png')
+        before=bell['state'](page)
+        button('Lift your torch').tap()
+        expect(line).to_contain_text('A Shade stole the light from my hair.')
+        expect(page.get_by_alt_text('Nera, with long pitch-black hair')).to_be_visible()
+        page.wait_for_function("document.querySelector('#east-memory')?.naturalWidth>0")
+        expect(side).to_be_hidden()
+        page.screenshot(path=shots/f'nera-reveal-{w}.png')
+        button('What did it take from others?').tap()
+        expect(line).to_contain_text('I was lucky.')
+        button('Do you mean Dolin?' if w==393 else 'The singer who lost her voice?').tap()
+        expect(line).to_contain_text('people’s compassion')
+        button('How?').tap()
+        expect(line).to_contain_text('what fear can do')
+        s=bell['state'](page)
+        assert s['story']['eastNera']['met'] and s['story']['eastNera']['heard']==7
+        assert matters(s)==matters(before)
+        for key in ('gold','silver','xp','inventory'):assert s.get(key)==before.get(key),(key,s,before)
+        checkpoint('street')
+        expect(side).to_be_hidden()
+        walk('nera','speech')
+        expect(line).to_contain_text('A Shade stole the light from my hair.')
         assert not errors, errors
-        print(f'PASS {w}: Edra’s rumor, actual woman, a dialogue branch and clean replay',flush=True)
+        print(f'PASS {w}: no early actor, three corroborating rumors, Edra, persistent approach, no-combat reveal, dialogue and replay',flush=True)
 
 if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),partial(bell['Quiet'],directory=str(ROOT))) as host,sync_playwright() as pw:
         Thread(target=host.serve_forever,daemon=True).start()
-        browser=pw.chromium.launch(executable_path=os.environ.get('WM_CHROME'),args=['--mute-audio'])
-        for w,h in ((393,852),(320,680)): play(browser,f'http://127.0.0.1:{host.server_port}',w,h)
+        options={'executable_path':os.environ.get('WM_CHROME'),'args':['--mute-audio']}
+        if os.environ.get('WM_NERA_BASE'):
+            options['proxy']={'server':os.environ['HTTPS_PROXY']}
+        browser=pw.chromium.launch(**options)
+        for w,h in ((393,852),(320,680)):
+            if os.environ.get('WM_NERA_SIZE',str(w))==str(w):
+                play(browser,os.environ.get('WM_NERA_BASE',f'http://127.0.0.1:{host.server_port}'),w,h)
         browser.close()

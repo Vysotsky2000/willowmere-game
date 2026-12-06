@@ -15,7 +15,7 @@
   const fallback = new Image(); fallback.src='/assets/hero-walk-painterly-v1.webp';
   const keys = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
   let chapter,room,layout,background,floor,targets=[],width=1000,height=667,route=[],destination=null;
-  let story={},focus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
+  let story={},focus=null,sideFocus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
   let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sunriseClock=-Infinity;
   const point = (x,y) => ({x:width*x/100,y:height*y/100});
@@ -58,6 +58,11 @@
     story={...latest};
     const clue=chapter.guidance(room);
     focus=clue.target;
+    const lead=chapter.side(room);
+    sideFocus=lead?.target||null;
+    const side=byId('east-side');side.hidden=!lead;
+    if(lead&&side.textContent!==lead.text)side.textContent=lead.text;
+    if(ready)syncActor();
     for(const [id,value] of [['east-purpose',clue.goal],['east-objective',clue.objective]]){
       const el=byId(id);if(el.textContent!==value)el.textContent=value;
     }
@@ -71,6 +76,11 @@
       if(target&&label(target.id))go(target,target.id);
     }
     resumePath=null;
+  }
+  function syncActor(){
+    const npc=layout?.npc;
+    if(!npc||(npc.id==='nera'&&!chapter.label('nera'))){actor=null;return;}
+    if(!actor)actor={...point(npc.x,npc.y),goal:point(npc.x,npc.y),distance:0,art:image(npc.id+'-standing')};
   }
   function moveToRoom(id,entry){
     if(!rooms[id] || (id==='depth'&&!chapter.read()?.story?.eastGrateRaised))return;
@@ -94,7 +104,7 @@
         const spot=typeof entry==='string'?targets.find(t=>t.id===entry):entry;
         const spawn=spot&&walkable(spot.x,spot.y)?spot:point(...layout.spawn);
         Object.assign(hero,{x:spawn.x,y:spawn.y,face:'up'});
-        actor=layout.npc?{...point(layout.npc.x,layout.npc.y),goal:point(layout.npc.x,layout.npc.y),distance:0,art:image(layout.npc.id+'-standing')}:null;
+        syncActor();
         ready=true;dirty=true;entryClock=performance.now();lastPlace=null;
         setupPlaces();resize();followCamera();persist();refresh();
       }
@@ -177,8 +187,10 @@
       if(t.id==='exit')caption=exits[room];
       if(t.id==='bucket'&&!story.eastBellHeard)caption='Well bucket';
       if(t.id==='sunrise'&&story.eastSunriseFreed)caption='Sounding plate';
+      if(t.id==='nera'&&story.eastNera?.met)caption='Nera';
       b.firstChild.textContent=caption;
       b.toggleAttribute('data-current',t.id===focus);
+      b.toggleAttribute('data-side',t.id===sideFocus);
       b.setAttribute('aria-label',t.label||names[t.id]||exits[room]);
     }
   }
@@ -256,7 +268,7 @@
       const moved=dist(hero,old);
       if(moved>0){
         dirty=true;
-        const openStreet=room==='street'&&speech.hidden&&targets.every(t=>dist(t,hero)>45);
+        const openStreet=room==='street'&&speech.hidden&&targets.every(t=>(t.id==='nera'&&!t.label)||dist(t,hero)>45);
         if(room==='street'&&chapter.streetWalk(dt,openStreet))return;
         if(openStreet){
           // A fight interrupts travel in the lane. Continue the walk to the
@@ -286,13 +298,14 @@
     for(const t of targets){
       if(actor && t.id===layout.npc.id){
         // Keep both the conversation and the touch target with the speaker.
-        t.anchor={x:actor.x,y:actor.y-5};
+        t.anchor={x:actor.x,y:actor.y-(room==='street'?35:5)};
         if(room!=='street'){t.x=actor.x;t.y=actor.y+29;}
       }
       const b=buttons.get(t.id),d=dist(t,hero),p=screen(t.anchor);
       if(t.label&&d<best){best=d;closest=t;}
       // Hidden places still remain discoverable by approaching their true door.
-      const canShow=visible&&t.label&&!(t.id==='nera'&&!speech.hidden&&speaker===actor)&&p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
+      const neraClose=t.id!=='nera'||(d<155&&(speech.hidden||speaker!==actor));
+      const canShow=visible&&t.label&&neraClose&&p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
       b.hidden=!canShow;
       if(canShow){
         const half=b.offsetWidth/2;
@@ -471,8 +484,13 @@
     const art=actor.art,h=layout.npc.height,w=h*art.naturalWidth/art.naturalHeight;
     const walking=dist(actor,actor.goal)>1;
     const rise=walking&&!reduced.matches?Math.abs(Math.sin(actor.distance*.09))*2:0;
+    const shadowed=layout.npc.id==='nera'&&!story.eastNera?.met;
+    if(shadowed&&dist(actor,hero)>160)return;
     window.WillowmereAppearance.floorContact(ctx,actor.x,actor.y,w*.36,.16,.28);
-    ctx.drawImage(art,actor.x-w/2,actor.y-h-rise,w,h);
+    if(shadowed){
+      ctx.save();ctx.filter='brightness(.27)';
+      ctx.drawImage(art,actor.x-w/2,actor.y-h-rise,w,h);ctx.restore();
+    }else ctx.drawImage(art,actor.x-w/2,actor.y-h-rise,w,h);
   }
   function paint(now){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#131918';ctx.fillRect(0,0,view.clientWidth,view.clientHeight);
