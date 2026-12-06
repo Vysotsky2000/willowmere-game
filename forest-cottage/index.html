@@ -285,7 +285,17 @@ function mirror(){const s=read();if(s.story.cottageComplete||s.story.cottageShad
    {label:journalRead?'Go to the clock':'Go to the journal',primary:true,act:()=>walkToObjective(target)},
    {label:'Step back'}],art.room,true);return;
  }
- if(!s.story.cottageMirrorHeard){s.story.cottageMirrorHeard=true;save(s);}
+ if(!s.story.cottageMirrorHeard){
+  s.story.cottageMirrorHeard=true;
+  if(!save(s)){
+   openDialog('A face in the dark glass','The shadow in the blue bell took my name.',[
+    {label:'Try saving the clue again',primary:true,act:mirror},{label:'Step away'}],null,true,'mirror',()=>{
+     const status=document.createElement('p');status.setAttribute('role','status');
+     status.textContent='Could not save the clue.';return status;
+    });
+   return;
+  }
+ }
  const go={label:'Go to the blue handbell',primary:true,act:()=>walkToObjective('handbell')};
  openDialog('A face in the dark glass','The shadow in the blue bell took my name.',[
   go,{label:'What is the missing note?',act:()=>openDialog('Ilya · The lost note','Not high. Not low. Listen to the blue handbell.',[go,{label:'Step away'}],null,true,'mirror')},
