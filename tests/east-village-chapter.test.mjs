@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import campaign from '../village-campaign.js';
+import memory from '../memory-trail.js';
 
 const source=readFileSync(new URL('../east-village/chapter.js',import.meta.url),'utf8');
 
-function hero(story){
-  const key='slot-1', slots=new Map([[key,JSON.stringify({story,silver:7,inventory:{sluiceSeal:true}})]]);
+function hero(story,checkpoint={}){
+  const key='slot-1', slots=new Map([[key,JSON.stringify({story,silver:7,inventory:{sluiceSeal:true},...checkpoint})]]);
   const controls={slot:key};
   const world={
     refresh(){},suspend(value){controls.paused=value;},
@@ -15,7 +16,7 @@ function hero(story){
   };
   const ctx=vm.createContext({
     localStorage:{getItem:k=>slots.get(k),setItem:(k,v)=>slots.set(k,v)},
-    WillowmereCampaign:campaign,WillowmereProfiles:{saveKey:()=>controls.slot},
+    WillowmereCampaign:campaign,WillowmereMemoryTrail:memory,WillowmereProfiles:{saveKey:()=>controls.slot},
     WillowmereEastCombat:{open:b=>{controls.battle=b;}},
     WillowmereCounterweight:{open:p=>{controls.puzzle=p;}},
     location:{search:''},addEventListener(){}
@@ -93,6 +94,58 @@ test('a stale profile cannot claim a fight or write a position',()=>{
   assert.equal(h.controls.battle.onWin({count:2}),false);
   assert.equal(c.remember('street',15,30),false);
   assert.deepEqual(h.read(),original);
+});
+test('a sparse dawn save can inspect and keep the three new clues in any witness order',()=>{
+  const h=hero({eastSunriseFreed:true,compassMemoryTaken:true,girlTrail:{alchemist:true,edra:true}});
+  const choices=()=>Object.fromEntries(h.controls.line.choices||[]);
+  for(const [id,room,place] of [['edra','street','gate'],['oren','well','oren'],['brina','bakery','brina']]){
+    let chapter=h.enter();
+    assert(chapter.setRoom(room));
+    const inspect=()=>{
+      assert(chapter.action(place));
+      choices()['Ask about the girl']();
+      assert.equal(h.controls.line.picture,'/investigation-art/'+id+'.svg');
+    };
+    inspect();
+    assert.equal(memory.evidenceFound(h.read(),id),false,'looking alone never collects');
+    chapter=h.enter();inspect();
+    const keep=choices()['Keep the clue'];
+    keep();keep();
+    assert(memory.evidenceFound(h.read(),id));
+    chapter=h.enter();inspect();
+    assert.equal(choices()['Keep the clue'],undefined);
+  }
+  assert(memory.readyForCure(h.read()));
+  assert.match(h.enter().objective('street'),/bring the clues to the Alchemist/);
+  assert.equal(h.read().story.eastNera,undefined);
+  assert.equal(h.read().story.eastGrateRaised,undefined);
+  assert.equal(h.read().story.eastGuardianDefeated,undefined);
+  assert.deepEqual(h.read().inventory,{sluiceSeal:true});
+  assert.equal(h.read().silver,7);
+});
+test('a returning cure bearer at an old underground checkpoint takes the marked well steps once',()=>{
+  const h=hero({eastSunriseFreed:true,compassMemoryTaken:true,girlTrail:{alchemist:true}},{
+    inventory:{girlRemedy:true},eastVillagePosition:{room:'depth',x:300,y:400}
+  });
+  let chapter=h.enter();
+  assert.equal(chapter.location().room,'well');
+  assert.equal(memory.descended(h.read()),false);
+  assert(chapter.setRoom('well'));
+  assert.equal(chapter.label('guardian'),null);
+  assert.equal(chapter.guidance('well').target,'down');
+  assert.equal(chapter.label('down'),'Take the cure down the well steps');
+  assert(chapter.setRoom('depth'));
+  chapter=h.enter();
+  assert.equal(chapter.location().room,'depth');
+  assert(memory.descended(h.read()));
+  assert.equal(chapter.guidance('depth').target,null);
+  assert(chapter.setRoom('well'));
+  assert.equal(chapter.label('down'),'Descend the well');
+  assert.equal(chapter.guidance('well').goal,'You carried the cure below.');
+  assert.equal(chapter.guidance('well').target,null);
+  const finished=h.read();
+  assert(chapter.setRoom('depth'));assert(chapter.setRoom('well'));
+  assert.deepEqual(h.read(),finished);
 });
 test('the darkness gives every chapter beat a purpose and the gate is never a prerequisite',()=>{
   const flags={sluiceWardenDefeated:true};
