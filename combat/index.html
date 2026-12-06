@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="./night-witness-slash.css?v=sixes1">
-<script src="./night-witness-slash.js?v=sixes1"></script>
+<link rel="stylesheet" href="./night-witness-slash.css?v=drift1">
+<script src="./night-witness-slash.js?v=drift1"></script>
 <meta name="theme-color" content="#16251f">
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
@@ -1468,11 +1468,13 @@ if(witness.id==='night-witness'&&window.WillowmereWitnessSlash){
  witness.answer=1;witness.badgeFact=null;witness.busy=false;M.animateBattle('idle');
  panel.innerHTML='<div class="question-label">'+M.esc(M.equippedWeaponName(M.s))+'</div>'+
   '<div class="question">Slice 3 multiples of 6</div>';
- M.clearWitnessSlash=api.mount({host:M.$('battle'),panel,board,finish:success=>{
+ M.clearWitnessSlash=api.mount({host:M.$('battle'),panel,board,nextBoard:previous=>{
+   const next=api.makeBoard(Math.random,previous);witness.witnessMultiples=next.cut;return next;
+ },finish:(success,reason)=>{
    if(M.battle!==witness||M.battleDone||witness.busy)return;
-   if(success)witness.badgeFact=[6,board.cut[0]/6];
+   if(success)witness.badgeFact=[6,witness.witnessMultiples[0]/6];
    const clear=M.clearWitnessSlash;
-   M.answerCombat(success?1:0,{witnessSlash:true});
+   M.answerCombat(success?1:0,{witnessSlash:true,witnessTimeout:reason==='timeout'});
    setTimeout(()=>clear?.(),300);
  }});
  witness.questionAt=performance.now();return;
@@ -1615,7 +1617,7 @@ if(interaction?.answerTap){
   equation.textContent=equation.textContent.replace('?',String(b.answer));
  }
 }
-M.fightMessage(interaction?.witnessSlash?"The blade slips past. The Witness strikes!":"Incorrect. "+b.enemy.name+" takes the opening!");
+M.fightMessage(interaction?.witnessTimeout?"Too slow. The Witness strikes!":interaction?.witnessSlash?"The blade slips past. The Witness strikes!":"Incorrect. "+b.enemy.name+" takes the opening!");
 M.enemyStrike();
 }
 };
@@ -1729,12 +1731,19 @@ var b=M.battle;if(!b||M.battleDone||b.incomingPending)return;
 var attacker=b.pack?ratPack.counter(b.pack):b.enemy;
 if(!attacker){M.combatQuestion();return;}
 b.incomingPending=true;
+const witnessHit=b.id==='night-witness';
 try{
-M.fightMessage(b.id==='briar-husk'?'The roots tighten!':b.id==='seedglass-spider'?'The web draws tight!':attacker.name+" counterattacks!");
+if(witnessHit)M.$('battle').classList.add('witness-threat');
+M.fightMessage(witnessHit?'Its mouth opens. The torch goes dark.':b.id==='briar-husk'?'The roots tighten!':b.id==='seedglass-spider'?'The web draws tight!':attacker.name+" counterattacks!");
 if(b.id==='rat-duke')M.dukeSpeak(b);
 if(b.id==='candlegrin')M.candleSpeak(b);
+if(witnessHit){
+ M.animateBattle('witness-windup');
+ await M.wait(540);
+ if(M.battle!==b||M.battleDone)return;
+}
 var attack=b.pack?(attacker.role==='sickly'?'venom':attacker.role==='lean'?'scratch':'bite'):null;
-var regularShield=b.pack?attack!=='scratch'&&window.WillowmereShields?.equipped(M.s):window.WillowmereShields?.take(b,M.s)===true;
+var regularShield=b.pack?attack!=='scratch'&&window.WillowmereShields?.equipped(M.s):((witnessHit&&window.WillowmereShields?.equipped(M.s))||window.WillowmereShields?.take(b,M.s)===true);
 var dodge=b.pack&&!regularShield,shield=null,missedEquation="";
 var bellShield=window.WillowmereLegacyEncounters?.applies(b.id,b.source,M.s.testKit)==='shield';
 if(regularShield||dodge){
@@ -1746,7 +1755,7 @@ if(regularShield||dodge){
    b.legacyUntimed=b.pack.untimed;
  }
  M.animateBattle(dodge?'dodge-ready':'shield-ready');
- M.fightMessage(dodge?'Dodge!':'Block!',950);
+ M.fightMessage(dodge?'Dodge!':witnessHit?'Raise your shield!':'Block!',950);
  if(regularShield)window.WillowmereShields.armSound();
  const gear=regularShield&&window.WillowmereInventory.itemById(window.WillowmereInventory.wornId(M.s,'shield'));
  const name=b.pack?(dodge?'Dodge':'Block')+' the '+(attack==='venom'?'venom bite':attack):gear.name+' · Block!';
@@ -1815,9 +1824,9 @@ else await M.wait(280);
 if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
 if(M.s.hp<=0){M.defeat();return;}
-if(shield===null&&!wardMessage)M.fightMessage("Stay focused. Choose the correct answer to attack.");
+if(shield===null&&!wardMessage)M.fightMessage(witnessHit?"The shadow pulls away. Cut again.":"Stay focused. Choose the correct answer to attack.");
 M.combatQuestion();
-}finally{b.incomingPending=false;b.shieldRaised=false;}
+}finally{if(witnessHit)M.$('battle').classList.remove('witness-threat');b.incomingPending=false;b.shieldRaised=false;}
 };
 M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
@@ -2306,7 +2315,17 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
   if(bellArt?.naturalWidth)draw(bellArt,[0,0,bellArt.naturalWidth,bellArt.naturalHeight],0,0,ew*1.18,dead?.17:1,false,dead?-.2:0);
  }
  else if(b.id==='night-witness'){
-  var witnessFace=B.images['night-witness'];if(witnessFace?.naturalWidth)draw(witnessFace,[0,0,witnessFace.naturalWidth,witnessFace.naturalHeight],0,0,ew*1.35,dead?.1:1,false,dead?-.24:0);
+  var witnessFace=B.images['night-witness'];if(witnessFace?.naturalWidth){
+   const rect=[0,0,witnessFace.naturalWidth,witnessFace.naturalHeight];
+   const calm=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+   const gathering=anim==='witness-windup',lunging=anim==='enemy-attack';
+   const surge=calm?0:gathering?ease(age/540)*.15:lunging?Math.sin(approach*Math.PI/2)*.28:0;
+   if(surge>0){
+    draw(witnessFace,rect,ew*surge*.82,0,ew*(1.35+surge*.6),.21,false,.05);
+    draw(witnessFace,rect,ew*surge*.39,-5,ew*(1.35+surge),.28,false,-.025);
+   }
+   draw(witnessFace,rect,0,0,ew*(1.35+surge),dead?.1:1,false,dead?-.24:lunging&&!calm?-.12*approach:0);
+  }
  }
  else if(b.id==='listener'){
   var stalker=B.images.listener;if(stalker?.naturalWidth)draw(stalker,[0,0,stalker.naturalWidth,stalker.naturalHeight],0,0,ew*1.23,dead?.19:1,false,dead?-.2:0);
