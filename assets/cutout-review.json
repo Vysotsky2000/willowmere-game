@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"assets/night-witness-apparition.svg","role":"cutout","kind":"character","usage":"The Night Witness close-up and combat sprite, with the original painted face feathered into the scene.","review":{"checkerboard":true,"noTerrain":true,"notes":"The silhouette contains only the original ghost. Its own alpha forms the feathering; no fog plate, backdrop, scenery or ground is embedded."}},
+    {"path":"tavern/hearty-soups.svg","role":"scene","usage":"Two fixed close-up food paintings for Mara’s counter.","reason":"Two separate soups against the tavern table, rendered only as cropped illustrations inside the counter, never as foreground sprites."},
     {"path":"investigation-art/proof.svg","role":"scene","usage":"Handwritten prescription discovered in the alchemist’s herb book.","reason":"Unfolded prescription, obscured patient line and a compass stamped into sealing wax."},
     {"path":"investigation-art/cure.svg","role":"scene","usage":"The alchemist’s late cure handoff and the quest item in the Pack.","reason":"Corked blue glass flask with a brass compass seal, on the workshop bench."},
     {"path":"investigation-art/brina.svg","role":"scene","usage":"Brina’s evidence from the bakery.","reason":"The stamped copper fox button where it landed in flour on her bread board."},
@@ -202,11 +204,11 @@
       "path": "village-2d/lane-woman.svg",
       "role": "cutout",
       "kind": "character",
-      "usage": "Isolated old woman walking toward the West Cottage side lane.",
-      "reason": "Only the hood, face, layered walking cloak, boots and carried stick are drawn. The game provides the ground and cottage independently.",
+      "usage": "Stooped witch on the shaded lane behind West Cottage.",
+      "reason": "Isolated painted kerchief, grey hair, shawl, skirt, boots and crooked walking stick. The game provides the ground and cottage independently.",
       "review": {
         "checkerboard": true, "noTerrain": true,
-        "notes": "Reviewed entire figure at 300 px and in the native 393 px portrait scene. No backdrop, floor, scene rectangle or ground shadow in this asset."
+        "notes": "Reviewed the source cutout on a checkerboard and the shaded walk at 393 and 320 px portrait widths. No backdrop, floor, scene rectangle or ground shadow in this asset."
       }
     },
     {
