@@ -7,6 +7,7 @@
   if(root)root.WillowmereInventory=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
+  const COLD_IRON_ID='cold-iron-sword';
   const STOCK=[
     {id:'wooden-shield',slot:'shield',name:'Wooden shield',cost:12,picture:'/assets/wooden-shield-v1.svg',detail:'Steady guard. You have 11 seconds to block.'},
     {id:'buckler',slot:'shield',name:'Buckler',cost:28,picture:'/assets/buckler.svg',detail:'7s guard. Block in 3s for a stronger strike.'},
@@ -28,6 +29,7 @@
     {id:'leather-cap',slot:'helm',name:'Stiff leather cap',cost:32,detail:'Worn but sturdy. +3% chance to guard after a correct answer.'},
     {id:'dented-helm',slot:'helm',name:'Dented iron helm',cost:85,detail:'One quarter-heart of protection for your head.'}
   ];
+  const HEIRLOOMS=[{id:COLD_IRON_ID,slot:'weapon',name:'Cold iron sword',cost:340,rank:2,damage:4,heirloom:true,picture:'/assets/dressing-room/iron-greatsword.svg',detail:'Torren’s only heirloom. Cold iron can strike the Night Witness.'}];
   // Finds belong to the same save-backed equipment catalogue, but are never
   // sold by Torren or accidentally granted to a newly created character.
   const FOUND_GEAR=[
@@ -94,7 +96,7 @@
     gardenSurveySketch:{name:'Alchemist’s garden survey sketch',symbol:'⌖',detail:'An old maintenance opening is marked beneath the stone border of Garrick’s riverbank garden.'},
     libraryRootMap:{name:'Root map',symbol:'♧',detail:'A delicate map found in the locked archive.'}
   };
-  const ITEMS=Object.fromEntries([...STOCK,...FOUND_GEAR].map(item=>[item.id,item]));
+  const ITEMS=Object.fromEntries([...STOCK,...FOUND_GEAR,...HEIRLOOMS].map(item=>[item.id,item]));
   function bounded(value,max){const n=Number(value);return Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;}
   function weaponMax(s){return Math.max(bounded(s.weapon,WEAPONS.length-1),bounded(s.weaponOwnedRank,WEAPONS.length-1));}
   function armourMax(s){return Math.max(bounded(s.armor,ARMOUR.length-1),bounded(s.armourOwnedRank,ARMOUR.length-1));}
@@ -126,11 +128,19 @@
   }
   // Possession alone never enables a block. Read both historical equipment
   // fields through the same ownership-checked rule used by Pack and Torren.
+  function canFightNightWitness(s){return wornId(s,'weapon')===COLD_IRON_ID;}
+  function buyColdIron(s){
+    const blade=itemById(COLD_IRON_ID),gold=Number(s?.gold);
+    if(!s?.story?.torrenColdIronAgreed||owns(s,COLD_IRON_ID)||!Number.isFinite(gold)||gold<blade.cost)return false;
+    s.gold=gold-blade.cost;
+    s.shopOwned={...s.shopOwned,[COLD_IRON_ID]:true};
+    return equip(s,COLD_IRON_ID);
+  }
   function hasEquippedShield(s){return wornId(s,'shield')!==null;}
   function ownedGear(s){
     const gear=[...WEAPONS.map((_,i)=>itemById('legacy-weapon-'+i)).filter(i=>owns(s,i.id)),
       ...ARMOUR.map((_,i)=>itemById('legacy-torso-'+i)).filter(i=>owns(s,i.id)),
-      ...STOCK.filter(i=>owns(s,i.id)),
+      ...[...STOCK,...HEIRLOOMS].filter(i=>owns(s,i.id)),
       ...FOUND_GEAR.filter(i=>owns(s,i.id))];
     return gear.map(item=>({...item,equipped:wornId(s,item.slot)===item.id}));
   }
@@ -211,5 +221,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,hasEquippedShield,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,HEIRLOOMS,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,canFightNightWitness,buyColdIron,COLD_IRON_ID,hasEquippedShield,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });

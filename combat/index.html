@@ -583,6 +583,11 @@ html.cottage-encounter .battle:not(.hidden){background-image:linear-gradient(180
 <style>
 #battle-poison:not([hidden]){display:flex;align-items:center;gap:8px;margin-top:3px;color:#e0eab9;font:700 13px/1.2 system-ui,sans-serif}
 #battle-poison [role=status]{padding:4px 7px;background:#1a2e24;border:1px solid #99ae78;border-radius:4px;white-space:nowrap}
+#battle:has([data-con-treatment]) #battle-poison button{display:none!important}
+#battle .hearty-save-note{margin:2px auto;color:#ffe7b0;font:650 12px/1.3 system-ui,sans-serif}
+#battle [data-con-treatment]{margin:4px auto;padding:5px 8px;max-width:320px;border:1px solid #85976c;border-radius:6px;background:#1a2921;color:#eff4d8;font:600 13px/1.3 system-ui,sans-serif}
+#battle [data-con-treatment] button{min-height:44px;margin-top:3px;padding:4px 10px;border:1px solid #abbb87;border-radius:5px;background:#263a2d;color:#fff4d8;font:inherit;touch-action:manipulation}
+#battle [data-con-treatment] button:disabled{opacity:.6}
 #battle-poison button:not([hidden]){min-height:44px;padding:4px 9px;border:1px solid #abbb87;border-radius:5px;background:#263a2d;color:#fff4d8;font:inherit;touch-action:manipulation}
 .battle:not(.is-rat-pack) #battle-poison{flex-wrap:wrap}
 .battle.is-rat-pack #battle-poison{position:absolute;top:100%;left:0}
@@ -811,11 +816,11 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 @media(max-width:350px){.overlay:has(.level-training){padding:8px}.dialog:has(.level-training){padding:11px;max-height:calc(100dvh - 24px)}.level-training .lt-choice{padding:6px 8px}.lt-choice em{grid-column:1/-1;text-align:left}.lt-choice span{grid-column:1/-1}.lt-choice strong{font-size:16px}.lt-skill .lt-choice span,.lt-skill .lt-choice em{grid-column:auto}.lt-skill .lt-choice em{text-align:right}}
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/combat/level-training.js"></script>
-<script src="/assets/willowmere-inventory.js?v=forest-recipes1"></script><script src="/assets/willowmere-inventory-ui.js?v=forest-recipes1" data-defer-pack-preview defer></script>
+<script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" data-defer-pack-preview defer></script>
 <script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
-<script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=forest-recipes1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=rat-packs-antidote1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
+<script src="/assets/hearty-meal.js?v=1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=venom-treatment1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=venom-treatment1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
 
@@ -1357,7 +1362,8 @@ if(status.hidden)return;
 const host=M.battle.pack ? M.$('rat-pack-hud') : M.$('battle-player-hp').parentElement;
 if(status.parentElement!==host)host.append(status);
 status.querySelector('[role=status]').textContent='Poisoned · '+turns+(turns===1?' turn':' turns');
-status.querySelector('button').hidden=!A.count(M.s,'antidote');
+const doses=A.count(M.s,'antidote'), use=status.querySelector('button');
+use.hidden=!doses;use.textContent='Drink Antidote ('+doses+')';
 };
 // Repeated encounters teach a recognizable table, without repeating one fact
 // or taking away authored formats such as the crow's missing bundles.
@@ -1651,7 +1657,7 @@ await M.enemyStrike();
 };
 M.incomingDamage=function(attack){return Math.max(1,attack-M.ARMOR[M.s.armor||0].guard-M.accessoryGuard(M.s));};
 const venomDC=11;
-async function showVenomSave(b,roll,bonus,success,warded=false){
+async function showVenomSave(b,roll,bonus,success,warded=false,mealBonus=0){
  const host=M.$('combat-question');
  const outcome=roll+(bonus<0?' − ':' + ')+Math.abs(bonus)+' CON = '+(roll+bonus)+' · '+(warded?'Bitterroot stopped the poison':success?'Resisted':'Poisoned');
  b.pack.message='Constitution save · Need '+venomDC;
@@ -1662,9 +1668,35 @@ async function showVenomSave(b,roll,bonus,success,warded=false){
  await new Promise(resolve=>{
   function showResult(){
    if(M.battle!==b||M.battleDone){resolve();return;}
-   host.innerHTML='<div data-con-result></div><div class="number-picks"><button type="button" data-con-continue>Fight on</button></div>';
+   const A=window.WillowmereAlchemy, turns=A?.poisonTurns(M.s)||0;
+   const doses=turns?A.count(M.s,'antidote'):0;
+   const left=mealBonus?window.WillowmereHeartyMeal?.remaining(M.s)||0:0;
+   const mealLine=mealBonus?'<p class="hearty-save-note" role="status">Hearty soup · +'+mealBonus+' to this save · '+left+' left.</p>':'';
+   const treatment=turns?'<section data-con-treatment aria-label="Poison treatment"><div data-poison-treatment-line role="status">'+
+     'Poisoned · '+turns+(turns===1?' turn':' turns')+' · Lose ¼ heart per turn.'+
+     (doses?'':' Ask the Alchemist for an Antidote.')+'</div>'+
+     (doses?'<button type="button" data-con-antidote>Drink Antidote ('+doses+')</button>':'')+'</section>':'';
+   host.innerHTML='<div data-con-result></div>'+mealLine+treatment+'<div class="number-picks"><button type="button" data-con-continue>Fight on</button></div>';
    if(!die)host.querySelector('[data-con-result]').textContent=outcome;
-   host.querySelector('[data-con-continue]').addEventListener('click',resolve,{once:true});
+   const onward=host.querySelector('[data-con-continue]');
+   onward.addEventListener('click',resolve,{once:true});
+   const drink=doses?host.querySelector('[data-con-antidote]'):null;
+   drink?.addEventListener('click',async()=>{
+     if(drink.disabled||M.battle!==b||M.battleDone)return;
+     drink.disabled=true;onward.disabled=true;
+     let ok=false;
+     try{ok=await window.WillowmereInventoryUI?.drinkAntidote(M.KEY);}
+     catch{/* A failed write never changes the displayed dose. */}
+     if(!onward.isConnected||M.battle!==b)return;
+     const line=host.querySelector('[data-poison-treatment-line]');
+     if(ok||!A.poisonTurns(M.s)){
+       line.textContent='Antidote used. Poison cleared.';
+       drink.remove();onward.disabled=false;onward.focus({preventScroll:true});
+       return;
+     }
+     line.textContent='Couldn’t save the cure. Try again.';
+     drink.disabled=false;onward.disabled=false;
+   });
   }
   if(die)die.present(host.querySelector('.wm-check-table'),
     {roll,skillBonus:bonus,total:roll+bonus,success},
@@ -1743,9 +1775,10 @@ if(window.WillowmereShields?.magic(b) && !M.s.testKit){
 }
 M.s.hp=Math.max(0,M.s.hp-damage);
 // Commit the bite and its one CON roll together, before waiting for animation.
-var conRoll,conBonus,resisted,venomWarded=false;
+var conRoll,conBonus,resisted,venomWarded=false,mealBonus=0;
 if(attack==='venom'){
- conRoll=M.dice(20);conBonus=M.mod('CON');resisted=conRoll+conBonus>=venomDC;
+ conRoll=M.dice(20);mealBonus=window.WillowmereHeartyMeal?.use(M.s)||0;
+ conBonus=M.mod('CON')+mealBonus;resisted=conRoll+conBonus>=venomDC;
  if(!resisted){venomWarded=!!window.WillowmereAlchemy?.guardVenom?.(M.s);if(!venomWarded)window.WillowmereAlchemy.poison(M.s);}
 }
 M.save();M.hud();M.battleHearts();
@@ -1757,7 +1790,7 @@ if(shield==='expired'||shield==='wrong'){
 }
 if(wardMessage)M.fightMessage(wardMessage,2400);
 M.popDamage(damage?"−"+M.frac(damage):"WARD","hero");
-if(attack==='venom')await showVenomSave(b,conRoll,conBonus,resisted,venomWarded);
+if(attack==='venom')await showVenomSave(b,conRoll,conBonus,resisted,venomWarded,mealBonus);
 else await M.wait(280);
 if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
@@ -1916,7 +1949,7 @@ if(healerSafe){
  try{history.replaceState({...history.state,aldenRescueFor:M.KEY},'', '?villageLevel=1');}catch(e){}
 }
 if(witness){
- M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-face-v1.webp" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
+ M.open('<div class="intro"><span class="badge">THE NIGHT WITNESS</span><h2>Everything goes dark.</h2><img class="reward-art reward-portrait" src="/assets/night-witness-apparition.svg" alt="The Night Witness" width="126" height="142"><p>Your blade slips through its shadow. It leans closer, and the world becomes silent.</p><div class="warning">The night took '+xpLoss+' XP. No gold was lost.</div><p>'+(healerSafe?'Alden’s voice reaches you through the darkness.':'You wake beside the ruined village altar.')+'</p></div>'+M.options([{text:healerSafe?'Wake at the healer’s house':'Wake at the altar',action:'end-battle'}]),false);
 }else if(healerSafe&&b.id==='rat-duke'&&b.source==='tavern'&&!M.s.story.tavernRatsCleared){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><figure class="duke-retreat"><img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="" width="76" height="76"><figcaption><strong>Duke Gnaw</strong>“Back to my pantry, if you dare!”</figcaption></figure><p>When you’re ready: Search the tavern’s pantry sacks.</p><div class="warning">−'+loss+' gold · XP safe · Health restored</div></div>'+M.options([{text:'Wake at the healer’s house',action:'end-battle'}]),false);
 }else if(healerSafe){
@@ -2115,7 +2148,7 @@ B.loadEnemy=function(battle){
   else image('moonshade','/assets/moon-shade-hollow-choir-v1.webp');
  }
  if(roam==='shadecat')image('shadecat','/healer/shadecat-v1.webp');
- if(roam==='night-witness')image('night-witness','/assets/night-witness-face-v1.webp');
+ if(roam==='night-witness')image('night-witness','/assets/night-witness-apparition.svg');
  if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');
  if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');
  if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');
@@ -2407,8 +2440,8 @@ if(healerAmbush&&villageEncounter&&(villageEncounter!==ambushCampaign.HEALER_AMB
  ambushCampaign.healerLock(M.s)!=='check'||ambushCampaign.healerLockProgress(M.s).ambush!=='pending')){
  location.replace('/village-2d/');return;
 }
-// A copied combat URL must not bypass the iron-sword gate in the overworld.
-if(villageEncounter==='night-witness'&&Number(M.s.weapon)<2){
+// A copied combat URL must not bypass the equipped cold-iron gate.
+if(villageEncounter==='night-witness'&&!window.WillowmereInventory?.canFightNightWitness(M.s)){
  try{sessionStorage.setItem('willowmere-altar-wake','1');}catch(e){}
  location.replace('/village-2d/');return;
 }

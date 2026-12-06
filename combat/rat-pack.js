@@ -22,12 +22,12 @@
       member('runner', 'Runner', 'lean', 'far', 3)
     ];
     if (size >= 3) {
-      const sickly = size === 3 && veteran && random() < .12;
+      const sickly = size === 3 && veteran && random() < .25;
       members.push(sickly ? member('lurker', 'Pale Fang', 'sickly', 'far', 3) :
         member('lurker', 'Lurker', 'lean', 'far', veteran ? 3 : 2));
     }
     if (size === 4) {
-      members.push(random() < .40 ? member('brute', 'Pale Fang', 'sickly', 'far', 4) :
+      members.push((veteran || random() < .40) ? member('brute', 'Pale Fang', 'sickly', 'far', 4) :
         member('brute', 'Brute', 'big', 'far', 5));
     }
     return {
