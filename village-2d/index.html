@@ -1055,6 +1055,7 @@
       if(action==='mill-listen')startMillCheck();
       if(action==='mill-encounter')showCandlegrinReveal(true);
       if(action==='forest-hollow-try'){attemptForestHollow();return;}
+      if(action==='forest-hollow-retry'){finishForestHollow();return;}
       if(action.startsWith('gather-counter-')){
         const item=action.slice('gather-counter-'.length),state=readProgress();
         const garden=item==='gardenVegetables',forestItems=['wildMint','chamomile','burdockRoot'];
@@ -1417,19 +1418,26 @@
             launchEncounter('veilmoth');
             return;
           }
-          const s=readProgress();
-          if(!s.story.forestHollowFound){
-            s.story.forestHollowFound=true;
-            s.inventory.mothglassCharm=true;
-            s.xp=Math.max(0,statNumber(s.xp))+8;
-            s.gold=Math.max(0,statNumber(s.gold))+5;
-            saveProgress(s);
-          }
-          questPanel('The Mothglass Charm',
-            'The numbers align. The stones answer with one soft chime, and the charm lifts free. Beneath it, someone scratched a warning: THE ROOTS REMEMBER EVERY DOOR. You gain 8 XP, 5 gold and the Mothglass Charm. It helps mask your footsteps while you hide beneath the forest canopy.',
-            '/assets/forest-listening-stones-v1.svg',
-            [{label:'Keep the charm',action:'close',primary:true}]);
+          finishForestHollow();
         }});
+    }
+    function finishForestHollow(){
+      const s=readProgress();
+      if(s.story.forestHollowFound){inspectForestHollow();return;}
+      s.story.forestHollowFound=true;
+      s.inventory.mothglassCharm=true;
+      s.xp=Math.max(0,statNumber(s.xp))+8;
+      s.gold=Math.max(0,statNumber(s.gold))+5;
+      if(!saveProgress(s)){
+        questPanel('The Listening Stones','The charm couldn’t save. Try again.',
+          '/assets/forest-listening-stones-v1.svg',
+          [{label:'Retry save',action:'forest-hollow-retry',primary:true},{label:'Back into the trees',action:'close'}]);
+        return;
+      }
+      questPanel('The Mothglass Charm',
+        'The numbers align. The stones answer with one soft chime, and the charm lifts free. Beneath it, someone scratched a warning: THE ROOTS REMEMBER EVERY DOOR. You gain 8 XP, 5 gold and the Mothglass Charm. It helps mask your footsteps while you hide beneath the forest canopy.',
+        '/assets/forest-listening-stones-v1.svg',
+        [{label:'Keep the charm',action:'close',primary:true}]);
     }
     function inspectForestCamp(){
       const s=readProgress();
