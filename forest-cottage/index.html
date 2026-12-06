@@ -315,7 +315,22 @@ function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('
  }
  if(s.story.cottageBellTuned){openDialog('The bell is awake','The air inside the bell takes the shape of a tall, hollow figure draped in cobwebs and rusted chimes. It points at your shadow.',[{label:'Confront the Bellwraith',primary:true,act:()=>battle()},{label:'I need a moment'}],art.wraith,true);return;}
  openDialog('The missing twelfth note','You listen to the clock and watch its pendulum. On each third swing, a symbol appears inside the bell’s crack. Perhaps you can decode the pattern.',
- [{label:'Restore the note · math & Spot',primary:true,act:()=>skill('bell',()=>{const z=read();z.story.cottageBellTuned=true;save(z);openDialog('Something hears you','You sound the missing note without touching the clapper. Every brass bell in the cottage trembles. From the blue crack unfolds the Bellwraith—the thing that swallowed Ilya’s name.',[{label:'Stand and fight',primary:true,act:battle},{label:'Retreat for now'}],art.wraith,true);})},{label:'Not yet'}],art.room);
+ [{label:'Restore the note · math & Spot',primary:true,act:()=>skill('bell',saveHandbellNote)},{label:'Not yet'}],art.room);
+}
+function saveHandbellNote(){
+ const z=read();z.story.cottageBellTuned=true;
+ if(!save(z)){
+  openDialog('The missing twelfth note','You found the note.',[
+   {label:'Try saving the note again',primary:true,act:saveHandbellNote},{label:'Step away'}
+  ],art.room,true,null,()=>{
+   const status=document.createElement('p');status.setAttribute('role','status');
+   status.textContent='Could not save the note.';return status;
+  });
+  return;
+ }
+ openDialog('Something hears you','You sound the missing note without touching the clapper. Every brass bell in the cottage trembles. From the blue crack unfolds the Bellwraith—the thing that swallowed Ilya’s name.',[
+  {label:'Stand and fight',primary:true,act:battle},{label:'Retreat for now'}
+ ],art.wraith,true);
 }
 function chair(){const s=read();openDialog('The empty rocking chair',s.story.cottageShadeDefeated?'The rocking chair has finally stopped. Someone has tucked a clean folded blanket over the back.':
  'The chair rocks once, although no one is sitting in it. Under the seat is a tiny carved wooden bird. A message on its wing reads: “Ilya, remember the sound of home.”',[{label:'Keep the memory'}],art.room);}
