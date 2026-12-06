@@ -303,6 +303,7 @@
     const art = $('detail'); art.hidden = !image;
     if (image){art.src = image; art.alt = title;}
     $('vial-chart').hidden = true; $('choices').replaceChildren();
+    $('repair-receipt').hidden=true;$('repair-receipt').replaceChildren();
     if (!panel.open) panel.showModal();
   }
   panel.querySelector('.dismiss').onclick=()=>panel.close();
@@ -318,12 +319,41 @@
     for (const [label,beat] of [
       ['Catch the spilled extract','catch2'], ['Brace the attic rack','attic'],
       ['Drain the cellar valve','cellar'], ['Fix the refuge winch','refuge']
-    ]) choice(label,()=>{panel.close(); puzzles.open(beat,{workshopHelp:true,onSuccess(){
-        if(!memory?.available(read(),'alchemist'))return true;
-        const ok=change(s=>{(s.story.girlTrail||={}).workshopHelp=true;return true;});
-        if(ok)note('He will talk about the girl now.');
-        return ok;
-      }});});
+    ]) choice(label+(window.WillowmereRepairPayoff.done(save,beat)?' · Practice':''),()=>{
+      panel.close();
+      let result=null,before=null,after=null,earnedTrust=false;
+      const rewards=window.WillowmereVictoryRewards;
+      puzzles.open(beat,{workshopHelp:true,resultText:window.WillowmereRepairPayoff.actions[beat].done,
+        commitRepair(){
+          return change(s=>{
+            before=rewards.snapshot(s);
+            result=window.WillowmereRepairPayoff.earn(s,beat);
+            if(!result)return false;
+            if(memory?.available(s,'alchemist')&&!memory.helped(s)){
+              (s.story.girlTrail||={}).workshopHelp=true;
+              earnedTrust=true;
+            }
+            after=rewards.snapshot(s);
+            return true;
+          });
+        },
+        onRepairSettled(){
+          if(!result||profiles.saveKey()!==key)return;
+          populate(result.done,result.earned?result.thanks:'Already repaired. No extra reward for practice.');
+          if(result.earned){
+            const receipt=$('repair-receipt');receipt.hidden=false;
+            receipt.innerHTML=rewards.panel(before,after);
+            receipt.querySelector('.vr-rewards').setAttribute('aria-label','Repair rewards');
+            const image=window.WillowmereAppearance.atlas(save,atlas);
+            const w=image?.naturalWidth/4,h=image?.naturalHeight/3;
+            rewards.animate(receipt,w&&h?{image,rect:[0,0,w,h]}:null);
+          }
+          choice('Back to the workshop',()=>{
+            panel.close();if(earnedTrust)note('He will talk about the girl now.');
+          });
+        }
+      });
+    });
   };
   const memory=window.WillowmereMemoryTrail, girlButton=$('ask-workshop-girl');
   const askable=()=>main&&!replayMode&&memory?.available(save,'alchemist')&&['done','sketch'].includes(progress.beat);
