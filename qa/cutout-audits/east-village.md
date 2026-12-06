@@ -44,3 +44,9 @@ These scene illustrations appear when the player inspects a witness's evidence. 
 - `investigation-art/brina.svg` shows the copper fox button from the bakery.
 - `investigation-art/oren.svg` shows the two different wrist straps and the claw cuts.
 - `investigation-art/edra.svg` shows Edra's lantern on the wet well steps.
+
+## Portrait battle paintings and three separate actors
+
+- `east-village/art/fight-lane.svg`, `east-village/art/fight-bakery.svg`, and `east-village/art/fight-cistern.svg` are fixed backgrounds. Road, flour-dusted floor, and slate platform belong to the background only.
+- `east-village/art/fight-oven-briar.svg` is the ember-ribbed low root beast. `east-village/art/fight-wellroot.svg` is the thin wet root stalker. `east-village/art/fight-bellbound.svg` is the broad underground guardian with a bronze bell. Their alpha silhouettes are independently isolated on a checkerboard, with clear air between limbs and detached specks removed. The shadows are separate stage effects; no terrain pixels are baked into the actors.
+- The hero uses the existing combat-painted idle, lunge, brace and down frames. Actor positions keep the same floor baseline when the math panel changes.
