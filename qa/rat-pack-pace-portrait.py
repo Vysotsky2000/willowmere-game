@@ -57,7 +57,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 q = page.locator('#combat-question .question')
                 expect(q).to_contain_text(operator)
                 a, b = map(int, re.findall(r'\d+', q.inner_text()))
-                value = a * b if operator == '×' else a + b
+                if operator == '−':
+                    assert 10 <= a <= 99 and 1 <= b <= a % 10, q.inner_text()
+                value = a * b if operator == '×' else a - b
                 page.locator(f'[data-combat-answer="{value}"]').tap()
 
             pace = page.locator('[data-rat-pace]')
@@ -67,6 +69,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             runner.tap()
             hint = page.locator('#rat-pack-hint')
             expect(hint).to_contain_text('stop Runner')
+            question = page.locator('#combat-question .question')
+            prompt = question.inner_text()
+            choices = page.locator('[data-combat-answer]').all_text_contents()
             pace.tap()
             expect(pace).to_have_text('Use timer')
             page.wait_for_timeout(6800)
@@ -75,7 +80,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             expect(pace).to_have_text('Use untimed')
             expect(hint).to_contain_text('stop Runner', timeout=1200)
             expect(page.locator('#rat-pack-cue')).to_have_attribute('data-timed', 'true')
-            answer('+')
+            expect(question).to_have_text(prompt)
+            assert page.locator('[data-combat-answer]').all_text_contents() == choices
+            answer('−')
             page.wait_for_function('MQ.battle.pack.round===3 || MQ.battleDone')
             assert page.evaluate("MQ.battle.pack.members[1].hp") == 1
             assert page.evaluate('MQ.s.hp') == 7
