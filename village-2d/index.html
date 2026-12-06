@@ -196,7 +196,7 @@
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/village-campaign.js?v=bell-well1"></script>
+<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=girl-trail1"></script><script src="/village-campaign.js?v=bell-well1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=catch-find1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -481,6 +481,11 @@
       document.body.classList.add('encountering');
       let foe=typeof forcedFoe==='string'?forcedFoe:trailSize>1?'rat':hunt?.foe||encounterFoe();
       const zone=forest.zoneAt(hero);
+      // One of the ordinary town-road fights carries the story. Do not steal
+      // a known enemy from a Hunt, a tracked pack, a forest or a door encounter.
+      const memory=window.WillowmereMemoryTrail;
+      const memoryToken=!forcedFoe&&!trailSize&&!hunt&&!zone&&!workshopPack&&
+        !campaignRoad&&!stableRoadFor&&memory?.eligible(readProgress())?Date.now().toString(36)+'-'+Math.random().toString(36).slice(2):'';
       const biome=zone&&(!forcedFoe||forcedFoe==='veilmoth'||forcedFoe==='briar-revenant')?'&villageBiome=forest&villageForestZone='+encodeURIComponent(zone.id):'';
       // The existing fullscreen battle shares its gold, XP, HP and inventory
       // save with the RPG; no duplicate combat engine or separate progression.
@@ -523,7 +528,15 @@
           toast('The battle didn’t open. You can keep walking.',4200);
         };
         encounterRecoveryTimer=setTimeout(recover,8000);
-        try{location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure);}
+        let roadSpell='';
+        if(memoryToken&&memory.eligible(readProgress())){
+          try{
+            sessionStorage.setItem(memory.ticketKey,JSON.stringify([saveKey,memoryToken]));
+            sessionStorage.removeItem('willowmere-first-battle-origin');
+            foe='moonshade';adventure='';roadSpell='&memoryRoad='+encodeURIComponent(memoryToken);
+          }catch{}
+        }
+        try{location.assign('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure+roadSpell);}
         catch(e){recover();}
       },320);
     }
@@ -2528,6 +2541,8 @@
         (active?'':'<p>'+mapQuestHint(state,active)+'</p>');
     }
     function memoryRecap(guide){
+      const trail=window.WillowmereMemoryTrail?.recall(readProgress());
+      if(trail)return '<details open class="story-memory"><summary>The girl in the memory</summary><p>'+escapeText(trail)+'</p></details>';
       return guide.sisterLead?'<details class="story-memory"><summary>Optional memory</summary><p>'+guide.sisterLead+'</p></details>':'';
     }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){

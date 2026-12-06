@@ -110,7 +110,7 @@
   replayButton.textContent = replayMode ? 'Exit replay' : parkedReplay ? 'Resume the chase' : 'Replay the chase';
   document.title = 'Willowmere · '+locationName;
   canvas.dataset.room = room;
-  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || bellCheck || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
+  function blocked(){return !!document.querySelector(".brew-book[open]") || panel.open || bellCheck || askedRoll || puzzles.active || reveal.active || !!document.querySelector('.wmi-veil:not([hidden])');}
   let musicScene='';
   function updateMusicScene(combat){
     const next=puzzles.active&&!combat?'puzzle':'alchemist-workshop';
@@ -312,14 +312,60 @@
   }
   glassButton.onclick = () => approach(door('glass',objects.glass));
   helpButton.onclick = () => {
-    if (replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued) return;
+    if (replayMode || !(progress.beat==='done'||askable()) || (!save.story?.alchemistSearch?.rescued&&!askable())) return;
     populate('Help the alchemist','Pick a repair or ask about his antidote.',objects.props?.find(p=>p.id==='alembic')?.art);
     choice('Antidote recipe',()=>{panel.close();approach({...objects.bench,type:'antidote'});});
     for (const [label,beat] of [
       ['Catch the spilled extract','catch2'], ['Brace the attic rack','attic'],
       ['Drain the cellar valve','cellar'], ['Fix the refuge winch','refuge']
-    ]) choice(label,()=>{panel.close(); puzzles.open(beat,{workshopHelp:true});});
+    ]) choice(label,()=>{panel.close(); puzzles.open(beat,{workshopHelp:true,onSuccess(){
+        if(!memory?.available(read(),'alchemist'))return true;
+        const ok=change(s=>{(s.story.girlTrail||={}).workshopHelp=true;return true;});
+        if(ok)note('He will talk about the girl now.');
+        return ok;
+      }});});
   };
+  const memory=window.WillowmereMemoryTrail, girlButton=$('ask-workshop-girl');
+  const askable=()=>main&&!replayMode&&memory?.available(save,'alchemist')&&['done','sketch'].includes(progress.beat);
+  let askedRoll=false;
+  function showConfession(){
+    populate('The alchemist',memory.route.alchemist,memory.picture);
+    choice('Where did she go?',()=>{
+      populate('The alchemist',memory.route.alchemistLead,memory.picture);
+      choice('Follow her trail',()=>panel.close());
+    });
+  }
+  function confess(){
+    if(!change(s=>memory.mark(s,'alchemist'))){
+      populate('The alchemist','That clue couldn’t save.',memory.picture);
+      choice('Try again',confess);return;
+    }
+    showConfession();
+  }
+  function askAboutGirl(){
+    if(!askable()||askedRoll)return;
+    const fresh=read();
+    if(memory.asked(fresh,'alchemist')){showConfession();return;}
+    if(memory.helped(fresh)){confess();return;}
+    populate('The alchemist','A girl? I don’t want to talk about her.',memory.picture);
+    choice('Please. I need to find her · Diplomacy',()=>{
+      panel.close();askedRoll=true;
+      const s=read(),bonus=(Number(s.skills?.Diplomacy)||0)+Math.floor(((Number(s.stats?.CHA)||10)-10)/2);
+      window.WillowmereSkillChallenge.openQuick({
+        title:'Ask about the girl',description:'Give him a reason to trust you.',
+        skillName:'Diplomacy',skillBonus:bonus,dc:11,labels:['He opens up','He isn’t ready'],
+        onComplete:r=>{
+          askedRoll=false;
+          if(r.success){confess();return;}
+          populate('The alchemist','Help me set the workshop right. Then I’ll tell you what I saw.',memory.picture);
+          choice('Help the alchemist',()=>helpButton.onclick());
+        },
+        onCancel:()=>{askedRoll=false;}
+      });
+    });
+    choice('Help him first',()=>helpButton.onclick());
+  }
+  girlButton.onclick=askAboutGirl;
   const alchemy = window.WillowmereAlchemy;
   const canBrew = () => main && !replayMode && alchemy.trusted(save);
   function openBrewing(recipe){
@@ -437,6 +483,7 @@
     const opening = main && ['glass','catch1'].includes(progress.beat);
     glassButton.hidden = busy || !opening;
     brewButton.hidden = busy || !canBrew();
+    girlButton.hidden=busy||!askable();
     helpButton.hidden = busy || !main || replayMode || progress.beat !== 'done' || !save.story?.alchemistSearch?.rescued;
     trail.hidden=!guide || opening;
     if (guide && !opening){

@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import trail from '../memory-trail.js';
+test('the first road spell is slot-bound and leaves a faceless memory, never a new item',()=>{
+  const s={story:{outfitterQuestComplete:true},inventory:{oldSword:true}};
+  assert(trail.eligible(s));
+  assert(trail.cast(s,'road-1'));
+  assert.equal(trail.cast(s,'road-2'),false);
+  assert.match(trail.recall(s),/not her face/);
+  assert.deepEqual(s.inventory,{oldSword:true});
+  assert.equal(trail.finish(s,'road-2'),false);
+  assert(trail.finish(s,'road-1'));
+  assert.equal(trail.finish(s,'road-1'),false);
+  assert.equal(trail.eligible(s),false);
+  const storage={getItem:k=>k===trail.ticketKey?'["slot1","road-1"]':null};
+  assert(trail.ticket(storage,'slot1','road-1'));
+  assert.equal(trail.ticket(storage,'slot2','road-1'),false);
+});
+test('existing memory saves pick up the route without replay; asked clues stay independent',()=>{
+  const s={story:{compassMemoryTaken:true,healerRescued:true,alchemistWorkshopComplete:true}};
+  assert.equal(trail.eligible(s),false);
+  assert(trail.mark(s,'alden'));
+  assert.match(trail.recall(s),/East Gate/);
+  assert.equal(trail.mark(s,'edra'),false);
+  assert.equal(trail.mark(s,'brina'),false);
+  s.story.eastBakeryLit=true;
+  assert(trail.mark(s,'brina'));
+  assert.match(trail.recall(s),/Get the dawn back/);
+  s.story.eastSunriseFreed=true;
+  assert(trail.mark(s,'edra'));
+  assert.match(trail.recall(s),/alchemist/);
+  assert(trail.mark(s,'alchemist'));
+  assert.match(trail.recall(s),/turned her away/);
+  assert.doesNotMatch(Object.values(trail.route).join(' '),/sister/i);
+});
+test('samples and workshop repairs are independent evidence of trust; test saves are excluded',()=>{
+  assert.equal(trail.helped({story:{alchemistErrand:1}}),false);
+  assert(trail.helped({story:{alchemistErrand:3}}));
+  assert(trail.helped({story:{girlTrail:{workshopHelp:true}}}));
+  assert.equal(trail.eligible({testKit:true,story:{outfitterQuestComplete:true}}),false);
+});

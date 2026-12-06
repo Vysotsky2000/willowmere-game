@@ -34,9 +34,10 @@
     if(ready&&dirty&&chapter.active()){chapter.remember(room,hero.x,hero.y);dirty=false;}
   }
   function hush(){speech.hidden=true;speaker=null;}
-  function speak(text,art){
+  function speak(text,art,ask){
     if(!text)return;
     line.textContent=text;memory.hidden=!art;
+    const request=byId('east-ask');request.hidden=!ask;request.onclick=ask||null;
     if(art){memory.src=art;memory.alt='Painted memory';}else memory.removeAttribute('src');
     speaker=actor&&['brina','oren','oven','bucket','weights'].includes(lastPlace)?actor:null;
     speech.hidden=false;positionSpeech();

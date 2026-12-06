@@ -405,7 +405,7 @@ def play(browser, base, width, height):
             wait_room(page, 'street')
             arrival = state(page)
             shot(page, 'district')
-            expect(page.locator('#east-purpose')).to_have_text('Find where the roots took the dawn.')
+            expect(page.locator('#east-purpose')).to_have_text('Bring back the dawn. Find the girl.' if width == 320 else 'Find where the roots took the dawn.')
             if os.getenv('WM_EAST_POLISH_GATE') == '1':
                 before_gate = state(page)
                 go(page, 'gate', battles, 'speech')
@@ -482,7 +482,7 @@ def play(browser, base, width, height):
             go(page, 'sunrise', battles, 'speech')
             keep_speech_clear(page)
             expect(page.locator('#east-objective')).to_contain_text('Third Arch')
-            expect(page.locator('#east-purpose')).to_contain_text('Dawn is back here')
+            expect(page.locator('#east-purpose')).to_contain_text('Find the girl from your memory' if width == 320 else 'Dawn is back here')
             shot(page, 'dawn-freed')
             finished = state(page)
             assert finished['story']['eastSunriseFreed'] and finished['inventory']['eastSoundingPlate']

@@ -59,6 +59,14 @@ html.encounter-route #world,html.village-level-route #world{display:none!importa
  }
 }
 .battle-math-hint{margin:0 0 8px;color:#e0c592;font:600 13px/1.4 system-ui,sans-serif;text-align:center}
+/* A readable, quiet in-fight memory. The painted face stays obscured even
+   on a stopped animation, and there is no timed dialogue. */
+.memory-road-card{padding:10px}
+.memory-road-card h2{padding:2px 6px 6px}
+.memory-road-film{position:relative;margin:0 0 7px;overflow:hidden;border:1px solid #8e754e;border-radius:6px;background:#282722}
+.memory-road-film img{display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain;background:#151e22}
+.memory-road-film figcaption{padding:8px 10px;color:#f7e9c9;font:600 16px/1.35 Georgia,serif}
+@media(prefers-reduced-motion:no-preference){.memory-road-film img{animation:memory-fade-in .65s ease-out both}@keyframes memory-fade-in{from{filter:brightness(.38) saturate(.55)}to{filter:none}}}
 html.encounter-route .top-actions,html.village-level-route .top-actions{display:none!important}
 html.encounter-route .bottom-controls,html.village-level-route .bottom-controls{display:none!important}
 html.encounter-route:not(.encounter-ready) body:after{
@@ -804,7 +812,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=mill-light1"></script><script src="/assets/willowmere-inventory-ui.js?v=rat-packs-antidote1" data-defer-pack-preview defer></script>
-<script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
+<script src="/memory-trail.js?v=girl-trail1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=rat-packs-antidote1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
 <script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=rat-packs-antidote1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=rat-packs-antidote1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
@@ -1217,8 +1225,9 @@ document.addEventListener('visibilitychange',function(){
  if(b?.pack&&!b.busy&&!M.battleDone)ratPack.visibility(b.pack,performance.now(),document.hidden);
 });
 M.animateBattle=function(state){if(M.battle){M.battle.anim=state;M.battle.animAt=typeof performance!=="undefined"?performance.now():0;if(M.battle.pack)syncRatView();}};
-M.startBattle=function(id,source,packSize){
+M.startBattle=function(id,source,packSize,memoryToken){
 var enemy=M.FOES[id];if(!enemy||M.battle||M.levelling)return;
+if(source==='memory-road')enemy={...enemy,name:'Memory Thief'};
 if(M.explore&&M.explore.releaseTouch)M.explore.releaseTouch();
 if(M.dismissToast)M.dismissToast();
 clearTimeout(M._battleMessageTimer);
@@ -1307,7 +1316,31 @@ if(M.battle.shelfShade&&M.s.story.cursedBookCleansed===true)M.fightMessage('“Y
 else M.fightMessage(M.battle.pack?"Tap a rat to aim.":enemy.name+" blocks your path.",950);
 M.clearDukeSpeech();if(id==='rat-duke')M.dukeSpeak(M.battle);if(id==='candlegrin')M.candleSpeak(M.battle);
 M.battleHearts();
-if(M.battle.hunt?.guided&&M.battle.hunt.id==='block'){
+if(source==='memory-road'){
+ const memory=window.WillowmereMemoryTrail,battle=M.battle;
+ battle.memoryToken=memoryToken;
+ function cast(){
+  if(M.battle!==battle||window.WillowmereProfiles.saveKey()!==M.KEY)return;
+  const old=M.s.story;
+  if(M.s.story.girlTrail?.roadSpell!==memoryToken){
+   M.s.story={...old,girlTrail:{...old.girlTrail}};
+   if(!memory.cast(M.s,memoryToken)||!M.save()){
+    M.s.story=old;
+    M.open('<h2>The shade is waiting</h2><p>The memory could not save.</p><button id="memory-road-cast">Try saving again</button>',false);
+    M.$('dialog').querySelector('#memory-road-cast').onclick=cast;
+    return;
+   }
+  }
+  M.open('<section class="vr-card memory-road-card" aria-label="The stolen memory"><h2>“I’ll take that.”</h2>'+
+   '<figure class="memory-road-film"><img alt="A girl accepts a compass. Light hides her face." src="'+memory.picture+
+   '"><figcaption>A girl. A compass. The shade stole her face from your memory.</figcaption></figure>'+
+   '<button type="button" class="option" id="memory-road-fight">Fight the shade</button></section>',false);
+  const next=M.$('dialog').querySelector('#memory-road-fight');
+  next.onclick=()=>{if(M.battle!==battle)return;M.close();M.combatQuestion();};
+  next.focus({preventScroll:true});
+ }
+ cast();
+}else if(M.battle.hunt?.guided&&M.battle.hunt.id==='block'){
  M.battle.busy=true;M.enemyStrike();
 }else M.combatQuestion();
 if(M.BattleArt&&M.BattleArt.resize)M.BattleArt.resize();
@@ -1732,6 +1765,7 @@ M.combatQuestion();
 };
 M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
+if(b.source==='memory-road'&&!window.WillowmereMemoryTrail.finish(M.s,b.memoryToken))return;
 var rewards=window.WillowmereVictoryRewards, priorStory={...M.s.story};
 var before={...rewards.snapshot(M.s),xp:b.startXP};
 M.clearDukeSpeech();
@@ -1818,6 +1852,7 @@ var sixWin=window.WillowmereSixWin;
 var realFight=firstBattleEligible||healerFoe||tavernFoe||libraryFoe||cottageFoe||b.source==='healer-ambush'||b.source==='garden';
 var streak=null,winTime=new Date();
 var resultClue=rewards.clue(priorStory,M.s,b,firstBattleLoot);
+if(b.source==='memory-road')resultClue=[window.WillowmereMemoryTrail.picture,'You still can’t see her face. Ask Alden or Torren about the girl.'];
 if(cat)resultClue=['/healer/moth-freed-portrait-v1.webp','Bramble is safe. Return to Mara.'];
 var title=tavernFoe==='tavern-rat-duke'?'Rat King defeated!':cat?'Bramble is found!':
  healerFoe==='shadecat'?'Moth is free!':'Well fought!';
@@ -1836,6 +1871,7 @@ function settle(){
   return;
  }
  if(b.source==='garden')try{sessionStorage.removeItem('willowmere-garden-fight');}catch{}
+ if(b.source==='memory-road')try{sessionStorage.removeItem(window.WillowmereMemoryTrail.ticketKey);}catch{}
  if(firstBattleEligible)try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
  if(encounterParams?.has('villageEncounter')){
   history.replaceState({...history.state,victoryFor:M.KEY,victorySource:b.source},'', '?villageLevel=1');
@@ -1862,6 +1898,7 @@ M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
 window.WillowmereClarity?.settle(M.s,b.clarityToken);
 M.battleDone=true;window.WillowmereBattleMusic?.stop();M.animateBattle("defeat");
+if(b.source==='memory-road')window.WillowmereMemoryTrail.finish(M.s,b.memoryToken);
 var witness=b.id==='night-witness';
 var loss=witness?0:Math.min(M.s.gold,M.dice(2)),underpowered=!M.s.testKit&&(window.WillowmereInventory?.weaponDamage?.(M.s)??M.WEAPONS[M.s.weapon].damage)<=b.enemy.armor;
 var xpLoss=witness?Math.min(2,Math.max(0,Math.floor(Number(M.s.xp)||0))):0;
@@ -2338,6 +2375,11 @@ if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.ca
 // system. Use its same character save, rewards, learning XP and defeat rules,
 // then return to the walkable map without resetting the overworld position.
 var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
+const roadMemory=entryParams.get('memoryRoad'),memoryTrail=window.WillowmereMemoryTrail;
+if(roadMemory&&(villageEncounter!=='moonshade'||!memoryTrail?.ticket(sessionStorage,M.KEY,roadMemory)||
+ !(memoryTrail.eligible(M.s)||M.s.story.girlTrail?.roadSpell===roadMemory))){
+ location.replace('/village-2d/');return;
+}
 if(gardenFoe){
  let ticket;try{ticket=JSON.parse(sessionStorage.getItem('willowmere-garden-fight'));}catch{}
  if(!ticket||ticket.key!==M.KEY||ticket.id!==villageEncounter||ticket.nonce!==entryParams.get('gardenFight')||!window.WillowmereCampaign.canEnter(M.s,'gardenRoots')){location.replace('/village-2d/');return;}
@@ -2482,9 +2524,10 @@ if(villageEncounter){
   document.documentElement.classList.add('encounter-ready');
  }else {
   var fromHealer=false,fromTavern=false,fromLibrary=false,fromCottage=false;try{fromHealer=sessionStorage.getItem('willowmere-healer-combat')==='1';fromTavern=sessionStorage.getItem('willowmere-tavern-combat')==='1';fromLibrary=sessionStorage.getItem('willowmere-library-combat')==='1';fromCottage=sessionStorage.getItem('willowmere-cottage-combat')==='1';}catch(e){}
-  var source=healerAmbush?'healer-ambush':gardenFoe?'garden':entryParams.has('adventure')?'roam':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam';
+  var source=healerAmbush?'healer-ambush':roadMemory?'memory-road':gardenFoe?'garden':entryParams.has('adventure')?'roam':fromHealer?'healer':fromTavern?'tavern':fromLibrary?'library':fromCottage?'cottage':'roam';
   var begin=function(){
-   M.startBattle(villageEncounter,source,packSize);
+   if(roadMemory)M.startBattle(villageEncounter,source,packSize,roadMemory);
+   else M.startBattle(villageEncounter,source,packSize);
    document.documentElement.classList.add('encounter-ready');
   };
   const clarity=window.WillowmereClarity;

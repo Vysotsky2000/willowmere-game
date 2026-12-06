@@ -16,7 +16,8 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 #east-places button::after{content:"";position:absolute;bottom:2px;width:5px;height:5px;transform:rotate(45deg);background:#d6bb84}
 #east-places button[hidden],#east-world [hidden]{display:none}
 #east-speech{position:absolute;z-index:3;display:flex;align-items:center;gap:8px;max-width:calc(100% - 14px);width:max-content;padding:8px 26px 8px 10px;border-radius:10px 11px 11px 2px;border:1px solid #d5bd85;background:#ede2c7;color:#251f1a;box-shadow:0 2px 14px #0009;pointer-events:none;font-size:15px;line-height:1.25}
-#east-line{max-width:200px}
+#east-line{display:block;max-width:200px}
+#east-ask{display:block;pointer-events:auto;font:650 12px/1.2 system-ui,sans-serif;cursor:pointer;min-height:36px;margin-top:3px;padding:4px 8px;border:1px solid #916f3f;background:#f8eaca;color:#302217;border-radius:4px}
 #east-memory{width:63px;height:72px;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1px #776646}
 #east-hush{position:absolute;right:0;top:0;width:31px;height:34px;background:transparent;border:0;color:#453f35;pointer-events:auto;font-size:18px}
 #east-retry{position:absolute;top:45%;left:50%;transform:translateX(-50%);background:#1d2c2d;color:#f1ddac;border:1px solid #c0a472;border-radius:8px;padding:12px}

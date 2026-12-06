@@ -5,7 +5,7 @@
   const art=name=>'/east-village/art/'+name+'.svg';
 
   function bind(world){
-    const profiles=root.WillowmereProfiles, campaign=root.WillowmereCampaign;
+    const profiles=root.WillowmereProfiles, campaign=root.WillowmereCampaign, memory=root.WillowmereMemoryTrail;
     const key=profiles.saveKey();
     let save, bellAudio, nextBell=0, busy=false, distance=0, nextEncounter=235;
     function reload(){
@@ -45,11 +45,13 @@
     // These are derived clues: visiting Edra/Sella never changes quest progress.
     function guidance(room){
       const s=save.story||{};
-      const goal=s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
+      const goal=memory?.active(save)?(s.eastSunriseFreed?'Find the girl from your memory.':'Bring back the dawn. Find the girl.'):s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
       function step(target,objective){return {goal,target,objective};}
       function toward(destination,target,objective,outside){
         return room===destination?step(target,objective):room==='street'?step(destination,outside):step('exit',outside);
       }
+      if(s.eastSunriseFreed&&memory?.active(save)&&!memory.asked(save,'edra')&&room!=='depth')
+        return step(room==='street'?'gate':'exit','Ask Edra about the girl at the East Gate.');
       if(s.eastSunriseFreed)return room==='depth'
         ?step(null,'Your bronze plate marks the Third Arch below.')
         :step(null,'Lead for later: the Third Arch on your bronze plate.');
@@ -172,6 +174,20 @@
         }
       }catch{/* The ripple and spoken clue also carry the bell beat. */}
     }
+    function askGirl(id){
+      reload();
+      if(!active()||!memory?.active(save))return;
+      if(!memory.available(save,id)){
+        world.speak(memory.blocked[id],art(id));
+        return;
+      }
+      if(!memory.asked(save,id)&&!write(f=>memory.mark(f,id)))return;
+      world.refresh();
+      world.speak(memory.route[id],memory.picture);
+    }
+    function offer(id){
+      return memory?.active(save)?()=>askGirl(id):null;
+    }
     function action(id){
       reload();
       if(!active()||busy||!label(id))return false;
@@ -179,14 +195,14 @@
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
-          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'The flame burns, but that root drinks all its light.',art(s.eastBakeryLit?'oren':'brina'));
+          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'The flame burns, but that root drinks all its light.',art(s.eastBakeryLit?'oren':'brina'),offer('brina'));
           break;
         case 'oven':
           if(!s.eastBakeryLit)return fight('oven');
           world.speak('The root is gone. The oven casts your shadow again.',art('brina'));
           break;
         case 'oren':
-          world.speak(s.eastGrateRaised?'See the gold on the steps? The roots run deeper.':s.eastBellHeard?'That bell is below us. Use the counterweights to lift the grate.':s.eastBakeryLit?'The root went down the shaft. Pull up the bucket.':'Brina’s oven is burning. Why is her window black?',art('oren'));
+          world.speak(s.eastGrateRaised?'See the gold on the steps? The roots run deeper.':s.eastBellHeard?'That bell is below us. Use the counterweights to lift the grate.':s.eastBakeryLit?'The root went down the shaft. Pull up the bucket.':'Brina’s oven is burning. Why is her window black?',art('oren'),offer('oren'));
           break;
         case 'bucket':
           if(!s.eastBellHeard&&!write(f=>{f.story.eastBellHeard=true;}))return false;
@@ -210,9 +226,9 @@
           break;
         case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',art('sella'));break;
         case 'gate':
-          world.speak(s.eastSunriseFreed?'You brought light back to our street. Follow the rest below, not through this gate.':
+          world.speak(s.eastSunriseFreed?'You brought light back to our street. The rest of the light runs under the gate.':
             s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':
-            'I shut the gate when the lights died. Look at Brina’s window: her oven’s still burning.',art('edra'));
+            'I shut the gate when the lights died. Look at Brina’s window: her oven’s still burning.',art('edra'),offer('edra'));
           break;
         default:return false;
       }

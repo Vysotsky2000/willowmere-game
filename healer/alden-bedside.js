@@ -47,8 +47,18 @@
       const delivery = supper().map(choice => ({...choice, act() { close(); choice.act(); }}));
       show({...topics.bed, text: 'Warm your hands. What are you trying to do?'}, [
         nextQuestion(), {label: 'Ask about the village', act: questions},
+        ...(window.WillowmereMemoryTrail?.available(read(),'alden')?[{label:window.WillowmereMemoryTrail.question,act:askAboutGirl}]:[]),
         {label: 'Let me rest', act() { close(); heal(); }}, ...delivery, goodbye
       ]);
+    }
+    function askAboutGirl() {
+      const current=read(),trail=window.WillowmereMemoryTrail;
+      if(!trail.available(current,'alden'))return;
+      const fresh={...current,story:{...current.story,girlTrail:{...current.story.girlTrail}}};
+      if(!sameProfile()||(!trail.asked(fresh,'alden')&&(!trail.mark(fresh,'alden')||!save(fresh)))){
+        show({...topics.bed,text:'Couldn’t save that clue.'},[{label:'Try again',act:askAboutGirl},goodbye]);return;
+      }
+      show({text:trail.route.alden,art:trail.picture,alt:'A girl holding a compass, her face lost in light.'},[{label:'Back',act:hub},goodbye]);
     }
     function directions(rescued = false) {
       const goal = objective(read());

@@ -122,5 +122,5 @@ test('the darkness gives every chapter beat a purpose and the gate is never a pr
   }
   const done=hero({...flags,eastSunriseFreed:true});
   assert(done.enter().action('gate'));
-  assert.match(done.controls.line.text,/Follow the rest below, not through this gate/);
+  assert.match(done.controls.line.text,/The rest of the light runs under the gate/);
 });
