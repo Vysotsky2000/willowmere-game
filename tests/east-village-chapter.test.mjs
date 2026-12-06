@@ -94,3 +94,33 @@ test('a stale profile cannot claim a fight or write a position',()=>{
   assert.equal(c.remember('street',15,30),false);
   assert.deepEqual(h.read(),original);
 });
+test('the darkness gives every chapter beat a purpose and the gate is never a prerequisite',()=>{
+  const flags={sluiceWardenDefeated:true};
+  const h=hero(flags), c=h.enter();
+  c.setRoom('street');
+  assert.match(c.guidance('street').goal,/roots took the dawn/);
+  assert.equal(c.guidance('street').target,'bakery');
+  const before=h.read();
+  assert(c.action('gate'));
+  assert.match(h.controls.line.text,/I shut the gate.*Brina’s window/);
+  assert.deepEqual(h.read(),before);
+  for(const [stage,room,target,clue] of [
+    [{eastBrinaHeard:true},'well','exit',/Brina’s bakery/],
+    [{eastBakeryLit:true},'street','well',/oven root/],
+    [{eastBakeryLit:true},'well','bucket',/trace the root/],
+    [{eastBellHeard:true},'well','weights',/lift the grate/],
+    [{eastGrateRaised:true},'well','down',/roots lead down/],
+    [{eastGrateRaised:true},'depth','guardian',/guard the light/],
+    [{eastGrateRaised:true,eastGuardianDefeated:true},'depth','sunrise',/sunrise/],
+    [{eastGrateRaised:true,eastGuardianDefeated:true},'street','well',/well house/],
+    [{eastSunriseFreed:true},'street',null,/Third Arch/]
+  ]){
+    const g=hero({...flags,...stage}).enter().guidance(room);
+    assert.equal(g.target,target);
+    assert.match(g.objective,clue);
+    assert.match(g.goal,stage.eastSunriseFreed?/Dawn is back/:/roots took the dawn/);
+  }
+  const done=hero({...flags,eastSunriseFreed:true});
+  assert(done.enter().action('gate'));
+  assert.match(done.controls.line.text,/Follow the rest below, not through this gate/);
+});

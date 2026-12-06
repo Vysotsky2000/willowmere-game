@@ -41,6 +41,27 @@
         s.eastVillagePosition={room,x:Math.round(x),y:Math.round(y)};
       });
     }
+    // One chapter-long reason, with a room-specific action that works after reload.
+    // These are derived clues: visiting Edra/Sella never changes quest progress.
+    function guidance(room){
+      const s=save.story||{};
+      const goal=s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
+      function step(target,objective){return {goal,target,objective};}
+      function toward(destination,target,objective,outside){
+        return room===destination?step(target,objective):room==='street'?step(destination,outside):step('exit',outside);
+      }
+      if(s.eastSunriseFreed)return room==='depth'
+        ?step(null,'Your bronze plate marks the Third Arch below.')
+        :step(null,'Lead for later: the Third Arch on your bronze plate.');
+      if(s.eastGuardianDefeated&&room==='depth')return step('sunrise','Free the sunrise caught in the roots.');
+      if(s.eastGrateRaised)return room==='depth'
+        ?step('guardian','Break through the roots that guard the light.')
+        :toward('well','down','Take the well steps. The roots lead down.','Go to Oren’s well house and take the steps.');
+      if(s.eastBellHeard)return toward('well','weights','Use the counterweights to lift the grate.','Go to the counterweights in Oren’s well house.');
+      if(s.eastBakeryLit)return toward('well','bucket','Raise the bucket to trace the root.','Follow the oven root to Oren’s well house.');
+      if(s.eastBrinaHeard)return toward('bakery','oven','Smother the Oven Briar before it drinks the light.','Return to Brina’s bakery and stop the Oven Briar.');
+      return toward('bakery','brina','Ask Brina why her flame casts no light.','Start at Brina’s bakery. Its window went dark.');
+    }
     function label(id){
       const s=save.story||{};
       switch(id){
@@ -100,8 +121,8 @@
           closed=true;
           pause(false);
           if(!receipt)return;
-          if(kind==='oven')world.speak('Follow that root to Oren’s well.',art('oren'));
-          if(kind==='guardian')world.speak('A piece of sunrise is caught in the roots.',art('underwell'));
+          if(kind==='oven')world.speak('My light’s back! That root runs to Oren’s well.',art('oren'));
+          if(kind==='guardian')world.speak('The roots can’t hold it now. Free that piece of sunrise.',art('underwell'));
         }
       });
       return true;
@@ -124,7 +145,7 @@
         },
         onClose(){
           pause(false);
-          if(save.story.eastGrateRaised)world.speak('The open grate lets a stripe of gold onto the stairs.');
+          if(save.story.eastGrateRaised)world.speak('That’s daylight under the grate. Take the steps.');
         }
       });
     }
@@ -158,19 +179,19 @@
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
-          world.speak(s.eastBakeryLit?'Look by Oren’s well. I saw the root go under his door.':'The flame is still there. Where did its light go?',art(s.eastBakeryLit?'oren':'brina'));
+          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'The flame burns, but that root drinks all its light.',art(s.eastBakeryLit?'oren':'brina'));
           break;
         case 'oven':
           if(!s.eastBakeryLit)return fight('oven');
-          world.speak('The oven casts your shadow clear across the tiles.',art('brina'));
+          world.speak('The root is gone. The oven casts your shadow again.',art('brina'));
           break;
         case 'oren':
-          world.speak(s.eastGrateRaised?'Those steps were under water yesterday.':s.eastBellHeard?'The weights to the right of the well lift the grate.':s.eastBakeryLit?'Pull up the bucket. Tell me what you hear.':'Brina sent up smoke at dawn. Her window stayed black.',art('oren'));
+          world.speak(s.eastGrateRaised?'See the gold on the steps? The roots run deeper.':s.eastBellHeard?'That bell is below us. Use the counterweights to lift the grate.':s.eastBakeryLit?'The root went down the shaft. Pull up the bucket.':'Brina’s oven is burning. Why is her window black?',art('oren'));
           break;
         case 'bucket':
           if(!s.eastBellHeard&&!write(f=>{f.story.eastBellHeard=true;}))return false;
           soundWellBell();
-          world.speak('The bucket is dry. Far below, a bell rings once.',art('oren'));
+          world.speak('No water. A bell rings below the grate. The roots lead down.',art('oren'));
           break;
         case 'weights':liftGrate();break;
         case 'guardian':return fight('guardian');
@@ -181,14 +202,18 @@
               f.story.eastSunriseFreed=true;
               (f.inventory||={}).eastSoundingPlate=true;
             }))return false;
-            world.speak('Dawn touches the stone. One thin root still carries gold down.',art('underwell'));
+            world.speak('Dawn reaches the stone. One root still pulls the light deeper.',art('underwell'));
           }else world.speak('Three cuts in bronze: “Lower Cistern · Third Arch.”',art('underwell'));
           break;
         case 'echo':
           world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
           break;
-        case 'sella':world.speak('My bells hang still when the one below rings.',art('sella'));break;
-        case 'gate':world.speak('Edra has barred the gate. The roots pass beneath it.',art('edra'));break;
+        case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',art('sella'));break;
+        case 'gate':
+          world.speak(s.eastSunriseFreed?'You brought light back to our street. Follow the rest below, not through this gate.':
+            s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':
+            'I shut the gate when the lights died. Look at Brina’s window: her oven’s still burning.',art('edra'));
+          break;
         default:return false;
       }
       world.refresh();
@@ -212,7 +237,7 @@
     });
     root.addEventListener('pagehide',()=>{if(bellAudio){bellAudio.close().catch(()=>{});bellAudio=null;nextBell=0;}});
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
-    return {read:()=>save,objective:room=>campaign.eastObjective(save,room),action,step,location,remember,active,label,setRoom};
+    return {read:()=>save,objective:room=>guidance(room).objective,guidance,action,step,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);

@@ -2,6 +2,7 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const scene = byId('east-scene'), ctx = scene.getContext('2d',{alpha:false});
+  const shade = document.createElement('canvas'), shadeCtx = shade.getContext('2d');
   const view = byId('east-view'), places = byId('east-places'), interact = byId('east-interact');
   const speech = byId('east-speech'), line = byId('east-line'), memory = byId('east-memory');
   const {rooms,names,exits} = window.WillowmereEastLayout;
@@ -14,7 +15,7 @@
   const fallback = new Image(); fallback.src='/assets/hero-walk-painterly-v1.webp';
   const keys = {ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
   let chapter,room,layout,background,floor,targets=[],width=1000,height=667,route=[],destination=null;
-  let story={},near=null,actor=null,speaker=null,last=0,dirty=false;
+  let story={},focus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
   let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sunriseClock=-Infinity;
   const point = (x,y) => ({x:width*x/100,y:height*y/100});
@@ -47,7 +48,11 @@
     if(ready&&room==='well'&&latest.eastGrateRaised&&!story.eastGrateRaised)grateClock=performance.now();
     if(ready&&room==='depth'&&latest.eastSunriseFreed&&!story.eastSunriseFreed)sunriseClock=performance.now();
     story={...latest};
-    byId('east-objective').textContent=chapter.objective(room)||'';
+    const clue=chapter.guidance(room);
+    focus=clue.target;
+    for(const [id,value] of [['east-purpose',clue.goal],['east-objective',clue.objective]]){
+      const el=byId(id);if(el.textContent!==value)el.textContent=value;
+    }
     if(ready) updateTargets();
   }
   function suspend(value){
@@ -165,6 +170,7 @@
       if(t.id==='bucket'&&!story.eastBellHeard)caption='Well bucket';
       if(t.id==='sunrise'&&story.eastSunriseFreed)caption='Sounding plate';
       b.firstChild.textContent=caption;
+      b.toggleAttribute('data-current',t.id===focus);
       b.setAttribute('aria-label',t.label||names[t.id]||exits[room]);
     }
   }
@@ -203,6 +209,7 @@
     const dpr=Math.min(devicePixelRatio||1,1.65),w=view.clientWidth,h=view.clientHeight;
     const wPx=Math.round(w*dpr),hPx=Math.round(h*dpr);
     if(scene.width!==wPx||scene.height!==hPx){scene.width=wPx;scene.height=hPx;}
+    if(shade.width!==wPx||shade.height!==hPx){shade.width=wPx;shade.height=hPx;}
     return dpr;
   }
   let dpr=1;
@@ -359,6 +366,49 @@
       glow(start.x,start.y,115*(1-progress)+22,'255,202,105',.76*(1-progress));
     }
   }
+  // Mask only the painted world, never the controls or world labels. Draw at
+  // viewport size, then recover the existing painted colors around real lights.
+  function nightLight(now,h,side){
+    const c=shadeCtx, s=camera.scale*dpr;
+    c.setTransform(1,0,0,1,0,0);
+    c.globalCompositeOperation='source-over';c.clearRect(0,0,shade.width,shade.height);
+    c.setTransform(s,0,0,s,-camera.left*s,-camera.top*s);
+    const depth=room==='depth', street=room==='street';
+    const opacity=street?.73:room==='bakery'&&story.eastBakeryLit?.54:depth?.68:.65;
+    c.fillStyle='rgba(8,15,25,'+opacity+')';c.fillRect(0,0,width,height);
+    c.globalCompositeOperation='destination-out';
+    function clearLight(x,y,rx,ry,power){
+      c.save();c.translate(x,y);c.scale(1,ry/rx);
+      const pool=c.createRadialGradient(0,0,0,0,0,rx);
+      pool.addColorStop(0,'rgba(0,0,0,'+power+')');
+      pool.addColorStop(.33,'rgba(0,0,0,'+power*.82+')');
+      pool.addColorStop(.68,'rgba(0,0,0,'+power*.29+')');
+      pool.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=pool;c.fillRect(-rx,-rx,2*rx,2*rx);c.restore();
+    }
+    function anchored(pair,rx,ry,power){
+      const p=point(...pair);clearLight(p.x,p.y,rx,ry,power);
+    }
+    const breathing=reduced.matches?1:1+Math.sin(now*.004)*.038+Math.sin(now*.009)*.021;
+    const tx=hero.x+h*side,ty=hero.y-h*.78;
+    const radius=(street?176:depth?190:216)*breathing;
+    clearLight(tx,ty,radius,radius*.81,.88);
+    if(street){
+      anchored(layout.bakeryLantern,108,115,.58);
+      anchored(layout.wellLight,99,110,.53);
+      if(story.eastBakeryLit)anchored(layout.lamp,122,107,.75);
+      if(story.eastSunriseFreed)anchored(layout.gateSill,105,58,.56);
+    }else if(room==='bakery'){
+      const lit=story.eastBakeryLit;
+      anchored(layout.lamp,lit?199:36,lit?163:43,lit?.91:.50);
+    }else if(room==='well'&&story.eastGrateRaised){
+      anchored(layout.lip,101,77,.61);
+    }else if(depth){
+      anchored(story.eastSunriseFreed?[5.1,3.8]:layout.lamp,126,105,.65);
+    }
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(shade,0,0);ctx.restore();
+    glow(tx,ty,radius*.66,'232,151,73',street?.19:.14);
+  }
   function atmosphere(now){
     const t=reduced.matches?0.76:(Math.max(0,now-entryClock)%8200)/8200;
     if(room==='street'){
@@ -366,13 +416,21 @@
       if(!story.eastBakeryLit){
         const travelling=Math.min(t/.72,1);
         pulse(reduced.matches?.72:travelling);
-        const dim=reduced.matches?.55:clamp((t-.52)*7,0,1)*clamp((1-t)*9,0,1);
+        const dim=reduced.matches?.79:.49+.50*clamp((t-.46)*4,0,1)*clamp((1-t)*9,0,1);
         if(layout.window){
           ctx.save();ctx.beginPath();layout.window.map(pair=>point(...pair)).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
           ctx.closePath();ctx.fillStyle='rgba(8,15,17,'+dim*.92+')';ctx.fill();ctx.restore();
         }
         glow(at.x,at.y,44,'246,174,75',.48*(1-dim));
       }else glow(at.x,at.y,81,'255,166,63',.70);
+      if(story.eastSunriseFreed){
+        const p=point(...layout.gateSill);
+        glow(p.x,p.y,77,'214,161,91',.22);
+      }else{
+        // A tiny stolen-light seam appears under the portcullis when nearby.
+        const p=point(...layout.gateSill);
+        if(dist(hero,p)<190)glow(p.x,p.y,24,'216,119,53',reduced.matches?.22:.18+.07*Math.sin(now*.003));
+      }
       if(story.eastGrateRaised&&layout.wellLight){
         const p=point(...layout.wellLight);glow(p.x,p.y,51,'221,183,103',.4);
       }
@@ -382,9 +440,6 @@
         // The small flame keeps its colour as the pool it casts shrinks.
         // On a still frame the room remains cold and the root shines.
         const reach=reduced.matches?39:28+122*(1-t)*(1-t);
-        const shade=ctx.createRadialGradient(at.x,at.y,8,at.x,at.y,reach+67);
-        shade.addColorStop(0,'rgba(9,15,20,0)');shade.addColorStop(.55,'rgba(10,18,24,.24)');shade.addColorStop(1,'rgba(8,17,25,.43)');
-        ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
         glow(at.x,at.y,reach,'237,147,72',.43);
       }
       glow(at.x,at.y,story.eastBakeryLit?177:22,'255,146,52',(story.eastBakeryLit?.85:.58)*flicker);
@@ -413,10 +468,10 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#131918';ctx.fillRect(0,0,view.clientWidth,view.clientHeight);
     if(!ready)return;
     followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);
-    ctx.drawImage(background,0,0,width,height);atmosphere(now);
+    ctx.drawImage(background,0,0,width,height);
     const h=heroHeight(),row=hero.face==='up'?2:hero.face==='down'?0:1;
     const side={left:-.22,right:.22,up:.18,down:-.16}[hero.face];
-    glow(hero.x+h*side,hero.y-h*.85,h*.99,'251,163,72',room==='depth'?.43:.27);
+    nightLight(now,h,side);atmosphere(now);
     if(actor&&actor.y<=hero.y)drawActor();
     window.WillowmereAppearance.draw(ctx,{...hero,frame:window.WillowmereAppearance.walkFrame(hero,h),row,height:h,fallback,grounded:true});
     if(actor&&actor.y>hero.y)drawActor();

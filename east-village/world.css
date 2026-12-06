@@ -28,3 +28,8 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 .east-actions #east-leave{min-height:36px;color:#ddd5bf;background:#172021;border-color:#716e5b;font-weight:500}
 @media(min-width:650px){.east-heading,.east-hands{padding-inline:max(20px,calc((100vw - 1060px)/2))}}
 @media(max-height:700px){.east-heading{min-height:70px;padding-block:7px}.east-hands{padding-block:5px}.east-hands #east-stick{width:75px;height:75px;min-width:75px;min-height:75px}#east-objective{font-size:13px}}
+
+/* The story goal stays separate from the current actionable instruction. */
+#east-purpose{font:650 12px/1.35 system-ui,sans-serif;color:#d9b677;margin:0 0 2px}
+#east-places button[data-current] span{border-color:#e4bb6f;background:#31271df5;color:#fff4d7}
+#east-places button[data-current]::after{background:#ffcf80;box-shadow:0 0 5px #f4aa5b}
