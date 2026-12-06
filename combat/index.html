@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./night-witness-slash.css?v=sixes1">
+<script src="./night-witness-slash.js?v=sixes1"></script>
 <meta name="theme-color" content="#16251f">
 <meta name="description" content="A story-driven multiplication adventure with a medieval village, fractional hearts, skill checks and real RPG character progression.">
 <title>Math Quest — The Village of Willowmere</title>
@@ -1457,6 +1459,24 @@ M.creatureQuestion=function(id){
 };
 M.combatQuestion=function(){
 if(!M.battle||M.battleDone)return;
+M.clearWitnessSlash?.();M.clearWitnessSlash=null;
+const panel=M.$('combat-question'),witness=M.battle;
+if(witness.id==='night-witness'&&window.WillowmereWitnessSlash){
+ const api=window.WillowmereWitnessSlash;
+ const board=api.makeBoard(Math.random,witness.witnessMultiples);
+ witness.witnessMultiples=board.cut;
+ witness.answer=1;witness.badgeFact=null;witness.busy=false;M.animateBattle('idle');
+ panel.innerHTML='<div class="question-label">'+M.esc(M.equippedWeaponName(M.s))+'</div>'+
+  '<div class="question">Slice 3 multiples of 6</div>';
+ M.clearWitnessSlash=api.mount({host:M.$('battle'),panel,board,finish:success=>{
+   if(M.battle!==witness||M.battleDone||witness.busy)return;
+   if(success)witness.badgeFact=[6,board.cut[0]/6];
+   const clear=M.clearWitnessSlash;
+   M.answerCombat(success?1:0,{witnessSlash:true});
+   setTimeout(()=>clear?.(),300);
+ }});
+ witness.questionAt=performance.now();return;
+}
 const pack=M.battle.pack;
 if(pack)ratPack.beginRound(pack,performance.now(),document.hidden);
 // A rush can be intercepted as soon as the player aims at its attacker.
@@ -1469,7 +1489,7 @@ var combo=M.s.feats.includes("combo")||M.s.feats.includes("combo2")?" · "+(M.ba
 M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equippedWeaponName(M.s))+combo+'</div>'+
 '<div class="question">'+M.esc(exercise.question)+'</div>'+
 (exercise.hint?'<p class="battle-math-hint">'+M.esc(exercise.hint)+'</p>':'');
-var panel=M.$("combat-question");
+
 if(M.battle.id==='seedglass-spider')window.WillowmereGardenBattleArt?.pods(M.$("battle"),...exercise.fact);
 if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
  window.WillowmereCrowNest(M, panel, exercise);
@@ -1580,7 +1600,7 @@ if(b.pack){
  M.attackSequence();return;
 }
 if(b.id==='seedglass-spider')M.$('battle').querySelector('.pod-web')?.classList.add('web-broken');
-M.fightMessage(b.id==='briar-husk'?'Your blade cuts the root.':b.id==='seedglass-spider'?'The silk snaps. The pods fall!':b.roadBow?"You loose an arrow.":b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
+M.fightMessage(interaction?.witnessSlash?'Cold iron rends the Witness!':b.id==='briar-husk'?'Your blade cuts the root.':b.id==='seedglass-spider'?'The silk snaps. The pods fall!':b.roadBow?"You loose an arrow.":b.chain>=3?"On a roll! "+b.chain+" correct in a row!":b.responseMs<=3900?"Swift answer! Your strike is sharper!":"Correct! +1 learning XP.");M.attackSequence();
 }else{
 b.streak=0;b.chain=0;b.comboActive=false;b.lastAnswerCorrect=false;b.impactForce=1;
 const review=window.WillowmereRatReview;
@@ -1595,7 +1615,7 @@ if(interaction?.answerTap){
   equation.textContent=equation.textContent.replace('?',String(b.answer));
  }
 }
-M.fightMessage("Incorrect. "+b.enemy.name+" takes the opening!");
+M.fightMessage(interaction?.witnessSlash?"The blade slips past. The Witness strikes!":"Incorrect. "+b.enemy.name+" takes the opening!");
 M.enemyStrike();
 }
 };
