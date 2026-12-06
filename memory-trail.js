@@ -33,6 +33,10 @@
     return eligible(s)&&Number.isFinite(p?.walked)&&Number.isFinite(p?.after)&&
       p.after>=interval*2&&p.after<=limit&&p.walked>=p.after;
   }
+  function remaining(s){
+    const p=s?.story?.memoryRoadPace;
+    return p?Math.max(1,p.after-p.walked):Infinity;
+  }
   // Buffer small frame deltas; the host merges against current storage every
   // two seconds and when leaving. Waiting in a menu never grants exploration.
   function tracker(write){
@@ -41,9 +45,9 @@
       const ms=Math.floor(elapsed);
       if(ms>0&&write(ms))elapsed-=ms;
     }
-    function walk(dt){
+    function walk(dt,until=Infinity){
       if(Number.isFinite(dt)&&dt>0&&dt<=.075)elapsed+=dt*1000;
-      if(elapsed>=2000)flush();
+      if(elapsed>=Math.min(2000,until))flush();
     }
     return {walk,flush};
   }
@@ -119,5 +123,5 @@
     try{return ticket(storage,key,token)&&JSON.parse(storage.getItem(ticketKey))[2]==='east';}
     catch{return false;}
   }
-  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,tracker,openRoad,fromEast,asked,route,blocked,available,mark,recall,cast,finish,helped,ticket});
+  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,fromEast,asked,route,blocked,available,mark,recall,cast,finish,helped,ticket});
 });

@@ -238,7 +238,7 @@
     const memoryWalk=memory?.tracker(ms=>!memory.eligible(save)||write(s=>memory.advance(s,ms)));
     function streetWalk(dt,clear){
       if(!active()||busy||!memory?.eligible(save))return false;
-      if(!memory.due(save))memoryWalk.walk(dt);
+      if(!memory.due(save))memoryWalk.walk(dt,memory.remaining(save));
       if(!clear||!memory.due(save))return false;
       const url=memory.openRoad(root.sessionStorage,key,true);
       if(!url)return false;

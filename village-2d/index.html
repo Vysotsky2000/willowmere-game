@@ -540,13 +540,13 @@
     // battle/level-up engine. No alternate XP pool or parallel character.
     const saveKey=window.WillowmereProfiles.saveKey();
     const memoryTrail=window.WillowmereMemoryTrail;
-    let memoryDue=false;
+    let memoryDue=false,memoryRemaining=Infinity;
     const memoryWalk=memoryTrail.tracker(ms=>{
       if(changingCharacter||profiles.saveKey()!==saveKey||!profiles.selectedExplicitly())return false;
       const s=readProgress();
       if(!memoryTrail.eligible(s)){memoryDue=false;return true;}
       if(!memoryTrail.advance(s,ms)||!saveProgress(s))return false;
-      memoryDue=memoryTrail.due(s);return true;
+      memoryDue=memoryTrail.due(s);memoryRemaining=memoryTrail.remaining(s);return true;
     });
     const woodlandTravel=window.WillowmereWoodlandTravel;
     let forestLight=woodlandTravel.lightMode(saveKey), woodlandBlend=0;
@@ -3912,7 +3912,7 @@
     const villageLife=window.WillowmereVillageLife.create({windows:watchingWindows.windows,
       sound:(kind,x,y,strength)=>horrorAudio.sound(kind,x,y,strength)});
     let livedState=readProgress(),livedStory=livedState.story,readLivedStoryAt=0,firstNightWalk=0;
-    memoryDue=memoryTrail.due(livedState);
+    memoryDue=memoryTrail.due(livedState);memoryRemaining=memoryTrail.remaining(livedState);
     resetEncounters(livedState,encounterResult);
     function warmBoardingArt(state){
       if(!boardingArt&&(!doorIsOpen(state,'tavern')||!doorIsOpen(state,'shop'))){
@@ -4101,7 +4101,7 @@
       if(ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
         !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
         witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')&&
-        memoryTrail.eligible(livedState)&&!memoryDue)memoryWalk.walk(dt);
+        memoryTrail.eligible(livedState)&&!memoryDue)memoryWalk.walk(dt,memoryRemaining);
       const earlyEncounters=pacing.isEarly(livedState);
       const atTracks=destination?.ratTracks&&!route.length&&Math.hypot(hero.x-destination.x,hero.y-destination.y)<1;
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
@@ -4141,7 +4141,7 @@
       if(now>=nextHorrorPreferenceRead){horrorQuiet=!!readProgress().horrorQuiet;nextHorrorPreferenceRead=now+2000;}
       if(now>=readLivedStoryAt){
         livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;
-        memoryDue=memoryTrail.due(livedState);
+        memoryDue=memoryTrail.due(livedState);memoryRemaining=memoryTrail.remaining(livedState);
         const restored=!!livedStory.sluiceWardenDefeated;
         if(gateLampLit!==restored){gateLampLit=restored;prepareVillagePaint();}
       }
