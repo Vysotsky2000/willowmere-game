@@ -168,6 +168,24 @@ export function openForestSkirmish({kind,onWin=()=>null,onFinish=()=>{},signal,r
     d.remove();if(prev?.isConnected)prev.focus({preventScroll:true});
     onFinish(result);
   }
+  function saveVictory(){
+    phase='saving';one('.fsk-away').hidden=true;
+    const receipt=onWin();
+    if(!receipt){
+      phase='save-retry';d.dataset.phase=phase;
+      hint.textContent='XP wasn’t saved. Try again.';
+      board.innerHTML=btn('retry-save','Retry saving XP','fsk-primary')+
+        btn('finish','Leave without XP','fsk-primary');
+      one('[data-act=retry-save]').focus({preventScroll:true});
+      return;
+    }
+    phase='won';d.dataset.phase=phase;hint.textContent=f.won;
+    board.innerHTML=WillowmereVictoryRewards.panel(receipt.before,receipt.after)+
+      (window.WillowmereSixWin?.panel(receipt.streak)||'')+
+      btn('finish','Back to the trail','fsk-primary');
+    WillowmereVictoryRewards.animate(board);
+    one('[data-act=finish]').focus({preventScroll:true});
+  }
   function strike(value){
     if(settled||phase!=='play')return;
     ++tries;
@@ -182,13 +200,7 @@ export function openForestSkirmish({kind,onWin=()=>null,onFinish=()=>{},signal,r
         (kind==='rootlurker'?one('.fsk-stone'):one('input'))?.focus({preventScroll:true});
         return;
       }
-      phase='won';d.dataset.phase='won';hint.textContent=f.won;one('.fsk-away').hidden=true;
-      const receipt=onWin();
-      board.innerHTML=(receipt?WillowmereVictoryRewards.panel(receipt.before,receipt.after):'')+
-        (window.WillowmereSixWin?.panel(receipt?.streak)||'')+
-        btn('finish','Back to the trail','fsk-primary');
-      WillowmereVictoryRewards.animate(board);
-      one('[data-act=finish]').focus({preventScroll:true});
+      saveVictory();
     }else{
       d.dataset.phase='';void d.offsetWidth;d.dataset.phase='miss';hint.textContent=f.miss;
       if(kind==='rootlurker'){
@@ -200,6 +212,7 @@ export function openForestSkirmish({kind,onWin=()=>null,onFinish=()=>{},signal,r
   d.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]');if(!b||b.disabled||settled)return;
     if(b.dataset.act==='retreat'||b.dataset.act==='finish')return finish();
+    if(phase==='save-retry'&&b.dataset.act==='retry-save')return saveVictory();
     if(phase!=='play')return;
     if(b.dataset.act==='seal')return strike(Number(b.dataset.value));
     if(b.dataset.act==='flash')return strike(10*tens+ones);

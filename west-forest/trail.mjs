@@ -1021,12 +1021,8 @@ function beginRoam(ticket){
     const streak=window.WillowmereSixWin?.gameMode(location.search) ? window.WillowmereSixWin.record(latest,streakTicket,1) : null;
     try{
       localStorage.setItem(key,JSON.stringify(latest));
-
       return {before,after:WillowmereVictoryRewards.snapshot(latest),streak};
-    }catch{
-      notice('The trail is clear. XP could not be saved.');
-      return null;
-    }
+    }catch{return null;}
   }
   function complete(resume=true){
     if(liveRoam?.ticket!==ticket)return;
@@ -1040,7 +1036,7 @@ function beginRoam(ticket){
     }
   }
   liveRoam.abort=()=>{complete(false);controller.abort();};
-  import('./skirmishes/encounter.mjs?v=area-hint1').then(({openForestSkirmish})=>{
+  import('./skirmishes/encounter.mjs?v=xp-retry1').then(({openForestSkirmish})=>{
     if(liveRoam?.ticket!==ticket)return;
     if(profiles.activeSlot()!==slot||scene!==mode||document.hidden){complete(false);return;}
     const active=openForestSkirmish({
