@@ -11,7 +11,7 @@ function hero(story){
   const controls={slot:key};
   const world={
     refresh(){},suspend(value){controls.paused=value;},
-    speak(text,picture){controls.line={text,picture};}
+    speak(text,picture,choices){controls.line={text,picture,choices};}
   };
   const ctx=vm.createContext({
     localStorage:{getItem:k=>slots.get(k),setItem:(k,v)=>slots.set(k,v)},
@@ -123,4 +123,53 @@ test('the darkness gives every chapter beat a purpose and the gate is never a pr
   const done=hero({...flags,eastSunriseFreed:true});
   assert(done.enter().action('gate'));
   assert.match(done.controls.line.text,/The rest of the light runs under the gate/);
+});
+
+
+test('Nera cannot be encountered until Edra hears three different warnings and the player accepts',()=>{
+  const ready={sluiceWardenDefeated:true,eastSunriseFreed:true,eastBakeryLit:true};
+  const h=hero(ready);
+  let page=h.enter();
+  const pick=(name)=>{
+    const choice=h.controls.line.choices.find(([label])=>label===name);
+    assert.ok(choice,name);
+    choice[1]();
+  };
+  const ask=(who)=>{assert.equal(page.action(who),true);pick('Ask about the black-haired woman');};
+  assert.equal(page.label('nera'),null);
+  assert.equal(page.action('nera'),false);
+  assert.equal(page.side('street'),null);
+  ask('gate');
+  assert.match(page.side('street').text,/Ask Brina/);
+  ask('brina');
+  assert.match(h.controls.line.text,/turned her evil/);
+  page=h.enter();
+  ask('brina');
+  assert.equal(h.read().story.eastNera.heard,1);
+  ask('oren');
+  ask('gate');
+  assert.match(h.controls.line.text,/Ask Sella/);
+  assert.equal(page.label('nera'),null);
+  ask('sella');
+  assert.equal(h.read().story.eastNera.heard,7);
+  ask('gate');
+  assert.equal(page.label('nera'),null);
+  pick('I’ll confront her');
+  page=h.enter();
+  assert.equal(page.label('nera'),'Confront the woman');
+  assert.equal(page.side('street').target,'nera');
+  page.action('nera');
+  assert.match(h.controls.line.text,/drive me out/);
+  assert.equal(h.controls.line.picture,null);
+  assert.equal(h.read().story.eastNera.met,undefined);
+  pick('Lift your torch');
+  assert.match(h.controls.line.text,/stole the light/);
+  assert.equal(h.read().story.eastNera.met,true);
+  assert.equal(page.side('street'),null);
+  assert.equal(page.label('nera'),'Talk to Nera');
+  assert.equal(h.read().silver,7);
+  assert.deepEqual(h.read().inventory,{sluiceSeal:true});
+  assert.equal(h.read().story.eastSunriseFreed,true);
+  ask('gate');
+  assert.match(h.controls.line.text,/I owe her an apology/);
 });
