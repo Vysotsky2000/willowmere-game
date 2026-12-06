@@ -1,7 +1,9 @@
 (function(root,factory){
-  const api=factory(typeof module==='object'?require('../assets/willowmere-inventory.js'):root.WillowmereInventory);
+  const node=typeof module==='object';
+  const api=factory(node?require('../assets/willowmere-inventory.js'):root.WillowmereInventory,
+    node?require('../assets/hearty-meal.js'):root.WillowmereHeartyMeal);
   if(typeof module==='object')module.exports=api;else root.MaraLedger=api;
-})(globalThis,function(bag){
+})(globalThis,function(bag,meal){
   'use strict';
   const natural=n=>Number.isSafeInteger(n)&&n>=0?n:0;
   const ingredients={
@@ -15,6 +17,8 @@
     chamomile:['Chamomile',6,'Gather chamomile beside the forest campsite.']
   };
   const recipes={
+    heartyMeat:{name:'Beef and barley soup',needs:[],price:60,hp:0,art:'beef',hearty:true,action:'Mara ladles beef, barley and carrots from the hearth.'},
+    heartyFish:{name:'River fish chowder',needs:[],price:50,hp:0,art:'fish',hearty:true,action:'Mara stirs river fish and potatoes into the hot broth.'},
     perch:{name:'Pan-fried perch',needs:['riverPerch'],price:70,hp:2,art:0,action:'Turn the perch in browned butter.'},
     salmon:{name:'Smoked salmon',needs:['riverSalmon'],price:65,hp:2,art:1,action:'Lift the salmon from the alder smoke.'},
     stew:{name:'Clam stew',needs:['riverClam'],price:45,hp:2,art:2,action:'Simmer the clams in cream.'},
@@ -39,7 +43,11 @@
   const healing=(s,id)=>Math.max(0,Math.min(recipes[id].hp,maxHp(s)-2,maxHp(s)-hp(s)));
   function reason(s,kind,id){
     if(s.testKit)return 'Turn off Test Kit to trade.';
-    if(kind==='eat')return !serving(s,id)?'That serving is gone.':!healing(s,id)?'You’re full. Mara will keep it warm.':'';
+    if(kind==='eat'){
+      if(!serving(s,id))return 'That serving is gone.';
+      if(recipes[id].hearty)return meal.remaining(s)?'You’re still fortified. Mara will keep this bowl warm.':'';
+      return !healing(s,id)?'You’re full. Mara will keep it warm.':'';
+    }
     if(kind==='sell')return bag.ingredientCount(s,id)?'':ingredients[id][2];
     const item=recipes[id],missing=item.needs.find(key=>!bag.ingredientCount(s,key));
     if(missing)return ingredients[missing][2];
@@ -60,9 +68,11 @@
     const next={...s,inventory:{...s.inventory},maraCounter:{...s.maraCounter,revision:revision(s)+1}};
     const book=next.maraCounter;
     if(kind==='eat'){
-      const gain=healing(s,id);
-      next.hp=hp(s)+gain;book.servings={...book.servings,[id]:serving(s,id)-1};
-      return {status:'eaten',save:next,gain};
+      const hearty=!!recipes[id].hearty,gain=healing(s,id);
+      if(hearty&&!meal.arm(next))return {status:'stale'};
+      if(!hearty)next.hp=hp(s)+gain;
+      book.servings={...book.servings,[id]:serving(s,id)-1};
+      return {status:'eaten',save:next,gain,hearty};
     }
     if(tender!==fresh.target){
       next.hp=Math.min(hp(s),Math.max(1,hp(s)-1));
