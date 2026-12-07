@@ -6,12 +6,13 @@ import campaign from '../village-campaign.js';
 import memory from '../memory-trail.js';
 
 const source=readFileSync(new URL('../east-village/chapter.js',import.meta.url),'utf8');
+const houseStories=readFileSync(new URL('../east-village/house-stories.js',import.meta.url),'utf8');
 
 function hero(story,checkpoint={}){
   const key='slot-1', slots=new Map([[key,JSON.stringify({story,silver:7,inventory:{sluiceSeal:true},...checkpoint})]]);
   const controls={slot:key};
   const world={
-    refresh(){},suspend(value){controls.paused=value;},
+    refresh(){},hush(){controls.line=null;},suspend(value){controls.paused=value;},
     speak(text,picture,choices){controls.line={text,picture,choices};}
   };
   const ctx=vm.createContext({
@@ -21,6 +22,7 @@ function hero(story,checkpoint={}){
     WillowmereCounterweight:{open:p=>{controls.puzzle=p;}},
     location:{search:''},addEventListener(){}
   });
+  vm.runInContext(houseStories,ctx);
   vm.runInContext(source,ctx);
   const enter=()=>ctx.WillowmereEastChapter.bind(world);
   return {enter,controls,read:()=>JSON.parse(slots.get(key))};
@@ -195,15 +197,22 @@ test('Nera cannot be encountered until Edra hears three different warnings and t
   ask('gate');
   assert.match(page.side('street').text,/Ask Brina/);
   ask('brina');
-  assert.match(h.controls.line.text,/turned her evil/);
+  assert.match(h.controls.line.text,/my candle died/);
+  assert.match(h.controls.line.picture,/homes\/rumor-brina\.svg$/);
+  pick('Did she touch the flame?');
+  assert.match(h.controls.line.text,/never saw a hand/);
+  pick('Tell me again');
+  assert.match(h.controls.line.text,/Black hair filled my doorway/);
   page=h.enter();
   ask('brina');
   assert.equal(h.read().story.eastNera.heard,1);
   ask('oren');
+  assert.match(h.controls.line.picture,/homes\/rumor-oren\.svg$/);
   ask('gate');
   assert.match(h.controls.line.text,/Ask Sella/);
   assert.equal(page.label('nera'),null);
   ask('sella');
+  assert.match(h.controls.line.picture,/homes\/rumor-sella\.svg$/);
   assert.equal(h.read().story.eastNera.heard,7);
   ask('gate');
   assert.equal(page.label('nera'),null);
@@ -213,7 +222,7 @@ test('Nera cannot be encountered until Edra hears three different warnings and t
   assert.equal(page.side('street').target,'nera');
   page.action('nera');
   assert.match(h.controls.line.text,/drive me out/);
-  assert.equal(h.controls.line.picture,null);
+  assert.match(h.controls.line.picture,/homes\/well-shadow\.svg$/);
   assert.equal(h.read().story.eastNera.met,undefined);
   pick('Lift your torch');
   assert.match(h.controls.line.text,/stole the light/);
@@ -225,4 +234,55 @@ test('Nera cannot be encountered until Edra hears three different warnings and t
   assert.equal(h.read().story.eastSunriseFreed,true);
   ask('gate');
   assert.match(h.controls.line.text,/I owe her an apology/);
+});
+
+
+test('house inspections and declined favors preserve the missing-girl and Nera checkpoints',()=>{
+  const h=hero({eastSunriseFreed:true,compassMemoryTaken:true,girlTrail:{alchemist:true},eastNera:{heard:4}});
+  const page=h.enter();
+  const choose=name=>Object.fromEntries(h.controls.line.choices)[name]();
+  for(const [room,resident,places,opening,followUp] of [
+    ['bakery','brina',['ovenMouth','breadOrder','deliveryCrate'],'Who needs bread?','Who needs supper?'],
+    ['well','oren',['dogBed','scratches','wetRope'],'Why the empty lead?','What happened?']
+  ]){
+    page.setRoom(room);
+    const before=h.read();
+    for(const place of places){
+      assert.ok(page.action(place));
+      assert.match(h.controls.line.picture,/east-village\/art\/homes\//);
+    }
+    page.action(resident);
+    choose(opening);choose(followUp);choose('Not now');
+    assert.deepEqual(h.read(),before);
+    assert.equal(h.enter().houseSides(room).length,0);
+  }
+});
+
+test('house payoffs survive simultaneous tabs, selected-hero changes, and returning with the cure',()=>{
+  const girlTrail={alchemist:true,evidence:{brina:true,oren:true,edra:true}};
+  const original={eastSunriseFreed:true,compassMemoryTaken:true,girlTrail,eastNera:{heard:7,met:true}};
+  const h=hero({...original,eastHouses:{dog:'return',bread:'deliver'}},{inventory:{girlRemedy:true}});
+  const page=h.enter(),other=h.enter();
+  assert.equal(page.houseSides('street').length,2);
+  assert.equal(page.guidance('street').target,'well');
+  const delivery=chapter=>{
+    chapter.action('shutters');
+    return Object.fromEntries(h.controls.line.choices)['Pass the basket'];
+  };
+  const first=delivery(page),duplicate=delivery(other);
+  h.controls.slot='slot-2';first();
+  assert.equal(h.read().story.eastHouses.bread,'deliver');
+  assert.equal(h.read().silver,7);
+  h.controls.slot='slot-1';duplicate();first();
+  assert.equal(h.read().story.eastHouses.bread,'fed');
+  assert.equal(h.read().silver,11);
+  assert.ok(page.action('dogBed'));
+  assert.ok(other.action('dogBed'));
+  const replay=h.enter();
+  replay.action('dogBed');replay.action('shutters');
+  assert.equal(replay.houseSides('well').length,0);
+  assert.equal(replay.guidance('well').target,'down');
+  assert.equal(h.read().silver,15);
+  assert.deepEqual(h.read().story,{...original,eastHouses:{dog:'home',bread:'fed'}});
+  assert.deepEqual(h.read().inventory,{girlRemedy:true});
 });

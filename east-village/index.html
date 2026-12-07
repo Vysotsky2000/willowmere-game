@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101616">
   <title>The Bell Beneath the Well · Willowmere</title>
-  <link rel="stylesheet" href="./world.css?v=bakery-waypoint1">
+  <link rel="stylesheet" href="./world.css?v=house-stories1">
+  <link rel="stylesheet" href="./dialogue.css?v=house-stories1">
+  <link rel="stylesheet" href="./house-stories.css?v=house-stories1">
   <link rel="stylesheet" href="./combat.css?v=trap-fights1">
   <link rel="stylesheet" href="./oven-trap.css?v=1">
   <link rel="stylesheet" href="./lane-trap.css?v=chase1">
@@ -25,9 +27,10 @@
   <script defer src="./combat.js?v=trap-chase1"></script>
   <script defer src="./counterweight.js"></script>
   <script defer src="/memory-trail.js?v=missing-girl1"></script>
-  <script defer src="./chapter.js?v=trap-fights1"></script>
-  <script defer src="./layout.js?v=black-hair1"></script>
-  <script defer src="./world.js?v=street-gloom1"></script>
+  <script defer src="./house-stories.js?v=house-stories1"></script>
+  <script defer src="./chapter.js?v=house-stories1"></script>
+  <script defer src="./layout.js?v=house-stories1"></script>
+  <script defer src="./world.js?v=house-stories1"></script>
 </head>
 <body>
   <main id="east-world">
@@ -36,15 +39,25 @@
       <p id="east-purpose"></p>
       <p id="east-objective" role="status" aria-label="Current objective"></p>
       <p id="east-side" aria-label="Optional objective" hidden></p>
+      <div id="east-errands" hidden>
+        <button type="button" id="east-track"></button>
+        <button type="button" id="east-switch" aria-label="Show the next house quest" hidden></button>
+      </div>
     </header>
     <div id="east-view">
       <canvas id="east-scene" tabindex="0" aria-label="Walk by tapping the ground, dragging the joystick, or using the arrow keys."></canvas>
       <nav id="east-places" aria-label="Places in view"></nav>
       <aside id="east-speech" hidden>
         <img id="east-memory" alt="" hidden>
-        <div><strong id="east-evidence-name" hidden></strong><span id="east-line" role="status"></span><div id="east-choices"><button id="east-ask" type="button" hidden>Ask about the girl</button><button id="east-ask-other" type="button" hidden></button></div></div>
+        <div>
+          <strong id="east-evidence-name" hidden></strong>
+          <span id="east-line" role="status"></span>
+          <div id="east-story-controls"></div>
+          <div id="east-choices"></div>
+        </div>
         <button id="east-hush" type="button" aria-label="Close speech">×</button>
       </aside>
+      <i id="east-thought-tail" aria-hidden="true" hidden></i>
       <button id="east-retry" type="button" hidden>Retry painting</button>
     </div>
     <footer class="east-hands">

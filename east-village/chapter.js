@@ -3,6 +3,7 @@
   'use strict';
   const rooms=['street','bakery','well','depth'];
   const art=name=>'/east-village/art/'+name+'.svg';
+  const homeArt=name=>art('homes/'+name);
   const evidence={
     brina:{name:'The copper fox button',room:'bakery',place:'brina',person:'Brina',lead:'Ask Brina about the girl at the bakery.',
       line:'She paid for bread here with this fox button.',finding:'Her last stop for bread was Brina’s bakery.'},
@@ -21,6 +22,7 @@
       catch{save={};}
     }
     reload();
+    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world});
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
     const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
     const legal=room=>rooms.includes(room)&&(room!=='depth'||stepsOpen());
@@ -118,7 +120,7 @@
         case 'sella':return 'Visit Sella’s workshop';
         case 'gate':return 'Look at the East Gate';
         case 'nera':return s.eastNera?.met?'Talk to Nera':s.eastNera?.sent?'Confront the woman':null;
-        default:return null;
+        default:return houses?.label(id)||null;
       }
     }
     function pause(value){
@@ -165,8 +167,8 @@
           pause(false);
           if(!receipt)return;
           if(kind==='oven'){
-            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.',art('brina'),[['Ask about the girl',()=>askGirl('brina')]]);
-            else world.speak('My light’s back! That root runs to Oren’s well.',art('oren'));
+            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.','/investigation-art/brina.svg',[['Ask about the girl',()=>askGirl('brina')]]);
+            else world.speak('My light’s back! That root runs to Oren’s well.',homeArt('oven-relit'));
           }
           if(kind==='guardian')world.speak('The roots can’t hold it now. Free that piece of sunrise.',art('underwell'));
         }
@@ -192,8 +194,8 @@
         onClose(){
           pause(false);
           if(save.story.eastGrateRaised){
-            if(awaitingClue('oren'))world.speak('I kept the wrist straps she left beside the winch.',art('oren'),[['Ask about the girl',()=>askGirl('oren')]]);
-            else world.speak('That’s daylight under the grate. Take the steps.');
+            if(awaitingClue('oren'))world.speak('I kept the wrist straps she left beside the winch.','/investigation-art/oren.svg',[['Ask about the girl',()=>askGirl('oren')]]);
+            else world.speak('See the light below the grate? Take the steps.',homeArt('gold-steps'));
           }
         }
       });
@@ -228,11 +230,11 @@
       reload();
       if(!active()||!memory?.active(save))return;
       if(!memory.asked(save,'alchemist')){
-        world.speak('Ask the Alchemist who came to his workshop.',art(id));
+        world.speak('Ask the Alchemist who came to his workshop.','/alchemist-workshop/chase-inspect-alembic.svg');
         return;
       }
       if(!memory.available(save,id)){
-        world.speak(memory.blocked[id],art(id));
+        world.speak(memory.blocked[id],id==='brina'?homeArt('cold-oven'):id==='oren'?art('well-house'):art('district'));
         return;
       }
       const clue=evidence[id],picture='/investigation-art/'+id+'.svg';
@@ -244,64 +246,85 @@
       world.speak(clue.line,picture,memory.evidenceFound(save,id)?null:[['Keep the clue',keep]],clue.name);
     }
     const witnesses=[
-      ['brina','Brina',1,'That woman with the black hair? Don’t go near her. The monsters turned her evil.'],
-      ['oren','Oren',2,'Her hair was brown. I saw it turn black the night the well went dark. I ran.'],
-      ['sella','Sella',4,'She knocked after dark. I heard nails scrape the door. I kept it barred.']
+      ['brina','Brina',1,'Black hair filled my doorway. Then my candle died.'],
+      ['oren','Oren',2,'My dog cried. I thought I saw someone bend over the well.'],
+      ['sella','Sella',4,'Something scratched at my door. I kept it barred.']
     ];
+    const memories={
+      brina:{gesture:'Brina whispers',alt:'Black hair spills through a dark doorway as the candle goes out.',
+        question:'Did she touch the flame?',answer:'I ducked behind the counter. I never saw a hand.'},
+      oren:{gesture:'Oren draws back',alt:'A long shadow bends across the well stones in Oren’s memory.',
+        question:'Did you see her face?',answer:'Just a shape in the rain. I called for my dog.'},
+      sella:{gesture:'Sella lowers her voice',alt:'A barred workshop door and the shadow Sella imagined scratching outside.',
+        question:'Did you look outside?',answer:'No. I held the bar until the scratching stopped.'}
+    };
     const trail=s=>s.story?.eastNera||{};
     const missing=s=>witnesses.find(([, ,bit])=>!(trail(s).heard&bit));
     function side(room){
       const t=trail(save);
       if(t.met||(!t.heard&&!t.asked))return null;
       if(t.sent)return room==='street'
-        ?{target:'nera',text:'Optional: Confront the woman in the lane south of Oren’s well.'}
-        :{target:'exit',text:'Optional: Go outside to the lane south of the well.'};
+        ?{target:'nera',text:'Optional: Confront the woman south of Oren’s well to learn the truth.'}
+        :{target:'exit',text:'Optional: Find the woman south of the well to hear her side.'};
       const next=missing(save);
-      if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Take the warnings to Edra at the East Gate.'};
+      if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Take the warnings to Edra at the East Gate for a lead.'};
       const [id,name]=next;
       const interior=id==='brina'?'bakery':id==='oren'?'well':null;
+      const at=id==='brina'?'the bakery':id==='oren'?'the well house':'the bell workshop';
       return {target:room==='street'?(interior||id):room===interior?id:'exit',
-        text:'Optional: Ask '+name+' about the black-haired woman.'};
+        text:'Optional: Ask '+name+' at '+at+' who frightened the village.'};
     }
     function writeTrail(change){
       const ok=write(s=>change(s.story.eastNera||={}));
       if(ok)world.refresh();
       return ok;
     }
+    function recollect(id){
+      const witness=witnesses.find(([who])=>who===id);
+      const thought=memories[id],picture=homeArt('rumor-'+id);
+      const options={alt:thought.alt,reaction:'recoil'};
+      const askMore=()=>{
+        world.speak(thought.answer,picture,[['Tell me again',()=>recollect(id)]],witness[1]+' remembers',options);
+      };
+      world.speak(witness[3],picture,[[thought.question,askMore]],thought.gesture,options);
+    }
     function rumor(id){
       reload();
       if(!active()||busy)return;
       const person=witnesses.find(([who])=>who===id);
       if(trail(save).met){
-        const aftermath={brina:'You spoke to her? I never did. I just passed on what I heard.',
-          oren:'She only lost her hair color? I wish I hadn’t run.',
-          sella:'She was scared of us, too? Next time I’ll open the door.',
-          edra:'I sent you after a woman I’d never spoken to. I owe her an apology.'};
-        return world.speak(aftermath[id],art(id));
+        const aftermath={brina:'I hid before I saw her face. She can sit by my oven tonight.',
+          oren:'She was frightened too? I’ll leave my door open for her.',
+          sella:'If she knocks again, I’ll lift the bar.',
+          edra:'I sent you after her. I owe her an apology.'};
+        return world.speak(aftermath[id],homeArt('door-unbarred'),person?[['What did you remember?',()=>recollect(id)]]:null);
       }
       if(person){
         const bit=person[2];
         if(!(trail(save).heard&bit)&&!writeTrail(t=>{t.heard=(t.heard||0)|bit;}))return;
-        world.speak(person[3],art(id),offer(id).filter(([text])=>text==='Ask about the girl'));
+        recollect(id);
         return;
       }
-      if(trail(save).sent)return world.speak('Take your torch. She was in the lane south of Oren’s well.',art('edra'));
+      if(trail(save).sent)return world.speak('Take your torch to the lane south of Oren’s well.',homeArt('edra-torch'));
       if(missing(save)){
         if(!trail(save).asked&&!writeTrail(t=>{t.asked=true;}))return;
         const [,name]=missing(save);
-        world.speak('They say the dark turned her. Ask '+name+' what happened.',art('edra'));
+        world.speak('People are barring their doors. Ask '+name+' what happened.',homeArt('shutters-barred'));
         return;
       }
       function accept(){
         if(!writeTrail(t=>{if((t.heard&7)!==7||t.met)return false;t.sent=true;})){
-          world.speak('Couldn’t save Edra’s request.',art('edra'),[['Try again',accept]]);return;
+          world.speak('Couldn’t save Edra’s request.',null,[['Try again',accept]]);return;
         }
-        world.speak('Take your torch. If they’re right, be ready to fight.',art('edra'));
+        world.speak('Take my torch. Find her in the lane south of Oren’s well.',homeArt('edra-torch'));
       }
-      world.speak('They all warned me about her. Will you go and face her?',art('edra'),[['I’ll confront her',accept]]);
+      world.speak('Three doors, three warnings. Will you hear the woman’s side?',homeArt('edra-torch'),[['I’ll confront her',accept],['Not now',()=>world.hush()]]);
     }
     function offer(id){
-      const choices=memory?.active(save)&&id!=='sella'?[['Ask about the girl',()=>askGirl(id)]]:[];
+      const choices=[];
+      const favor=houses?.offer(id);
+      if(favor)choices.push(favor);
+      if(memory?.active(save)&&id!=='sella')choices.push(['Ask about the girl',()=>askGirl(id)]);
       choices.push(['Ask about the black-haired woman',()=>rumor(id)]);
       return choices;
     }
@@ -312,24 +335,25 @@
         }
         meetNera();
       }
-      world.speak('“You’re here to drive me out, too?”',null,[['Lift your torch',raiseTorch]]);
+      world.speak('“You’re here to drive me out, too?”',homeArt('well-shadow'),[['Lift your torch',raiseTorch]],'A voice in the dark');
     }
     function meetNera(){
-      const portrait=art('nera-portrait');
       function fear(){
-        world.speak('You don’t need magic for that. I’m old enough to know what fear can do.',portrait);
+        world.speak('I used to eat at their tables. Now I hear the bolts slide shut.',homeArt('shutters-barred'),[['Tell me again',meetNera]]);
       }
       function answer(){
-        world.speak('No. The worst thing it stole was people’s compassion.',portrait,[['How?',fear]]);
+        world.speak('No. The worst thing it stole was people’s compassion.',homeArt('shutters-barred'),[['How?',fear]]);
       }
       function losses(){
-        world.speak('I was lucky. Others lost far worse than the color of their hair.',portrait,[
+        world.speak('I was lucky. Others lost much more than the color of their hair.',homeArt('shade-hair'),[
           ['Do you mean Dolin?',answer],['The singer who lost her voice?',answer]
         ]);
       }
-      world.speak('I’m Nera. A Shade stole the light from my hair. That’s all it took from me.',portrait,[
-        ['What did it take from others?',losses]
-      ]);
+      const choices=[['What did it take from others?',losses]];
+      if(memory?.active(save))choices.push(['Did you carry a compass?',()=>{
+        world.speak('No, love. I’ve lived here since before that girl was born.',art('nera-portrait'),[['Tell me again',meetNera]]);
+      }]);
+      world.speak('I’m Nera. A Shade stole the light from my hair.',art('nera-portrait'),choices);
     }
     function action(id){
       reload();
@@ -338,19 +362,27 @@
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
-          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'The flame burns, but that root drinks all its light.',art(s.eastBakeryLit?'oren':'brina'),offer('brina'));
+          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'The flame burns, but that root drinks all its light.',homeArt(s.eastBakeryLit?'oven-relit':'cold-oven'),offer('brina'));
           break;
         case 'oven':
           if(!s.eastBakeryLit)return fight('oven');
-          world.speak('The root is gone. The oven casts your shadow again.',art('brina'));
+          world.speak('The root is gone. The oven casts your shadow again.',homeArt('oven-relit'));
           break;
-        case 'oren':
-          world.speak(s.eastGrateRaised?'See the gold on the steps? The roots run deeper.':s.eastBellHeard?'That bell is below us. Use the counterweights to lift the grate.':s.eastBakeryLit?'The root went down the shaft. Pull up the bucket.':'Brina’s oven is burning. Why is her window black?',art('oren'),offer('oren'));
+        case 'oren': {
+          const [line,picture]=s.eastGrateRaised
+            ? ['See the gold on the steps? The roots run deeper.',homeArt('gold-steps')]
+            : s.eastBellHeard
+              ? ['That bell is below us. Use the counterweights to lift the grate.',homeArt('counterweights')]
+              : s.eastBakeryLit
+                ? ['The root went down the shaft. Pull up the bucket.',art('oren')]
+                : ['Brina’s oven is burning. Why is her window black?',homeArt('gate-window')];
+          world.speak(line,picture,offer('oren'));
           break;
+        }
         case 'bucket':
           if(!s.eastBellHeard&&!write(f=>{f.story.eastBellHeard=true;}))return false;
           soundWellBell();
-          world.speak('No water. A bell rings below the grate. The roots lead down.',art('oren'));
+          world.speak('An empty bucket. Hear that bell beneath the grate?',homeArt('empty-bucket'));
           break;
         case 'weights':liftGrate();break;
         case 'guardian':return fight('guardian');
@@ -362,19 +394,19 @@
               (f.inventory||={}).eastSoundingPlate=true;
             }))return false;
             world.speak('Dawn reaches the stone. One root still pulls the light deeper.',art('underwell'));
-          }else world.speak('Three cuts in bronze: “Lower Cistern · Third Arch.”',art('underwell'));
+          }else world.speak('Three cuts in bronze: “Lower Cistern · Third Arch.”',homeArt('sounding-plate'));
           break;
         case 'echo':
           world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
           break;
-        case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',art('sella'),offer('sella'));break;
+        case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',homeArt('still-bells'),offer('sella'));break;
         case 'nera':if(trail(save).met)meetNera();else shadow();break;
         case 'gate':
-          world.speak(s.eastSunriseFreed?'You brought light back to our street. The rest of the light runs under the gate.':
+          world.speak(s.eastSunriseFreed?'You brought light back. The rest of the light runs under the gate.':
             s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':
-            'I shut the gate when the lights died. Look at Brina’s window: her oven’s still burning.',art('edra'),offer('edra'));
+            'I shut the gate. See Brina’s window? Her oven is still burning.',homeArt(s.eastBakeryLit?'gate-root':'gate-window'),offer('edra'));
           break;
-        default:return false;
+        default:return houses?.action(id)||false;
       }
       world.refresh();
       return true;
@@ -408,7 +440,8 @@
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
     root.addEventListener('pagehide',()=>memoryWalk?.flush());
     root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
-    return {read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
+    const houseSides=room=>houses?.sides(room)||[];
+    return {houseSides,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);
