@@ -157,7 +157,7 @@ test('a returning cure bearer at an old underground checkpoint takes the marked 
   assert(chapter.setRoom('well'));
   assert.equal(chapter.label('guardian'),null);
   assert.equal(chapter.guidance('well').target,'down');
-  assert.equal(chapter.guidance('orenHome').target,'wellRoom');
+  assert.equal(chapter.guidance('orenHome').target,'exit');
   assert(chapter.setRoom('orenHome'));assert.equal(memory.descended(h.read()),false);
   assert(chapter.setRoom('well'));assert.equal(memory.descended(h.read()),false);
   assert.equal(chapter.label('down'),'Take the cure down the well steps');
@@ -373,7 +373,7 @@ test('house payoffs survive simultaneous tabs, selected-hero changes, and return
   const h=hero({...original,eastHouses:{dog:'return',bread:'deliver'}},{inventory:{girlRemedy:true}});
   const page=h.enter(),other=h.enter();
   assert.equal(page.houseSides('street').length,2);
-  assert.equal(page.guidance('street').target,'well');
+  assert.equal(page.guidance('street').target,'publicWell');
   const delivery=chapter=>{
     chapter.action('shutters');
     return Object.fromEntries(h.controls.line.choices)['Pass the basket'];

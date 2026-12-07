@@ -501,6 +501,17 @@ def play(browser, base, width, height):
                 keep_speech_clear(page)
             else:
                 expect(reflection).to_be_hidden()
+            page.locator('#east-leave').tap()
+            wait_room(page,'well')
+            go(page,'villagers',battles,'speech')
+            expect(page.locator('#east-memory')).to_have_attribute('src',re.compile('well-jugs-full'))
+            page.wait_for_function("document.querySelector('#east-memory')?.naturalWidth > 0")
+            expect(page.locator('#east-line')).to_contain_text('fill our jugs again')
+            assert state(page)['story']['eastWellThanksSeen']
+            shot(page,'neighbors-full')
+            keep_speech_clear(page)
+            page.locator('#east-leave').tap()
+            wait_room(page,'street')
             assert not crashes, crashes
             print(f'PASS {width}×{height}, {len(bridge)} bridge samples, {road_count} road fights', flush=True)
             print(json.dumps(battles,ensure_ascii=False),flush=True)
