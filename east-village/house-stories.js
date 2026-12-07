@@ -152,7 +152,7 @@
         ['I’ll take it', () => {
           if (stage('bread', undefined, 'pack')) {
             say('“Pack the order on my counter. Use the morning rolls.”',
-              'bread-packing', 'Brina’s counter');
+              'bread-packing', 'Brina’s counter', [], {trackErrand:'bread'});
           }
         }], later
       ]);
@@ -257,7 +257,7 @@
     }
     function offer(id) {
       const h = house();
-      if (id === 'oren') return [h.dog === 'return' ? 'Bring Pip home' : h.dog ? 'Ask about Pip' : 'Why the empty lead?', askOren];
+      if (id === 'oren') return [h.dog === 'return' ? 'Bring Pip home' : h.dog ? 'Ask about Pip' : 'Find Pip', askOren];
       if (id === 'brina') return [h.bread ? 'Ask about the bread' : 'Who needs bread?', askBrina];
       return null;
     }

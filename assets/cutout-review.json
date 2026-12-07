@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path":"shop/compass-girl-memory-v1.svg","role":"scene","usage":"The first stolen-memory glimpse in combat.","reason":"Warm painted riverbank has the short-haired girl, compass and copper fox button. Her face has faded; later illustrations are untouched."},
+    {"path":"east-village/art/homes/well-jugs-empty.svg","role":"scene","usage":"Illustrated payoff for the public well repair.","reason":"The same neighbors at the spout, waiting with empty jugs; full dark interior is part of the picture, not a foreground layer."},
+    {"path":"east-village/art/homes/well-jugs-full.svg","role":"scene","usage":"Illustrated payoff for the public well repair.","reason":"The same neighbors at the spout, filling jugs after the public well is restored; full dark interior is part of the picture, not a foreground layer."},
     {"path":"east-village/art/oren-closeup.svg","role":"scene","usage":"Full-screen portrait when Oren speaks in his cottage.","reason":"Painterly close-up in a timber room, shown as a complete dialogue scene, never drawn as a foreground layer."},
     {"path":"east-village/art/oren-home.svg","role":"scene","usage":"Oren’s domestic living quarters, entered from the lane.","reason":"The bed, hearth and supper table line the back and side walls of a single room painting. The walkable floor ends at the furniture bases. Pip and his basket are separate depth-sorted actors and props."},
     {"path":"east-village/art/homes/oren-bedtime.svg","role":"scene","usage":"Optional cottage inspection in Oren’s home.","reason":"Oren’s wood-frame bed, mended indigo blanket and carefully paired boots. An opaque painted close-up shown inside the dialogue bubble."},

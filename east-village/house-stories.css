@@ -36,3 +36,8 @@
 #east-places button[data-pip-lowered]{transform:translate(-50%,calc(-100% + var(--pip-drop)))}
 #east-places button[data-pip-lowered]::after{top:calc(-1 * var(--pip-drop) + 100% - 5px);bottom:auto;pointer-events:none}
 #east-places button[data-pip-lowered]::before{content:"";position:absolute;left:50%;bottom:calc(100% - 4px);height:calc(var(--pip-drop) - 100% + 4px);width:1px;background:#d6bb84;pointer-events:none}
+
+/* Search badges name the two threads even when a villager discusses both. */
+[data-search-icon]::before{display:inline-block;margin-inline-end:.42em;font-size:.95em}
+[data-search-icon="dog"]::before{content:"🐾" / ""}
+[data-search-icon="compass"]::before{content:"🧭" / ""}

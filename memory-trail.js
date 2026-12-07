@@ -5,7 +5,7 @@
   root.WillowmereMemoryTrail=api;
 })(globalThis,function(){
   'use strict';
-  const picture='/shop/sister-memory-v1.svg?v=mill-light1';
+  const picture='/shop/compass-girl-memory-v1.svg';
   const ticketKey='willowmere-memory-road-fight-v1';
   const question='Ask about the girl';
   const active=save=>!save?.testKit&&save?.story?.compassMemoryTaken===true;
