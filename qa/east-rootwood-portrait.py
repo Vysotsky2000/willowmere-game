@@ -30,6 +30,17 @@ def play(browser,base,w,h):
             t.illustrated()
             expect(t.speech).to_contain_text(str([9,7,4][idx])+' pieces carried')
             t.say('Lay out the pieces')
+            diagram=t.speech.locator(f'.rootwood-plan svg[data-plan="{key}"]')
+            expect(diagram).to_be_visible()
+            words=diagram.text_content()
+            for word in {'platform':['Beam','Pin (peg)','7 beams','4 pins each'],
+                         'shelf':['9 lb','8 lb','7 lb'],
+                         'bench':['8 units','7 units','1 square']}[key]:
+                assert word in words,(key,words)
+            assert not page.locator('#east-memory').is_visible()
+            assert diagram.bounding_box()['width']>=250
+            assert t.speech.evaluate('(s)=>s.scrollHeight <= s.clientHeight+1')
+            t.shot('rootwood-plan-'+key)
             t.say(wrong)
             expect(t.speech.locator('.house-puzzle-hint')).to_contain_text('won’t fit')
             assert t.state()['inventory']['eastRootwood']==[9,7,4][idx]
