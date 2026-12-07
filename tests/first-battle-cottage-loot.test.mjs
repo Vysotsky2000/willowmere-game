@@ -8,7 +8,7 @@ const inventory=require('../assets/willowmere-inventory.js');
 const page=(p)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const victory={source:'roam',eligible:true};
 
-test('One first-world victory at level one permanently awards both quest items to that hero only',()=>{
+test('Older saves still backfill both quest items on their first eligible victory',()=>{
  const a={level:1,skills:{'Open Lock':0},story:{},inventory:{}};
  const b=structuredClone(a);
  assert.deepEqual(loot.awardFirstBattle(a,victory),{lockpicks:true,map:true});
@@ -20,6 +20,20 @@ test('One first-world victory at level one permanently awards both quest items t
  assert(!b.inventory.lockpickTools);assert(!b.inventory.healerCottageMap);
  assert.equal(loot.awardFirstBattle(JSON.parse(JSON.stringify(a)),victory),null);
  assert.equal(a.level,1);assert.equal(a.skills['Open Lock'],0);
+});
+test('A genuine new starter victory delivers Alden’s letter and map, then the next win gives lockpicks once',()=>{
+ let save={level:1,story:{},inventory:{}};
+ assert.deepEqual(loot.awardFirstBattle(save,{...victory,opening:true}),{letter:true,map:true,lockpicks:false});
+ assert.equal(save.story.healerRescueLetter,true);
+ assert.equal(save.inventory.healerCottageMap,true);
+ assert.equal(save.inventory.lockpickTools,undefined);
+ assert.equal(save.story.firstBattleLootClaimed,undefined);
+ save=structuredClone(save);
+ assert.equal(loot.awardFirstBattle(save,{source:'healer',eligible:true}),null);
+ assert.deepEqual(loot.awardFirstBattle(save,victory),{lockpicks:true,map:false});
+ assert.equal(save.inventory.lockpickTools,true);
+ assert.equal(save.story.healerRescueLetter,true);
+ assert.equal(loot.awardFirstBattle(save,victory),null);
 });
 test('Ineligible scenes do not consume eligibility and old lockpicks are not awarded twice',()=>{
  const s={inventory:{lockpickTools:true},story:{lockpicksFound:true}};

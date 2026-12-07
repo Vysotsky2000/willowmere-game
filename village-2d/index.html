@@ -193,7 +193,8 @@
     });
   })();
   </script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=math-first1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <link rel="stylesheet" href="/assets/healer-letter.css?v=1"><script src="/assets/healer-letter.js?v=1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=math-first1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
@@ -754,6 +755,7 @@
         }
       }
       if(s.story.healerRescued)html+='<p>Alden’s cottage is a safe place to wake up after a defeat.</p>';
+      if(s.story.healerRescueLetter)html+='<button data-sheet-action="healer-rescue-letter">Read Alden’s letter</button>';
       if(s.inventory.healerCottageMap)html+='<button data-sheet-action="show-healer-map">⌖ Open cottage map</button>';
       if(s.inventory.lockpickTools||s.testKit)html+='<div style="display:flex;align-items:center;gap:12px;margin:12px 0"><img src="/healer/lockpicks-discovery-v1.webp" width="82" height="82" alt="A leather roll of lockpicking tools" style="width:82px;height:82px;object-fit:cover;border-radius:9px;border:1px solid #ab9368"><p>'+(s.inventory.lockpickTools?'Inventory: leather roll of lockpicks.':'Test Kit: temporary lockpicks (no permanent inventory change).')+'</p></div>';
       if(s.story.outfitterQuest&&!s.story.outfitterQuestComplete)html+='<p>The Missing Buckles: '+escapeText(mapQuestHint(s,houses.find(h=>h.id==='shop')))+'</p>';
@@ -1047,6 +1049,9 @@
           clearPausedCampaignRoad();resumeStableButton.hidden=true;
         }
         return;
+      }
+      if(action==='healer-rescue-letter'&&readProgress().story.healerRescueLetter){
+        openSheet(window.WillowmereHealerLetter.markup()+'<button type="button" class="primary" data-sheet-action="show-healer-map">Open Village Map</button>');return;
       }
       if(action==='show-healer-map'){showHealerMap();return;}
       if(action==='follow-healer-map'){closeSheet();followHealerMap();return;}
@@ -2491,6 +2496,7 @@
         }
         return 'Tap Village Map. Follow the road to the healer’s door.';
       }
+      if(state.story?.healerRescueLetter)return 'Alden needs help. Win one more battle for lockpicks.';
       return pacing.starterRat(state)?'Take a few steps to start your first battle.':'Village Map → Battle now for lockpicks.';
     }
     function showStableQuestAfterMill(state){
@@ -2511,7 +2517,7 @@
       const atBarredDoor=()=>tools?'At the door, pick the lock or use a Strength check on the boards.':'At the door, use a Strength check on the planks, or return with lockpicks.';
       switch(active.id){
         case 'healer':{
-          if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':'Tap Battle now. Win to get lockpicks and the cottage map.';
+          if(!active.enter)return tools?'At the cottage door, use your lockpicks to try the Open Lock check. You can try at any level.':story.healerRescueLetter?'Win one more battle to find lockpicks for Alden’s door.':'Tap Battle now to find Alden’s letter and map.';
           // Match the order and visible landmarks of the cottage’s own guide.
           const cleared=Number(story.healerShades)||0;
           if(!(cleared&2))return 'Search the treatment table on the right.';
@@ -2572,6 +2578,9 @@
         houses:guide.houses.map(h=>({...h,current:h.id===house.id}))};
     }
     function storyGuidance(state,guide,active){
+      if(active?.id==='healer'&&!guide.investigation&&state.story?.healerRescueLetter)
+        return '<span class="story-purpose">Alden’s plea</span><strong data-story-objective>Help Alden, the village healer.</strong>'+
+          '<p>'+mapQuestHint(state,active)+'</p><button type="button" data-sheet-action="healer-rescue-letter">Read Alden’s letter</button>';
       if(guide.investigation)return '<span class="story-purpose">The girl in the memory</span>'+
         '<strong data-story-objective>'+escapeText(guide.objective)+'</strong>';
       return (active?'<span class="story-purpose">'+guide.purpose+'</span>':'')+
@@ -4409,6 +4418,7 @@
         const door=nextHouse&&campaignBuilding(nextHouse.id);
         if(door&&Math.hypot(hero.x-door.entry[0],hero.y-door.entry[1])<18)cueStoryDoor(door);
         toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
+        encounterResult==='victory'&&guide.next==='healer'&&arrivalState.story.healerRescueLetter&&!arrivalState.inventory.lockpickTools?'Alden needs help. Win one more battle for lockpicks.':
         encounterResult==='victory'&&guide.next==='healer'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
         encounterResult==='victory'?'The creature retreats. Your journey continues.':
         encounterResult==='healer-ambush'?'The rat is gone. You can try the cottage lock again.':

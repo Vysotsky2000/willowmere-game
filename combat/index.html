@@ -789,6 +789,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/recorded-music.js?v=uploaded2"></script>
 <script src="/battle-music.js?v=uploaded1"></script>
 <link rel="prefetch" as="image" href="/combat/victory-purse.svg">
+<link rel="stylesheet" href="/assets/healer-letter.css?v=1"><script src="/assets/healer-letter.js?v=1"></script>
 <link rel="stylesheet" href="/combat/victory-rewards.css?v=pour1"><script src="/combat/victory-rewards.js?v=mill-light1"></script>
 <script src="/healer/haunt-foes.js?v=2"></script>
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
@@ -819,7 +820,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" data-defer-pack-preview defer></script>
-<script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=starter-rat1"></script>
+<script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/village-2d/encounter-pacing.js?v=starter-rat1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
 <script src="/assets/hearty-meal.js?v=1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=venom-treatment1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=venom-treatment1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
@@ -1916,9 +1917,9 @@ if(b.source==='roam'){
  });
  if(dropped)itemNotice+='<span>Recovered: '+M.esc(dropped.name)+'</span>';
 }
-var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,eligible:firstBattleEligible});
+var firstBattleLoot=window.WillowmereLoot.awardFirstBattle(M.s,{source:b.source,eligible:firstBattleEligible,opening:b.starterRat===true});
 if(firstBattleLoot?.lockpicks)itemNotice+='<span>Found: Leather roll of lockpicks</span>';
-if(firstBattleLoot?.map)itemNotice+='<span>Found: Map to the Healer’s Cottage</span>';
+if(firstBattleLoot?.map&&!firstBattleLoot?.letter)itemNotice+='<span>Found: Map to the Healer’s Cottage</span>';
 if(dagger)itemNotice+='<span>'+M.esc(dagger.name)+' is in your Bag.</span>';
 var sixWin=window.WillowmereSixWin;
 var realFight=firstBattleEligible||healerFoe||tavernFoe||libraryFoe||cottageFoe||b.source==='healer-ambush'||b.source==='garden';
@@ -1951,12 +1952,13 @@ function settle(){
  M.hud();M.battleHearts();
  var again=b.hunt?.guided&&streak?.day===b.hunt.day&&window.WillowmereHunt.offer(M.s,streak);
  var huntMarkup=again&&again.id===b.hunt.id?window.WillowmereHunt.instructions(again,streak,'data-action="follow-hunt"'):'';
- var clue=resultClue?'<figure class="vr-clue"><img alt="" src="'+resultClue[0]+'"><figcaption>'+M.esc(resultClue[1])+'</figcaption></figure>':'';
+ var clue=firstBattleLoot?.letter?window.WillowmereHealerLetter.markup():resultClue?'<figure class="vr-clue"><img alt="" src="'+resultClue[0]+'"><figcaption>'+M.esc(resultClue[1])+'</figcaption></figure>':'';
  M.open('<section class="vr-card" aria-label="Victory"><div class="vr-head"><small>'+M.esc(b.enemy.name)+'</small><h2>'+title+'</h2></div>'+
-  clue+rewards.panel(before,rewards.snapshot(M.s))+(sixWin?.panel(streak,huntMarkup,true)||'')+
+  clue+(firstBattleLoot?.letter?M.options([{text:button,action:'end-battle'}]):'')+
+  rewards.panel(before,rewards.snapshot(M.s))+(sixWin?.panel(streak,huntMarkup,true)||'')+
   (starterBonus?'<small class="vr-bonus">Includes +'+starterBonus+' XP for early practice.</small>':'')+
   (itemNotice||flavor?'<div class="vr-loot">'+itemNotice+(flavor?'<span>'+M.esc(flavor)+'</span>':'')+'</div>':'')+
-  M.options([{text:button,action:'end-battle'}])+'</section>',false);
+  (firstBattleLoot?.letter?'':M.options([{text:button,action:'end-battle'}]))+'</section>',false);
  const art=M.BattleArt,hero=art?.heroImage(b);
  rewards.animate(M.$('dialog'),hero?{image:hero,rect:art.heroRect(0,hero)}:null);
  M.$('dialog').querySelector('[data-action="end-battle"]').focus({preventScroll:true});

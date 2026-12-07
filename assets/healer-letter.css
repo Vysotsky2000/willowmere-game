@@ -1,0 +1,18 @@
+.alden-letter{box-sizing:border-box;margin:8px 10px 6px;padding:10px;border:1px solid #977546;border-radius:4px;color:#31271c;background:linear-gradient(112deg,#e1c898,#f0ddb5 52%,#dbc08b);text-align:left;box-shadow:inset 0 0 12px #86624a4a;font-family:Georgia,serif}
+.alden-letter header{display:grid;gap:2px;margin:0 0 7px;border-bottom:1px solid #a4774d6e;padding-bottom:5px}
+.alden-letter header span{font:650 10px/1.2 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.alden-letter header strong{font:700 20px/1.15 Georgia,serif}
+.alden-letter-message{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:start}
+.alden-letter-message img{width:58px;height:76px;object-fit:cover;object-position:center 25%;border:1px solid #896a46;border-radius:3px}
+.alden-letter .alden-letter-message p{color:#31271c;font:15px/1.24 Georgia,serif;margin:0 0 5px}
+.alden-letter .alden-letter-message .alden-signature{font-style:italic;font-weight:bold;margin:0 0 5px}
+.alden-letter figure{margin:0;color:#3e2d1f}
+.alden-letter-chart{position:relative;overflow:hidden;border:1px solid #896a46;border-radius:3px;background:#282c22;aspect-ratio:2}
+.alden-letter-chart img,.alden-letter-chart svg{position:absolute;width:100%;height:auto;inset:auto 0;top:50%;transform:translateY(-50%)}
+.alden-letter-chart span{position:absolute;left:36%;top:43%;padding:2px 4px;color:#291c14;background:#ffda91;border:1px solid #2e2219;border-radius:3px;font:700 10px/1.15 system-ui,sans-serif;white-space:nowrap}
+.alden-letter figcaption{font:650 11px/1.2 system-ui,sans-serif;margin:4px 0 0}
+.vr-card:has(.alden-letter) .vr-purse{aspect-ratio:5.2}
+.vr-card:has(.alden-letter) .vr-xp{padding-block:5px}
+.vr-card:has(.alden-letter) .vr-bonus{display:none}
+#dialog .alden-letter header strong,#dialog .alden-letter .alden-letter-message p,
+.sheet .alden-letter header strong,.sheet .alden-letter .alden-letter-message p{color:#30251a!important}
