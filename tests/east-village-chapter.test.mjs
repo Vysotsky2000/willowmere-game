@@ -214,7 +214,7 @@ test('Nera cannot be encountered until Edra hears three different warnings and t
   assert.equal(h.read().story.eastNera.heard,1);
   ask('oren');
   assert.match(h.controls.line.picture,/homes\/rumor-oren\.svg$/);
-  assert.equal(h.controls.line.text,'She took Pip. I saw her lead him toward the drains.');
+  assert.equal(h.controls.line.text,'She took Pip. His pawprints go toward the drains.');
   pick('Did you see her take Pip?');
   assert.equal(h.controls.line.text,'No. I saw her by the well. Then Pip was gone.');
   pick('Go on');

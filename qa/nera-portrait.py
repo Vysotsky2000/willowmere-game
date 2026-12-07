@@ -70,7 +70,7 @@ def play(browser,base,w,h):
             if witness=='oren':
                 screen=page.get_by_role('dialog',name='Speaking with Oren')
                 expect(screen).to_be_visible()
-                expect(line).to_have_text('She took Pip. I saw her lead him toward the drains.')
+                expect(line).to_have_text('She took Pip. His pawprints go toward the drains.')
                 button('Did you see her take Pip?').tap()
                 expect(line).to_have_text('No. I saw her by the well. Then Pip was gone.')
                 page.screenshot(path=shots/f'oren-question-{w}.png')

@@ -266,7 +266,7 @@
       {id:'brina',name:'Brina',bit:1,line:'She put my oven out. I swear it.',
         alt:'Brina remembers black hair spilling over her glowing oven as she holds up her lantern.',
         question:'What happened to the fire?',answer:'I stuck the poker in the coals. It came out cold.'},
-      {id:'oren',name:'Oren',bit:2,line:'She took Pip. I saw her lead him toward the drains.',
+      {id:'oren',name:'Oren',bit:2,line:'She took Pip. His pawprints go toward the drains.',
         alt:'Oren remembers a woman by the well. Her black hair seems to swallow the torchlight. Pip stands apart from her by wet pawprints.',
         question:'Did you see her take Pip?',answer:'No. I saw her by the well. Then Pip was gone.'},
       {id:'sella',name:'Sella',bit:4,line:'She tried to break into my workshop.',
