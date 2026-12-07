@@ -253,6 +253,7 @@
     resumeStableButton.onclick=()=>{
       if(pausedCampaignRoad===stableRoadId){followStableLane();return;}
       if(pausedCampaignRoad===millRoadId){followMillRoad();return;}
+      if(pausedCampaignRoad===fishingRoadId){followFishingMap();return;}
       if(!pausedCampaignRoad)return;
       const id=pausedCampaignRoad;
       const country=countryRoadGate(id);
@@ -327,6 +328,7 @@
     const stableRoadId='west-stable';
     const millRoadId='old-mill';
     const sketchRoadId='garrick-cottage';
+    const fishingRoadId='fishing-bank';
     let followSketchOnLoad=false;
     const witnessAltarReturnKey='willowmere-altar-wake';
     const healerVillageReturnKey='willowmere-healer-village-return';
@@ -2748,10 +2750,11 @@
       const state=readProgress();
       if(!fishing||state.testKit)return;
       closeSheet();
-      if(fishHere(state)){message.textContent=villageArrivalHint(state,hero,true);return;}
+      if(fishHere(state)){cancelWalk();message.textContent=villageArrivalHint(state,hero,true);return;}
       const planned=planFishingMapRoute();
       if(!planned){toast('Reach the cobbled road and try again. Look beside the garden north of the stone bridge.',4900);return;}
-      route=planned;destination={...planned.at(-1),fishingStop:true};
+      clearPausedCampaignRoad();resumeStableButton.hidden=true;
+      route=planned;destination={...planned.at(-1),fishingStop:true,campaignId:fishingRoadId};
       message.textContent='Following the road to the fishing spot…';
     }
     function showHealerMap(){if(readProgress().inventory.healerCottageMap)showVillageMap('healer');}
@@ -4426,7 +4429,8 @@
       const resumeEast=pausedCampaignRoad==='eastVillage'&&campaign.canEnter(arrivalState,'eastVillage');
       const revisit=pausedRoadRevisit&&canResumeRevisit(guide,pausedCampaignRoad);
       const resumeCountry=countryRoadGate(pausedCampaignRoad);
-      const resumeHouse=resumeCountry||(pausedRoadRevisit
+      const resumeFishing=pausedCampaignRoad===fishingRoadId&&fishing?.spot&&!arrivalState.testKit?{name:'fishing spot'}:null;
+      const resumeHouse=resumeCountry||resumeFishing||(pausedRoadRevisit
         ?(revisit?guide.houses.find(h=>h.id===pausedCampaignRoad):null)
         :resumeEast?eastLane:resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
           ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null);
@@ -4494,7 +4498,7 @@
     window.addEventListener('pagehide',()=>{
       clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
       const id=destination?.campaignId;
-      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id==='eastVillage'||countryRoadGate(id))){
+      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===fishingRoadId||id==='eastVillage'||countryRoadGate(id))){
         try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now()}));}catch(e){}
       }
       if(enteringWorkshopPack&&!changingCharacter&&profiles.saveKey()===saveKey){
