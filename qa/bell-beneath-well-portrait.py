@@ -373,7 +373,7 @@ def play(browser, base, width, height):
             if os.getenv('WM_EAST_POLISH_GATE') == '1':
                 before_gate = state(page)
                 go(page, 'gate', battles, 'speech')
-                expect(page.locator('#east-line')).to_contain_text('I shut the gate when the lights died.')
+                expect(page.locator('#east-line')).to_contain_text('See Brina’s window?')
                 shot(page, 'gate-dusk')
                 keep_speech_clear(page)
                 after_gate = state(page)

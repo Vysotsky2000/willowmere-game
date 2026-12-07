@@ -1,0 +1,10 @@
+.house-stones,.house-packing{display:grid;align-items:center;gap:5px;margin:6px 0 2px;font:600 12px/1.2 system-ui,sans-serif;pointer-events:auto}
+.house-stones{grid-template-columns:repeat(3,minmax(0,1fr))}
+.house-packing{grid-template-columns:repeat(2,minmax(0,1fr))}
+.house-stones button,.house-packing button{min-height:44px;padding:4px 5px;cursor:pointer;line-height:1.15;font:inherit;color:#fff4d8;background:#4f4938;border:1px solid #736140;border-radius:6px;touch-action:manipulation}
+.house-stones button{background:linear-gradient(#646454,#42473d);border-radius:39% 29% 34% 26%}
+.house-puzzle-hint{grid-column:1/-1;color:#483823;line-height:1.25}
+.house-packing .house-parcel{touch-action:none;position:relative;z-index:1;background:#745132}
+.house-packing .house-basket{background:#494636}
+.house-packing button:nth-child(3){grid-column:1/-1;min-height:34px;background:transparent;color:#4c3824;border-color:#a88b68}
+.house-packing button:disabled{opacity:.55;cursor:default}

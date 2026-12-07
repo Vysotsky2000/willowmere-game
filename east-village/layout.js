@@ -15,7 +15,18 @@
         [64.1,83.8],[61,83.6],[59.2,86.8],[58.2,89.7],[53.9,91.4],[53.1,88.3],[50.6,86.8],
         [47,86.7],[45,87.7],[43.9,82.5],[42,80.8],[35.8,81.8],[34.6,79.7],[30.9,80.2],
         [26.2,81],[24.4,81.6],[22.7,85.5],[19.9,86.4],[18.5,87.7],[15,88.5],[11.3,89.5],[9.5,90.5],[8.5,96],[.6,97]],
-      places:{towpath:[81.5,68,82,66],bakery:[38.7,65.2,38.5,61.8],well:[76.4,69.5,76.4,67.5],sella:[12.2,35.7,12.7,32],gate:[53.1,28,53,25.7],nera:[62.1,76.8,65,75],exit:[4,87.4,3.8,83]},
+      places:{towpath:[81.5,68,82,66],bakery:[38.7,65.2,38.5,61.8],well:[76.4,69.5,76.4,67.5],sella:[12.2,35.7,12.7,32],gate:[53.1,28,53,25.7],nera:[62.1,76.8,65,75],
+        drain:[64.5,78.4,65,76.8],shutters:[7.6,48,3.5,39.7],exit:[4,87.4,3.8,83]},
+      props:[
+        {art:'house-drain',x:65,y:82.4,w:5.7},
+        {art:'house-shutters',x:3.5,y:45.7,w:2.7,when:'waiting'},
+        {art:'house-shutters-open',x:3.5,y:45.7,w:4.2,when:'fed'},
+        {art:'house-basket',x:4.2,y:47.2,w:1.75,when:'fed'},
+        {art:'house-prints',x:74.9,y:70.3,w:2.4,when:'trail'},
+        {art:'house-prints',x:71.6,y:73.4,w:2.6,when:'trail'},
+        {art:'house-prints',x:68.2,y:76.7,w:2.9,when:'trail'},
+        {art:'house-prints',x:65.7,y:79.4,w:2.9,when:'trail'}
+      ],
       npc:{id:'nera',x:65,y:79.4,height:56},
       lamp:[28.9,55.8], window:[[26.7,53.6],[30.9,52.4],[30.9,57.3],[26.7,58.5]],wellLight:[69.6,55.4],bakeryLantern:[34.9,52.4],gateSill:[53.1,26.2],
       root:[[3,88],[11,82],[16,79],[20,78],[24,75],[29,74],[31,71],[33,69],[32,65],[30.8,63],[29.5,57]]
@@ -27,7 +38,13 @@
         [50.3,44.1],[59,44.9],[61.1,44.4],[65.1,44.5],[71.3,45.5],[79.6,46.2],[81.6,49.3],
         [87.1,48.5],[90.8,52.8],[90.7,56.9],[87.4,59.1],[85.8,63.7],[85.7,69.9],[87.1,73],
         [84.3,77.5],[83.3,84.6],[90,88.5],[93.5,90.6],[92.3,94.3],[64,94.3],[62.9,92.9],[39.7,92.6],[37,94.3],[4.5,94.3]],
-      places:{brina:[47,54.2,49,47.6],oven:[28.8,51,28.8,32],exit:[47,90.5,47,94]},
+      places:{brina:[47,54.2,49,47.6],oven:[28.8,51,28.8,32],
+        ovenMouth:[24.7,52.4,27.5,43.4],breadOrder:[61.1,49.5,61.1,26.8],deliveryCrate:[19.9,72.6,14.4,67.8],exit:[47,90.5,47,94]},
+      props:[
+        {art:'house-order',x:61.1,y:36.4,w:4.1},
+        {art:'house-chest',x:14.4,y:78.5,w:9.6,solid:true}
+      ],
+      obstacles:[[[9.8,74.9],[14.5,72.3],[19,75.2],[15.2,78.5],[10.1,77.5]]],
       npc:{id:'brina',x:49,y:48.2,toX:39,toY:49.7,height:114},
       lamp:[28.8,28.9],root:[[29.2,30],[25,28.6],[21,26.8],[18.1,29.6],[16.5,36],[16,43],[15.4,48.5]]
     },
@@ -38,7 +55,16 @@
         [49.5,54.2],[54.1,58],[59.5,59.7],[65.4,60.9],[71.1,59.8],[75.2,57],[78.9,53.4],[82.4,53.3],
         [83.7,55.1],[88.3,57.3],[90.2,64.9],[89.6,68.4],[87,73.6],[85,78],[84.6,86.5],
         [59.3,87.2],[55.2,89.1],[54.1,94.9],[40.1,94.9],[39.7,90.8],[36.3,88.2],[25.4,88.5]],
-      places:{oren:[27.5,56.2,24,49.4],bucket:[59,63.6,63.7,33],weights:[80.8,57.8,82.5,44.1],down:[63.5,64.4,62.2,56.6],exit:[46,91.3,46,95]},
+      places:{oren:[27.5,56.2,24,49.4],bucket:[59,63.6,63.7,33],weights:[80.8,57.8,82.5,44.1],down:[63.5,64.4,62.2,56.6],dogBed:[25.2,77.2,20.2,72.3],scratches:[33.7,51.9,34.2,27.5],wetRope:[75.7,77.2,80.8,71.8],
+        exit:[46,91.3,46,95]},
+      props:[
+        {art:'house-door',x:34.2,y:44.4,w:7.8},
+        {art:'house-rope',x:80.8,y:81.8,w:7.6},
+        {art:'house-prints',x:75.7,y:79.7,w:4.3},
+        {art:'house-bed',x:20.2,y:81.8,w:9.2,solid:true,when:'away'},
+        {art:'house-bed-home',x:20.2,y:81.8,w:9.2,solid:true,when:'home'}
+      ],
+      obstacles:[[[15.5,79.8],[17.6,77.5],[22.4,77.3],[24.3,79.1],[23.1,81.4],[18.0,81.6]]],
       npc:{id:'oren',x:23.8,y:50.5,toX:35.6,toY:50.7,height:117},lip:[63.6,40]
     },
     depth: {
@@ -55,6 +81,8 @@
   };
   const names = {towpath:'Millstream Towpath',bakery:'Brina’s bakery',well:'Oren’s well house',sella:'Bell workshop',gate:'East Gate',
     brina:'Brina',oren:'Oren',nera:'Figure in the dark',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
+    dogBed:'Dog bed',scratches:'Scratched door',wetRope:'Wet rope',ovenMouth:'Oven stones',
+    breadOrder:'Bread order',deliveryCrate:'Flour chest',drain:'Lane drain',shutters:'West shutters',
     down:'Well steps',guardian:'The bell roots',sunrise:'Trapped sunrise',echo:'Reflection'};
   const exits={street:'West bridge',bakery:'Bakery door',well:'Well house door',depth:'Well steps'};
   window.WillowmereEastLayout={rooms,names,exits};

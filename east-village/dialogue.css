@@ -1,0 +1,53 @@
+/* A remembered scene and the speaker's words share one bubble. The playfield
+   clips the bubble and owns its scrolling, leaving the footer controls free. */
+#east-view #east-speech:not([hidden]) {
+  display:block;
+  width: min(264px, calc(100% - 14px));
+  max-height:calc(100% - 15px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  pointer-events:auto;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid #cfb783;
+  background:linear-gradient(133deg,#f3e7cb,#e4d4ad);
+  box-shadow:0 3px 14px #080905ae, inset 0 0 0 2px #f6ebd280;
+}
+#east-view #east-speech[data-illustrated]:not([hidden]) {padding:5px 5px 8px}
+#east-speech[data-illustrated] > div {padding:4px 5px 0}
+#east-speech #east-memory:not([hidden]) {
+  display:block; width:100%; height:clamp(104px,17vh,153px);
+  border-radius:8px 8px 4px 4px;
+  object-fit:contain; background:#302b24; box-shadow:none;
+}
+#east-speech #east-memory[data-nera] {object-fit:contain}
+#east-speech #east-evidence-name {font-size:14px;line-height:1.15;margin:1px 0 3px;color:#664822}
+#east-speech #east-line {max-width:none;white-space:pre-line;font-size:15px;line-height:1.24}
+#east-speech:not([data-illustrated]) #east-line {padding-right:24px}
+#east-choices {gap:4px;margin-top:3px}
+#east-choices:empty,#east-story-controls:empty {display:none}
+#east-choices button {
+  min-height:38px; margin:0; border-radius:6px; line-height:1.14;
+  background:#f7ecd4;
+}
+#east-view #east-speech #east-hush {
+  position:absolute;right:4px;top:4px;width:36px;height:36px;border-radius:50%;
+  font:24px/1 system-ui,sans-serif;color:#fff4d9;
+  background:#222722de;border:1px solid #b4a07c;box-shadow:0 1px 4px #0007;
+}
+#east-thought-tail {
+  position:absolute;pointer-events:none;z-index:3;display:block;width:9px;height:7px;
+  border:1px solid #bca576;border-radius:50%;background:#eadcba;
+  box-shadow:2px 6px 0 -2px #d4bd90;
+}
+#east-thought-tail[data-above]{transform:rotate(180deg)}
+#east-view #east-speech[data-square] #east-memory {
+  height:clamp(155px,23vh,192px); border-radius:8px;
+  background:linear-gradient(90deg,#322c23,#4d4435 50%,#322c23);
+}
+@media(max-height:700px) {
+  #east-view #east-speech:not([hidden]) {width:min(244px,calc(100% - 14px))}
+  #east-speech #east-memory:not([hidden]) {height:104px}
+  #east-view #east-speech[data-square] #east-memory {height:157px}
+  #east-view #east-speech[data-controls] #east-memory:not([hidden]) {height:97px}
+}

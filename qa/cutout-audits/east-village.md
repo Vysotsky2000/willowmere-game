@@ -50,3 +50,61 @@ These scene illustrations appear when the player inspects a witness's evidence. 
 - `east-village/art/fight-lane.svg`, `east-village/art/fight-bakery.svg`, and `east-village/art/fight-cistern.svg` are fixed backgrounds. Road, flour-dusted floor, and slate platform belong to the background only.
 - `east-village/art/fight-oven-briar.svg` is the ember-ribbed low root beast. `east-village/art/fight-wellroot.svg` is the thin wet root stalker. `east-village/art/fight-bellbound.svg` is the broad underground guardian with a bronze bell. Their alpha silhouettes are independently isolated on a checkerboard, with clear air between limbs and detached specks removed. The shadows are separate stage effects; no terrain pixels are baked into the actors.
 - The hero uses the existing combat-painted idle, lunge, brace and down frames. Actor positions keep the same floor baseline when the math panel changes.
+
+## House stories
+
+The well house and bakery keep their original floor paintings. Bed and chest bases have their own collision footprints. The moving hero, Pip, and solid props use their feet for depth. Wall fixtures, the floor drain, and the tracks sit below the actors. The well-house door is a fixed fixture beyond the floor boundary.
+
+| World painting | Silhouette and placement |
+| --- | --- |
+| `east-village/art/house-basket.svg` | Wicker basket, small loaves and faded linen only, with no porch or floor. |
+| `east-village/art/house-bed-home.svg` | Curled terrier and teal linen stay inside the wicker edge; no floor or ground shadow. |
+| `east-village/art/house-bed.svg` | Blanket and wicker only; the low bed has no floor or ground shadow attached. |
+| `east-village/art/house-chest.svg` | The knotted twine, cloth, and wood belong to the chest; its contact shadow is drawn separately. |
+| `east-village/art/house-door.svg` | This rectangular timber fixture is mounted beyond the floor boundary, with independent alpha outside its frame and no surrounding wall. |
+| `east-village/art/house-drain.svg` | Iron bars and the little rim surround the drain. No cobbles or lane shadows are attached. |
+| `east-village/art/house-order.svg` | Paper, dark order board and its pin only; the wall and counter remain in the room painting. |
+| `east-village/art/house-pip.svg` | Two isolated terrier poses, transparent air between the legs, no floor or cast shadow. |
+| `east-village/art/house-prints.svg` | Four separate wet pawprints on clear alpha, without a piece of painted pavement. |
+| `east-village/art/house-rope.svg` | The coiled lead and brass snap are separate from the floor. Gaps between coils retain alpha. |
+| `east-village/art/house-shutters-open.svg` | Open shutters, sill, and the two neighbors behind it. Facade and paving are transparent. |
+| `east-village/art/house-shutters.svg` | Shutters, hinges, frame and sill only; the wall stays in the original street painting. |
+
+The following paintings include their own surroundings inside the thought bubble. Individual scene subjects distinguish the clues, the witnesses’ imagined threats, and the results of a completed favor.
+
+| Story painting | Subject |
+| --- | --- |
+| `east-village/art/homes/basket-at-shutters.svg` | A full basket lifted up to the partly-open shutter. |
+| `east-village/art/homes/bread-neighbors.svg` | A family reaching through the reopened shutter for rolls. |
+| `east-village/art/homes/bread-order.svg` | Brina’s flour-dusted order slip, with loaves sketched on it. |
+| `east-village/art/homes/bread-packing.svg` | Flour-dusted hands packing rolls in a checked cloth. |
+| `east-village/art/homes/bread-siblings.svg` | Two children sharing a roll from the bread basket. |
+| `east-village/art/homes/children-at-window.svg` | Hungry children watching the bakery across the lane. |
+| `east-village/art/homes/cold-oven.svg` | An empty bread basket by a cold arched oven. |
+| `east-village/art/homes/counterweights.svg` | Weights and the pan that lifts the grate in Oren’s house. |
+| `east-village/art/homes/dog-bed.svg` | The terrier’s empty wicker basket and crumpled blanket. |
+| `east-village/art/homes/dog-drains.svg` | Oren’s wiry russet terrier fleeing toward the drains. |
+| `east-village/art/homes/dog-reunion.svg` | The terrier greeting Oren in the well house. |
+| `east-village/art/homes/dog-stones.svg` | The wet terrier waiting beyond the raised drain stones. |
+| `east-village/art/homes/door-scratches.svg` | Pale claw marks low on Oren’s timber door. |
+| `east-village/art/homes/door-unbarred.svg` | A loosened iron bolt and the hearth beyond. |
+| `east-village/art/homes/edra-torch.svg` | Edra passing a light to the child at the gate. |
+| `east-village/art/homes/empty-bucket.svg` | The empty staved bucket hanging over the well shaft. |
+| `east-village/art/homes/empty-lead.svg` | Oren holding up his dog’s empty teal lead. |
+| `east-village/art/homes/gate-root.svg` | A lit thorn root slipping under Edra’s shut gate. |
+| `east-village/art/homes/gate-window.svg` | Edra sees a cold bakery window with an ember still burning inside. |
+| `east-village/art/homes/gold-steps.svg` | Oren shows the gold light on the well steps. |
+| `east-village/art/homes/lead-taken.svg` | A child fastening Oren’s lead to Pip’s collar at the drains. |
+| `east-village/art/homes/oven-relit.svg` | Brina’s fired oven throws a shadow across the peel and loaf. |
+| `east-village/art/homes/pip-asleep.svg` | Pip asleep in the coat-lined dog basket at home. |
+| `east-village/art/homes/pip-follows.svg` | Pip walking on a slack lead toward the well house. |
+| `east-village/art/homes/rumor-brina.svg` | Brina’s frightened memory of a candle and hair-dark threshold; no visible woman. |
+| `east-village/art/homes/rumor-oren.svg` | Oren’s imagined shadow by the village well; no visible woman. |
+| `east-village/art/homes/rumor-sella.svg` | Sella’s remembered scratches and trembling hand on the bar. |
+| `east-village/art/homes/sealed-delivery.svg` | A tied and sealed parcel on the bakery counter. |
+| `east-village/art/homes/shade-hair.svg` | Nera’s memory of the color draining from a lock of hair. |
+| `east-village/art/homes/shutters-barred.svg` | Frightened villagers drawing their shutters. |
+| `east-village/art/homes/sounding-plate.svg` | The bronze plate bearing the three tally cuts beneath the well. |
+| `east-village/art/homes/still-bells.svg` | Sella’s two hanging workshop bells, with the hammer resting on the bench. |
+| `east-village/art/homes/well-shadow.svg` | A child’s lowered torch on an empty village lane. |
+| `east-village/art/homes/wet-rope.svg` | Wet pawprints beside the well keeper’s rope. |
