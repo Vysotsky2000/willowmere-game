@@ -19,8 +19,10 @@
 .brew-finished{gap:9px}.brew-vial i{height:0;border:0;opacity:0;transition:height .72s ease-out,filter .8s,opacity .12s}
 .brew-bench[data-stage=filled] .brew-vial i{height:77%;opacity:1;background:linear-gradient(90deg,#197481,#89e4de 27%,#388b9e 60%,#1b4e59);filter:hue-rotate(var(--brew-hue));border-top:2px solid #b4f1db}
 .brew-bench[data-stage=filled] .brew-glass i{height:4%;transition:height .65s}
-.brew-bench[data-stage=miss] .brew-vial i{height:24%;opacity:1;background:#cf7759;animation:brew-fizz .46s}
-@keyframes brew-fizz{35%{height:82%;background:#dfaa63}70%{height:40%}}
+.brew-bench[data-stage=under] .brew-vial i{height:46%;opacity:1;background:#cf7759;animation:brew-under .3s ease-out}
+.brew-bench[data-stage=over] .brew-vial i{height:90%;opacity:1;background:#cf7759;animation:brew-fizz .46s}
+@keyframes brew-under{from{height:20%}to{height:46%}}
+@keyframes brew-fizz{35%{height:100%;background:#dfaa63}70%{height:84%}}
 .brew-question{font:600 21px/1.2 Georgia;margin:13px 0}
 .brew-amounts{display:flex;gap:7px}.brew-amounts button{flex:1;font-size:17px;padding:8px 4px;min-height:48px}
 .brew-primary,#brew-potion{background:linear-gradient(140deg,#4d6753,#27392d);border-color:#95b285}
@@ -59,7 +61,7 @@ body:has(#ac-combat) .heading .wmi-open{display:none}
 .brew-samples i{grid-row:span 2}.brew-samples strong{font:600 15px Georgia}.brew-samples b{font:13px system-ui;color:#d4cb97}
 .brew-antidote .first .brew-glass i{height:var(--first-level);background:linear-gradient(90deg,#75532c,#d8b15d,#806036)}
 .brew-antidote .second .brew-glass i{filter:none}
-.brew-antidote .brew-vial::after{content:'';position:absolute;top:21%;right:0;width:38%;border-top:2px solid #ead097}
+.brew-vial::after{content:'';position:absolute;top:22%;right:0;width:38%;border-top:2px solid #ead097}
 .brew-antidote[data-stage=filled] .first .brew-glass i{height:4%}
 
 .brew-forest-job{padding:10px;margin:6px 0 10px;border:1px solid #92774c70;border-radius:8px}

@@ -62,7 +62,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             expect(extra).to_have_css('opacity','0')
             target=int(re.search(r'\d+',p.locator('.brew-question').inner_text()).group())
             initial=int(re.search(r'\d+',p.locator('.brew-measure.first strong').inner_text()).group())
-            p.get_by_role('button',name=f'{target-initial} mL',exact=True).tap()
+            correct=target-initial
+            amounts={int(a.split()[0]):a for a in p.locator('.brew-amounts button').all_inner_texts()}
+            bench=p.locator('.brew-bench')
+            for n,label in amounts.items():
+                if n==correct:
+                    continue
+                p.get_by_role('button',name=label,exact=True).tap()
+                stage='over' if n>correct else 'under'
+                expect(bench).to_have_attribute('data-stage',stage)
+                expect(p.locator('.brew-measure.second strong')).to_have_text(label)
+                expect(p.locator('.brew-feedback')).to_contain_text('smaller' if stage=='over' else 'larger')
+                assert save()['inventory'][ingredient]==1
+                assert not save()['alchemy']['bottles'].get(recipe.lower())
+                if shots:
+                    p.screenshot(path=str(Path(shots)/f'{size[0]}-{stage}.png'))
+            p.get_by_role('button',name=f'{correct} mL',exact=True).tap()
             expect(p.locator('.brew-feedback')).to_contain_text('Two doses in Pack')
             expect(p.locator('.brew-output-label')).to_have_text('2 bottles')
             expect(p.get_by_role('button',name='Open Pack · Potions',exact=True)).to_be_focused()
