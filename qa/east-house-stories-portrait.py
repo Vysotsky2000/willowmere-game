@@ -53,6 +53,13 @@ class HouseWalk:
         expect(image).to_be_visible()
         self.page.wait_for_function("document.querySelector('#east-memory').naturalWidth > 0")
         walk['viewport'](self.page, self.speech)
+        modal = self.page.locator('#east-closeup[open]')
+        if modal.count():
+            expect(modal).to_have_accessible_name('Speaking with Oren')
+            expect(modal.locator('#east-speech')).to_be_visible()
+            expect(modal.locator('#east-hush')).to_be_in_viewport()
+            self.page.wait_for_function("document.querySelector('#east-closeup-face').naturalWidth > 0")
+            return image.get_attribute('src')
         bubble = self.speech.bounding_box()
         heading = self.page.locator('.east-heading').bounding_box()
         footer = self.page.locator('.east-hands').bounding_box()

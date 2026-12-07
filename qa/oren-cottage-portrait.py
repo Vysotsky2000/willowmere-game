@@ -45,6 +45,21 @@ def play(browser, base, width, height, returning):
         assert page.locator('[data-place=bucket]').count() == 0
         for obj in ('dogBed','orenBed','supper','oren','scratches','wetRope'):
             t.go(obj)
+            if obj == 'oren':
+                screen = page.get_by_role('dialog', name='Speaking with Oren')
+                expect(screen).to_be_visible()
+                box = screen.bounding_box()
+                assert box['x'] == box['y'] == 0 and box['width'] == width and box['height'] == height
+                t.say('Ask about the black-haired woman')
+                expect(screen.locator('#east-line')).to_contain_text('dog cried')
+                expect(screen.locator('#east-memory')).to_be_visible()
+                page.wait_for_function("document.querySelector('#east-memory').naturalWidth > 0")
+                t.shot(label + '-oren-speaking')
+                t.say('Did you see her face?')
+                expect(screen.locator('#east-choices')).to_contain_text('Tell me again')
+                page.keyboard.press('Escape')
+                expect(screen).not_to_be_visible()
+                assert t.state()['story']['eastNera']['heard'] & 2
             view(obj)
         t.reload('orenHome')
         t.go('wellRoom','well')

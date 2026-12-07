@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"east-village/art/oren-closeup.svg","role":"scene","usage":"Full-screen portrait when Oren speaks in his cottage.","reason":"Painterly close-up in a timber room, shown as a complete dialogue scene, never drawn as a foreground layer."},
     {"path":"east-village/art/oren-home.svg","role":"scene","usage":"Oren’s domestic living quarters, entered from the lane.","reason":"The bed, hearth and supper table line the back and side walls of a single room painting. The walkable floor ends at the furniture bases. Pip and his basket are separate depth-sorted actors and props."},
     {"path":"east-village/art/homes/oren-bedtime.svg","role":"scene","usage":"Optional cottage inspection in Oren’s home.","reason":"Oren’s wood-frame bed, mended indigo blanket and carefully paired boots. An opaque painted close-up shown inside the dialogue bubble."},
     {"path":"east-village/art/homes/oren-supper.svg","role":"scene","usage":"Optional cottage inspection in Oren’s home.","reason":"Oren’s clay bowl of stew, rough bread and Pip’s little dish. An opaque painted close-up shown inside the dialogue bubble."},
