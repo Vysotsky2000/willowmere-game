@@ -68,6 +68,18 @@
 .repair-board:disabled { cursor: default; opacity: 1; }
 .repair-board.drop-ready { outline: 2px solid #e8c081; outline-offset: -3px; }
 .repair-pieces { position: absolute; inset: 0; pointer-events: none; }
+.repair-sample {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  padding: 5px 8px;
+  border: 1px solid #c19a6380;
+  border-radius: 4px;
+  background: #201912f0;
+  color: #fff0d4;
+  font: 650 12px/1.2 system-ui, sans-serif;
+  pointer-events: none;
+}
 .repair-strap {
   position: absolute;
   left: 51%;
