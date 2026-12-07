@@ -270,6 +270,7 @@ def wait_room(page, name):
 APPROACH = {
     ('street', 'bakery'): [(210,505),(275,492),(340,468),(387,435)],
     ('street', 'well'): [(445,475),(520,495),(600,494),(690,465),(764,463)],
+    ('street', 'publicWell'): [(445,475),(520,495),(600,494),(690,465)],
     ('street', 'gate'): [(490,460),(525,365),(530,260),(531,187)],
     ('street', 'sella'): [(230,500),(151,459),(96,390),(80,320),(122,238)],
     ('bakery', 'oven'): [(385,368),(288,340)],
@@ -277,9 +278,11 @@ APPROACH = {
     ('bakery', 'exit'): [(390,460),(470,580)],
     ('orenHome','oren'): [(276,641),(240,528)],
     ('orenHome','wellRoom'): [(294,594),(357,493),(412,428),(453,394)],
+    ('well','villagers'): [(410,510),(345,489),(310,480)],
     ('well','bucket'): [(360,403),(439,425),(499,445),(590,424)],
     ('well','weights'): [(660,431),(725,410),(808,385)],
     ('well','down'): [(750,434),(680,447),(635,429)],
+    ('depth','exit'): [(779,410),(615,462),(485,493),(305,512),(143,483),(94,423)],
     ('depth','echo'): [(852,321),(857,411)],
     ('depth','guardian'): [(230,428),(344,430),(460,398),(570,355),(687,332),(770,305),(848,271)],
 }
@@ -370,7 +373,7 @@ def play(browser, base, width, height):
             wait_room(page, 'street')
             arrival = state(page)
             shot(page, 'district')
-            expect(page.locator('#east-purpose')).to_have_text('Bring back the dawn. Find the girl.' if width == 320 else 'Find where the roots took the dawn.')
+            expect(page.locator('#east-purpose')).to_have_text('Find the girl from your memory.' if width == 320 else 'Bring water back to the village well.')
             if os.getenv('WM_EAST_POLISH_GATE') == '1':
                 before_gate = state(page)
                 go(page, 'gate', battles, 'speech')
@@ -392,7 +395,7 @@ def play(browser, base, width, height):
             go(page, 'bakery', battles, 'bakery')
             wait_room(page, 'bakery')
             go(page, 'brina', battles, 'speech')
-            expect(page.locator('#east-line')).to_contain_text('flame')
+            expect(page.locator('#east-line')).to_contain_text('oven')
             viewport(page, page.locator('#east-memory'))
             shot(page,'brina-at-oven')
             keep_speech_clear(page)
@@ -401,14 +404,15 @@ def play(browser, base, width, height):
             expect(page.locator('#east-objective')).to_contain_text('Oven Briar')
             go(page, 'oven', battles, 'fight')
             battle(page, 'oven', battles)
-            expect(page.locator('#east-line')).to_contain_text('Oren')
+            expect(page.locator('#east-line')).to_contain_text('village well')
             keep_speech_clear(page)
             assert state(page)['story']['eastBakeryLit']
             page.reload()
             wait_room(page, 'bakery')
-            expect(page.locator('#east-objective')).to_contain_text('cottage')
+            expect(page.locator('#east-objective')).to_contain_text('Well workroom')
             shot(page, 'restored-bakery')
-            go(page, 'exit', battles, 'street')
+            page.locator('#east-leave').tap()
+            wait_room(page,'street')
             wait_room(page, 'street')
             # Stop in the middle of the junction to inspect the two physical
             # thresholds and the gate at the far end of the ruined lane.
@@ -425,8 +429,16 @@ def play(browser, base, width, height):
             wait_room(page, 'orenHome')
             go(page, 'oren', battles, 'speech')
             keep_speech_clear(page)
-            go(page, 'wellRoom', battles, 'well')
+            page.locator('#east-leave').tap()
+            wait_room(page,'street')
+            wait_room(page, 'street')
+            go(page, 'publicWell', battles, 'well')
             wait_room(page, 'well')
+            go(page, 'villagers', battles, 'speech')
+            expect(page.locator('#east-memory')).to_have_attribute('src', re.compile('well-jugs-empty'))
+            expect(page.locator('#east-line')).to_contain_text('Not a drop')
+            shot(page,'neighbors-empty')
+            keep_speech_clear(page)
             go(page, 'bucket', battles, 'speech')
             expect(page.locator('#east-line')).to_contain_text('bell')
             keep_speech_clear(page)
@@ -451,15 +463,23 @@ def play(browser, base, width, height):
             keep_speech_clear(page)
             page.reload()
             wait_room(page, 'depth')
-            expect(page.locator('#east-objective')).to_contain_text('sunrise')
+            expect(page.locator('#east-objective')).to_contain_text('sluice')
             assert state(page)['story']['eastGuardianDefeated']
             go(page, 'sunrise', battles, 'speech')
+            page.get_by_role('button',name='24 buckets').tap()
+            expect(page.locator('#east-line')).to_contain_text('Take 19 away')
+            page.get_by_role('button',name='29 buckets').tap()
+            assert state(page)['story']['eastSluiceBalanced']
+            assert not state(page)['story'].get('eastWaterRestored')
+            page.reload()
+            wait_room(page, 'depth')
+            expect(page.locator('#east-objective')).to_contain_text('Pull the sluice lever')
+            go(page, 'sunrise', battles, 'speech')
             keep_speech_clear(page)
-            expect(page.locator('#east-objective')).to_contain_text('west bridge' if width == 320 else 'Third Arch')
-            expect(page.locator('#east-purpose')).to_contain_text('Find the girl from your memory' if width == 320 else 'Dawn is back here')
-            shot(page, 'dawn-freed')
+            expect(page.locator('#east-objective')).to_contain_text('upstairs')
+            shot(page, 'water-restored')
             finished = state(page)
-            assert finished['story']['eastSunriseFreed'] and finished['inventory']['eastSoundingPlate']
+            assert finished['story']['eastWaterRestored'] and finished['story']['eastSunriseFreed'] and finished['inventory']['eastSoundingPlate']
             page.reload()
             wait_room(page, 'depth')
             go(page, 'sunrise', battles, 'speech')
@@ -483,6 +503,17 @@ def play(browser, base, width, height):
                 keep_speech_clear(page)
             else:
                 expect(reflection).to_be_hidden()
+            page.locator('#east-leave').tap()
+            wait_room(page,'well')
+            go(page,'villagers',battles,'speech')
+            expect(page.locator('#east-memory')).to_have_attribute('src',re.compile('well-jugs-full'))
+            page.wait_for_function("document.querySelector('#east-memory')?.naturalWidth > 0")
+            expect(page.locator('#east-line')).to_contain_text('fill our jugs again')
+            assert state(page)['story']['eastWellThanksSeen']
+            shot(page,'neighbors-full')
+            keep_speech_clear(page)
+            page.locator('#east-leave').tap()
+            wait_room(page,'street')
             assert not crashes, crashes
             print(f'PASS {width}×{height}, {len(bridge)} bridge samples, {road_count} road fights', flush=True)
             print(json.dumps(battles,ensure_ascii=False),flush=True)

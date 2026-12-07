@@ -123,3 +123,8 @@ Three separate painted furniture silhouettes retain clear alpha around the objec
 - `east-village/art/oren-bench.svg`: wood and iron hinges, no ground pixels.
 
 The cottage’s oak front door fits inside the existing stone arch in the street painting. Only the door opening changed. The roof, lighting, lane and thresholds retain their original pixels.
+
+### Compass memory and well payoff
+- `shop/compass-girl-memory-v1.svg`: Opaque painted memory, not a foreground asset. Distinct short hair, green cape, compass, fox button; no facial features.
+- `east-village/art/homes/well-jugs-empty.svg`: Opaque dialogue scene, not drawn in the world. The neighbors wait at a dry spout.
+- `east-village/art/homes/well-jugs-full.svg`: Opaque dialogue scene, not drawn in the world. The same people fill their jugs; only torchlight.
