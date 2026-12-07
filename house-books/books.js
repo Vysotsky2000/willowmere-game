@@ -35,7 +35,7 @@ function coverSound(){
  });
 }
 
-function create(panel,{recordPage,showLore,onChainedComplete}){
+function create(panel,{recordScrap,recordPage,showLore,onChainedComplete}){
  const motion=root.matchMedia('(prefers-reduced-motion: reduce)');
  let timer=0,shutting=false,seals=0;
  const chainedImages=new Map();
@@ -65,13 +65,13 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
   at('#book-title').focus({preventScroll:true});
  }
 
- function chronicle(){
+ function chronicle(firstScrapPlaced=false){
   open('Find the torn page',
    '<p class="book-instruction">Multiply rows by marks. Pick a scrap.</p>'+
    '<div class="book-stage chronicle-stage"><img src="'+chronicleArt+'" alt="">'+
    '<div class="ink-groups" role="img"></div><div class="scrap-slot" aria-hidden="true"></div></div>'+
    '<p class="book-feedback" role="status"></p><div class="scraps" aria-label="Page scraps"></div>');
-  let step=0;
+  let step=firstScrapPlaced?1:0;
   const groups=at('.ink-groups'),slot=at('.scrap-slot'),feedback=at('.book-feedback'),scraps=at('.scraps');
   function layOut(focusChoice=false){
    const beat=beats[step];
@@ -100,7 +100,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
     feedback.textContent='Try again. Each row is the same size.';
     return;
    }
-   const xp=step===0?0:recordPage();
+   const xp=step===0?recordScrap():recordPage();
    if(xp===null){feedback.textContent='Could not save. Tap the scrap again.';return;}
    const from=scrap.getBoundingClientRect(),paper=document.createElement('span');
    paper.className='scrap';paper.textContent=count;
@@ -134,6 +134,7 @@ function create(panel,{recordPage,showLore,onChainedComplete}){
     scraps.firstElementChild.focus({preventScroll:true});
    },motion.matches?120:370);
   }
+  if(firstScrapPlaced)feedback.textContent='Match one more scrap.';
   layOut();
  }
 

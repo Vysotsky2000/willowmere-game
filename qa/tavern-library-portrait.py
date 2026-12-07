@@ -254,10 +254,16 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         objective(book_hint, 'book-after-cancel')
         assert read()['xp'] == 38 and not read()['story'].get('libraryPageRead')
 
+        assert read()['story'].get('libraryFirstScrapPlaced') is True
         interact.tap()
-        button('24 marks').tap()
         expect(book.get_by_role('img', name='5 rows of 7 marks')).to_be_visible()
+        page.reload(wait_until='domcontentloaded')
+        expect(interact).to_have_text('Read the open book')
+        interact.tap()
+        expect(book.get_by_role('img', name='5 rows of 7 marks')).to_be_visible()
+        assert read()['xp'] == 38
         button('35 marks').tap()
+        assert not read()['story'].get('libraryFirstScrapPlaced')
         expect(book.locator('.scrap-slot')).to_have_class(re.compile('torn-page'))
         expect(book.locator('.book-instruction')).to_have_text('The lamp still burned. A silver line carried its light down into a black root.')
         expect(book.locator('.book-feedback')).to_have_text('+4 XP')
