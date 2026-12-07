@@ -88,7 +88,7 @@
   }
 
   function start(ctx) {
-    const {stage, props, actions} = ctx;
+    const {stage, props, actions, tell} = ctx;
     const ground = document.createElement('div');
     ground.className = 'lane-waterline';
     ground.setAttribute('aria-hidden', 'true');
@@ -143,8 +143,8 @@
           return;
         }
         crossings++;
-        const escapes = crossings === 2 && ctx.rewardCount === 1;
-        const message = escapes ? 'The Briar falls. The Stalker flees into the drain!' :
+        const escapes = crossings === 2 && ctx.lanePair === 1;
+        const message = escapes ? 'The Briar falls. The Stalker bolts for the drain!' :
           'Steam blinds the Briar. It crashes into the Stalker!';
         stage.dataset.stalkerEscapes = String(escapes);
         stage.dataset.trapBeat = 'collision';
@@ -154,10 +154,60 @@
         });
         const remaining = ctx.wound('briar', 3);
         if (!escapes) ctx.wound('stalker', 3);
-        const next = ctx.button(remaining ? 'Cross to the next stones' : 'Cross the open lane', remaining ? () => flood() : ctx.win);
+        if (escapes) {
+          ctx.allowRetreat(letGo);
+          const chase = ctx.button('Chase the Stalker',() => intercept());
+          const leave = ctx.button('Let it go',letGo);
+          actions.append(chase,leave);
+          chase.focus({preventScroll:true});
+        } else {
+          const next = ctx.button(remaining ? 'Cross to the next stones' : 'Cross the open lane', remaining ? () => flood() : ctx.win);
+          actions.append(next);
+          next.focus({preventScroll:true});
+        }
+      });
+    }
+    function letGo() {
+      ctx.win('escaped');
+    }
+
+    function intercept(q = ctx.defenseQuestion()) {
+      stage.dataset.stalkerEscapes = 'false';
+      stage.dataset.trapBeat = 'intercept';
+      paintWater(water,false);
+      ctx.scene({
+        foe:'stalker', windup:'flood', move:'ready',
+        message:'Cut it off! '+q.a+' stones. '+q.b+' under water. How many are dry?',
+        labels:{stalker:'Running for the drain'}
+      });
+      ctx.defense(q,'Reach the drain first',()=>{
+        stage.dataset.trapBeat = 'caught';
+        paintWater(water,true);
+        ctx.scene({
+          foe:'stalker',windup:'steam',move:'strike',
+          message:'You reach the drain first and strike!',
+          labels:{stalker:'Cornered'}
+        });
+        // After the first collision, at most 2 HP remain.
+        ctx.wound('stalker',2);
+        // From here on a save retry (or escape key) must preserve both defeats.
+        const finishChase = () => ctx.win('caught');
+        ctx.allowRetreat(finishChase);
+        const next = ctx.button('Cross the open lane',finishChase);
         actions.append(next);
         next.focus({preventScroll:true});
+      },result=>{
+        stage.dataset.trapBeat = 'chase-miss';
+        const footing = ctx.miss(result==='expired'?'The Stalker slips ahead.':'That stone sinks under your boot.',
+          () => intercept(q),letGo);
+        if (footing) actions.append(ctx.button('Let it go',letGo));
+        else {
+          tell.textContent = 'The Stalker slips into the drain.';
+          stage.dataset.stalkerEscapes = 'true';
+          stage.dataset.trapBeat = 'collision';
+        }
       });
+      actions.append(ctx.button('Let it go',letGo));
     }
     flood();
   }
