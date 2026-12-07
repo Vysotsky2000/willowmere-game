@@ -1,5 +1,5 @@
 import {regions, gates, nearestRoad} from './terrain.js';
-import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=journey2';
+import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=road-resume1';
 
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const area=document.querySelector('#area'), enter=document.querySelector('#enter');
@@ -8,11 +8,16 @@ const params=new URLSearchParams(location.search);
 const owner=WillowmereProfiles.saveKey();
 const storageKey=owner+'-country-position';
 const pacingKey=owner+'-country-walk-math';
-let walked=0,lastCard='',nextStop=FIRST_WALK,roadDialog=null;
+const paramsHaveGate=params.has('gate');
+let walked=0,lastCard='',nextStop=FIRST_WALK,roadDialog=null,pendingCard=null;
 try{const pace=JSON.parse(sessionStorage.getItem(pacingKey));if (pace){
   if(Number.isFinite(pace.walked))walked=Math.max(0,Math.min(REPEAT_WALK,pace.walked));
   if(pace.started)nextStop=REPEAT_WALK;
   lastCard=typeof pace.lastCard==='string'?pace.lastCard:'';
+  const card=pace.pendingCard;
+  if(!paramsHaveGate&&regions.some(region=>region.name===card?.area)&&
+      card.job===regionJob(card.area)&&Array.isArray(card.q?.picks)&&
+      card.q.picks.includes(card.q.answer)&&Array.isArray(card.wrong))pendingCard=card;
 }}catch{}
 const side=Object.hasOwn(gates,params.get('gate'))?params.get('gate'):'south';
 let position={...gates[side]},face='down',stride=0,goal=null,previous=0;
@@ -33,22 +38,31 @@ const axes={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowRight:[1,0],d:[
 const stick=WillowmereIndoorJoystick.attach(document.querySelector('#stick'),(x,y)=>{if(x||y)goal=null;});
 function save(){try{
   sessionStorage.setItem(storageKey,JSON.stringify(position));
-  sessionStorage.setItem(pacingKey,JSON.stringify({walked,lastCard,started:nextStop===REPEAT_WALK}));
+  sessionStorage.setItem(pacingKey,JSON.stringify({walked,lastCard,started:nextStop===REPEAT_WALK,pendingCard}));
 }catch{}}
 function roadside(closest){
   if(roadDialog||map.open||walked<nextStop||currentGate||WillowmereProfiles.saveKey()!==owner)return;
   walked=0;nextStop=REPEAT_WALK;goal=null;keys.clear();stick.reset();
   const job=regionJob(closest.name),q=question(job,Math.random,lastCard);
-  lastCard=q.tag;save();
-  roadDialog=openRoadMath({job,area:closest.name,q,onClose(){roadDialog=null;},
+  lastCard=q.tag;
+  pendingCard={job,area:closest.name,q,wrong:[]};save();
+  showRoadCard();
+}
+function showRoadCard(){
+  const {job,area,q,wrong}=pendingCard;
+  function clearCard(){pendingCard=null;save();}
+  roadDialog=openRoadMath({job,area,q,wrong,onWrong(value){
+      pendingCard.wrong=[...(pendingCard.wrong||[]),value];save();
+    },onClose(){roadDialog=null;clearCard();},
     commit(){
       if(WillowmereProfiles.saveKey()!==owner)return null;
-      if(!WillowmereProfiles.selectedExplicitly())return 0;
+      if(!WillowmereProfiles.selectedExplicitly()){clearCard();return 0;}
       try{
         const s=JSON.parse(localStorage.getItem(owner)||'null');
-        if(!s)return 0;
+        if(!s){clearCard();return 0;}
         const next=award(s,job);
         if(next?.silver)localStorage.setItem(owner,JSON.stringify(next.save));
+        if(next)clearCard();
         return next?.silver??null;
       }catch{return null;}
     }});
@@ -144,4 +158,5 @@ function frame(now){
   if(dx||dy)roadside(closest);
   requestAnimationFrame(frame);
 }
+if(pendingCard)showRoadCard();
 requestAnimationFrame(frame);

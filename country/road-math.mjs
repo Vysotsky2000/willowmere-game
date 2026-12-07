@@ -46,7 +46,7 @@ export function award(save,job){
  if(completed[job]===true)return {save,silver:0};
  return {save:{...save,gold:Math.max(0,Number(save.gold)||0)+3,countryRoadMath:{...completed,[job]:true}},silver:3};
 }
-export function openRoadMath({job,area,q,commit,onClose}){
+export function openRoadMath({job,area,q,commit,onClose,wrong=[],onWrong}){
  const spec=kinds[job]||kinds.wood;
  const dialog=document.createElement('dialog');dialog.id='country-math';dialog.dataset.job=job;
  dialog.setAttribute('aria-labelledby','country-math-title');
@@ -78,10 +78,16 @@ export function openRoadMath({job,area,q,commit,onClose}){
    $('.country-equation').textContent=q.a+' '+spec.operation+' '+q.b+' = '+q.answer;
    btn('Continue',close).focus({preventScroll:true});
  }
- for(const n of q.picks)btn(String(n),e=>{
-    if(n===q.answer){finish();return;}
-    e.currentTarget.disabled=true;status.textContent='Not quite. Try another number.';
- },n);
+ function markWrong(button){
+    button.disabled=true;status.textContent='Not quite. Try another number.';
+ }
+ for(const n of q.picks){
+    const button=btn(String(n),e=>{
+      if(n===q.answer){finish();return;}
+      markWrong(e.currentTarget);onWrong?.(n);
+    },n);
+    if(n!==q.answer&&wrong.includes(n))markWrong(button);
+ }
  $('.country-skip').onclick=close;
  dialog.addEventListener('close',()=>{dialog.remove();onClose?.(won);},{once:true});
  document.body.append(dialog);dialog.showModal();title.focus({preventScroll:true});
