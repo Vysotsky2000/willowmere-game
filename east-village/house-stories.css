@@ -27,3 +27,12 @@
 .rootwood-plan .plan-inset{fill:#352a24;stroke:#9b7856}
 .rootwood-plan .house-stones button{border-radius:8px;background:linear-gradient(#604c37,#3d3228);border:1px solid #9a764b;font-size:17px}
 .rootwood-plan .house-stones button:active,.rootwood-plan .house-stones button:focus-visible{outline:2px solid #76511d;outline-offset:1px;background:#574025}
+.pip-rescue-diagram{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #6f6045;border-radius:6px;background:#42382b;color:#f9e9c7;text-align:center}
+.pip-rescue-diagram span{padding:3px 1px;border-radius:3px;background:#514331}
+.pip-rescue-diagram b,.pip-rescue-diagram small{display:block;color:inherit!important}
+.pip-rescue-diagram b{font-size:15px}
+.pip-rescue-diagram small{font-size:10px;font-weight:650}
+.pip-rescue-diagram + .house-puzzle-hint:empty{display:none}
+#east-places button[data-pip-lowered]{transform:translate(-50%,calc(-100% + var(--pip-drop)))}
+#east-places button[data-pip-lowered]::after{top:calc(-1 * var(--pip-drop) + 100% - 5px);bottom:auto;pointer-events:none}
+#east-places button[data-pip-lowered]::before{content:"";position:absolute;left:50%;bottom:calc(100% - 4px);height:calc(var(--pip-drop) - 100% + 4px);width:1px;background:#d6bb84;pointer-events:none}

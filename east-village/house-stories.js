@@ -8,7 +8,10 @@
   const packed = house => Number.isInteger(house.rolls) ? house.rolls : startingRolls;
   const errands = {
     dog: {
-      trail: ['street', 'drain', 'Follow the prints to the lane drain to find Pip.'],
+      trail: ['street', 'pipTracks', 'Check the pawprints outside Oren’s well house.'],
+      sluice: ['street', 'pipWheel', 'Turn the drain wheel to lower the water around Pip.'],
+      cast: ['street', 'drain', 'Go to the lane drain. Throw the lead from a dry stone.'],
+      crossing: ['street', 'pipPlank', 'Lay the last plank so Pip can cross the ditch.'],
       return: ['well', 'dogBed', 'Bring Pip to his bed in Oren’s well house.']
     },
     bread: {
@@ -36,10 +39,43 @@
     }
     const later = ['Not now', () => world.hush()];
 
-    function dogAtDrain() {
-      say('Pip noses your hand. You clip his lead back on.',
-        'lead-taken', 'Pip is coming home', [['Where now?', () =>
-          say('Pip pads at your heels. Take him home to Oren.', 'pip-follows', 'Home')]]);
+    function rescueMath({from,to,title,text,art,visual,choices,right,wrong,success}){
+      const controls=document.createElement('div'), diagram=document.createElement('div'), hint=document.createElement('span');
+      controls.className='house-stones';
+      diagram.className='pip-rescue-diagram';
+      for(const [sign,caption] of visual){
+        const part=document.createElement('span'), mark=document.createElement('b'), label=document.createElement('small');
+        mark.textContent=sign;label.textContent=caption;part.append(mark,label);diagram.append(part);
+      }
+      hint.className='house-puzzle-hint';hint.setAttribute('role','status');
+      controls.append(diagram,hint);
+      for(const [value,caption] of choices){
+        const button=document.createElement('button');button.type='button';button.textContent=caption;
+        button.onclick=()=>{
+          if(value!==right){hint.textContent=wrong;return;}
+          if(stage('dog',from,to))success();
+        };
+        controls.append(button);
+      }
+      say(text,art,title,[],{controls});
+    }
+    function followTracks(){
+      rescueMath({from:'trail',to:'sluice',title:'Follow those paws',text:'Pip’s trail has 7 gaps. Each is 8 feet. Which marker is at the end?',
+        art:'wet-rope',visual:[['7','Gaps in all'],['8 ft','Each gap'],['? ft','End marker']],
+        choices:[[48,'48 feet'],[56,'56 feet'],[64,'64 feet']],right:56,wrong:'That trail bends away. Use 7 gaps of 8 feet.',
+        success:()=>say('A muddy pawprint on the last marker. Pip whines by the drain wheel.','dog-drains','The trail leads to the wheel')});
+    }
+    function lowerWater(){
+      rescueMath({from:'sluice',to:'cast',title:'Lower the water',text:'The gate opens at 63 marks. The wheel has already turned 38. How many more marks?',
+        art:'dog-drains',visual:[['63','Opens here'],['38','Already turned'],['?','Marks to add']],
+        choices:[[15,'15 more'],[25,'25 more'],[35,'35 more']],right:25,wrong:'The wheel stops short or goes too far. Find the gap from 38 to 63.',
+        success:()=>say('The gate lifts. The water sinks, and more stones show. Take Pip’s lead to the drain.','dog-stones','The stones are showing')});
+    }
+    function bridgeDitch(){
+      rescueMath({from:'crossing',to:'return',title:'A dry way across',text:'Pip won’t cross the ditch. It’s 23 feet wide. Two planks cover 9 and 6 feet. How long is the last plank?',
+        art:'pip-follows',visual:[['9 ft','First plank'],['6 ft','Second plank'],['? ft','Last plank']],
+        choices:[[6,'6 feet'],[8,'8 feet'],[11,'11 feet']],right:8,wrong:'That plank doesn’t fit the gap. Take away the lengths of both planks.',
+        success:()=>say('Pip steps onto the planks, then trots to your side. Take him to his bed.','pip-follows','Pip trusts the bridge')});
     }
     function dogHome(reward = false) {
       say('Pip leaps into Oren’s arms. Two wet prints on his coat!',
@@ -55,7 +91,7 @@
       say('“He ran for the drain. Please bring my little Pip home.”', 'dog-drains', 'What Oren remembers', [
         ['I’ll look', () => {
           if (stage('dog', undefined, 'trail')) {
-            say('“Take his lead. Follow the wet prints to the lane drain.”', 'wet-rope', 'Pip’s trail');
+            say('“Take his lead. Check the pawprints just outside.”', 'wet-rope', 'Pip’s trail');
           }
         }], later
       ]);
@@ -64,8 +100,11 @@
       switch (house().dog) {
         case 'home': return dogHome();
         case 'return': return bringDogHome();
-        case 'trail': return say('“The wet prints go to the lane drain. Please find Pip.”',
+        case 'trail': return say('“His prints start just outside my door. Please find him.”',
           'dog-drains', 'Oren’s dog', [['Which prints?', inspectRope]]);
+        case 'sluice': return say('“Try the drain wheel. Lower the water so he can see the stones.”','dog-drains','The drain wheel');
+        case 'cast': return say('“Throw his lead from dry ground, as close as you can get.”','dog-stones','The dry stones');
+        case 'crossing': return say('“He hates wet paws. Find a plank that fits the gap.”','pip-follows','The ditch');
         default: return say('Oren holds out an empty lead. “He slept by my boots.”',
           'empty-lead', 'Oren’s dog', [['What happened?', rememberDog]]);
       }
@@ -75,8 +114,7 @@
         'wet-rope', 'Wet rope');
     }
     function rescueDog() {
-      if (house().dog === 'return') return dogAtDrain();
-      if (house().dog !== 'trail') return;
+      if (house().dog !== 'cast') return;
       const controls = document.createElement('div');
       controls.className = 'house-stones';
       const hint = document.createElement('span');
@@ -91,7 +129,9 @@
         stone.onclick = () => {
           if (n !== 8) {
             hint.textContent = n < 8 ? 'The lead falls short. Try one stone farther.' : 'Splash! That stone is under water.';
-          } else if (stage('dog', 'trail', 'return')) dogAtDrain();
+          } else if (stage('dog', 'cast', 'crossing')){
+            say('The lead lands right at Pip’s feet. He comes to you, but shies at the ditch.','lead-taken','You caught Pip’s lead');
+          }
         };
         controls.append(stone);
       }
@@ -228,7 +268,10 @@
         case 'ovenMouth': return 'Inspect the oven stones';
         case 'breadOrder': return h.bread === 'pack' ? 'Pack the bread order' : 'Read the bread order';
         case 'deliveryCrate': return 'Inspect the sealed flour chest';
-        case 'drain': return ['trail','return'].includes(h.dog) ? 'Follow the prints to the drain' : null;
+        case 'pipTracks': return h.dog==='trail'?'Check Pip’s pawprints':null;
+        case 'pipWheel': return h.dog==='sluice'?'Turn the drain wheel':null;
+        case 'pipPlank': return h.dog==='crossing'?'Lay the last plank':null;
+        case 'drain': return h.dog==='cast'?'Throw Pip’s lead from the dry stones':null;
         case 'shutters': return h.bread === 'deliver' ? 'Knock at the shutters' : h.bread === 'fed' ? 'Visit the neighbors' : null;
         default: return null;
       }
@@ -258,6 +301,9 @@
           break;
         case 'deliveryCrate': say('Rye flour dusts the miller’s knot. The parcel is sealed.',
           'sealed-delivery', 'The unopened delivery'); break;
+        case 'pipTracks': followTracks(); break;
+        case 'pipWheel': lowerWater(); break;
+        case 'pipPlank': bridgeDitch(); break;
         case 'drain': rescueDog(); break;
         case 'shutters': deliverBread(); break;
         default: return false;

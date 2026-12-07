@@ -278,6 +278,24 @@ def both_favors(t):
     before = tracker.inner_text()
     t.page.locator('#east-switch').tap()
     assert tracker.inner_text() != before
+    # New rescue tasks help find Pip, drain the flooded stones, then get
+    # him over the ditch. Leaving and reloading keeps each solved step.
+    t.go('pipTracks')
+    t.say('48 feet')
+    assert t.houses()['dog'] == 'trail'
+    expect(t.speech).to_contain_text('7 gaps')
+    t.shot('pip-tracks')
+    t.say('56 feet')
+    assert t.houses()['dog'] == 'sluice'
+    t.reload('street')
+    t.go('pipWheel')
+    t.say('35 more')
+    assert t.houses()['dog'] == 'sluice'
+    expect(t.speech).to_contain_text('38 to 63')
+    t.shot('pip-wheel')
+    t.say('25 more')
+    assert t.houses()['dog'] == 'cast'
+    t.reload('street')
     t.go('drain')
     t.say('Stone 9')
     expect(t.speech).to_contain_text('under water')
@@ -286,6 +304,14 @@ def both_favors(t):
     t.shot('pip-stones')
     t.say('Stone 8')
     t.illustrated()
+    assert t.houses()['dog'] == 'crossing'
+    t.reload('street')
+    t.go('pipPlank')
+    t.say('11 feet')
+    assert t.houses()['dog'] == 'crossing'
+    expect(t.speech).to_contain_text('both planks')
+    t.shot('pip-planks')
+    t.say('8 feet')
     assert t.houses()['dog'] == 'return'
     t.reload('street')
     t.page.wait_for_function("performance.getEntriesByName(location.origin+'/east-village/art/house-pip.svg').length > 0")
@@ -345,10 +371,13 @@ def play(browser, base, size, mode):
         hero=walk['old_save']()
         hero['story']['compassMemoryTaken']=True
         hero['villagePosition']={'x':926,'y':721,'face':'up'}
-        if mode=='return':
+        if mode in ('return','legacy-dog'):
             hero['story'].update(eastBakeryLit=True,eastBellHeard=True,eastGrateRaised=True,
                 eastGuardianDefeated=True,eastSunriseFreed=True,girlTrail={'alchemist':True})
             hero['eastVillagePosition']={'room':'bakery','x':470,'y':470}
+        if mode=='legacy-dog':
+            hero['story']['eastHouses']={'dog':'return','bread':'fed'}
+            hero['eastVillagePosition']={'room':'well'}
         walk['seed'](page,hero)
         walk['instrument_battles'](page)
         try:
@@ -357,9 +386,19 @@ def play(browser, base, size, mode):
                 walk['wait_room'](page,'street')
                 inspect_both_rooms(t)
             else:
-                page.goto(base+'/east-village/',wait_until='domcontentloaded')
-                walk['wait_room'](page,'bakery')
-                both_favors(t)
+                page.goto(base+'/east-village/',wait_until='domcontentloaded',timeout=45000)
+                if mode=='legacy-dog':
+                    walk['wait_room'](page,'well')
+                    silver=t.state().get('silver',0)
+                    t.go('dogBed')
+                    assert t.houses()['dog']=='home' and t.state()['silver']==silver+4
+                    t.reload('well')
+                    t.go('dogBed')
+                    assert t.houses()['dog']=='home' and t.state()['silver']==silver+4
+                    assert t.houses()['bread']=='fed'
+                else:
+                    walk['wait_room'](page,'bakery')
+                    both_favors(t)
             assert not t.errors,t.errors
             print(f'PASS {w}×{h} {mode}',flush=True)
         except Exception:
@@ -371,7 +410,7 @@ def play(browser, base, size, mode):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--width',type=int,choices=(320,393))
-    parser.add_argument('--route',choices=('arrival','return'))
+    parser.add_argument('--route',choices=('arrival','return','legacy-dog'))
     args=parser.parse_args()
     with ThreadingHTTPServer(('127.0.0.1',0),partial(walk['Quiet'],directory=str(ROOT))) as host,sync_playwright() as pw:
         Thread(target=host.serve_forever,daemon=True).start()
