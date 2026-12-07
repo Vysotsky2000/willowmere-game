@@ -7,7 +7,7 @@
   const speech = byId('east-speech'), line = byId('east-line'), memory = byId('east-memory');
   const {rooms,names,exits} = window.WillowmereEastLayout;
   const errandBar=byId('east-errands'),track=byId('east-track'),switchQuest=byId('east-switch');
-  const fixtures=new Set(['dogBed','woodShelf','woodBench','scratches','wetRope','ovenMouth','breadOrder','deliveryCrate','drain','shutters']);
+  const fixtures=new Set(['dogBed','woodShelf','woodBench','scratches','wetRope','ovenMouth','breadOrder','deliveryCrate','pipTracks','pipWheel','pipPlank','drain','shutters']);
   const inside = window.WillowmereIndoorGeometry.inside;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n,low,high) => Math.min(high,Math.max(low,n));
@@ -113,13 +113,13 @@
   }
   function prepareProps(){
     const house=story.eastHouses||{};
-    const visible={away:house.dog!=='home',home:house.dog==='home',trail:house.dog==='trail',
+    const visible={away:house.dog!=='home',home:house.dog==='home',trail:['trail','sluice','cast','crossing'].includes(house.dog),
       waiting:house.bread!=='fed',fed:house.bread==='fed',shelf:house.woodwork?.shelf,bench:house.woodwork?.bench};
     paintedProps=(layout.props||[]).filter(p=>!p.when||visible[p.when]).map(p=>({
       ...point(p.x,p.y),width:width*p.w/100,solid:p.solid,art:image(p.art),when:p.when,
       platform:p.art.startsWith('house-bed')&&house.woodwork?.platform?image('oren-platform'):null
     }));
-    if(house.dog!=='return')dog=null;
+    if(house.dog!=='return'&&!(house.dog==='crossing'&&room==='street'))dog=null;
     else if(!dog||dog.room!==room){
       const gap=room==='street'?24:41;
       const start=[[gap*.8,gap*.3],[-gap*.8,gap*.3],[0,-gap*.6]].map(([dx,dy])=>({x:hero.x+dx,y:hero.y+dy}))

@@ -16,6 +16,7 @@
         [47,86.7],[45,87.7],[43.9,82.5],[42,80.8],[35.8,81.8],[34.6,79.7],[30.9,80.2],
         [26.2,81],[24.4,81.6],[22.7,85.5],[19.9,86.4],[18.5,87.7],[15,88.5],[11.3,89.5],[9.5,90.5],[8.5,96],[.6,97]],
       places:{towpath:[81.5,68,82,66],bakery:[38.7,65.2,38.5,61.8],well:[76.4,69.5,76.4,67.5],sella:[12.2,35.7,12.7,32],gate:[53.1,28,53,25.7],nera:[62.1,76.8,65,75],
+        pipTracks:[75.7,71.9,75.2,69.8],pipWheel:[69.5,75.7,71.2,73.9],pipPlank:[68.6,79.4,69.3,78.7],
         drain:[64.5,78.4,65,76.8],shutters:[7.6,48,3.5,39.7],exit:[4,87.4,3.8,83]},
       props:[
         {art:'house-drain',x:65,y:82.4,w:5.7},
@@ -86,7 +87,7 @@
   const names = {towpath:'Millstream Towpath',bakery:'Brina’s bakery',well:'Oren’s well house',sella:'Bell workshop',gate:'East Gate',
     brina:'Brina',oren:'Oren',nera:'Figure in the dark',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
     dogBed:'Dog bed',woodShelf:'Rope rack',woodBench:'Tool chest bench',scratches:'Scratched door',wetRope:'Wet rope',ovenMouth:'Oven stones',
-    breadOrder:'Bread order',deliveryCrate:'Flour chest',drain:'Lane drain',shutters:'West shutters',
+    breadOrder:'Bread order',deliveryCrate:'Flour chest',pipTracks:'Pip’s pawprints',pipWheel:'Drain wheel',pipPlank:'Ditch planks',drain:'Lane drain',shutters:'West shutters',
     down:'Well steps',guardian:'The bell roots',sunrise:'Trapped sunrise',echo:'Reflection'};
   const exits={street:'West bridge',bakery:'Bakery door',well:'Well house door',depth:'Well steps'};
   window.WillowmereEastLayout={rooms,names,exits};
