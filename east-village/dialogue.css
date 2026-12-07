@@ -24,6 +24,7 @@
 #east-speech #east-evidence-name {font-size:14px;line-height:1.15;margin:1px 0 3px;color:#664822}
 #east-speech #east-line {max-width:none;white-space:pre-line;font-size:15px;line-height:1.24}
 #east-speech:not([data-illustrated]) #east-line {padding-right:24px}
+.east-words {display:contents}
 #east-choices {gap:4px;margin-top:3px}
 #east-choices:empty,#east-story-controls:empty {display:none}
 #east-choices button {
@@ -50,4 +51,50 @@
   #east-speech #east-memory:not([hidden]) {height:104px}
   #east-view #east-speech[data-square] #east-memory {height:157px}
   #east-view #east-speech[data-controls] #east-memory:not([hidden]) {height:97px}
+}
+
+/* Oren’s close-up is a separate scene. The tail lands just under his lips;
+   the memory remains a second image instead of replacing his face. */
+#east-closeup {
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;
+  max-width:none;max-height:none;margin:0;padding:0;border:0;
+  overflow:auto;overscroll-behavior:contain;background:#151412;color:#f4ead1;
+}
+#east-closeup::backdrop {background:#151412}
+#east-closeup-panel {
+  position:relative;width:min(100%,420px);margin:0 auto;
+  padding-bottom:max(22px,env(safe-area-inset-bottom));
+}
+#east-closeup-face {display:block;width:100%;height:auto}
+#east-closeup #east-speech:not([hidden]) {
+  position:relative;inset:auto!important;margin:max(-283px,calc(32px - 75vw)) 12px 0;
+  width:auto;max-width:none;display:grid;grid-template-columns:1fr;gap:8px;
+  padding:0;border:0;border-radius:0;box-shadow:none;background:none;pointer-events:auto;
+}
+#east-closeup #east-speech[data-illustrated] {grid-template-columns:minmax(0,1fr) clamp(70px,26vw,117px)}
+#east-closeup #east-speech > div {display:contents}
+#east-closeup .east-words {
+  grid-column:1;grid-row:1;display:grid;gap:3px;position:relative;
+  width:fit-content;max-width:100%;align-self:start;box-sizing:border-box;
+  padding:8px 10px;border-radius:12px;border:1px solid #d5bd85;background:#ede2c7;
+}
+#east-closeup .east-words::before {
+  content:"";position:absolute;left:clamp(10px,calc(55vw - 29px),calc(100% - 33px));top:-25px;width:26px;height:26px;
+  background:#ede2c7;clip-path:polygon(0 100%,45% 0,100% 100%);pointer-events:none;
+}
+#east-closeup #east-evidence-name:not([hidden]) {font-size:13px;margin:0}
+#east-closeup #east-line {font-size:clamp(16px,4.7vw,19px);padding:0}
+#east-closeup #east-memory:not([hidden]) {
+  grid-column:2;grid-row:1;width:100%;height:clamp(76px,25vw,118px);
+  align-self:start;object-fit:contain;background:#302b24;border-radius:10px;
+}
+#east-closeup #east-story-controls,#east-closeup #east-choices {grid-column:1 / -1}
+#east-closeup #east-choices button {
+  min-height:44px;font-size:14px;padding:7px 10px;
+  background:#231e18;color:#fff4d9;border-color:#cfb783;
+}
+#east-closeup #east-speech #east-hush {
+  position:absolute;right:0;top:calc(-1 * min(57vw,239px) - 25px + env(safe-area-inset-top));
+  width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #cfb783;
+  font:24px/1 system-ui,sans-serif;color:#fff4d9;background:#222722de;
 }

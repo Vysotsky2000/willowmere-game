@@ -7,6 +7,7 @@ The five locations use fixed paintings. Walls, furniture, water and roofs in tho
 | `east-village/art/district.svg` | Cobbles lead past the amber bakery window, between the bell shop and Oren’s cottage, to the shut gate. Foreground roofs mark the bottom edge of the lane. |
 | `east-village/art/bakery.svg` | The rear oven and benches enclose the floured stone floor. The front threshold remains visible. |
 | `east-village/art/oren-home.svg` | A timber cottage with a human bed, cooking hearth, supper table, and workroom door. The checks around the open floor follow the bed foot, hearth and table bases. |
+| `east-village/art/oren-closeup.svg` | Full dialogue scene with Oren by the hearth; used only inside his modal. No alpha compositing, floor occlusion, or gameplay geometry changes. |
 | `east-village/art/well-house.svg` | The well rim and timber posts stand above the open floor. The player approaches the bucket from the front. |
 | `east-village/art/underwell.svg` | The ladder, stone causeway and dry landing trace the walkable route between flooded arches. |
 

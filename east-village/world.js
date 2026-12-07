@@ -40,7 +40,15 @@
   }
   const choiceList=byId('east-choices'), controls=byId('east-story-controls');
   const trailDots=byId('east-thought-tail');
+  const closeup=byId('east-closeup'), closeupPanel=byId('east-closeup-panel'), closeupFace=byId('east-closeup-face');
+  function closeOrenCloseup(){
+    if(closeup.open){
+      closeup.close();
+      view.insertBefore(speech,trailDots);
+    }
+  }
   function hush(){
+    closeOrenCloseup();
     speech.hidden=true;
     trailDots.hidden=true;
     speaker=null;
@@ -75,8 +83,21 @@
     speaker=atActor?actor:targets.find(t=>t.id===origin)?.anchor||null;
     if(atActor&&options.reaction==='recoil')actor.startledAt=performance.now();
     speech.hidden=false;
+    if(room==='orenHome'&&atActor){
+      trailDots.hidden=true;
+      if(!closeup.open){
+        stop();persist();
+        if(!closeupFace.hasAttribute('src'))closeupFace.src='./art/oren-closeup.svg';
+        closeupPanel.append(speech);
+        closeup.showModal();
+        byId('east-hush').focus({preventScroll:true});
+      }
+      closeup.scrollTop=0;
+    }else{
+      closeOrenCloseup();
+      positionSpeech();
+    }
     speech.scrollTop=0;
-    positionSpeech();
   }
   let lastPlace=null;
   function refresh(){
@@ -311,7 +332,7 @@
   }
   const screen=p=>({x:(p.x-camera.left)*camera.scale,y:(p.y-camera.top)*camera.scale});
   function positionSpeech(){
-    if(speech.hidden||!ready)return;
+    if(speech.hidden||!ready||closeup.open)return;
     const pos=screen(speaker||hero);
     const head=(speaker===actor&&actor?layout.npc.height:speaker?0:heroHeight())*camera.scale;
     const w=speech.offsetWidth,h=speech.offsetHeight;
@@ -781,6 +802,7 @@
   // Leaving uses the current room, not its painting or projected walk targets.
   byId('east-leave').addEventListener('click',()=>{if(controlsAvailable())leave();});
   byId('east-hush').addEventListener('click',hush);
+  closeup.addEventListener('cancel',e=>{e.preventDefault();hush();});
   addEventListener('keydown',e=>{
     if(!free()||e.altKey||e.ctrlKey||e.metaKey)return;
     if(keys[e.key]){e.preventDefault();held.add(e.key);route=[];destination=null;}

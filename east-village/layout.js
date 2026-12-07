@@ -50,7 +50,7 @@
       lamp:[28.8,28.9],root:[[29.2,30],[25,28.6],[21,26.8],[18.1,29.6],[16.5,36],[16,43],[15.4,48.5]]
     },
     orenHome: {
-      title:'Oren’s cottage',art:'oren-home',worldWidth:600,spawn:[49,83],size:119,
+      title:'Oren’s cottage',art:'oren-home',worldWidth:600,spawn:[49,83],size:144,
       // Back furniture runs to the wall. The rug and the space between the
       // copper hearth, dining stool, and foot of the human bed are clear floor.
       floor:[[1.2,86.8],[1.2,59.1],[4.3,58.3],[7.4,57.7],[10.3,56.4],[13.2,55.8],
@@ -66,7 +66,7 @@
         {art:'house-bed-home',x:17.4,y:70.4,w:15.5,solid:true,when:'home'},
         {art:'house-rope',x:79.8,y:81.8,w:11.2},{art:'house-prints',x:71.6,y:83.8,w:6.7}],
       obstacles:[[[10.1,68.3],[12.3,66.4],[20.6,66.2],[24.9,67.9],[23.3,70.1],[13.2,70.4]]],
-      npc:{id:'oren',x:39.2,y:54.2,toX:43.1,toY:54.8,height:117},
+      npc:{id:'oren',x:39.2,y:54.2,toX:43.1,toY:54.8,height:144},
       inspectionPins:{orenBed:[15.1,34.4],supper:[88.6,36.8],scratches:[73.3,37.9],wetRope:[79.8,78.9]},
       hearth:[44.7,37.8]
     },

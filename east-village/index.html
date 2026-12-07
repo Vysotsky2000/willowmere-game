@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101616">
   <title>The Bell Beneath the Well · Willowmere</title>
   <link rel="stylesheet" href="./world.css?v=oren-cottage1">
-  <link rel="stylesheet" href="./dialogue.css?v=house-stories1">
+  <link rel="stylesheet" href="./dialogue.css?v=oren-closeup1">
   <link rel="stylesheet" href="./house-stories.css?v=pip-rescue1">
   <link rel="stylesheet" href="./combat.css?v=trap-fights1">
   <link rel="stylesheet" href="./oven-trap.css?v=1">
@@ -33,8 +33,8 @@
   <script defer src="./building-puzzle-music.js?v=1"></script>
   <script defer src="./rootwood.js?v=oren-cottage1"></script>
   <script defer src="./chapter.js?v=oren-cottage1"></script>
-  <script defer src="./layout.js?v=oren-cottage1"></script>
-  <script defer src="./world.js?v=oren-cottage1"></script>
+  <script defer src="./layout.js?v=oren-cottage-scale1"></script>
+  <script defer src="./world.js?v=oren-closeup1"></script>
 </head>
 <body>
   <main id="east-world">
@@ -54,8 +54,10 @@
       <aside id="east-speech" hidden>
         <img id="east-memory" alt="" hidden>
         <div>
-          <strong id="east-evidence-name" hidden></strong>
-          <span id="east-line" role="status"></span>
+          <div class="east-words">
+            <strong id="east-evidence-name" hidden></strong>
+            <span id="east-line" role="status"></span>
+          </div>
           <div id="east-story-controls"></div>
           <div id="east-choices"></div>
         </div>
@@ -64,6 +66,11 @@
       <i id="east-thought-tail" aria-hidden="true" hidden></i>
       <button id="east-retry" type="button" hidden>Retry painting</button>
     </div>
+    <dialog id="east-closeup" aria-label="Speaking with Oren">
+      <div id="east-closeup-panel">
+        <img id="east-closeup-face" alt="Oren, the well keeper, by his cottage hearth" width="660" height="880" decoding="async">
+      </div>
+    </dialog>
     <footer class="east-hands">
       <div id="east-stick" class="wm-joystick" tabindex="0" role="group" aria-label="Drag joystick to walk">
         <div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span>
