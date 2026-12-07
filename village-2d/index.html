@@ -3814,15 +3814,15 @@
       const state=candidate?readProgress():null;
       const cottageDoor=candidate?.id==='forestCottage';
       const cottageOpen=cottageDoor&&campaign.canEnter(state,'forestCottage');
-      const inspectName=cottageDoor?(cottageOpen?'Enter the Bellkeeper’s Cottage':'Inspect the Bellkeeper’s cottage door'):
-        candidate?.id==='eastVillage'?'Enter East Village':candidate?.id==='mill'?'Inspect the Old Mill':'Inspect a nearby place';
+      const streetDoorName={shop:'the Worn Shield',tavern:'the Lantern Tavern',healer:'the Healer’s Cottage'}[candidate?.id];
+      const streetDoorAction=streetDoorName?(doorIsOpen(state,candidate.id)?'Enter '+streetDoorName:'Inspect '+streetDoorName+' door'):null;
+      const inspectName=streetDoorAction||(cottageDoor?(cottageOpen?'Enter the Bellkeeper’s Cottage':'Inspect the Bellkeeper’s cottage door'):
+        candidate?.id==='eastVillage'?'Enter East Village':candidate?.id==='mill'?'Inspect the Old Mill':'Inspect a nearby place');
       if(interact.getAttribute('aria-label')!==inspectName)interact.setAttribute('aria-label',inspectName);
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.id==='forestNest'?'Inspect the crow’s nest':candidate.skill?'Try '+candidate.skill:
-          (candidate.id==='shop'||candidate.id==='tavern')?
-            (doorIsOpen(state,candidate.id)?'Enter':'Inspect barred door'):
-          candidate.id==='healer'&&(state.story.healerDoorOpen||state.story.healerRescued)?'Enter':(candidate.id==='mill'||candidate.id==='eastVillage')?inspectName:cottageDoor?(cottageOpen?'Enter cottage':'Inspect cottage door'):'Inspect';
+          streetDoorAction?streetDoorAction:(candidate.id==='mill'||candidate.id==='eastVillage')?inspectName:cottageDoor?(cottageOpen?'Enter cottage':'Inspect cottage door'):'Inspect';
       }
     }
     const swimButton=document.querySelector('#swim-button');
