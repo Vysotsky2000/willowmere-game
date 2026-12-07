@@ -266,6 +266,14 @@ def both_favors(t):
     t.outside()
     t.reload('street')
     assert t.houses()['dog'] == 'trail' and t.houses()['bread'] == 'deliver'
+    # The towpath sign and Oren's door share a narrow stretch of the lane.
+    # A tap at either label must go to the corresponding location.
+    t.page.wait_for_function("""() => ['well','towpath'].every(id => {
+      const button = document.querySelector(`[data-place="${id}"]`);
+      if (!button || button.hidden) return false;
+      const r = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+    })""")
     tracker = t.page.locator('#east-track')
     before = tracker.inner_text()
     t.page.locator('#east-switch').tap()

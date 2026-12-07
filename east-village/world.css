@@ -57,3 +57,10 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 #east-track{flex:1;text-align:left;background:none;border:0;border-left:2px solid #aa8d60;padding:5px 7px;min-height:32px}
 #east-track:active{background:#32403a}
 #east-switch{background:#242d2a;border:1px solid #827253;border-radius:4px;padding:4px 6px;min-height:36px;min-width:42px}
+
+/* Keep the lower lane's adjacent destinations individually tappable at the camera edge. */
+#east-places button:is([data-place="well"],[data-place="towpath"]){width:max-content}
+#east-places button:is([data-place="well"],[data-place="towpath"])::after{left:calc(50% + var(--pin-offset,0px) - 2px);pointer-events:none}
+#east-places button[data-paired]{transform:translate(-50%,calc(-100% - var(--pin-lift)))}
+#east-places button[data-paired]::before{content:"";position:absolute;pointer-events:none;top:calc(100% - 4px);left:calc(50% + var(--pin-offset,0px));width:1px;height:var(--pin-lift);background:#d6bb84}
+#east-places button[data-paired]::after{bottom:calc(2px - var(--pin-lift))}

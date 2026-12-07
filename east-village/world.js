@@ -408,11 +408,27 @@
       b.hidden=!canShow;
       if(canShow){
         const half=b.offsetWidth/2;
-        const overFace=!bakeryEdge&&!fixtures.has(t.id)&&Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
-        const left=Math.round(clamp(p.x,half+(bakeryEdge?8:2),sw-half-(bakeryEdge?8:2)))+'px';
-        const top=Math.round(bakeryEdge?clamp(p.y,52,sh-8):overFace?Math.max(28,head-5):p.y)+'px';
+        const laneDoor=room==='street'&&(t.id==='well'||t.id==='towpath');
+        const overFace=!bakeryEdge&&!laneDoor&&!fixtures.has(t.id)&&Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
+        const center=Math.round(clamp(p.x,half+(bakeryEdge?8:2),sw-half-(bakeryEdge?8:2)));
+        const left=center+'px',top=Math.round(bakeryEdge?clamp(p.y,52,sh-8):overFace?Math.max(28,head-5):p.y)+'px';
         if(b.style.left!==left)b.style.left=left;
         if(b.style.top!==top)b.style.top=top;
+        if(laneDoor){
+          const pin=Math.round(p.x-center)+'px';
+          if(b.style.getPropertyValue('--pin-offset')!==pin)b.style.setProperty('--pin-offset',pin);
+        }
+      }
+    }
+    if(room==='street'){
+      // The well door and towpath are only a few paces apart. Give their
+      // complete touch rectangles separate rows when the camera brings them together.
+      const well=buttons.get('well'),path=buttons.get('towpath');
+      const paired=!well.hidden&&!path.hidden&&Math.abs(well.offsetLeft-path.offsetLeft)<(well.offsetWidth+path.offsetWidth)/2+6;
+      path.toggleAttribute('data-paired',paired);
+      if(paired){
+        const lift=Math.max(0,path.offsetTop-well.offsetTop+well.offsetHeight+8)+'px';
+        if(path.style.getPropertyValue('--pin-lift')!==lift)path.style.setProperty('--pin-lift',lift);
       }
     }
     near=closest;
