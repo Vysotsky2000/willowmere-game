@@ -429,6 +429,13 @@ def play(browser, base, width, height):
                            for k in ('eastBrinaHeard','eastBakeryLit','eastBellHeard','eastGrateRaised'))
                 expect(page.locator('#east-objective')).to_contain_text('bakery')
             expect(page.locator('#east-objective')).to_contain_text('bakery')
+            bakery=page.locator('[data-place="bakery"]')
+            expect(bakery).to_be_in_viewport()
+            expect(bakery).to_have_attribute('data-current','')
+            assert bakery.bounding_box()['height']>=44
+            if width==393:
+                expect(bakery).to_have_attribute('data-edge','right')
+                assert bakery.locator('span').evaluate("e=>getComputedStyle(e,'::after').content.includes('→')")
             go(page, 'bakery', battles, 'bakery')
             wait_room(page, 'bakery')
             go(page, 'brina', battles, 'speech')

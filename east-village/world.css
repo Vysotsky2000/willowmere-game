@@ -42,3 +42,12 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 #east-purpose{font:650 12px/1.35 system-ui,sans-serif;color:#d9b677;margin:0 0 2px}
 #east-places button[data-current] span{border-color:#e4bb6f;background:#31271df5;color:#fff4d7}
 #east-places button[data-current]::after{background:#ffcf80;box-shadow:0 0 5px #f4aa5b}
+
+/* Keep Brina’s required door visible even when the street camera crops it. */
+#east-places button[data-edge]{z-index:1}
+#east-places button[data-edge]::after{display:none}
+#east-places button[data-edge] span::after{margin-inline-start:.35em;color:#ffcf80;font-weight:800}
+#east-places button[data-edge="left"] span::after{content:"←"}
+#east-places button[data-edge="right"] span::after{content:"→"}
+#east-places button[data-edge="up"] span::after{content:"↑"}
+#east-places button[data-edge="down"] span::after{content:"↓"}
