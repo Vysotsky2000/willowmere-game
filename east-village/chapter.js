@@ -132,7 +132,7 @@
       let receipt=null, closed=false;
       pause(true);
       root.WillowmereEastCombat.open({
-        kind,save,streetIndex:serial,
+        kind,save,streetIndex:serial,ringBell:()=>soundWellBell(true),
         onWin({count}){
           if(closed)return false;
           if(receipt)return receipt;
@@ -198,7 +198,7 @@
         }
       });
     }
-    function soundWellBell(){
+    function soundWellBell(struck=false){
       const Audio=root.AudioContext||root.webkitAudioContext;
       if(!Audio)return;
       try{
@@ -206,8 +206,8 @@
            root.localStorage.getItem('willowmere-overworld-music-enabled-v1')==='0')return;
         bellAudio||=new Audio();
         if(bellAudio.state==='suspended')bellAudio.resume().catch(()=>{});
-        const start=bellAudio.currentTime+.55;
-        if(start<nextBell)return;
+        const start=bellAudio.currentTime+(struck ? .015 : .55);
+        if(!struck&&start<nextBell)return;
         nextBell=start+2;
         for(const [hz,level,tail] of [[196,.056,1.9],[405,.022,1.1],[535,.009,.8]]){
           const wave=bellAudio.createOscillator(),gain=bellAudio.createGain();

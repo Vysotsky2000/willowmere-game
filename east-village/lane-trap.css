@@ -1,0 +1,84 @@
+/* Translucent water and reflected fire on the existing painted street. */
+#east-combat[data-kind=street] .lane-waterline {
+  position:absolute; inset:auto 0 0; height:46%; pointer-events:none; overflow:hidden;
+}
+#east-combat[data-kind=street] .east-fight-field { overflow:clip; }
+#east-combat[data-kind=street] .east-fighter { bottom:12%; }
+.lane-waterline > canvas:first-child {
+  display:block; width:100%; height:100%;
+  mask-image:linear-gradient(to bottom,transparent 0%,black 22%,black 62%,transparent 99%),
+    linear-gradient(to right,transparent,black 4%,black 96%,transparent);
+  mask-composite:intersect;
+}
+.lane-wave, .lane-coals, .lane-steam { position:absolute; display:block; pointer-events:none; }
+.lane-wave {
+  left:-25%; top:13%; width:148%; height:49%; transform:rotate(-8deg);
+  border-bottom:1px solid #c5d5c770;
+  border-radius:17% 66% 45% 36% / 65% 64% 36% 24%;
+  box-shadow:0 2px 3px #719ea236, inset 0 -5px 8px -6px #d4efddaa;
+  background:linear-gradient(174deg,transparent 58%,#365f671a 73%,#688e9355 91%,#abcbc447);
+}
+.lane-coals {
+  left:32%; top:13%; width:51%; height:45%; opacity:0;
+  transform:rotate(-8deg); filter:drop-shadow(0 1px 3px #f27b2770);
+}
+#east-combat[data-kind=street] .east-fight-field .east-foe[data-foe=briar] {
+  right:27%; bottom:18%; width:43%; height:49%; z-index:auto;
+}
+#east-combat[data-kind=street] .east-fight-field .east-foe[data-foe=stalker] {
+  right:3%; bottom:42%; width:39%; height:51%; z-index:auto;
+}
+#east-combat[data-kind=street] .east-foe[data-foe=briar] .east-foe-paint { z-index:3; }
+#east-combat[data-kind=street] .east-fight-field .east-foe-label { position:relative; z-index:6; }
+#east-combat[data-kind=street] .east-foe-label b { font-size:clamp(11.5px,3.55vw,16px); }
+#east-combat[data-kind=street] .east-foe-label small { color:#f1ddba; opacity:1; }
+#east-combat[data-trap-beat=flood] .lane-wave { animation:lane-surge 1.9s ease-out infinite; }
+#east-combat[data-trap-beat=swept] .lane-wave { top:40%; border-color:#cfe0d9; }
+#east-combat:is([data-trap-beat=coals],[data-trap-beat=collision]) .lane-wave { opacity:.2; top:-11%; }
+#east-combat:is([data-trap-beat=coals],[data-trap-beat=closed]) .lane-coals { opacity:1; animation:lane-cinders 1.2s ease-out infinite alternate; }
+#east-combat[data-trap-beat=flood] .east-foe[data-foe=stalker] .east-foe-paint {
+  transform:rotate(-6deg);
+  animation:lane-stamp 1.9s ease-out infinite;
+}
+#east-combat:is([data-trap-beat=coals],[data-trap-beat=closed]) .east-foe[data-foe=briar] .east-foe-paint {
+  transform:rotate(-7deg); animation:lane-fan .95s ease-in-out infinite alternate;
+  filter:drop-shadow(0 4px 3px #d77f3a70);
+}
+#east-combat[data-trap-beat=coals] .east-foe[data-foe=stalker] .east-foe-paint {
+  transform:rotate(8deg) translateX(3%); filter:brightness(.81);
+}
+#east-combat[data-trap-beat=collision] .east-foe[data-foe=briar] .east-foe-paint {
+  transform:rotate(13deg) translate(12%, -2%); filter:saturate(.6) brightness(.88);
+}
+#east-combat[data-trap-beat=collision] .east-foe[data-foe=stalker] .east-foe-paint {
+  transform:rotate(12deg) translate(4%, -2%);
+}
+.lane-steam { display:none; }
+#east-combat[data-trap-beat=collision] .lane-steam {
+  display:block; filter:blur(2px); left:42%; width:45%; top:4%; height:58%;
+  background:radial-gradient(ellipse at 48% 65%,#c2cac88a 0%,transparent 32%),
+    radial-gradient(ellipse at 54% 37%,#d0d5bd85,transparent 25%),
+    radial-gradient(ellipse at 69% 25%,#a7c7cb75,transparent 26%);
+}
+@keyframes lane-surge {
+  0% { opacity:.15; translate:2% -22%; }
+  46% { opacity:1; }
+  100% { opacity:.12; translate:-3% 29%; }
+}
+@keyframes lane-stamp {
+  0%, 90%, 100% { transform:rotate(-4deg); }
+  28% { transform:rotate(1deg) translateY(-2%); }
+  47% { transform:rotate(-8deg) translateY(1%); }
+}
+@keyframes lane-fan { from { transform:rotate(-7deg); } to { transform:rotate(-2deg) translateY(-1.5%); } }
+@keyframes lane-cinders { to { filter:drop-shadow(0 1px 5px #f6a24fa8); } }
+@media (prefers-reduced-motion:reduce) {
+  #east-combat[data-kind=street] .lane-wave,
+  #east-combat[data-kind=street] .lane-coals,
+  #east-combat[data-kind=street] .east-foe-paint { animation:none; }
+}
+#east-combat[data-trap-beat=collision][data-stalker-escapes=true] .east-foe[data-foe=stalker] .east-foe-paint {
+  transform:translate(12%, -5%) rotate(9deg) scale(.8);
+  opacity:.68;
+  transition:transform .35s ease-out, opacity .35s ease-out;
+}

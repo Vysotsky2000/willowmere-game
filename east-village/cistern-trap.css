@@ -1,0 +1,88 @@
+/* Match the centered cover scale of the 450 × 907 cistern painting. The rope
+   bands follow the painted bell through portrait crops at either phone size. */
+#east-combat .cistern-chamber {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.cistern-rig {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: max(100vw, 49.6141dvh);
+  height: max(100dvh, 201.5556vw);
+  transform: translate(-50%, -50%);
+}
+.cistern-bindings, .cistern-echo {position:absolute; inset:0}
+.cistern-binding {
+  position:absolute;
+  left:var(--left); top:var(--top); width:var(--width); height:auto;
+  translate:0 -50%;
+  transform-origin:var(--hinge) center; transform:rotate(var(--tilt)) scaleY(.4);
+  transition:transform .38s cubic-bezier(.15,.55,.3,1),filter .3s;
+  filter:brightness(.7) saturate(.72) drop-shadow(0 2px 2px #100a07);
+}
+.cistern-binding:nth-child(1) {
+  --left:55.5%; --top:14.3%; --width:22%; --hinge:6%; --tilt:9deg; --fall:77deg;
+}
+.cistern-binding:nth-child(2) {
+  --left:52.1%; --top:18.3%; --width:28%; --hinge:94%; --tilt:-11deg; --fall:-72deg;
+}
+.cistern-binding:nth-child(3) {
+  --left:48.6%; --top:20.9%; --width:35%; --hinge:4%; --tilt:6deg; --fall:76deg;
+}
+.cistern-binding[data-current=true] {
+  filter:brightness(1.02) saturate(.68) drop-shadow(0 1px 3px #8c4e27);
+}
+.cistern-binding[data-loose=true] {
+  transform: rotate(var(--fall)) scale(.85,.4);
+  filter:brightness(.55) saturate(.58) drop-shadow(1px 3px 2px #16120d);
+}
+#east-combat .cistern-bell-target {
+  position:absolute; left:47%; top:10%; width:39%; height:20%;
+  min-width:44px; min-height:44px; padding:0; margin:0;
+  border:0; box-shadow:none; background:none; pointer-events:auto;
+}
+.cistern-echo::before,.cistern-echo::after {
+  content:''; position:absolute; left:66.8%; top:24%; width:36%; height:4.4%;
+  border:2px solid #efcc7f; border-radius:50%; opacity:0;
+  transform:translate(-50%,-50%); box-shadow:0 2px 8px #f4c3684d;
+}
+#east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=released]) .cistern-echo::before,
+#east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=released]) .cistern-echo::after {
+  animation:cistern-toll .72s ease-out both;
+}
+#east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=released]) .cistern-echo::after {animation-delay:.17s}
+@keyframes cistern-toll {
+  0% {transform:translate(-50%,-50%) scale(.6);opacity:.85}
+  100% {transform:translate(-50%,80%) scale(2.5,2);opacity:0}
+}
+#east-combat[data-trap-beat=ring] .east-foe[data-foe=guardian] .east-foe-paint img {
+  transform-origin:57% 96%; transform:rotate(6deg) translateY(-4%);
+}
+#east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=last-ring]) .east-foe[data-foe=guardian] .east-foe-paint {
+  transform-origin:65% 96%; transform:rotate(10deg) translate(3%,2%);
+}
+#east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=last-ring],[data-trap-beat=released]) .east-impact {display:none}
+.cistern-dawn {
+  position:absolute; inset:0; opacity:0;
+  background:radial-gradient(ellipse at 86% 37%,#ffd69456,transparent 36%),
+    radial-gradient(ellipse at 61% 73%,#ffcd7d40,transparent 34%);
+  transition:opacity .45s;
+}
+#east-combat[data-trap-beat=released] .cistern-dawn {opacity:1}
+@media (prefers-reduced-motion: reduce) {
+  #east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=released]) .cistern-echo::before,
+  #east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=released]) .cistern-echo::after {
+    animation:none; opacity:.6; transform:translate(-50%,-50%) scale(1.25);
+  }
+  #east-combat:is([data-trap-beat=counter-tell],[data-trap-beat=released]) .cistern-echo::after {
+    opacity:.33; transform:translate(-50%,25%) scale(1.62);
+  }
+}
+
+/* Keep the hanging target in the camera on tablets and landscape screens. */
+@media (min-aspect-ratio: 11/20) {
+  #east-combat[data-kind=guardian] {background-size:cover,auto 100%}
+  .cistern-rig {width:49.6141dvh;height:100dvh}
+}
