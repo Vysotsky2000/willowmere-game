@@ -103,7 +103,7 @@ def enter_district(page, base, investigating):
         while time.monotonic() - started < 65:
             if '/combat/' in page.url:
                 ordinary_fights += 1
-                runpy.run_path(str(ROOT / 'qa/garden-roots-portrait.py'))['finish_road_encounter'](page)
+                runpy.run_path(str(ROOT / 'qa/memory-trail-portrait.py'))['finish_fight'](page)
                 page.locator('#village-map').tap()
                 select_road()
                 break
