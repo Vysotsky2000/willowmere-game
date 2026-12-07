@@ -33,7 +33,7 @@ window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=
    }
    return;
  }
- time+=dt*pace;hideWait-=dt*pace;hideCooldown=Math.max(0,hideCooldown-dt);
+ time+=dt;hideWait-=dt*pace;hideCooldown=Math.max(0,hideCooldown-dt);
  hideButton.hidden=!coverNear();hideButton.disabled=hideCooldown>0;hideButton.textContent=hiddenPlayer?'Leave hiding':hideCooldown>0?'Catch your breath…':'Hide · maths + d20';
  if(hiddenPlayer){if(Math.hypot(hero.x-hiddenAt.x,hero.y-hiddenAt.y)>5){hiddenPlayer=false;hearing=.35;label.textContent='You moved. Your hiding place is exposed.';}else{hiddenFor+=dt;if(hiddenFor>12){finish();notify('You stay still. The Witness drifts away.');return;}}}
 
@@ -41,7 +41,7 @@ window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=
  if(!target&&!hide&&hideWait<=0){hideWait=25+Math.random()*30;const candidates=[...buildings.map(b=>({x:Math.max(...b.shape.map(p=>p[0]))-12,y:Math.max(...b.shape.map(p=>p[1]))-32})),...bushes.map(b=>({x:b.x,y:b.front-4,bush:b}))].filter(p=>Math.hypot(p.x-ghost.x,p.y-ghost.y)<230);if(candidates.length){hide=candidates[Math.floor(Math.random()*candidates.length)];hideTime=5+Math.random()*4;}}
  if(hide&&Math.hypot(hide.x-ghost.x,hide.y-ghost.y)<10){hideTime-=dt;if(hideTime<=0)hide=null;}
 
- for(let i=0;i<buttons.length;i++)buttons[i].style.transform='translateY('+Math.sin(time*.7+i)*9+'px)';
+ for(let i=0;i<buttons.length;i++)buttons[i].style.transform='translateY('+Math.sin(time*.7*pace+i)*9+'px)';
  listen-=dt;roamTime-=dt;nextReveal-=dt;reveal=Math.max(0,reveal-dt);
  if(nextReveal<=0){reveal=1.1;nextReveal=4+Math.random()*5;}
  if(hearing>0&&moved>.1&&listen<=0&&Math.hypot(hero.x-ghost.x,hero.y-ghost.y)<360){const error=100*(1-hearing);target={x:hero.x+(Math.random()-.5)*error,y:hero.y+(Math.random()-.5)*error};searchMemory={...target,until:time+14};search=0;listen=2.5+Math.random()*2;}
@@ -60,7 +60,7 @@ window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=
  function draw(g,now,map){if(!active||blocked||quiet())return;
  const x=ghost.x,y=ghost.y;g.save();const light=Math.sin(Math.PI*Math.min(1,reveal/1.1));
  // Overlapping soft volumes form a distorted, translucent presence, with no sprite edge.
- for(let i=0;i<11;i++){const sway=Math.sin(time*1.1+i*.7)*(6+i*.9),cy=y-12-i*10,r=18+Math.sin(i*.7)*7;const fog=g.createRadialGradient(x+sway,cy,0,x+sway,cy,r*1.7);fog.addColorStop(0,'rgba(3,5,12,.48)');fog.addColorStop(.55,'rgba('+Math.round(55+light*105)+','+Math.round(65+light*105)+','+Math.round(80+light*105)+','+(.17+light*.23)+')');fog.addColorStop(1,'rgba(8,12,22,0)');g.fillStyle=fog;g.fillRect(x+sway-r*1.7,cy-r*1.7,r*3.4,r*3.4);}
+ for(let i=0;i<11;i++){const sway=Math.sin(time*1.1*pace+i*.7)*(6+i*.9),cy=y-12-i*10,r=18+Math.sin(i*.7)*7;const fog=g.createRadialGradient(x+sway,cy,0,x+sway,cy,r*1.7);fog.addColorStop(0,'rgba(3,5,12,.48)');fog.addColorStop(.55,'rgba('+Math.round(55+light*105)+','+Math.round(65+light*105)+','+Math.round(80+light*105)+','+(.17+light*.23)+')');fog.addColorStop(1,'rgba(8,12,22,0)');g.fillStyle=fog;g.fillRect(x+sway-r*1.7,cy-r*1.7,r*3.4,r*3.4);}
  // Redraw only the intersecting building silhouettes over the shadow.
  if(map)for(const b of buildings){const xs=b.shape.map(p=>p[0]),ys=b.shape.map(p=>p[1]);if(x+55<Math.min(...xs)||x-55>Math.max(...xs)||y<Math.min(...ys)||y-155>Math.max(...ys)||y>Math.max(...ys)+8)continue;g.save();g.beginPath();b.shape.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.clip();g.drawImage(map,0,0);g.restore();}if(hide?.bush)coverBush(g,hide.bush);g.restore();
  }
