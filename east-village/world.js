@@ -312,13 +312,18 @@
       if(t.label&&d<best){best=d;closest=t;}
       // Hidden places still remain discoverable by approaching their true door.
       const neraClose=t.id!=='nera'||(d<155&&(speech.hidden||speaker!==actor));
-      const canShow=visible&&t.label&&neraClose&&p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
+      const inFrame=p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
+      const bakeryEdge=room==='street'&&t.id==='bakery'&&t.id===focus&&!inFrame;
+      const edge=bakeryEdge?(p.x<17?'left':p.x>sw-17?'right':p.y<=24?'up':'down'):'';
+      if(edge){if(b.dataset.edge!==edge)b.dataset.edge=edge;}
+      else if(b.hasAttribute('data-edge'))b.removeAttribute('data-edge');
+      const canShow=visible&&t.label&&neraClose&&(inFrame||bakeryEdge);
       b.hidden=!canShow;
       if(canShow){
         const half=b.offsetWidth/2;
-        const overFace=Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
-        const left=Math.round(clamp(p.x,half+2,sw-half-2))+'px';
-        const top=Math.round(overFace?Math.max(28,head-5):p.y)+'px';
+        const overFace=!bakeryEdge&&Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
+        const left=Math.round(clamp(p.x,half+(bakeryEdge?8:2),sw-half-(bakeryEdge?8:2)))+'px';
+        const top=Math.round(bakeryEdge?clamp(p.y,52,sh-8):overFace?Math.max(28,head-5):p.y)+'px';
         if(b.style.left!==left)b.style.left=left;
         if(b.style.top!==top)b.style.top=top;
       }
