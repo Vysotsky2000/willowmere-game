@@ -31,7 +31,7 @@
       catch{save={};}
     }
     reload();
-    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world,routeTarget});
+    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world,routeTarget,hearOren:()=>rumor('oren')});
     const wood=root.WillowmereRootwood, woodwork=wood?.bind({read:()=>save,write,world,routeTarget});
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
     const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
@@ -263,20 +263,18 @@
       world.speak(clue.line,picture,memory.evidenceFound(save,id)?null:[['Keep the clue',keep]],clue.name);
     }
     const witnesses=[
-      ['brina','Brina',1,'Black hair filled my doorway. Then my candle died.'],
-      ['oren','Oren',2,'My dog cried. I thought I saw someone bend over the well.'],
-      ['sella','Sella',4,'Something scratched at my door. I kept it barred.']
+      {id:'brina',name:'Brina',bit:1,line:'She put my oven out. I swear it.',
+        alt:'Brina remembers black hair spilling over her glowing oven as she holds up her lantern.',
+        question:'What happened to the fire?',answer:'I stuck the poker in the coals. It came out cold.'},
+      {id:'oren',name:'Oren',bit:2,line:'She took Pip. I saw her lead him toward the drains.',
+        alt:'Oren remembers a woman by the well. Her black hair seems to swallow the torchlight. Pip stands apart from her by wet pawprints.',
+        question:'Did you see her take Pip?',answer:'No. I saw her by the well. Then Pip was gone.'},
+      {id:'sella',name:'Sella',bit:4,line:'She tried to break into my workshop.',
+        alt:'Sella remembers peering through her barred workshop door. Long black hair hangs outside in the rain.',
+        question:'What did you hear?',answer:'The latch went up. Then the bar bent against my hands.'}
     ];
-    const memories={
-      brina:{gesture:'Brina whispers',alt:'Black hair spills through a dark doorway as the candle goes out.',
-        question:'Did she touch the flame?',answer:'I ducked behind the counter. I never saw a hand.'},
-      oren:{gesture:'Oren draws back',alt:'A long shadow bends across the well stones in Oren’s memory.',
-        question:'Did you see her face?',answer:'Just a shape in the rain. I called for my dog.'},
-      sella:{gesture:'Sella lowers her voice',alt:'A barred workshop door and the shadow Sella imagined scratching outside.',
-        question:'Did you look outside?',answer:'No. I held the bar until the scratching stopped.'}
-    };
     const trail=s=>s.story?.eastNera||{};
-    const missing=s=>witnesses.find(([, ,bit])=>!(trail(s).heard&bit));
+    const missing=s=>witnesses.find(witness=>!(trail(s).heard&witness.bit));
     function side(room){
       const t=trail(save);
       if(t.met||(!t.heard&&!t.asked))return null;
@@ -285,47 +283,59 @@
         :{target:'exit',text:'Optional: Find the woman south of Oren’s cottage to hear her side.'};
       const next=missing(save);
       if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Take the warnings to Edra at the East Gate for a lead.'};
-      const [id,name]=next;
+      const {id,name}=next;
       const where=id==='brina'?'bakery':id==='oren'?'orenHome':'street';
       const at=id==='brina'?'the bakery':id==='oren'?'the cottage':'the bell workshop';
       return {target:routeTarget(room,where,id),
         text:'Optional: Ask '+name+' at '+at+' who frightened the village.'};
     }
     function writeTrail(change){
-      const ok=write(s=>change(s.story.eastNera||={}));
+      const ok=write(s=>change(s.story.eastNera||={},s));
       if(ok)world.refresh();
       return ok;
     }
-    function recollect(id){
-      const witness=witnesses.find(([who])=>who===id);
-      const thought=memories[id],picture=homeArt('rumor-'+id);
-      const options={alt:thought.alt,reaction:'recoil'};
-      const askMore=()=>{
-        world.speak(thought.answer,picture,[['Tell me again',()=>recollect(id)]],witness[1]+' remembers',options);
-      };
-      world.speak(witness[3],picture,[[thought.question,askMore]],thought.gesture,options);
+    function recollect(witness){
+      const {id,name,line,alt,question,answer}=witness;
+      const picture=homeArt('rumor-'+id), title=name+' remembers';
+      const wantsHelp=houses&&id==='oren'&&!trail(save).met&&save.story.eastHouses?.dog==='trail';
+      const options={alt,speaker:id,reaction:'recoil',recollection:true,trackErrand:wantsHelp?'dog':undefined};
+      const repeat=['Tell me again',()=>recollect(witness)];
+      const follow=wantsHelp?[['I’ll follow the pawprints',houses.pawprints]]:[];
+      function lowerVoice(){
+        world.speak('You didn’t see her. The creatures changed her. Who else could it have been?',
+          picture,[...follow,repeat],'Oren lowers his voice',options);
+      }
+      function askMore(){
+        world.speak(answer,picture,id==='oren'?[['Go on',lowerVoice]]:[repeat],title,options);
+      }
+      world.speak(line,picture,[[question,askMore],...follow],title,options);
     }
     function rumor(id){
       reload();
       if(!active()||busy)return;
-      const person=witnesses.find(([who])=>who===id);
+      const person=witnesses.find(witness=>witness.id===id);
       if(trail(save).met){
         const aftermath={brina:'I hid before I saw her face. She can sit by my oven tonight.',
           oren:'She was frightened too? I’ll leave my door open for her.',
           sella:'If she knocks again, I’ll lift the bar.',
           edra:'I sent you after her. I owe her an apology.'};
-        return world.speak(aftermath[id],homeArt('door-unbarred'),person?[['What did you remember?',()=>recollect(id)]]:null);
+        return world.speak(aftermath[id],homeArt('door-unbarred'),person?[['What did you remember?',()=>recollect(person)]]:null);
       }
       if(person){
-        const bit=person[2];
-        if(!(trail(save).heard&bit)&&!writeTrail(t=>{t.heard=(t.heard||0)|bit;}))return;
-        recollect(id);
+        if(!(trail(save).heard&person.bit)||(id==='oren'&&!save.story.eastHouses?.dog)){
+          if(!writeTrail((t,s)=>{
+            if(t.met)return false;
+            t.heard=(t.heard||0)|person.bit;
+            if(id==='oren')(s.story.eastHouses||={}).dog??='trail';
+          }))return;
+        }
+        recollect(person);
         return;
       }
       if(trail(save).sent)return world.speak('Take your torch to the lane south of Oren’s cottage.',homeArt('edra-torch'));
       if(missing(save)){
         if(!trail(save).asked&&!writeTrail(t=>{t.asked=true;}))return;
-        const [,name]=missing(save);
+        const {name}=missing(save);
         world.speak('People are barring their doors. Ask '+name+' what happened.',homeArt('shutters-barred'));
         return;
       }
@@ -381,7 +391,7 @@
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
-          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'The flame burns, but that root drinks all its light.',homeArt(s.eastBakeryLit?'oven-relit':'cold-oven'),offer('brina'));
+          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'My oven’s gone dark. Look at the roots around its mouth.',homeArt(s.eastBakeryLit?'oven-relit':'cold-oven'),offer('brina'));
           break;
         case 'oven':
           if(!s.eastBakeryLit)return fight('oven');

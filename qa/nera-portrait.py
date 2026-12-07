@@ -1,4 +1,4 @@
-"""Follow four witnesses through normal East Village touch routes, then meet Nera."""
+"""Follow three accusations to Edra and Nera, then revisit the quest on older saves."""
 import os
 import runpy
 from functools import partial
@@ -8,7 +8,8 @@ from threading import Thread
 from playwright.sync_api import sync_playwright,expect
 
 ROOT=Path(__file__).resolve().parents[1]
-bell=runpy.run_path(str(ROOT/'qa/bell-beneath-well-portrait.py'))
+kit=runpy.run_path(str(ROOT/'qa/east-house-stories-portrait.py'))
+bell=kit['walk']
 shots=Path(os.environ.get('WM_NERA_SHOTS','/tmp'))
 shots.mkdir(parents=True,exist_ok=True)
 
@@ -16,8 +17,7 @@ def play(browser,base,w,h):
     with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,reduced_motion='reduce') as context:
         page=context.new_page()
         page.set_default_timeout(12000)
-        errors=[]; battles=[]
-        page.on('pageerror',lambda e: errors.append(str(e)))
+        t=kit['HouseWalk'](page,w)
         hero=bell['old_save']()
         hero['story'].update(compassMemoryTaken=True,eastBakeryLit=True,eastBellHeard=True,
                              eastGrateRaised=True,eastGuardianDefeated=True,eastSunriseFreed=True)
@@ -31,25 +31,23 @@ def play(browser,base,w,h):
         side=page.get_by_label('Optional objective')
         button=lambda name:bell['button'](page,name)
         def walk(place,result):
-            if page.locator('#east-speech').is_visible():page.locator('#east-hush').tap()
-            bell['go'](page,place,battles,result)
+            t.go(place,None if result=='speech' else result)
             print(f'{w}: reached {place}',flush=True)
         def rumor():
             button('Ask about the black-haired woman').tap()
         def picture(witness):
             memory=page.locator('#east-memory')
-            expect(memory).to_have_attribute('src', f'/east-village/art/homes/rumor-{witness}.svg')
-            page.wait_for_function("document.querySelector('#east-memory').naturalWidth>0")
-            bell['viewport'](page,page.locator('#east-speech'))
+            assert memory.evaluate('img => new URL(img.src).pathname') == f'/east-village/art/homes/rumor-{witness}.svg'
+            memory.evaluate('img => img.decode()')
+            t.illustrated()
             page.screenshot(path=shots/f'rumor-{witness}-{w}.png')
         def checkpoint(room):
             page.reload(wait_until='domcontentloaded');bell['wait_room'](page,room)
         def matters(s):
-            return {k:v for k,v in s['story'].items() if k not in ('eastStreetWins','eastVisited','eastNera','girlTrail')}
+            return {k:v for k,v in s['story'].items() if k not in ('eastStreetWins','eastVisited','eastNera')}
         expect(actor).to_be_hidden()
         assert page.evaluate("!performance.getEntriesByName(location.origin+'/east-village/art/nera-standing.svg').length")
         expect(side).to_be_hidden()
-        bell['go'].__globals__['APPROACH'][('street','gate')]=[(590,491),(550,443),(524,372),(530,254),(531,187)]
         walk('gate','speech')
         expect(line).to_contain_text('You brought light back')
         # The missing-girl storyline keeps its own action alongside these rumors.
@@ -60,44 +58,50 @@ def play(browser,base,w,h):
         expect(side).to_contain_text('Ask Brina')
         expect(actor).to_be_hidden()
 
-        bell['go'].__globals__['APPROACH'][('street','bakery')]=[(527,316),(513,404),(464,461),(422,465),(387,435)]
-        walk('bakery','bakery')
-        bell['wait_room'](page,'bakery')
-        walk('brina','speech')
-        rumor()
-        expect(line).to_contain_text('Black hair filled my doorway.')
-        picture('brina')
-        button('Did she touch the flame?').tap()
-        expect(line).to_contain_text('I never saw a hand.')
-        assert bell['state'](page)['story']['eastNera']['heard']==1
-        checkpoint('bakery')
-        expect(side).to_contain_text('Ask Oren')
-        walk('brina','speech')
-        rumor()
-        assert bell['state'](page)['story']['eastNera']['heard']==1
-        page.locator('#east-leave').tap()
-        bell['wait_room'](page,'street')
-        bell['go'].__globals__['APPROACH'][('street','well')]=[(445,474),(520,495),(600,494),(690,465),(764,463)]
-        walk('well','orenHome')
-        bell['wait_room'](page,'orenHome')
-        walk('oren','speech')
-        rumor()
-        expect(line).to_contain_text('My dog cried.')
-        picture('oren')
-        assert bell['state'](page)['story']['eastNera']['heard']==3
-        page.locator('#east-leave').tap()
-        bell['wait_room'](page,'street')
-        bell['go'].__globals__['APPROACH'][('street','sella')]=[(705,479),(622,486),(534,494),(445,480),(352,496),(230,500),(151,459),(96,390),(80,320),(122,238)]
-        walk('sella','speech')
-        rumor()
-        expect(line).to_contain_text('I kept it barred.')
-        picture('sella')
-        assert bell['state'](page)['story']['eastNera']['heard']==7
+        order=('brina','oren','sella') if w==393 else ('sella','oren','brina')
+        bits={'brina':1,'oren':2,'sella':4}
+        heard=0
+        for witness in order:
+            if witness=='brina': walk('bakery','bakery')
+            if witness=='oren': walk('well','orenHome')
+            walk(witness,'speech')
+            rumor()
+            picture(witness)
+            if witness=='oren':
+                screen=page.get_by_role('dialog',name='Speaking with Oren')
+                expect(screen).to_be_visible()
+                expect(line).to_have_text('She took Pip. I saw her lead him toward the drains.')
+                button('Did you see her take Pip?').tap()
+                expect(line).to_have_text('No. I saw her by the well. Then Pip was gone.')
+                page.screenshot(path=shots/f'oren-question-{w}.png')
+                button('Go on').tap()
+                expect(line).to_have_text('You didn’t see her. The creatures changed her. Who else could it have been?')
+                page.screenshot(path=shots/f'oren-lowered-voice-{w}.png')
+                page.keyboard.press('Escape')
+                expect(screen).not_to_be_visible()
+                expect(page.locator('#east-track')).to_contain_text('pawprints')
+            elif witness=='brina':
+                expect(line).to_contain_text('She put my oven out.')
+                button('What happened to the fire?').tap()
+                expect(line).to_contain_text('It came out cold.')
+            else:
+                expect(line).to_contain_text('She tried to break into my workshop.')
+                button('What did you hear?').tap()
+                expect(line).to_contain_text('the bar bent against my hands.')
+            heard |= bits[witness]
+            assert t.state()['story']['eastNera']['heard']==heard
+            expect(actor).to_be_hidden()
+            room={'brina':'bakery','oren':'orenHome','sella':'street'}[witness]
+            checkpoint(room)
+            walk(witness,'speech')
+            rumor()
+            assert t.state()['story']['eastNera']['heard']==heard
+            t.close()
+            if room!='street': t.outside()
         expect(actor).to_be_hidden()
         assert page.evaluate("!performance.getEntriesByName(location.origin+'/east-village/art/nera-standing.svg').length")
         expect(side).to_contain_text('Take the warnings to Edra')
 
-        bell['go'].__globals__['APPROACH'][('street','gate')]=[(95,322),(111,402),(167,458),(260,509),(351,486),(446,471),(494,447),(524,372),(530,254),(531,187)]
         walk('gate','speech')
         rumor()
         expect(button('I’ll confront her')).to_be_visible()
@@ -113,7 +117,6 @@ def play(browser,base,w,h):
         checkpoint('street')
         expect(side).to_contain_text('Confront the woman')
         assert 'met' not in bell['state'](page)['story']['eastNera']
-        bell['go'].__globals__['APPROACH'][('street','nera')]=[(526,330),(510,420),(524,475),(580,492),(621,512)]
         walk('nera','speech')
         expect(line).to_contain_text('drive me out, too?')
         expect(page.get_by_alt_text('Nera, with long pitch-black hair')).to_have_count(0)
@@ -142,8 +145,48 @@ def play(browser,base,w,h):
         expect(side).to_be_hidden()
         walk('nera','speech')
         expect(line).to_contain_text('A Shade stole the light from my hair.')
-        assert not errors, errors
-        print(f'PASS {w}: no early actor, three corroborating rumors, Edra, persistent approach, no-combat reveal, dialogue and replay',flush=True)
+        assert not t.errors,t.errors
+        print(f'PASS {w}: no early actor, three remembered accusations, Edra, persistent approach, no-combat reveal, dialogue and replay',flush=True)
+
+def returning(browser,base,w,h):
+    # These are old, independently seeded saves with no in-progress rescue.
+    for home in (True,False):
+        with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True) as context:
+            page=context.new_page()
+            t=kit['HouseWalk'](page,w)
+            hero=bell['old_save']()
+            hero.update(silver=17,eastVillagePosition={'room':'orenHome','x':240,'y':528})
+            hero['story'].update(eastBakeryLit=True,compassMemoryTaken=True,girlTrail={'alchemist':True})
+            if home:
+                hero['story']['eastHouses']={'dog':'home','bread':'fed'}
+            else:
+                hero['story']['eastNera']={'heard':7,'sent':True,'met':True}
+            bell['seed'](page,hero)
+            page.goto(base+'/east-village/',wait_until='domcontentloaded')
+            bell['wait_room'](page,'orenHome')
+            t.go('oren')
+            t.say('Ask about the black-haired woman')
+            if not home:
+                expect(t.speech).to_contain_text('leave my door open for her')
+                t.say('What did you remember?')
+            t.say('Did you see her take Pip?')
+            t.say('Go on')
+            expect(t.speech.get_by_role('button',name='I’ll follow the pawprints')).to_have_count(0)
+            t.reload('orenHome')
+            if home:
+                t.go('dogBed')
+                expect(t.speech).to_contain_text('Pip is home')
+                t.go('oren')
+                t.say('Ask about Pip')
+                expect(t.speech).to_contain_text('Pip is home')
+            else:
+                expect(page.locator('#east-side')).to_be_hidden()
+                assert t.state()['story']['eastNera']==hero['story']['eastNera']
+            assert t.houses()==hero['story'].get('eastHouses',{})
+            assert t.state()['silver']==17
+            assert t.state()['story']['girlTrail']==hero['story']['girlTrail']
+            assert not t.errors,t.errors
+    print(f'PASS {w}: returning with Pip home or Nera already met',flush=True)
 
 if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),partial(bell['Quiet'],directory=str(ROOT))) as host,sync_playwright() as pw:
@@ -154,5 +197,7 @@ if __name__=='__main__':
         browser=pw.chromium.launch(**options)
         for w,h in ((393,852),(320,680)):
             if os.environ.get('WM_NERA_SIZE',str(w))==str(w):
-                play(browser,os.environ.get('WM_NERA_BASE',f'http://127.0.0.1:{host.server_port}'),w,h)
+                base=os.environ.get('WM_NERA_BASE',f'http://127.0.0.1:{host.server_port}')
+                play(browser,base,w,h)
+                returning(browser,base,w,h)
         browser.close()

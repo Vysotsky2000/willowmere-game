@@ -56,6 +56,14 @@
   }
   function speak(text,art,ask,evidenceName,options={}){
     if(!text)return;
+    if(options.trackErrand){
+      const selected=errands.findIndex(errand=>errand.quest===options.trackErrand);
+      if(selected>=0&&selected!==errandIndex){
+        errandIndex=selected;
+        showErrand();
+        updateTargets();
+      }
+    }
     const choices=typeof ask==='function'?[['Ask about the girl',ask]]:ask||[];
     line.textContent=text;
     memory.hidden=!art;
@@ -74,9 +82,14 @@
     speech.toggleAttribute('data-illustrated',!!art);
     speech.toggleAttribute('data-square',!!art?.includes('/art/homes/'));
     speech.toggleAttribute('data-controls',!!options.controls);
+    speech.toggleAttribute('data-recollection',!!options.recollection);
+    speech.toggleAttribute('data-discovery',!!options.discovery);
     const portrait=art?.includes('/nera-portrait.svg');
     memory.toggleAttribute('data-nera',!!portrait);
-    if(art){memory.src=art;memory.alt=options.alt||evidenceName||(portrait?'Nera, with long pitch-black hair':'Painted story illustration');}
+    if(art){
+      memory.src=options.recollection?art+'?v=pip-memories1':art;
+      memory.alt=options.alt||evidenceName||(portrait?'Nera, with long pitch-black hair':'Painted story illustration');
+    }
     else memory.removeAttribute('src');
     const origin=options.speaker||lastPlace;
     const atActor=actor&&(origin===layout.npc.id||['oven','bucket','weights'].includes(origin));

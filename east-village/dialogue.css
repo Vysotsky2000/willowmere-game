@@ -53,6 +53,33 @@
   #east-view #east-speech[data-controls] #east-memory:not([hidden]) {height:97px}
 }
 
+/* In the street and bakery, keep the witness in view while they remember.
+   The little painting stays with their words, even on the narrow phone. */
+#east-view #east-speech[data-recollection]:not([hidden]) {
+  display:grid;width:min(306px,calc(100% - 14px));
+  grid-template-columns:minmax(0, .9fr) minmax(0, 1.1fr);
+  gap:6px 9px;padding:7px;
+}
+#east-view #east-speech[data-recollection] > div {display:contents}
+#east-view #east-speech[data-recollection] #east-memory {
+  grid-column:1;grid-row:1;width:100%;height:auto;align-self:start;
+  aspect-ratio:1;border-radius:6px;object-fit:contain;
+}
+#east-view #east-speech[data-recollection] .east-words {
+  grid-column:2;grid-row:1;display:block;padding:4px 2px 0;
+}
+#east-view #east-speech[data-recollection] #east-evidence-name {
+  display:block;min-height:33px;padding-right:32px;
+}
+#east-view #east-speech[data-recollection] #east-choices {
+  grid-column:1 / -1;margin:0;
+}
+#east-view #east-speech[data-recollection] #east-choices button,
+#east-view #east-speech[data-discovery] #east-choices button {min-height:44px}
+#east-view #east-speech[data-discovery] #east-memory {
+  width:auto;height:min(27dvh,218px);max-width:100%;margin:auto;border-radius:6px;
+}
+
 /* Oren’s close-up is a separate scene. The tail lands just under his lips;
    the memory remains a second image instead of replacing his face. */
 #east-closeup {

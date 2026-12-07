@@ -102,9 +102,10 @@ The following paintings include their own surroundings inside the thought bubble
 | `east-village/art/homes/oven-relit.svg` | Brina’s fired oven throws a shadow across the peel and loaf. |
 | `east-village/art/homes/pip-asleep.svg` | Pip asleep in the coat-lined dog basket at home. |
 | `east-village/art/homes/pip-follows.svg` | Pip walking on a slack lead toward the well house. |
-| `east-village/art/homes/rumor-brina.svg` | Brina’s frightened memory of a candle and hair-dark threshold; no visible woman. |
-| `east-village/art/homes/rumor-oren.svg` | Oren’s imagined shadow by the village well; no visible woman. |
-| `east-village/art/homes/rumor-sella.svg` | Sella’s remembered scratches and trembling hand on the bar. |
+| `east-village/art/homes/pip-found.svg` | A lantern lights Pip’s face behind the wet stones of the drain arch. |
+| `east-village/art/homes/rumor-brina.svg` | Brina remembers dark hair reaching across her oven fire as she raises her lantern. |
+| `east-village/art/homes/rumor-oren.svg` | Oren remembers black hair beside the well, Pip a few steps away and pawprints on the wet stones. |
+| `east-village/art/homes/rumor-sella.svg` | Sella remembers seeing the dark-haired silhouette through her barred workshop door. |
 | `east-village/art/homes/sealed-delivery.svg` | A tied and sealed parcel on the bakery counter. |
 | `east-village/art/homes/shade-hair.svg` | Nera’s memory of the color draining from a lock of hair. |
 | `east-village/art/homes/shutters-barred.svg` | Frightened villagers drawing their shutters. |
