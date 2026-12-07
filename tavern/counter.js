@@ -12,6 +12,7 @@
   function open({read,save,key,getKey,back}){
     const dialog=document.querySelector('#mara-counter');
     if(dialog.open)return;
+    let servicePaint;
     let tab='Cook',offer=null,counts=[0,0,0],busy=false,timer=0,revision,watch=0;
     const music=root.WillowmereBattleMusic;
     dialog.innerHTML='<div class="mc-frame"><header>'+button('leave','‹ Tavern')+'<span>The Lantern Tavern</span>'+button('sound','♪','mc-sound')+'</header>'+
@@ -30,7 +31,8 @@
       dialog.dataset.scene=scene;
       get('h1').textContent=text;get('small').textContent=kicker;
       const paint=get('.mc-paint');
-      paint.style.backgroundImage='url("./mara-'+scene+'.svg")';
+      // Keep the already loaded counter behind the serving painting on slow connections.
+      paint.style.backgroundImage='url("./mara-'+scene+'.svg")'+(scene==='service'?', url("./mara-counter.svg")':'');
       paint.style.backgroundSize=tile===null?'cover':'300% 200%';
       paint.style.backgroundPosition=tile===null?'50% 41%':(tile%3*50)+'% '+(Math.floor(tile/3)*100)+'%';
       const s=read(),wallet=L.coins(L.wealth(s));
@@ -66,6 +68,10 @@
     function select(kind,id){
       const s=read(),why=L.reason(s,kind,id);
       if(why){menu(why);return;}
+      if(kind!=='sell'&&!servicePaint){
+        servicePaint=new Image();
+        servicePaint.src='./mara-service.svg';
+      }
       offer=L.quote(s,kind,id);counts=[0,0,0];tray();
     }
     function tray(){
