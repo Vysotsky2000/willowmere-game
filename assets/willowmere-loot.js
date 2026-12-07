@@ -31,11 +31,18 @@
   // Only a victory in normal illustrated-village play is eligible. Older
   // saves without the map are backfilled on their next eligible victory;
   // existing lockpicks are retained rather than awarded a second time.
-  function awardFirstBattle(s,{source,eligible}={}){
+  function awardFirstBattle(s,{source,eligible,opening=false}={}){
     if(!eligible||source!=='roam'||!s||s.testKit)return null;
     s.story=s.story||{};s.inventory=s.inventory||{};
     if(s.story.firstBattleLootClaimed)return null;
     const lockpicks=!s.inventory.lockpickTools,map=!s.inventory.healerCottageMap;
+    // The verified starter rat carries the letter/map. The next eligible
+    // victory grants the tools; older saves keep the original backfill.
+    if(opening&&lockpicks&&map&&!s.story.healerRescueLetter){
+      s.story.healerRescueLetter=true;
+      s.inventory.healerCottageMap=true;
+      return {letter:true,lockpicks:false,map:true};
+    }
     s.story.firstBattleLootClaimed=true;s.story.lockpicksFound=true;
     s.inventory.lockpickTools=true;s.inventory.healerCottageMap=true;
     return lockpicks||map?{lockpicks,map}:null;

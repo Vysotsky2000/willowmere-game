@@ -10,3 +10,5 @@
 
 **Static review:** The painted building, mask outline and footprint were inspected on 2026-11-07. The sample checks pass, with no large rectangular garden or floor patch in the upper house mask. No artwork or game geometry is changed by this audit record. Phone-scale moving-hero occlusion is a separate interactive acceptance test, not claimed here.
 
+
+- `healer/alden-letter-map.svg`: small muted copy of the original village painting for Alden’s illustrated letter. It is an opaque map, never a world foreground. The cottage marker is layered at the same point as the real door.

@@ -162,7 +162,7 @@ test('Hero gives the same short current step as Village Map before the collectio
  const show=()=>{context.showCharacter();return view.match(/<section class="campaign-objective hero-objective"[^>]*>.*?<\/section>/)?.[0];};
  const opening=show();
  assert.match(opening,/Healer’s Cottage/);
- assert.match(opening,/Tap Battle now. Win to get lockpicks/);
+ assert.match(opening,/Tap Battle now to find Alden’s letter and map/);
  assert.ok(view.indexOf(opening)<view.indexOf('Badge Book'));
  assert.match(opening,/data-sheet-action="show-village-map"/);
  state.story={healerRescued:true,tavernQuestComplete:true,libraryPageRead:true};

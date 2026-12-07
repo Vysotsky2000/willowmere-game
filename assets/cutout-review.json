@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"healer/alden-letter-map.svg","role":"scene","usage":"Printed overview of Willowmere in Alden’s rescue letter.","reason":"Small color-muted duplicate of canonical terrain painting; no foreground use."},
     {"path":"east-village/art/oren-platform.svg","role":"cutout","kind":"prop","usage":"Oren’s optional well-house furniture and plan illustration.","review":{"checkerboard":true,"noTerrain":true,"notes":"Slats and four legs only; the wicker bed is placed above the platform at runtime."}},
     {"path":"east-village/art/oren-shelf.svg","role":"cutout","kind":"prop","usage":"Oren’s optional well-house furniture and plan illustration.","review":{"checkerboard":true,"noTerrain":true,"notes":"Freestanding wooden rack with rope and bucket, transparent openings around both items."}},
     {"path":"east-village/art/oren-bench.svg","role":"cutout","kind":"prop","usage":"Oren’s optional well-house furniture and plan illustration.","review":{"checkerboard":true,"noTerrain":true,"notes":"Closed chest and iron hardware only; transparent below the legs. Engine draws contact shadow."}},

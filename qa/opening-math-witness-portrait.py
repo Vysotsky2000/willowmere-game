@@ -111,18 +111,32 @@ def opening(context,base,w,starter_only=False):
     expect(page.locator('#combat-question .question')).to_have_text('6 × 3 = ?')
     expect(page.locator('#enemy-name')).to_have_text('RAT')
     page.locator('[data-combat-answer="18"]:visible').tap()
+    letter=page.get_by_role('article',name='Letter from Alden')
+    expect(letter).to_be_visible()
+    expect(letter).to_contain_text('The sun never rose.')
+    expect(letter).to_contain_text('Alden’s cottage')
+    page.wait_for_function("document.querySelector('.alden-letter-chart img')?.naturalWidth > 0")
+    if folder:=os.getenv('WM_LETTER_SHOTS'):
+        Path(folder).mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=Path(folder)/f'alden-letter-{w}.png')
     page.get_by_role('button',name='Continue the adventure',exact=True).tap()
     page.wait_for_url('**/village-2d/**');wait_world(page)
     first=save(page)
-    assert first['winCount']==1 and first['inventory']['lockpickTools'] and first['inventory']['healerCottageMap']
+    assert first['winCount']==1 and first['inventory']['healerCottageMap'] and not first['inventory'].get('lockpickTools')
+    assert first['story']['healerRescueLetter']
     assert not first['story'].get('nightWitnessVisits')
     expect(page.locator('#night-witness-road')).to_be_hidden()
     if starter_only:
         page.reload(wait_until='domcontentloaded');wait_world(page)
-        assert save(page)['winCount']==1
-        print(f'PASS {w}: one tap answers one simple rat fight; lockpicks and map persist',flush=True)
+        assert save(page)['winCount']==1 and save(page)['story']['healerRescueLetter']
+        print(f'PASS {w}: one answer defeats the rat; Alden’s illustrated letter and map persist before lockpicks',flush=True)
         return
+    page.reload(wait_until='domcontentloaded');wait_world(page)
     page.locator('#village-map').tap()
+    page.get_by_role('button',name='Read Alden’s letter',exact=True).tap()
+    expect(page.get_by_role('article',name='Letter from Alden')).to_be_visible()
+    page.get_by_role('button',name='Open Village Map',exact=True).tap()
+    expect(page.get_by_label('Current objective')).to_contain_text('Win one more battle')
     page.get_by_role('button',name='Battle now',exact=True).tap()
     page.wait_for_url('**/combat/**',timeout=15000)
     assert 'villageEncounter=rat' not in page.url, 'starter rat repeated after a win'
@@ -131,6 +145,7 @@ def opening(context,base,w,starter_only=False):
         state=save(page)
         print(f'{w}: saved victory {count}',flush=True)
         assert state['winCount']==count,(count,state['winCount'])
+        assert state['inventory']['lockpickTools'] and state['story']['healerRescueLetter']
         assert not state['story'].get('nightWitnessVisits')
         expect(page.locator('#night-witness-road')).to_be_hidden()
         expect(page.locator('.wm-scare:visible')).to_have_count(0)

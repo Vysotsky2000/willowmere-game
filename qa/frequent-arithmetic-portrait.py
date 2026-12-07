@@ -79,7 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                                 arithmetic(page)
                             else:raise AssertionError('Failed to finish first battle')
                             save=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
-                            assert save['story']['firstBattleLootClaimed'] and save['inventory']['lockpickTools']
+                            assert save['story']['healerRescueLetter'] and save['inventory']['healerCottageMap'] and not save['inventory'].get('lockpickTools')
                             win.tap()
                             page.wait_for_url('**/village-2d/',timeout=15000)
                 assert not errors,errors
