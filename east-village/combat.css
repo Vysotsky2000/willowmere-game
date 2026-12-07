@@ -32,7 +32,6 @@
   right:1%;bottom:6%;width:70%;height:74%;min-width:44px;min-height:44px;margin:0;padding:0;
   color:#ffeacf;background:none;box-shadow:none;border:0;border-radius:10px;font:inherit;opacity:1;
 }
-#east-combat .east-foe:disabled{opacity:1;cursor:default}
 .east-foe-paint{width:100%;min-height:0;flex:0 1 auto;height:calc(100% - 51px);display:block;position:relative;transform-origin:center 96%}
 .east-foe-paint img{width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;filter:drop-shadow(0 3px 4px #0e100e88)}
 .east-foe-label{z-index:1;display:grid;gap:1px;justify-items:center;min-width:66px;max-width:100%;border:1px solid #887554;box-shadow:0 3px 6px #0a10149e;background:linear-gradient(145deg,#272c26ee,#101b1be8);border-radius:5px;padding:3px 7px 4px;color:#fff4d8;white-space:nowrap}
@@ -43,20 +42,13 @@
 .east-foe-label meter::-webkit-meter-optimum-value{background:#d9aa67}
 .east-foe-label meter::-moz-meter-bar{background:#d9aa67}
 #east-combat .east-fight-field[data-size="2"] .east-foe{width:52%;height:59%;right:27%;bottom:5%}
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-child{width:43%;height:51%;right:-1%;bottom:35%}
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-child[data-lane=near]{bottom:24%}
-.east-fight-field[data-size="2"] .east-foe[aria-pressed=true] .east-foe-label{border-color:#ffda8b;box-shadow:0 0 0 1px #885e36}
-.east-foe-paint i{display:none;position:absolute;left:45%;top:46%;width:12%;aspect-ratio:1;border:1px solid #ffdc95;border-radius:30%;transform:rotate(-12deg);background:radial-gradient(#ffe69b99,#f6a32d66,#b9441c33);box-shadow:0 0 10px 4px #eb882d65}
-#east-combat[data-windup=glow] .east-foe[aria-pressed=true] .east-foe-paint i{display:block}
-#east-combat[data-windup=lunge] .east-foe[aria-pressed=true] .east-foe-paint{animation:east-coil 1.3s ease-in-out infinite alternate}
-#east-combat[data-windup=lash] .east-foe[aria-pressed=true] .east-foe-paint{transform:rotate(2deg) translateY(-2%)}
-#east-combat[data-phase="2"] .east-foe[data-foe=guardian] img{filter:drop-shadow(0 0 4px #b58b4266) brightness(1.09)}
-#east-combat[data-windup=ring] .east-foe[aria-pressed=true] .east-foe-paint{animation:east-ring .8s ease-in-out infinite alternate}
+#east-combat .east-fight-field[data-size="2"] .east-foe[data-lane=far]{width:43%;height:51%;right:-1%;bottom:35%}
+#east-combat .east-fight-field[data-size="2"] .east-foe[data-active=true] .east-foe-label{border-color:#d4ab69;box-shadow:inset 2px 0 #e7bd77,0 2px 7px #000b}
+#east-combat[data-windup=lunge] .east-foe[data-active=true] .east-foe-paint{animation:east-coil 1.3s ease-in-out infinite alternate}
 #east-combat[data-move=strike] .east-fighter,#east-combat[data-move=advance] .east-fighter{animation:east-strike .44s ease}
 #east-combat[data-move=shoot] .east-fighter{animation:east-dodge .44s ease}
 #east-combat[data-move=miss] .east-fighter{animation:east-dodge .25s ease}
 @keyframes east-coil{from{transform:translate(1%,0) rotate(2deg)}to{transform:translate(-3%,4%) rotate(-3deg)}}
-@keyframes east-ring{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
 @keyframes east-strike{50%{transform:translateX(19%) rotate(5deg)}}
 @keyframes east-dodge{50%{transform:translateX(-8%) rotate(-7deg)}}
 .east-fight-controls{
@@ -71,21 +63,14 @@
   min-height:49px;min-width:0;background:linear-gradient(160deg,#63513a,#2e3129);border:1px solid #c3a16d;border-radius:5px;
   color:#fff0cd;font:700 29px/1.1 Georgia,serif;
 }
-#east-combat[data-windup=glow] .east-picks button{
-  color:#32291c;border:2px dashed #9b825a;background:repeating-linear-gradient(5deg,#00000008 0 1px,transparent 1px 3px),linear-gradient(155deg,#e1d3b1,#ab946e)
-}
 #east-combat .east-payout{color:#d8e6e9;font:700 23px/1.15 Georgia,serif;margin:8px}
 #east-combat .east-fight-actions>button{margin:3px;min-width:132px;font-size:16px}
 #east-combat .regular-shield{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
 @media(min-width:650px){#east-combat .east-fight-field{max-width:min(90vw,75vh)}}
 @media(prefers-reduced-motion:reduce){#east-combat *{animation:none!important;transition:none!important}}
-.east-foe-paint i::before,.east-foe-paint i::after{position:absolute;background:#292016dc;color:#ffe9a7;padding:0 3px;border-radius:2px;font:700 12px/1.05 Georgia,serif}
-.east-foe-paint i::before{content:var(--across);bottom:100%;left:30%}
-.east-foe-paint i::after{content:var(--down);top:25%;left:100%}
-#east-combat:is([data-move=block],[data-move=dodge],[data-move=miss]) .east-foe[aria-pressed=true] .east-foe-paint{animation:east-lunge .47s ease-out}
+#east-combat:is([data-move=block],[data-move=dodge],[data-move=miss]) .east-foe[data-active=true] .east-foe-paint{animation:east-lunge .47s ease-out}
 #east-combat[data-move=dodge] .east-fighter{animation:east-dodge .47s ease-out}
 #east-combat[data-move=block] .east-fighter{animation:east-brace .47s ease-out}
-#east-combat:is([data-move=strike],[data-move=shoot]) .east-foe-paint i{opacity:0;transition:opacity .16s}
 @keyframes east-lunge{35%{transform:translate(-14%,4%) rotate(-7deg)}}
 @keyframes east-brace{35%{transform:translateX(-3%) rotate(-3deg)}}
 
@@ -130,8 +115,7 @@
 #east-combat .east-foe[data-foe=stalker] .east-foe-paint{height:calc(100% - 35px);}
 #east-combat .east-foe[data-foe=guardian]{height:86%;width:66%;right:0}
 #east-combat .east-fight-field[data-size="2"] .east-foe{width:53%;height:62%;right:18%;bottom:4%}
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-of-type{width:40%;height:54%;right:-2%;bottom:23%;z-index:2}
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-of-type[data-lane=near]{bottom:5%;right:3%}
+#east-combat .east-fight-field[data-size="2"] .east-foe[data-lane=far]{width:40%;height:54%;right:-2%;bottom:23%;z-index:2}
 #east-combat .east-foe-label{
   min-width:0;padding:4px 6px 5px;border-color:#a5895c72;background:#0b141be8;
   box-shadow:0 2px 8px #000b;border-radius:4px;
@@ -145,7 +129,6 @@
   box-shadow:0 6px 22px #030509c9,inset 0 0 18px #3a454938;
   padding:9px 10px 10px;
 }
-#east-combat .east-foe-paint i{z-index:2;left:51%;top:55%;width:13%;border-radius:16%;rotate:-4deg}
 #east-combat .east-impact{display:none;position:absolute;z-index:5;top:24%;left:58%;color:#fff3ca;
   font:700 clamp(27px,7vw,39px)/1 Georgia,serif;text-shadow:0 1px 5px #1a0804,0 0 9px #dc9356}
 #east-combat .east-foe-hit .east-impact{display:block;animation:east-impact-rise .46s ease-out both}
@@ -159,7 +142,7 @@
 #east-combat:is([data-move=strike],[data-move=block],[data-move=dodge]) .east-strike-flare{
   display:block;animation:east-slash-flare .39s ease-out both;
 }
-#east-combat[data-windup=lunge] .east-foe[aria-pressed=true]:not(.east-foe-hit) .east-foe-paint{animation:east-coil 1.65s ease-in-out infinite alternate}
+#east-combat[data-windup=lunge] .east-foe[data-active=true]:not(.east-foe-hit) .east-foe-paint{animation:east-coil 1.65s ease-in-out infinite alternate}
 @keyframes east-impact-rise{from{opacity:0;translate:0 5px}20%{opacity:1}to{opacity:.85;translate:0 -16px}}
 @keyframes east-painted-recoil{0%{translate:0}27%{translate:10px -3px;rotate:4deg;filter:brightness(1.2) saturate(.72)}100%{translate:0;rotate:0}}
 @keyframes east-painted-fall{0%{opacity:1}30%{translate:8px 2px}100%{opacity:0;translate:17px 20px;rotate:8deg}}
@@ -170,6 +153,10 @@
   #east-combat .east-foe-hit .east-impact{opacity:1;translate:0}
 }
 /* Two foes can overlap in perspective; their names never disappear behind a limb. */
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-of-type{z-index:auto}
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-of-type .east-foe-paint{z-index:2}
-#east-combat .east-fight-field[data-size="2"] .east-foe:last-of-type .east-foe-label{position:relative;z-index:5}
+#east-combat .east-fight-field[data-size="2"] .east-foe[data-lane=far]{z-index:auto}
+#east-combat .east-fight-field[data-size="2"] .east-foe[data-lane=far] .east-foe-paint{z-index:2}
+#east-combat .east-fight-field[data-size="2"] .east-foe[data-lane=far] .east-foe-label{position:relative;z-index:5}
+
+#east-combat .east-trap-props{position:absolute;inset:0;pointer-events:none}
+#east-combat .east-foe{pointer-events:none}
+#east-combat .east-foe-label small:empty{display:none}

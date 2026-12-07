@@ -103,7 +103,7 @@ def enter_district(page, base, investigating):
         while time.monotonic() - started < 65:
             if '/combat/' in page.url:
                 ordinary_fights += 1
-                runpy.run_path(str(ROOT / 'qa/garden-roots-portrait.py'))['finish_road_encounter'](page)
+                runpy.run_path(str(ROOT / 'qa/memory-trail-portrait.py'))['finish_fight'](page)
                 page.locator('#village-map').tap()
                 select_road()
                 break
@@ -232,56 +232,8 @@ def numeric(prompt):
 
 
 def battle(page, name, records):
-    dialog = page.locator('#east-combat')
-    viewport(page, dialog)
-    phase_two = False
-    prompts = []
-    for _ in range(35):
-        win = dialog.locator('[data-east-continue]:visible')
-        shield = dialog.locator('.legacy-shield-frame p:visible')
-        attack = dialog.locator('.east-equation:visible')
-        active = win.or_(shield).or_(attack).first
-        active.wait_for(timeout=10000)
-        if win.is_visible():
-            viewport(page, win)
-            record = page.evaluate('window.bellPaints.at(-1)')
-            records.append(dict(name=name, questions=prompts, paint=record))
-            win.tap()
-            if name == 'guardian':
-                assert phase_two and len(prompts) >= 4
-            return
-        if not phase_two and dialog.get_attribute('data-phase') == '2':
-            phase_two = True
-            if name == 'guardian':
-                shot(page, 'underground-encounter')
-        if shield.is_visible():
-            equation = shield.inner_text()
-            numbers = re.fullmatch(r'([1-9]\d) − ([1-9]) = \?', equation)
-            assert numbers, equation
-            total, removed = map(int, numbers.groups())
-            assert total % 10 >= removed
-            cue = dialog.locator('.east-fight-tell').inner_text()
-            if name == 'guardian':
-                assert f'{total} links, {removed} pulled tight' in cue, cue
-            else:
-                assert f'{removed} of {total} stones' in cue, cue
-            # The untimed option is also available on the narrow phone.
-            free = dialog.locator('[data-shield-untimed]:visible')
-            if page.viewport_size['width'] == 320 and free.is_visible():
-                free.tap()
-                expect(shield).to_have_text(equation)
-            value = total - removed
-            choice = dialog.locator(f'[data-shield-value="{value}"]:visible')
-            prompts.append(shield.inner_text())
-        else:
-            value = numeric(attack.inner_text())
-            choice = dialog.locator(f'[data-east-value="{value}"]:visible')
-            prompts.append(attack.inner_text())
-        viewport(page, choice)
-        old = choice.element_handle()
-        choice.tap()
-        page.wait_for_function('el=>!el.isConnected||el.disabled||!el.offsetWidth', arg=old, timeout=8000)
-    raise AssertionError(('Fight did not end', name, prompts))
+    traps = runpy.run_path(str(ROOT / 'qa/east-village-battle-art-portrait.py'))
+    traps['battle'](page, name, records)
 
 
 def read_hero(page):
