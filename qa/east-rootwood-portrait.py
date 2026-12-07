@@ -24,6 +24,7 @@ def play(browser,base,w,h):
         walk['wait_room'](page,'well')
         expect(page.locator('[data-place=woodShelf]')).to_be_hidden()
         expect(page.locator('[data-place=woodBench]')).to_be_hidden()
+        t.go('exit','orenHome')
         for idx,(key,answer,wrong,left) in enumerate([('platform','28','24',7),('shelf','24','21',4),('bench','56','48',0)]):
             t.go('oren')
             t.say('Build with rootwood')
@@ -45,7 +46,7 @@ def play(browser,base,w,h):
             expect(t.speech.locator('.house-puzzle-hint')).to_contain_text('won’t fit')
             assert t.state()['inventory']['eastRootwood']==[9,7,4][idx]
             if idx==0:
-                t.reload('well')
+                t.reload('orenHome')
                 t.go('oren')
                 t.say('Build with rootwood')
                 t.say('Lay out the pieces')
@@ -55,9 +56,12 @@ def play(browser,base,w,h):
             assert t.houses()['woodwork'][key] is True
             t.say('See it in the room')
             expect(t.speech).to_be_hidden()
+            destination='orenHome' if key=='platform' else 'well'
+            walk['wait_room'](page,destination)
             page.wait_for_timeout(1500)
             t.shot('rootwood-'+key)
-            t.reload('well')
+            t.reload(destination)
+            if key=='shelf':t.go('exit','orenHome')
             assert t.state()['inventory']['eastRootwood']==left and t.houses()['woodwork'][key]
         t.go('woodBench')
         expect(t.speech).to_contain_text('seat to take off wet boots')

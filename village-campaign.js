@@ -101,9 +101,9 @@
     const s=save?.story||{};
     if(s.eastSunriseFreed)return 'Chapter complete · Your sounding plate marks the Third Arch of the Lower Cistern.';
     if(s.eastGuardianDefeated)return 'Free the sunrise caught in the roots.';
-    if(s.eastGrateRaised)return room==='depth'?'Follow the roots to the bell guardian.':'Descend the well. Find what the roots are feeding.';
-    if(s.eastBellHeard)return 'Raise the grate with Oren’s counterweights.';
-    if(s.eastBakeryLit)return room==='well'?'Draw up Oren’s bucket. Listen below.':'Go to Oren’s well house. The oven root runs there.';
+    if(s.eastGrateRaised)return room==='depth'?'Follow the roots to the bell guardian.':'Take the Well steps in Oren’s cottage to follow the roots.';
+    if(s.eastBellHeard)return 'Use the counterweights in the Well workroom to raise the grate.';
+    if(s.eastBakeryLit)return room==='well'?'Draw up Oren’s bucket. Listen below.':'Follow the oven root to the Well workroom inside Oren’s cottage.';
     if(s.eastBrinaHeard)return 'Smother the Oven Briar to save Brina’s light.';
     if(room==='bakery')return 'Talk to Brina beside the oven.';
     if(room||s.eastVisited)return 'Find Brina’s bakery. Its window has gone dark.';

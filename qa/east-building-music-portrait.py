@@ -27,11 +27,11 @@ def play(browser, base, w, h):
         hero=walk['old_save']()
         hero['story'].update(eastBakeryLit=True,eastGrateRaised=True,eastSunriseFreed=True)
         hero['inventory']['eastRootwood']=9
-        hero['eastVillagePosition']={'room':'well'}
+        hero['eastVillagePosition']={'room':'orenHome'}
         walk['seed'](page,hero)
         def open_room():
             page.goto(base+'/east-village/',wait_until='domcontentloaded')
-            walk['wait_room'](page,'well')
+            walk['wait_room'](page,'orenHome')
         def ask():
             t.go('oren')
             t.say('Build with rootwood')
@@ -59,11 +59,11 @@ def play(browser, base, w, h):
         assert not t.errors,t.errors
         for key in ('willowmere-overworld-music-enabled-v1','willowmere-ambient-audio-v1'):
             page.evaluate("key=>{localStorage.removeItem('willowmere-overworld-music-enabled-v1');localStorage.removeItem('willowmere-ambient-audio-v1');localStorage.setItem(key,'0')}",key)
-            # Use the real well entrance from the street on the first muted pass.
+            # Enter Oren’s cottage from the street on the first muted pass.
             if t.page.locator('#east-scene').get_attribute('data-room')=='street':
-                t.go('well','well')
+                t.go('well','orenHome')
             page.reload()
-            walk['wait_room'](page,'well')
+            walk['wait_room'](page,'orenHome')
             ask()
             start=len(requests)
             t.say('Lay out the pieces')

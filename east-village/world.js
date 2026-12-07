@@ -7,7 +7,7 @@
   const speech = byId('east-speech'), line = byId('east-line'), memory = byId('east-memory');
   const {rooms,names,exits} = window.WillowmereEastLayout;
   const errandBar=byId('east-errands'),track=byId('east-track'),switchQuest=byId('east-switch');
-  const fixtures=new Set(['dogBed','woodShelf','woodBench','scratches','wetRope','ovenMouth','breadOrder','deliveryCrate','pipTracks','pipWheel','pipPlank','drain','shutters']);
+  const fixtures=new Set(['orenBed','supper','wellRoom','dogBed','woodShelf','woodBench','scratches','wetRope','ovenMouth','breadOrder','deliveryCrate','pipTracks','pipWheel','pipPlank','drain','shutters']);
   const inside = window.WillowmereIndoorGeometry.inside;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n,low,high) => Math.min(high,Math.max(low,n));
@@ -25,7 +25,9 @@
   function image(name,retry=false) {
     if(!images.has(name)||retry) {
       const img = new Image();
-      img.decoding='async'; img.src='./art/'+name+'.svg'+(retry?'?retry='+Date.now():'');
+      img.decoding='async';
+      const version=name==='district'?'?v=oren-cottage-exterior1':'';
+      img.src='./art/'+name+'.svg'+(retry?'?retry='+Date.now():version);
       images.set(name,img);
     }
     return images.get(name);
@@ -160,7 +162,7 @@
     if(!npc||(npc.id==='nera'&&!chapter.label('nera'))){actor=null;return;}
     if(!actor)actor={...point(npc.x,npc.y),goal:point(npc.x,npc.y),distance:0,art:image(npc.id+'-standing')};
   }
-  function moveToRoom(id,entry){
+  function moveToRoom(id,entry,revealFurniture){
     if(!rooms[id])return;
     if(!chapter.active()){location.replace('/village-2d/');return;}
     persist();
@@ -170,7 +172,8 @@
     room=id;layout=rooms[id];actor=null;
     if(id==='well'){image('dry-bucket');image('well-grate');}
     byId('east-name').textContent=layout.title;
-    byId('east-leave').textContent=id==='street'?'Return to the bridge':id==='depth'?'Climb to the well house':'Step outside';
+    byId('east-leave').textContent=id==='street'?'Return to the bridge':id==='depth'?'Climb to the well workroom':
+      id==='well'?'Return to Oren’s cottage':'Step outside';
     byId('east-retry').hidden=true;interact.hidden=true;places.replaceChildren();buttons.clear();
     scene.dataset.room=id;delete scene.dataset.hero;
     refresh();
@@ -178,7 +181,7 @@
       const img=image(layout.art,retry);
       function start(){
         if(generation!==roomVersion)return;
-        background=img;width=1000;height=width*img.naturalHeight/img.naturalWidth;
+        background=img;width=layout.worldWidth||1000;height=width*img.naturalHeight/img.naturalWidth;
         floor=layout.floor.map(([x,y])=>[width*x/100,height*y/100]);
         targets=Object.entries(layout.places).map(([id,[x,y,tx,ty]])=>({id,...point(x,y),anchor:point(tx,ty)}));
         const spot=typeof entry==='string'?targets.find(t=>t.id===entry):entry;
@@ -187,6 +190,7 @@
         syncActor();
         ready=true;dirty=true;entryClock=performance.now();lastPlace=null;
         setupPlaces();resize();followCamera();persist();refresh();
+        if(revealFurniture)showFurniture(revealFurniture);
       }
       if(img.complete&&img.naturalWidth) start();
       else {
@@ -250,6 +254,7 @@
   function label(id){
     if(id==='towpath')return 'Walk to Millstream Towpath';
     if(id==='exit')return exits[room];
+    if(id==='wellRoom'&&room==='orenHome')return 'Enter the well workroom';
     if(room==='street'&&(id==='bakery'||id==='well'))return names[id];
     return chapter.label(id);
   }
@@ -289,14 +294,16 @@
     if(!chapter.active()){location.replace('/village-2d/');return;}
     if(room==='street'){persist();chapter.setRoom('street');location.assign('/village-2d/');}
     else if(room==='depth')moveToRoom('well','down');
-    else moveToRoom('street',room);
+    else if(room==='well')moveToRoom('orenHome','wellRoom');
+    else moveToRoom('street',room==='orenHome'?'well':room);
   }
   function use(id){
     if(!ready||!chapter.active()||!label(id))return;
     stop();persist();lastPlace=id;
     if(id==='towpath'){location.assign('/country/?gate=east&from=east');return;}
     if(id==='exit'){leave();return;}
-    if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id);return;}
+    if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id==='well'?'orenHome':id);return;}
+    if(room==='orenHome'&&id==='wellRoom'){moveToRoom('well');return;}
     if(id==='down'){moveToRoom('depth');return;}
     if(actor&&(id==='brina'||id==='oren'))actor.goal=point(layout.npc.toX,layout.npc.toY);
     if(id==='bucket')bucketClock=performance.now();
@@ -333,10 +340,7 @@
     // Fill the stage. A player can pan across the entire painting by walking.
     camera.scale=Math.max(sw/width,sh/height);
     const visibleW=sw/camera.scale,visibleH=sh/camera.scale;
-    // From the well-house threshold, frame Oren and the dog's corner together.
-    // The usual centered follow returns as the player leaves the doorway.
-    const doorway=room==='well'?clamp((hero.y/height-.62)/.20,0,1)*clamp(1-Math.abs(hero.x/width-.46)/.18,0,1):0;
-    camera.left=clamp(hero.x-visibleW*(.49+.32*doorway),0,Math.max(0,width-visibleW));
+    camera.left=clamp(hero.x-visibleW*.49,0,Math.max(0,width-visibleW));
     camera.top=clamp(hero.y-visibleH*.70,0,Math.max(0,height-visibleH));
     scene.dataset.camera=[camera.left.toFixed(1),camera.top.toFixed(1),camera.scale.toFixed(4)].join(',');
   }
@@ -379,7 +383,11 @@
       else if(route.length){route=[];destination=null;}
     }
     if(route.length&&dist(hero,route[0])<.2)route.shift();
-    if(!route.length&&destination){const id=destination;destination=null;use(id);return;}
+    if(!route.length&&destination){
+      const reached=destination;destination=null;
+      if(typeof reached==='function')reached();else use(reached);
+      return;
+    }
     if(!amount)persist();
     if(actor){
       const remaining=dist(actor,actor.goal),pace=Math.min(remaining,dt*42);
@@ -399,7 +407,9 @@
         t.anchor={x:actor.x,y:actor.y-(room==='street'?35:5)};
         if(room!=='street'){t.x=actor.x;t.y=actor.y+29;}
       }
-      const b=buttons.get(t.id),d=dist(t,hero),p=screen(t.anchor);
+      const b=buttons.get(t.id),d=dist(t,hero),pin=layout.inspectionPins?.[t.id];
+      const distant=pin&&d>126;
+      const p=screen(distant?point(...pin):t.anchor);
       if(t.label&&d<best){best=d;closest=t;}
       // Hidden places still remain discoverable by approaching their true door.
       const neraClose=t.id!=='nera'||(d<155&&(speech.hidden||speaker!==actor));
@@ -411,6 +421,7 @@
       const speakingHere=!speech.hidden&&((actor&&speaker===actor&&t.id===layout.npc.id)||speaker===t.anchor);
       const canShow=visible&&t.label&&!speakingHere&&neraClose&&(inFrame||bakeryEdge);
       b.hidden=!canShow;
+      if(pin)b.toggleAttribute('data-distant',distant);
       if(canShow){
         const half=b.offsetWidth/2;
         const laneDoor=room==='street'&&(t.id==='well'||t.id==='towpath');
@@ -448,7 +459,7 @@
       }
     }
     near=closest;
-    interact.hidden=!visible||!near;
+    interact.hidden=!visible||!near||(room==='well'&&near.id==='exit');
     if(near&&interact.textContent!==near.label)interact.textContent=near.label;
   }
   function glow(x,y,r,colour,power){
@@ -684,10 +695,14 @@
   }
   function showFurniture(id){
     hush();
-    const target=targets.find(t=>t.id===({platform:'dogBed',shelf:'woodShelf',bench:'woodBench'})[id]);
-    if(target&&room==='well'){
+    const place={platform:'dogBed',shelf:'woodShelf',bench:'woodBench'}[id];
+    const target=targets.find(t=>t.id===place);
+    if(target){
       furnitureFlash={id,until:performance.now()+1200};
       go(target,null);
+    }else if(place&&room==='orenHome'){
+      const door=targets.find(t=>t.id==='wellRoom');
+      go(door,()=>moveToRoom('well',null,id));
     }
   }
   function drawProp(prop){
@@ -723,7 +738,12 @@
     for(const prop of paintedProps)if(!prop.solid)drawProp(prop);
     const h=heroHeight(),row=hero.face==='up'?2:hero.face==='down'?0:1;
     const side={left:-.22,right:.22,up:.18,down:-.16}[hero.face];
-    nightLight(now,h,side);atmosphere(now);
+    if(room==='orenHome'){
+      const fire=point(...layout.hearth);
+      glow(fire.x,fire.y,38,'251,145,67',reduced.matches?.13:.13+.015*Math.sin(now*.006));
+    }else{
+      nightLight(now,h,side);atmosphere(now);
+    }
     if(room==='street'&&!story.eastSunriseFreed){torchRoots(now,h,side);streetShadows(h);}
     figures.sort((a,b)=>a.y-b.y);
     for(const figure of figures){

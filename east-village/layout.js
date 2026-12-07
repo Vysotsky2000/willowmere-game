@@ -49,28 +49,43 @@
       npc:{id:'brina',x:49,y:48.2,toX:39,toY:49.7,height:114},
       lamp:[28.8,28.9],root:[[29.2,30],[25,28.6],[21,26.8],[18.1,29.6],[16.5,36],[16,43],[15.4,48.5]]
     },
+    orenHome: {
+      title:'Oren’s cottage',art:'oren-home',worldWidth:600,spawn:[49,83],size:119,
+      // Back furniture runs to the wall. The rug and the space between the
+      // copper hearth, dining stool, and foot of the human bed are clear floor.
+      floor:[[1.2,86.8],[1.2,59.1],[4.3,58.3],[7.4,57.7],[10.3,56.4],[13.2,55.8],
+        [20.2,55.9],[21.5,54.2],[23.5,53.8],[25.2,49.4],[25.9,46.6],[27.6,42.4],
+        [29,41.5],[30.8,42.7],[32.6,43.4],[38.6,43.8],[47.6,43.5],[55.2,43.2],
+        [59,42.5],[61.5,41.4],[64.5,41.3],[78.9,41.1],[80.4,42.2],[81.3,49.7],
+        [83.7,50.7],[84.3,52.7],[86.2,55.2],[95.7,55.8],[97,56.2],[98.6,56.4],
+        [98.6,87.6],[96,91.1],[71.7,92.1],[69.5,93.1],[68.9,97.8],[29,97.8],[28,93.6],[4.7,92.7]],
+      places:{oren:[39.2,58,39.2,53.8],orenBed:[22.7,57,14.4,30.5],supper:[79.2,52.2,89.3,30.5],
+        dogBed:[26.9,69.4,17.4,62.2],scratches:[68.6,45.9,72.7,39.8],wetRope:[72.4,80.8,79.8,75.2],
+        wellRoom:[75.5,43.8,71.8,19.5],exit:[49,93.5,49,94.9]},
+      props:[{art:'house-bed',x:17.4,y:70.4,w:15.5,solid:true,when:'away'},
+        {art:'house-bed-home',x:17.4,y:70.4,w:15.5,solid:true,when:'home'},
+        {art:'house-rope',x:79.8,y:81.8,w:11.2},{art:'house-prints',x:71.6,y:83.8,w:6.7}],
+      obstacles:[[[10.1,68.3],[12.3,66.4],[20.6,66.2],[24.9,67.9],[23.3,70.1],[13.2,70.4]]],
+      npc:{id:'oren',x:39.2,y:54.2,toX:43.1,toY:54.8,height:117},
+      inspectionPins:{orenBed:[15.1,34.4],supper:[88.6,36.8],scratches:[73.3,37.9],wetRope:[79.8,78.9]},
+      hearth:[44.7,37.8]
+    },
     well: {
-      title:'Oren’s well house', art:'well-house', spawn:[46,84], size:119,
+      title:'Well workroom', art:'well-house', spawn:[46,84], size:119,
       floor:[[15.4,86.1],[15.1,74.9],[13.2,71.9],[8,69.8],[7.2,65.5],[8,58.1],[10,56.8],[13,58],
         [16.6,56.5],[18.3,52.2],[21.5,49.5],[26.2,47.4],[37.8,46.7],[42.5,46.9],[44.9,49.6],[47,50.7],
         [49.5,54.2],[54.1,58],[59.5,59.7],[65.4,60.9],[71.1,59.8],[75.2,57],[78.9,53.4],[82.4,53.3],
         [83.7,55.1],[88.3,57.3],[90.2,64.9],[89.6,68.4],[87,73.6],[85,78],[84.6,86.5],
         [59.3,87.2],[55.2,89.1],[54.1,94.9],[40.1,94.9],[39.7,90.8],[36.3,88.2],[25.4,88.5]],
-      places:{oren:[27.5,56.2,24,49.4],bucket:[59,63.6,63.7,33],weights:[80.8,57.8,82.5,44.1],down:[63.5,64.4,62.2,56.6],dogBed:[25.2,77.2,20.2,72.3],scratches:[33.7,51.9,34.2,27.5],wetRope:[75.7,77.2,80.8,71.8],
+      places:{bucket:[59,63.6,63.7,33],weights:[80.8,57.8,82.5,44.1],down:[63.5,64.4,62.2,56.6],
         woodShelf:[22.8,61.5,14.2,46.6],woodBench:[31,78,32.4,78.2],
         exit:[46,91.3,46,95]},
       props:[
-        {art:'house-door',x:34.2,y:44.4,w:7.8},
-        {art:'house-rope',x:80.8,y:81.8,w:7.6},
-        {art:'house-prints',x:75.7,y:79.7,w:4.3},
-        {art:'house-bed',x:20.2,y:81.8,w:9.2,solid:true,when:'away'},
-        {art:'house-bed-home',x:20.2,y:81.8,w:9.2,solid:true,when:'home'},
         {art:'oren-shelf',x:14.2,y:60.5,w:8.2,solid:true,when:'shelf'},
         {art:'oren-bench',x:32.4,y:87.3,w:13,solid:true,when:'bench'}
       ],
-      obstacles:[[[15.5,79.8],[17.6,77.5],[22.4,77.3],[24.3,79.1],[23.1,81.4],[18.0,81.6]]],
       woodObstacles:{shelf:[[10.6,58.4],[17.6,57.5],[18.4,59.7],[17,60.9],[11.3,61.1]],bench:[[27.4,84.8],[29,82.4],[36.4,82.4],[38.1,84.3],[36.1,87.3],[28.8,87.4]]},
-      npc:{id:'oren',x:23.8,y:50.5,toX:35.6,toY:50.7,height:117},lip:[63.6,40]
+      lip:[63.6,40]
     },
     depth: {
       title:'The first sounding',art:'underwell',spawn:[12.7,63.4],size:99,
@@ -84,11 +99,11 @@
       lamp:[87.6,28.6],root:[[87.6,28.6],[86.6,32.1],[84.1,34],[81.8,33.7],[80,36.8],[77.2,37.3],[75.2,38.8]]
     }
   };
-  const names = {towpath:'Millstream Towpath',bakery:'Brina’s bakery',well:'Oren’s well house',sella:'Bell workshop',gate:'East Gate',
+  const names = {towpath:'Millstream Towpath',bakery:'Brina’s bakery',well:'Oren’s cottage',wellRoom:'Well workroom',orenBed:'Oren’s bed',supper:'Supper table',sella:'Bell workshop',gate:'East Gate',
     brina:'Brina',oren:'Oren',nera:'Figure in the dark',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
     dogBed:'Dog bed',woodShelf:'Rope rack',woodBench:'Tool chest bench',scratches:'Scratched door',wetRope:'Wet rope',ovenMouth:'Oven stones',
     breadOrder:'Bread order',deliveryCrate:'Flour chest',pipTracks:'Pip’s pawprints',pipWheel:'Drain wheel',pipPlank:'Ditch planks',drain:'Lane drain',shutters:'West shutters',
     down:'Well steps',guardian:'The bell roots',sunrise:'Trapped sunrise',echo:'Reflection'};
-  const exits={street:'West bridge',bakery:'Bakery door',well:'Well house door',depth:'Well steps'};
+  const exits={street:'West bridge',bakery:'Bakery door',orenHome:'Cottage door',well:'Back to Oren’s cottage',depth:'Well steps'};
   window.WillowmereEastLayout={rooms,names,exits};
 })();

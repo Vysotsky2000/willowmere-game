@@ -64,3 +64,9 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 #east-places button[data-paired]{transform:translate(-50%,calc(-100% - var(--pin-lift)))}
 #east-places button[data-paired]::before{content:"";position:absolute;pointer-events:none;top:calc(100% - 4px);left:calc(50% + var(--pin-offset,0px));width:1px;height:var(--pin-lift);background:#d6bb84}
 #east-places button[data-paired]::after{bottom:calc(2px - var(--pin-lift))}
+
+/* Across the cottage, use a small inspection pin to leave the bed and table visible.
+   Walking closer or focusing the control reveals its name beside the object. */
+#east-places button[data-distant]:not(:focus-visible){width:44px;height:44px}
+#east-places button[data-distant]:not(:focus-visible) span{display:none}
+#east-places button[data-distant]:not(:focus-visible)::after{width:7px;height:7px;border:1px solid #f3d9aa;background:#57462f;box-shadow:0 1px 3px #20160d}

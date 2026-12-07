@@ -275,7 +275,8 @@ APPROACH = {
     ('bakery', 'oven'): [(385,368),(288,340)],
     ('bakery', 'brina'): [(440,419),(470,361)],
     ('bakery', 'exit'): [(390,460),(470,580)],
-    ('well','oren'): [(385,500),(320,448),(275,375)],
+    ('orenHome','oren'): [(276,641),(240,528)],
+    ('orenHome','wellRoom'): [(294,594),(357,493),(412,428),(453,394)],
     ('well','bucket'): [(360,403),(439,425),(499,445),(590,424)],
     ('well','weights'): [(660,431),(725,410),(808,385)],
     ('well','down'): [(750,434),(680,447),(635,429)],
@@ -325,7 +326,7 @@ def go(page, place, records, result):
             return
         if result == 'weights' and page.locator('dialog.well-weights').is_visible():
             return
-        if result in ('street', 'bakery', 'well', 'depth') and scene.get_attribute('data-room') == result:
+        if result in ('street', 'bakery', 'orenHome', 'well', 'depth') and scene.get_attribute('data-room') == result:
             return
         if not tapped and marker.is_visible():
             box = marker.bounding_box()
@@ -405,7 +406,7 @@ def play(browser, base, width, height):
             assert state(page)['story']['eastBakeryLit']
             page.reload()
             wait_room(page, 'bakery')
-            expect(page.locator('#east-objective')).to_contain_text('well house')
+            expect(page.locator('#east-objective')).to_contain_text('cottage')
             shot(page, 'restored-bakery')
             go(page, 'exit', battles, 'street')
             wait_room(page, 'street')
@@ -420,10 +421,12 @@ def play(browser, base, width, height):
                 cursor=advance(page,junction,cursor)
                 assert time.monotonic()-started < 45, read_hero(page)
             shot(page,'district-square')
-            go(page, 'well', battles, 'well')
-            wait_room(page, 'well')
+            go(page, 'well', battles, 'orenHome')
+            wait_room(page, 'orenHome')
             go(page, 'oren', battles, 'speech')
             keep_speech_clear(page)
+            go(page, 'wellRoom', battles, 'well')
+            wait_room(page, 'well')
             go(page, 'bucket', battles, 'speech')
             expect(page.locator('#east-line')).to_contain_text('bell')
             keep_speech_clear(page)

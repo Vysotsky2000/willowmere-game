@@ -1,11 +1,12 @@
 # East Village and the bell below the well
 
-The four locations are fixed paintings. Walls, furniture, water and roofs in those backgrounds define the edges of the walkable paths. Only independent character silhouettes draw over them.
+The five locations use fixed paintings. Walls, furniture, water and roofs in those backgrounds define the edges of the walkable paths. Only independent character silhouettes draw over them.
 
 | Scene | Painted boundary or landmark |
 | --- | --- |
-| `east-village/art/district.svg` | Cobbles lead past the amber bakery window, between the bell shop and well house, to the shut gate. Foreground roofs mark the bottom edge of the lane. |
+| `east-village/art/district.svg` | Cobbles lead past the amber bakery window, between the bell shop and Oren’s cottage, to the shut gate. Foreground roofs mark the bottom edge of the lane. |
 | `east-village/art/bakery.svg` | The rear oven and benches enclose the floured stone floor. The front threshold remains visible. |
+| `east-village/art/oren-home.svg` | A timber cottage with a human bed, cooking hearth, supper table, and workroom door. The checks around the open floor follow the bed foot, hearth and table bases. |
 | `east-village/art/well-house.svg` | The well rim and timber posts stand above the open floor. The player approaches the bucket from the front. |
 | `east-village/art/underwell.svg` | The ladder, stone causeway and dry landing trace the walkable route between flooded arches. |
 
@@ -95,6 +96,8 @@ The following paintings include their own surroundings inside the thought bubble
 | `east-village/art/homes/gate-window.svg` | Edra sees a cold bakery window with an ember still burning inside. |
 | `east-village/art/homes/gold-steps.svg` | Oren shows the gold light on the well steps. |
 | `east-village/art/homes/lead-taken.svg` | A child fastening Oren’s lead to Pip’s collar at the drains. |
+| `east-village/art/homes/oren-bedtime.svg` | Oren’s wood-frame bed, mended indigo blanket and carefully paired boots. |
+| `east-village/art/homes/oren-supper.svg` | Oren’s clay bowl of stew, rough bread and Pip’s little dish. |
 | `east-village/art/homes/oven-relit.svg` | Brina’s fired oven throws a shadow across the peel and loaf. |
 | `east-village/art/homes/pip-asleep.svg` | Pip asleep in the coat-lined dog basket at home. |
 | `east-village/art/homes/pip-follows.svg` | Pip walking on a slack lead toward the well house. |
@@ -116,3 +119,5 @@ Three separate painted furniture silhouettes retain clear alpha around the objec
 - `east-village/art/oren-platform.svg`: low slats and legs only.
 - `east-village/art/oren-shelf.svg`: rope and bucket nested in the pegged shelf.
 - `east-village/art/oren-bench.svg`: wood and iron hinges, no ground pixels.
+
+The cottage’s oak front door fits inside the existing stone arch in the street painting. Only the door opening changed. The roof, lighting, lane and thresholds retain their original pixels.

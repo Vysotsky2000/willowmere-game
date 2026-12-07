@@ -66,7 +66,7 @@
   });
   const blocked=Object.freeze({
     brina:'Help me get the light back in my oven.',
-    oren:'Help me raise the well grate first.',
+    oren:'Help me raise the grate in the Well workroom. Then I’ll show you her straps.',
     edra:'Bring the dawn back so I can show you.'
   });
   const witnesses=Object.freeze(['brina','oren','edra']);
@@ -158,7 +158,7 @@
     const stage=workshopStage(s);
     if(stage==='east'){
       if(!evidenceFound(s,'brina'))return 'Follow the copper fox button to Brina’s bakery through the East Gate.';
-      if(!evidenceFound(s,'oren'))return 'Ask Oren at the well house what happened to her hands.';
+      if(!evidenceFound(s,'oren'))return 'Ask Oren in his cottage about the girl’s hands.';
       return 'Ask Edra at the East Gate where the girl went.';
     }
     if(objectives[stage])return objectives[stage];

@@ -2,7 +2,7 @@
 (function(root){
   'use strict';
   const plans=[
-    {id:'platform',name:'Pip’s raised bed',cost:2,need:'The floor gets wet. Let’s lift Pip’s bed.',prompt:'Pip’s frame needs 7 beams. Each beam takes 4 wooden pins. How many pins in all?',alt:'A bed frame beside a close-up of one long beam and one short wooden pin (a peg). The plan needs 7 beams with 4 pins per beam.',answers:[24,28,32],right:28,done:'Pip’s bed is off the damp stone.',art:'oren-platform'},
+    {id:'platform',name:'Pip’s raised bed',cost:2,need:'My wet boots drip on Pip’s bed. Let’s lift it.',prompt:'Pip’s frame needs 7 beams. Each beam takes 4 wooden pins. How many pins in all?',alt:'A bed frame beside a close-up of one long beam and one short wooden pin (a peg). The plan needs 7 beams with 4 pins per beam.',answers:[24,28,32],right:28,done:'Pip’s bed is up off the floor.',art:'oren-platform'},
     {id:'shelf',name:'Rope and bucket rack',cost:3,need:'Wet ropes need to hang where they can dry.',prompt:'How much weight must Oren’s rack hold?',alt:'Two buckets weigh 9 lb and 8 lb, and a wet rope weighs 7 lb.',answers:[17,21,24],right:24,done:'The ropes can dry above the floor now.',art:'oren-shelf'},
     {id:'bench',name:'Tool chest bench',cost:4,need:'A chest for my tools. And somewhere to sit.',prompt:'How many little squares of wood cover the lid?',alt:'A top view of the chest lid shows a rectangle 8 units long by 7 units wide. A single square illustrates one square unit.',answers:[48,56,60],right:56,done:'The tools stay dry in the chest. Oren has a seat for his wet boots.',art:'oren-bench'}
   ];
@@ -74,7 +74,7 @@
     card.append(drawing);
     return card;
   }
-  function bind({read,write,world}){
+  function bind({read,write,world,routeTarget}){
     const art=p=>'/east-village/art/'+p.art+'.svg';
     const say=(text,p,choices,opts={})=>world.speak(text,art(p),choices,p.name,{speaker:'oren',...opts});
     function ask(){
@@ -116,8 +116,8 @@
       const s=read(),p=next(s);
       if(!p||!s.story.eastHouses?.woodwork?.started)return [];
       const count=carried(s);
-      return [{target:count>=p.cost?(room==='well'?'oren':room==='street'?'well':'exit'):(room==='street'?null:'exit'),
-        text:count>=p.cost?'Optional: Bring your wood to Oren.':'Optional: Defeat roots in the lane for wood ('+count+'/'+p.cost+').'}];
+      return [{target:count>=p.cost?routeTarget(room,'orenHome','oren'):routeTarget(room,'street',null),
+        text:count>=p.cost?'Optional: Take the wood to Oren in his cottage.':'Optional: Defeat roots in the lane for wood ('+count+'/'+p.cost+').'}];
     }
     return {offer:id=>id==='oren'?['Build with rootwood',ask]:null,sides};
   }

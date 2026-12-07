@@ -219,9 +219,10 @@ def east_clues(page, width):
     trails[('street','well')] = JUNCTION+WELL
     battles=[]
     for id in order:
-        room={'brina':'bakery','oren':'well','edra':'street'}[id]
+        room={'brina':'bakery','oren':'orenHome','edra':'street'}[id]
         if room!='street':
-            bell['go'](page,room,battles,room)
+            door='well' if id=='oren' else room
+            bell['go'](page,door,battles,room)
             bell['wait_room'](page,room)
         bell['go'](page,'gate' if id=='edra' else id,battles,'speech')
         button(page,'Ask about the girl').tap()
@@ -275,7 +276,9 @@ def cure_and_descend(page):
     trails[('street','well')]=list(reversed(GATE))+WELL
     trails[('well','down')]=[(465,511),(515,493),(574,454),(635,429)]
     battles=[]
-    bell['go'](page,'well',battles,'well')
+    bell['go'](page,'well',battles,'orenHome')
+    bell['wait_room'](page,'orenHome')
+    bell['go'](page,'wellRoom',battles,'well')
     bell['wait_room'](page,'well')
     expect(page.locator('#east-objective')).to_contain_text('marked well steps')
     bell['go'](page,'down',battles,'depth')
