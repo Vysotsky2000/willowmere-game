@@ -6,7 +6,7 @@ import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, res
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, baleForVisit, finishBale, drawRoomBale } from './stable-bale.mjs?v=persistence1';
 import { rowanHay, rowanBase, hitsHideoutBale, rowanArt, rowanStage, advanceRowan, drawRowan, rowanDuel } from './stable-boy.mjs?v=hideout2';
-import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=survival1';
+import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=hoofprint-cue1';
 import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
 import { watchSites } from './west-watch-rules.mjs?v=root-arithmetic1';

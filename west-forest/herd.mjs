@@ -28,7 +28,7 @@ export function objective(q, map, lesson = false) {
   if (map === 'stable')
     return q.following.length
       ? ['stalls', 'Lead your horses to their stalls.']
-      : ['gate', 'Find the lost horses.'];
+      : ['gate', 'Take the west gate. Look for hoofprints.'];
   const h = nextHorse(q);
   if (!h) return ['home', 'Lead the herd back to West Stable.'];
   return [null, 'Find the lost horses.'];
