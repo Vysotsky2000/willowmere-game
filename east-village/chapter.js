@@ -488,7 +488,7 @@
       if(!memory.asked(save,'alchemist'))return item('exit','Ask the Alchemist about her.');
       if(memory.readyForCure(save))return item('exit','Bring the three clues to the Alchemist.');
       const remaining=Object.keys(evidence).filter(id=>!memory.evidenceFound(save,id));
-      const id=remaining.find(id=>evidence[id].room===room&&memory.available(save,id))||
+      const id=remaining.find(id=>room!=='street'&&evidence[id].room===room&&memory.available(save,id))||
         remaining.find(id=>memory.available(save,id))||remaining[0];
       if(!id)return null;
       const {room:where,place,person}=evidence[id];
