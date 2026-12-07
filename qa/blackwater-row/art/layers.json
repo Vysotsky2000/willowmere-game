@@ -1,0 +1,150 @@
+{
+  "base": {
+    "file": "base.svg",
+    "x": 0,
+    "y": 0,
+    "w": 760,
+    "h": 760
+  },
+  "lampPost": {
+    "file": "lampPost.svg",
+    "x": 216,
+    "y": 28,
+    "w": 103,
+    "h": 199
+  },
+  "lampSpill": {
+    "file": "lampSpill.svg",
+    "x": 0,
+    "y": 30,
+    "w": 453,
+    "h": 268
+  },
+  "lampFlame": {
+    "file": "lampFlame.svg",
+    "x": 219,
+    "y": 74,
+    "w": 52,
+    "h": 52
+  },
+  "lampWater": {
+    "file": "lampWater.svg",
+    "x": 40,
+    "y": 485,
+    "w": 98,
+    "h": 155
+  },
+  "leftPanes": {
+    "file": "leftPanes.svg",
+    "x": 262,
+    "y": 398,
+    "w": 72,
+    "h": 74
+  },
+  "leftSpill": {
+    "file": "leftSpill.svg",
+    "x": 148,
+    "y": 367,
+    "w": 242,
+    "h": 201
+  },
+  "leftWater": {
+    "file": "leftWater.svg",
+    "x": 185,
+    "y": 527,
+    "w": 206,
+    "h": 184
+  },
+  "rightPanes": {
+    "file": "rightPanes.svg",
+    "x": 439,
+    "y": 390,
+    "w": 68,
+    "h": 80
+  },
+  "rightSpill": {
+    "file": "rightSpill.svg",
+    "x": 376,
+    "y": 348,
+    "w": 198,
+    "h": 213
+  },
+  "rightWater": {
+    "file": "rightWater.svg",
+    "x": 377,
+    "y": 524,
+    "w": 160,
+    "h": 161
+  },
+  "hero": {
+    "file": "hero.svg",
+    "x": 98,
+    "y": 69,
+    "w": 116,
+    "h": 168,
+    "anchor": {
+      "x": 146,
+      "y": 229
+    },
+    "wick": {
+      "x": 191,
+      "y": 120
+    }
+  },
+  "heroReach": {
+    "file": "heroReach.svg",
+    "x": 105,
+    "y": 54,
+    "w": 131,
+    "h": 179,
+    "anchor": {
+      "x": 155,
+      "y": 224
+    },
+    "wick": {
+      "x": 215,
+      "y": 103
+    }
+  },
+  "shade": {
+    "file": "shade.svg",
+    "x": 334,
+    "y": 20,
+    "w": 325,
+    "h": 170,
+    "anchor": {
+      "x": 424,
+      "y": 185
+    },
+    "hand": {
+      "x": 342,
+      "y": 91
+    }
+  },
+  "torchSpill": {
+    "file": "torchSpill.svg",
+    "x": 81,
+    "y": 164,
+    "w": 167,
+    "h": 90,
+    "anchor": {
+      "x": 146,
+      "y": 229
+    }
+  },
+  "wickPull": {
+    "file": "wickPull.svg",
+    "x": 239,
+    "y": 56,
+    "w": 137,
+    "h": 60,
+    "origin": {
+      "x": 245,
+      "y": 104
+    },
+    "tip": {
+      "x": 342,
+      "y": 91
+    }
+  }
+}
