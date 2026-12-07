@@ -103,6 +103,7 @@
         </header>
         <button type="button" class="repair-board" aria-describedby="repair-instruction">
           <span class="repair-pieces" aria-hidden="true"></span>
+          <span class="repair-sample" aria-hidden="true" hidden>Repaired samples</span>
         </button>
         <div class="repair-tools">
           <div class="repair-tally" role="status" aria-live="polite" aria-atomic="true"><span class="repair-count"></span><span class="repair-equation"></span></div>
@@ -116,6 +117,7 @@
     const title = find('#repair-title');
     const board = find('.repair-board');
     const pieces = find('.repair-pieces');
+    const sample = find('.repair-sample');
     const trays = find('.repair-trays:not(.repair-plan)');
     const plan = find('.repair-plan');
     const instruction = find('.repair-instruction');
@@ -202,7 +204,7 @@
       const countLabel = mail ? (size === 3 ? 'columns' : 'rows') : 'buckles';
       const order = planning === 'buckles' ? buckleOrders[ordersDone] : null;
       if (!mail) title.textContent = order ? 'Count Torren’s order' : 'Fasten the buckles';
-      tally.textContent = order ? order.belts + ' belts · ' + order.each + ' buckles each' :
+      tally.textContent = order ? 'New order: ' + order.belts + ' belts · ' + order.each + ' buckles each' :
         planning ? mailStock + ' rings · ' + patchSize + ' per patch' :
         groups + ' of ' + maxGroups() + ' ' + (planned ? 'patches' : countLabel);
       equation.textContent = order ? order.belts + ' × ' + order.each :
@@ -211,7 +213,8 @@
         '';
       instruction.textContent = planning ? planHint || (order ? 'How many buckles in all?' : planning === 'patches' ? 'How many full patches?' : 'How many rings are left?') :
         (planned && groups === 0 ? 'Tap the bright holes to fit the first patch.' : prompt());
-      board.setAttribute('aria-label', done ? (mail ? 'Mended chain shirt' : 'Three fastened buckles') :
+      sample.hidden = !order;
+      board.setAttribute('aria-label', order ? 'Repaired samples' : done ? (mail ? 'Mended chain shirt' : 'Three fastened buckles') :
         (mail ? 'Fit rings into the chain shirt' : 'Fit rivets into the buckle'));
       board.classList.remove('show-sockets');
       board.disabled = done || !!planning;
