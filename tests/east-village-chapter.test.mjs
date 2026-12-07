@@ -6,6 +6,7 @@ import campaign from '../village-campaign.js';
 import memory from '../memory-trail.js';
 
 const source=readFileSync(new URL('../east-village/chapter.js',import.meta.url),'utf8');
+const rootwood=readFileSync(new URL('../east-village/rootwood.js',import.meta.url),'utf8');
 const houseStories=readFileSync(new URL('../east-village/house-stories.js',import.meta.url),'utf8');
 
 function hero(story,checkpoint={}){
@@ -23,6 +24,7 @@ function hero(story,checkpoint={}){
     location:{search:''},addEventListener(){}
   });
   vm.runInContext(houseStories,ctx);
+  vm.runInContext(rootwood,ctx);
   vm.runInContext(source,ctx);
   const enter=()=>ctx.WillowmereEastChapter.bind(world);
   return {enter,controls,read:()=>JSON.parse(slots.get(key))};
@@ -82,7 +84,7 @@ test('clues, checkpoints and rewards survive room reloads and spent callbacks',(
   assert(c.action('sunrise'));
   assert.equal(campaign.describe(h.read()).next,null);
   assert.match(c.objective('depth'),/Third Arch/);
-  assert.deepEqual(h.read().inventory,{sluiceSeal:true,eastSoundingPlate:true});
+  assert.deepEqual(h.read().inventory,{sluiceSeal:true,eastRootwood:1,eastSoundingPlate:true});
   assert.equal(c.label('echo'),null);
 });
 test('a stale profile cannot claim a fight or write a position',()=>{
@@ -100,7 +102,7 @@ test('a stale profile cannot claim a fight or write a position',()=>{
 test('a sparse dawn save can inspect and keep the three new clues in any witness order',()=>{
   const h=hero({eastSunriseFreed:true,compassMemoryTaken:true,girlTrail:{alchemist:true,edra:true}});
   const choices=()=>Object.fromEntries(h.controls.line.choices||[]);
-  for(const [id,room,place] of [['edra','street','gate'],['oren','well','oren'],['brina','bakery','brina']]){
+  for(const [id,room,place] of [['edra','street','gate'],['oren','orenHome','oren'],['brina','bakery','brina']]){
     let chapter=h.enter();
     assert(chapter.setRoom(room));
     const inspect=()=>{
@@ -135,6 +137,9 @@ test('a returning cure bearer at an old underground checkpoint takes the marked 
   assert(chapter.setRoom('well'));
   assert.equal(chapter.label('guardian'),null);
   assert.equal(chapter.guidance('well').target,'down');
+  assert.equal(chapter.guidance('orenHome').target,'wellRoom');
+  assert(chapter.setRoom('orenHome'));assert.equal(memory.descended(h.read()),false);
+  assert(chapter.setRoom('well'));assert.equal(memory.descended(h.read()),false);
   assert.equal(chapter.label('down'),'Take the cure down the well steps');
   assert(chapter.setRoom('depth'));
   chapter=h.enter();
@@ -167,7 +172,7 @@ test('the darkness gives every chapter beat a purpose and the gate is never a pr
     [{eastGrateRaised:true},'well','down',/roots lead down/],
     [{eastGrateRaised:true},'depth','guardian',/guard the light/],
     [{eastGrateRaised:true,eastGuardianDefeated:true},'depth','sunrise',/sunrise/],
-    [{eastGrateRaised:true,eastGuardianDefeated:true},'street','well',/well house/],
+    [{eastGrateRaised:true,eastGuardianDefeated:true},'street','well',/Oren’s cottage/],
     [{eastSunriseFreed:true},'street',null,/Third Arch/]
   ]){
     const g=hero({...flags,...stage}).enter().guidance(room);
@@ -243,7 +248,7 @@ test('house inspections and declined favors preserve the missing-girl and Nera c
   const choose=name=>Object.fromEntries(h.controls.line.choices)[name]();
   for(const [room,resident,places,opening,followUp] of [
     ['bakery','brina',['ovenMouth','breadOrder','deliveryCrate'],'Who needs bread?','Who needs supper?'],
-    ['well','oren',['dogBed','scratches','wetRope'],'Why the empty lead?','What happened?']
+    ['orenHome','oren',['dogBed','scratches','wetRope','orenBed','supper'],'Why the empty lead?','What happened?']
   ]){
     page.setRoom(room);
     const before=h.read();
@@ -285,4 +290,53 @@ test('house payoffs survive simultaneous tabs, selected-hero changes, and return
   assert.equal(h.read().silver,15);
   assert.deepEqual(h.read().story,{...original,eastHouses:{dog:'home',bread:'fed'}});
   assert.deepEqual(h.read().inventory,{girlRemedy:true});
+});
+
+
+test('legacy well checkpoints retain the shaft, while domestic favors point back to the cottage',()=>{
+  const story={eastVisited:true,sluiceWardenDefeated:true,eastBakeryLit:true,eastNera:{heard:1},
+    eastHouses:{dog:'return',woodwork:{started:true,platform:true}}};
+  const inventory={eastRootwood:3};
+  const h=hero(story,{inventory,eastVillagePosition:{room:'well',x:512,y:448}});
+  let c=h.enter();
+  assert.deepEqual({...c.location()},{room:'well',x:512,y:448});
+  for(const [room,chapterTarget,dogTarget,carpentryTarget,rumorTarget] of [
+    ['street','well','well','well','well'],
+    ['orenHome','wellRoom','dogBed','oren','oren'],
+    ['well','bucket','exit','exit','exit']
+  ]){
+    assert.equal(c.guidance(room).target,chapterTarget);
+    assert.deepEqual(Array.from(c.houseSides(room),clue=>clue.target),[dogTarget,carpentryTarget]);
+    assert.equal(c.side(room).target,rumorTarget);
+  }
+  assert.match(c.guidance('orenHome').objective,/Well workroom.*bucket/);
+  assert(c.setRoom('orenHome'));assert(c.remember('orenHome',234,401));
+  c=h.enter();
+  assert.deepEqual({...c.location()},{room:'orenHome',x:234,y:401});
+  for(const [object,picture] of [['orenBed','oren-bedtime'],['supper','oren-supper']]){
+    assert(c.action(object));
+    assert.equal(h.controls.line.picture,`/east-village/art/homes/${picture}.svg`);
+  }
+  assert(c.setRoom('well'));
+  assert.deepEqual(h.read().story,story);
+  assert.deepEqual(h.read().inventory,inventory);
+  assert.equal(h.read().silver,7);
+});
+
+test('raising the grate reveals a lead to Oren next door without collecting the straps from the workroom',()=>{
+  const h=hero({sluiceWardenDefeated:true,eastBakeryLit:true,eastBellHeard:true,compassMemoryTaken:true,
+    girlTrail:{alchemist:true,evidence:{brina:true}}});
+  const c=h.enter();
+  assert(c.setRoom('well'));assert(c.action('weights'));
+  assert(h.controls.puzzle.onProgress(1));assert(h.controls.puzzle.onComplete());h.controls.puzzle.onClose();
+  assert.match(h.controls.line.text,/Ask Oren next door/);
+  assert.equal(h.controls.line.choices,undefined);
+  assert.equal(memory.evidenceFound(h.read(),'oren'),false);
+  assert.equal(c.guidance('well').target,'exit');
+  assert.equal(c.guidance('street').target,'well');
+  assert(c.setRoom('orenHome'));assert.equal(c.guidance('orenHome').target,'oren');
+  assert(c.action('oren'));
+  Object.fromEntries(h.controls.line.choices)['Ask about the girl']();
+  Object.fromEntries(h.controls.line.choices)['Keep the clue']();
+  assert(memory.evidenceFound(h.read(),'oren'));
 });

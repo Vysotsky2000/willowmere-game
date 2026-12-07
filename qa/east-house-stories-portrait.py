@@ -139,14 +139,15 @@ class HouseWalk:
         self.touch.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
 
     def next_point(self, room, place):
-        return self.page.evaluate('''([room,place])=>{
+        return self.page.evaluate('''async ([room,place])=>{
             const map=WillowmereEastLayout.rooms[room],canvas=document.querySelector('#east-scene');
             const [sx,sy]=canvas.dataset.hero.split(',').map(Number);
-            const h=1000*2/3; // All four authored room paintings are 3:2.
-            const [tx,ty]=map.places[place].slice(0,2).map((v,i)=>v*(i?h:1000)/100);
-            const floor=map.floor.map(([x,y])=>[x*10,y*h/100]);
+            const art=new Image();art.src='./art/'+map.art+'.svg';await art.decode();
+            const w=map.worldWidth||1000,h=w*art.naturalHeight/art.naturalWidth;
+            const [tx,ty]=map.places[place].slice(0,2).map((v,i)=>v*(i?h:w)/100);
+            const floor=map.floor.map(([x,y])=>[x*w/100,y*h/100]);
             const open=(x,y)=>WillowmereIndoorGeometry.inside(floor,x,y)&&
-                !(map.obstacles||[]).some(poly=>WillowmereIndoorGeometry.inside(poly,x/10,y*100/h));
+                !(map.obstacles||[]).some(poly=>WillowmereIndoorGeometry.inside(poly,x*100/w,y*100/h));
             const clear=([x,y],[a,b])=>{
                 const n=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)/4));
                 for(let i=1;i<=n;i++)if(!open(x+(a-x)*i/n,y+(b-y)*i/n))return false;
@@ -186,8 +187,8 @@ def inspect_both_rooms(t):
     t.say('Not now')
     assert not t.houses().get('bread')
     t.outside()
-    t.go('well', 'well')
-    t.shot('well-room')
+    t.go('well', 'orenHome')
+    t.shot('oren-cottage')
     for key in ('wetRope', 'scratches', 'dogBed'):
         t.go(key)
         if key in ('dogBed','wetRope'):
@@ -200,7 +201,7 @@ def inspect_both_rooms(t):
     t.illustrated()
     t.shot('pip-escaped')
     t.say('Not now')
-    t.reload('well')
+    t.reload('orenHome')
     assert not t.houses() and not t.state()['story'].get('eastNera')
     expect(t.page.locator('#east-objective')).to_contain_text('Oven Briar')
     t.go('oren')
@@ -251,7 +252,7 @@ def both_favors(t):
     t.say('Tie basket · 24')
     assert t.houses()['bread'] == 'deliver'
     t.outside()
-    t.go('well', 'well')
+    t.go('well', 'orenHome')
     t.go('oren')
     t.say('Why the empty lead?')
     t.say('What happened?')
@@ -316,14 +317,14 @@ def both_favors(t):
     t.reload('street')
     t.page.wait_for_function("performance.getEntriesByName(location.origin+'/east-village/art/house-pip.svg').length > 0")
     t.shot('pip-on-lead')
-    t.go('well', 'well')
+    t.go('well', 'orenHome')
     silver = t.state().get('silver', 0)
     t.go('dogBed')
     assert t.houses()['dog'] == 'home' and t.state()['silver'] == silver + 4
     t.shot('pip-reunion')
     t.say('How is Pip?')
     t.illustrated()
-    t.reload('well')
+    t.reload('orenHome')
     t.go('dogBed')
     t.close()
     t.shot('pip-at-home')
@@ -389,10 +390,11 @@ def play(browser, base, size, mode):
                 page.goto(base+'/east-village/',wait_until='domcontentloaded',timeout=45000)
                 if mode=='legacy-dog':
                     walk['wait_room'](page,'well')
+                    t.go('exit', 'orenHome')
                     silver=t.state().get('silver',0)
                     t.go('dogBed')
                     assert t.houses()['dog']=='home' and t.state()['silver']==silver+4
-                    t.reload('well')
+                    t.reload('orenHome')
                     t.go('dogBed')
                     assert t.houses()['dog']=='home' and t.state()['silver']==silver+4
                     assert t.houses()['bread']=='fed'
