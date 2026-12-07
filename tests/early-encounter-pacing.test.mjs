@@ -12,7 +12,7 @@ const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8'
 test('Normal battles come quickly after the tutorial, while Test Kit has no surprise battles',()=>{
  const newHero={level:1,story:{}}, returned={level:1,story:{firstBattleLootClaimed:true}};
  const rescued={level:2,story:{healerRescued:true}};
- assert.deepEqual([pacing.nextDistance(newHero,()=>0),pacing.nextDistance(newHero,()=>1)],[40,52]);
+ assert.deepEqual([pacing.nextDistance(newHero,()=>0),pacing.nextDistance(newHero,()=>1)],[14,14]);
  assert.deepEqual([pacing.nextDistance(returned,()=>0),pacing.nextDistance(returned,()=>1)],[54,74]);
  assert.deepEqual([pacing.nextDistance(rescued,()=>0),pacing.nextDistance(rescued,()=>1)],[86,130]);
  assert.equal(pacing.nextDistance({...newHero,testKit:true}),Infinity);
@@ -26,6 +26,16 @@ test('Normal battles come quickly after the tutorial, while Test Kit has no surp
  assert.match(village,/if\(!main\|\|!free\(target.x,target.y\)\|\|!lineFree\(main.end,target\)\)continue;/);
 });
 
+test('Only a hero with no first victory, loot, or active contract gets the starter rat',()=>{
+ const state={level:1,story:{},inventory:{}};
+ assert.equal(pacing.starterRat(state),true);
+ for(const changed of [{winCount:1},{roamWins:1},{testKit:true},{level:2},
+  {story:{healerRescued:true}},{inventory:{lockpickTools:true}},{inventory:{healerCottageMap:true}},
+  {story:{firstBattleLootClaimed:true}},{activeJob:0,questStage:0}])
+   assert.equal(pacing.starterRat({...state,...changed}),false);
+ assert.match(combat,/fight\?\.starterRat.*6 × 3.*answer:18/);
+ assert.match(village,/if\(pacing\.starterRat\(save\)\)return 'rat'/);
+});
 test('Practice award is shown, exclusive to real normal common encounters at level one and reaches existing XP target by four victories',()=>{
  const state={level:1,story:{}};
  for(const id of ['crow','slime','rat','beetle'])assert.equal(pacing.starterVictoryBonus(state,id,'roam',true),16);
@@ -96,7 +106,7 @@ test('The arrival note names the actual map button before the first win and the 
  const scope={pacing,campaign,thirdStep,diveHere:p=>dive.at(p,()=>true),healerDoorCheck:{entry:[438,563]},
   clapperArrivalCue:'Tap Return clapper.',clapperDiveCue:'Tap Dive to find the brass clapper.',fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
- assert.equal(scope.hint({story:{},inventory:{}}),'Village Map → Battle now for lockpicks.');
+ assert.equal(scope.hint({story:{},inventory:{}}),'Take a few steps to start your first battle.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({testKit:true}),'Tap the path or drag the thumbstick to walk.');
  assert.equal(scope.hint({story:{}},{x:1301,y:574}),'Riverbank: tap Fish.');

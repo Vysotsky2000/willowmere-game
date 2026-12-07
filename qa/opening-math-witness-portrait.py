@@ -1,5 +1,5 @@
 """Follow the live opening by touch on a disposable hero; verify the Witness timeline."""
-import json,os,re,runpy
+import json,os,re,runpy,time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
@@ -96,16 +96,37 @@ def win_battle(page):
             page.wait_for_timeout(650)
         page.wait_for_url('**/village-2d/**',timeout=12000)
 
-def opening(context,base,w):
+def opening(context,base,w,starter_only=False):
     page=context.new_page();failures=[];page.on('pageerror',lambda e:failures.append(str(e)))
     boot(page,base)
     start=pos(page)
     assert (747<=start[0]<=807),start
-    # One physical tap from the real spawn reaches an ordinary math fight.
-    walk_tap(page,151,18)
+    page.wait_for_timeout(650)
+    assert '/village-2d/' in page.url
+    # A short tap on the visible road, not a menu or a battle link.
+    started=time.monotonic()
+    walk_tap(page,32,-14)
+    page.wait_for_url('**/combat/?villageEncounter=rat**',timeout=8000)
+    print(f'{w}: opening walk reached one rat in {time.monotonic()-started:.2f}s',flush=True)
+    expect(page.locator('#combat-question .question')).to_have_text('6 × 3 = ?')
+    expect(page.locator('#enemy-name')).to_have_text('RAT')
+    page.locator('[data-combat-answer="18"]:visible').tap()
+    page.get_by_role('button',name='Continue the adventure',exact=True).tap()
+    page.wait_for_url('**/village-2d/**');wait_world(page)
+    first=save(page)
+    assert first['winCount']==1 and first['inventory']['lockpickTools'] and first['inventory']['healerCottageMap']
+    assert not first['story'].get('nightWitnessVisits')
+    expect(page.locator('#night-witness-road')).to_be_hidden()
+    if starter_only:
+        page.reload(wait_until='domcontentloaded');wait_world(page)
+        assert save(page)['winCount']==1
+        print(f'PASS {w}: one tap answers one simple rat fight; lockpicks and map persist',flush=True)
+        return
+    page.locator('#village-map').tap()
+    page.get_by_role('button',name='Battle now',exact=True).tap()
     page.wait_for_url('**/combat/**',timeout=15000)
-    print(f'{w}: physical opening walk reached {page.url}',flush=True)
-    for count in range(1,7):
+    assert 'villageEncounter=rat' not in page.url, 'starter rat repeated after a win'
+    for count in range(2,7):
         win_battle(page);wait_world(page)
         state=save(page)
         print(f'{w}: saved victory {count}',flush=True)
@@ -113,12 +134,7 @@ def opening(context,base,w):
         assert not state['story'].get('nightWitnessVisits')
         expect(page.locator('#night-witness-road')).to_be_hidden()
         expect(page.locator('.wm-scare:visible')).to_have_count(0)
-        if count==1:
-            page.wait_for_timeout(2250)
-            walk_tap(page,86,8)
-            page.wait_for_url('**/combat/**',timeout=15000)
-            print(f'{w}: another short opening walk reached {page.url}',flush=True)
-        elif count<6:
+        if count<6:
             page.locator('#village-map').tap()
             page.get_by_role('button',name='Battle now',exact=True).tap()
             page.wait_for_url('**/combat/**',timeout=15000)
@@ -133,14 +149,15 @@ if __name__=='__main__':
             opts.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':home})
         browser=pw.chromium.launch(**opts)
         url=os.getenv('WM_OPENING_URL',f'http://127.0.0.1:{host.server_port}').rstrip('/')
-        cases={'opening':None,'first':(0,False,'learning'),'third':(2,True,'learning'),
+        cases={'opening':None,'starter':None,'first':(0,False,'learning'),'third':(2,True,'learning'),
                'before-tavern':(3,False,'gentle'),'after-tavern':(3,True,'normal')}
         for w,h in ((393,852),(320,680)):
             if os.getenv('WM_WIDTH') and int(os.environ['WM_WIDTH'])!=w: continue
             for name,args in cases.items():
                 if os.getenv('WM_CASE') and os.environ['WM_CASE']!=name: continue
+                if name=='starter' and os.getenv('WM_CASE')!='starter':continue
                 with browser.new_context(viewport=dict(width=w,height=h),is_mobile=True,has_touch=True,reduced_motion='reduce') as context:
                     context.set_default_timeout(16000)
                     if args: pace_case(context,url,w,*args)
-                    else: opening(context,url,w)
+                    else: opening(context,url,w,starter_only=name=='starter')
         browser.close()

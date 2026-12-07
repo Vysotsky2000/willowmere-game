@@ -57,7 +57,7 @@ test('battle audio has its own preference, clearer unlock and stronger gain',()=
 test('swim entry becomes a safe bank and can cancel a pending random battle',()=>{
   const source=file('village-2d/index.html');
   const body=source.slice(source.indexOf('function canEncounterAt('),source.indexOf('function encounterFoe('));
-  const env={riverSwim:{entryAt:p=>p.x>1200&&p.y>500?{index:2}:null},livedStory:{}};
+  const env={pacing:{starterRat:()=>false},riverSwim:{entryAt:p=>p.x>1200&&p.y>500?{index:2}:null},livedStory:{}};
   vm.runInNewContext(body+'this.canEncounterAt=canEncounterAt',env);
   assert.equal(env.canEncounterAt(1250,600),false);
   assert.equal(env.canEncounterAt(100,600),true);

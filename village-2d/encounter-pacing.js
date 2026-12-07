@@ -12,6 +12,8 @@
   const witnessVisits=s=>count(s?.story?.nightWitnessVisits);
   const witnessUnlocked=s=>battleWins(s)>=6||witnessVisits(s)>0;
   const openingPractice=s=>isEarly(s)&&!witnessUnlocked(s);
+  const starterRat=s=>!!s&&isEarly(s)&&!battleWins(s)&&!s.story?.firstBattleLootClaimed&&
+    !s.inventory?.healerCottageMap&&!s.inventory?.lockpickTools&&(Number(s.level)||1)===1&&!jobTarget(s);
   function witnessPace(s,visit=witnessVisits(s)){
     if(visit>=1&&visit<=3)return .32;
     return s?.story?.tavernQuestComplete?1:.56;
@@ -23,6 +25,7 @@
   }
   function nextDistance(s,random=Math.random){
     if(s?.testKit)return Infinity;
+    if(starterRat(s))return 14;
     if(openingPractice(s))return !s?.story?.firstBattleLootClaimed&&!s?.inventory?.healerCottageMap
       ? 40+random()*12 : 54+random()*20;
     if(!isEarly(s))return 86+random()*44;
@@ -118,7 +121,7 @@
     }
     return peak;
   }
-  const api={isEarly,battleWins,witnessVisits,witnessUnlocked,openingPractice,witnessPace,noteWitness,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,starterRat,battleWins,witnessVisits,witnessUnlocked,openingPractice,witnessPace,noteWitness,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
