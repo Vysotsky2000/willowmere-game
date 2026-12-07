@@ -108,3 +108,11 @@ The following paintings include their own surroundings inside the thought bubble
 | `east-village/art/homes/still-bells.svg` | Sella’s two hanging workshop bells, with the hammer resting on the bench. |
 | `east-village/art/homes/well-shadow.svg` | A child’s lowered torch on an empty village lane. |
 | `east-village/art/homes/wet-rope.svg` | Wet pawprints beside the well keeper’s rope. |
+
+## Oren’s Rootwood plans
+
+Three separate painted furniture silhouettes retain clear alpha around the object. The platform sits below Pip’s existing raised wicker bed, using the same tested bed obstruction. The rope rack holds a rope and a bucket, with gaps through the shelves. The chest bench has an iron catch and transparent space around its legs; the front and back edges are drawn at their actual depth. The rack and chest enable narrow collision footprints only when the corresponding plan is completed. No sprite contains the room floor, walls, or cast shadow.
+
+- `east-village/art/oren-platform.svg`: low slats and legs only.
+- `east-village/art/oren-shelf.svg`: rope and bucket nested in the pegged shelf.
+- `east-village/art/oren-bench.svg`: wood and iron hinges, no ground pixels.

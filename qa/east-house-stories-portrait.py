@@ -319,8 +319,15 @@ def both_favors(t):
     t.say('Look inside')
     assert t.state()['silver'] == silver + 4
     after = t.state()
-    for key in ('gold','xp','inventory'):
+    for key in ('gold','xp'):
         assert after.get(key) == s.get(key), key
+    old_gear = {k:v for k,v in s['inventory'].items() if k != 'eastRootwood'}
+    new_gear = {k:v for k,v in after['inventory'].items() if k != 'eastRootwood'}
+    assert old_gear == new_gear
+    # Walking between the favors may trigger legitimate lane victories.
+    wins = after['story'].get('eastStreetWins',0) - s['story'].get('eastStreetWins',0)
+    logs = after['inventory'].get('eastRootwood',0) - s['inventory'].get('eastRootwood',0)
+    assert wins <= logs <= 2*wins, (wins,logs)
     for flag in ('eastBakeryLit','eastGrateRaised','eastSunriseFreed','compassMemoryTaken'):
         assert after['story'][flag] == s['story'][flag], flag
     assert after['story']['girlTrail']['evidence']['brina']

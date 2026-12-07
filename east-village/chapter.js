@@ -23,6 +23,7 @@
     }
     reload();
     const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world});
+    const wood=root.WillowmereRootwood, woodwork=wood?.bind({read:()=>save,write,world});
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
     const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
     const legal=room=>rooms.includes(room)&&(room!=='depth'||stepsOpen());
@@ -118,6 +119,8 @@
         case 'sunrise':return s.eastGuardianDefeated?(s.eastSunriseFreed?'Read the sounding plate':'Free the trapped sunrise'):null;
         case 'echo':return s.eastSunriseFreed&&s.compassMemoryTaken?'Look into the reflection':null;
         case 'sella':return 'Visit Sella’s workshop';
+        case 'woodShelf':return wood?.built(save,'shelf')?'Inspect the rope rack':null;
+        case 'woodBench':return wood?.built(save,'bench')?'Inspect the tool chest bench':null;
         case 'gate':return 'Look at the East Gate';
         case 'nera':return s.eastNera?.met?'Talk to Nera':s.eastNera?.sent?'Confront the woman':null;
         default:return houses?.label(id)||null;
@@ -140,14 +143,17 @@
           if(receipt)return receipt;
           const silver=kind==='street'?2*count:kind==='oven'?5:9;
           if(!Number.isInteger(count)||count<1||count>4)return false;
+          const logs=kind==='street'?count:kind==='oven'?1:0;
           const ok=write(s=>{
             const story=s.story;
             if(kind==='street'){
               if((Number(story.eastStreetWins)||0)!==serial)return false;
+              if(wood&&logs)wood.grant(s,logs);
               story.eastStreetWins=serial+1;
             }else if(kind==='oven'){
               if(!story.eastBrinaHeard||story.eastBakeryLit)return false;
               story.eastBakeryLit=true;
+              if(wood)wood.grant(s,logs);
             }else{
               if(!story.eastGrateRaised||story.eastGuardianDefeated)return false;
               story.eastGuardianDefeated=true;
@@ -159,7 +165,7 @@
             }
           });
           if(!ok)return false;
-          receipt={silver};
+          receipt=wood&&logs?{silver,rootwood:logs}:{silver};
           return receipt;
         },
         onLeave(){
@@ -324,6 +330,8 @@
       const choices=[];
       const favor=houses?.offer(id);
       if(favor)choices.push(favor);
+      const woodChoice=woodwork?.offer(id);
+      if(woodChoice)choices.push(woodChoice);
       if(memory?.active(save)&&id!=='sella')choices.push(['Ask about the girl',()=>askGirl(id)]);
       choices.push(['Ask about the black-haired woman',()=>rumor(id)]);
       return choices;
@@ -399,6 +407,8 @@
         case 'echo':
           world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
           break;
+        case 'woodShelf':world.speak('The rope is drying. The bucket is ready for its next trip.',art('oren-shelf'));break;
+        case 'woodBench':world.speak('A dry place for the tools, and a seat to take off wet boots.',art('oren-bench'));break;
         case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',homeArt('still-bells'),offer('sella'));break;
         case 'nera':if(trail(save).met)meetNera();else shadow();break;
         case 'gate':
@@ -440,7 +450,7 @@
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
     root.addEventListener('pagehide',()=>memoryWalk?.flush());
     root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
-    const houseSides=room=>houses?.sides(room)||[];
+    const houseSides=room=>[...(houses?.sides(room)||[]),...(woodwork?.sides(room)||[])];
     return {houseSides,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
