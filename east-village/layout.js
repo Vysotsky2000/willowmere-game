@@ -56,15 +56,19 @@
         [83.7,55.1],[88.3,57.3],[90.2,64.9],[89.6,68.4],[87,73.6],[85,78],[84.6,86.5],
         [59.3,87.2],[55.2,89.1],[54.1,94.9],[40.1,94.9],[39.7,90.8],[36.3,88.2],[25.4,88.5]],
       places:{oren:[27.5,56.2,24,49.4],bucket:[59,63.6,63.7,33],weights:[80.8,57.8,82.5,44.1],down:[63.5,64.4,62.2,56.6],dogBed:[25.2,77.2,20.2,72.3],scratches:[33.7,51.9,34.2,27.5],wetRope:[75.7,77.2,80.8,71.8],
+        woodShelf:[22.8,61.5,14.2,46.6],woodBench:[31,78,32.4,78.2],
         exit:[46,91.3,46,95]},
       props:[
         {art:'house-door',x:34.2,y:44.4,w:7.8},
         {art:'house-rope',x:80.8,y:81.8,w:7.6},
         {art:'house-prints',x:75.7,y:79.7,w:4.3},
         {art:'house-bed',x:20.2,y:81.8,w:9.2,solid:true,when:'away'},
-        {art:'house-bed-home',x:20.2,y:81.8,w:9.2,solid:true,when:'home'}
+        {art:'house-bed-home',x:20.2,y:81.8,w:9.2,solid:true,when:'home'},
+        {art:'oren-shelf',x:14.2,y:60.5,w:8.2,solid:true,when:'shelf'},
+        {art:'oren-bench',x:32.4,y:87.3,w:13,solid:true,when:'bench'}
       ],
       obstacles:[[[15.5,79.8],[17.6,77.5],[22.4,77.3],[24.3,79.1],[23.1,81.4],[18.0,81.6]]],
+      woodObstacles:{shelf:[[10.6,58.4],[17.6,57.5],[18.4,59.7],[17,60.9],[11.3,61.1]],bench:[[27.4,84.8],[29,82.4],[36.4,82.4],[38.1,84.3],[36.1,87.3],[28.8,87.4]]},
       npc:{id:'oren',x:23.8,y:50.5,toX:35.6,toY:50.7,height:117},lip:[63.6,40]
     },
     depth: {
@@ -81,7 +85,7 @@
   };
   const names = {towpath:'Millstream Towpath',bakery:'Brina’s bakery',well:'Oren’s well house',sella:'Bell workshop',gate:'East Gate',
     brina:'Brina',oren:'Oren',nera:'Figure in the dark',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
-    dogBed:'Dog bed',scratches:'Scratched door',wetRope:'Wet rope',ovenMouth:'Oven stones',
+    dogBed:'Dog bed',woodShelf:'Rope rack',woodBench:'Tool chest bench',scratches:'Scratched door',wetRope:'Wet rope',ovenMouth:'Oven stones',
     breadOrder:'Bread order',deliveryCrate:'Flour chest',drain:'Lane drain',shutters:'West shutters',
     down:'Well steps',guardian:'The bell roots',sunrise:'Trapped sunrise',echo:'Reflection'};
   const exits={street:'West bridge',bakery:'Bakery door',well:'Well house door',depth:'Well steps'};

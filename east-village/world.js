@@ -7,7 +7,7 @@
   const speech = byId('east-speech'), line = byId('east-line'), memory = byId('east-memory');
   const {rooms,names,exits} = window.WillowmereEastLayout;
   const errandBar=byId('east-errands'),track=byId('east-track'),switchQuest=byId('east-switch');
-  const fixtures=new Set(['dogBed','scratches','wetRope','ovenMouth','breadOrder','deliveryCrate','drain','shutters']);
+  const fixtures=new Set(['dogBed','woodShelf','woodBench','scratches','wetRope','ovenMouth','breadOrder','deliveryCrate','drain','shutters']);
   const inside = window.WillowmereIndoorGeometry.inside;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n,low,high) => Math.min(high,Math.max(low,n));
@@ -19,7 +19,7 @@
   let chapter,room,layout,background,floor,targets=[],width=1000,height=667,route=[],destination=null;
   let story={},focus=null,sideFocus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
-  let errands=[],errandIndex=0,paintedProps=[],figures=[],dog=null;
+  let errands=[],errandIndex=0,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
   let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sunriseClock=-Infinity;
   const point = (x,y) => ({x:width*x/100,y:height*y/100});
   function image(name,retry=false) {
@@ -106,16 +106,18 @@
     errandBar.hidden=!clue;
     if(!clue)return;
     track.textContent=clue.text;
-    track.setAttribute('aria-label',clue.text+' Walk toward this place.');
+    track.disabled=!clue.target;
+    track.setAttribute('aria-label',clue.text+(clue.target?' Walk toward this place.':''));
     switchQuest.hidden=errands.length<2;
     switchQuest.textContent=(errandIndex+1)+'/'+errands.length+' ›';
   }
   function prepareProps(){
     const house=story.eastHouses||{};
     const visible={away:house.dog!=='home',home:house.dog==='home',trail:house.dog==='trail',
-      waiting:house.bread!=='fed',fed:house.bread==='fed'};
+      waiting:house.bread!=='fed',fed:house.bread==='fed',shelf:house.woodwork?.shelf,bench:house.woodwork?.bench};
     paintedProps=(layout.props||[]).filter(p=>!p.when||visible[p.when]).map(p=>({
-      ...point(p.x,p.y),width:width*p.w/100,solid:p.solid,art:image(p.art)
+      ...point(p.x,p.y),width:width*p.w/100,solid:p.solid,art:image(p.art),when:p.when,
+      platform:p.art.startsWith('house-bed')&&house.woodwork?.platform?image('oren-platform'):null
     }));
     if(house.dog!=='return')dog=null;
     else if(!dog||dog.room!==room){
@@ -199,7 +201,9 @@
   function walkable(x,y){
     return Number.isFinite(x)&&Number.isFinite(y)&&inside(floor,x,y)&&
       (!actor||((x-actor.x)/12)**2+((y-actor.y)/6)**2>1)&&
-      !(layout.obstacles||[]).some(poly=>inside(poly,x*100/width,y*100/height));
+      !(layout.obstacles||[]).some(poly=>inside(poly,x*100/width,y*100/height))&&
+      !Object.entries(layout.woodObstacles||{}).some(([id,poly])=>
+        story.eastHouses?.woodwork?.[id]&&inside(poly,x*100/width,y*100/height));
   }
   function clear(a,b){
     const steps=Math.max(1,Math.ceil(dist(a,b)/5));
@@ -272,6 +276,7 @@
       b.toggleAttribute('data-side',t.id===sideFocus||t.id===errands[errandIndex]?.target);
       if(t.id==='shutters'&&story.eastHouses?.bread==='fed')b.firstChild.textContent='Open shutters';
       if(t.id==='dogBed'&&story.eastHouses?.dog==='home')b.firstChild.textContent='Dog bed · Pip';
+      if(t.id==='dogBed'&&story.eastHouses?.woodwork?.platform)b.firstChild.textContent='Raised bed'+(story.eastHouses.dog==='home'?' · Pip':'');
       b.setAttribute('aria-label',t.label||names[t.id]||exits[room]);
     }
   }
@@ -666,11 +671,29 @@
       ctx.drawImage(art,-w/2,-h-rise,w,h);ctx.restore();
     }
   }
+  function showFurniture(id){
+    hush();
+    const target=targets.find(t=>t.id===({platform:'dogBed',shelf:'woodShelf',bench:'woodBench'})[id]);
+    if(target&&room==='well'){
+      furnitureFlash={id,until:performance.now()+1200};
+      go(target,null);
+    }
+  }
   function drawProp(prop){
     const art=prop.art;
     if(!art.naturalWidth)return;
     const h=prop.width*art.naturalHeight/art.naturalWidth;
-    ctx.drawImage(art,prop.x-prop.width/2,prop.y-h,prop.width,h);
+    let raise=0;
+    if(prop.platform?.naturalWidth){
+      const base=prop.platform,w=prop.width*1.10,bh=w*base.naturalHeight/base.naturalWidth;
+      ctx.drawImage(base,prop.x-w/2,prop.y-bh,w,bh);
+      raise=bh*.59;
+    }
+    const now=performance.now(), flash=furnitureFlash&&furnitureFlash.until>now&&!reduced.matches&&
+      (furnitureFlash.id===prop.when||(furnitureFlash.id==='platform'&&raise));
+    if(flash)ctx.filter='brightness('+ (1+.27*(furnitureFlash.until-now)/1200) +')';
+    ctx.drawImage(art,prop.x-prop.width/2,prop.y-h-raise,prop.width,h);
+    if(flash)ctx.filter='none';
   }
   function drawDog(now){
     if(!dog.art.naturalWidth)return;
@@ -711,7 +734,7 @@
     }
     requestAnimationFrame(loop);
   }
-  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend});
+  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend,showFurniture});
   const saved=chapter.location();
   if(!saved||!chapter.active()){location.replace('/village-2d/');return;}
   joystick=window.WillowmereIndoorJoystick.attach(byId('east-stick'),(x,y)=>{if(x||y){route=[];destination=null;}});

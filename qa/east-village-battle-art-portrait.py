@@ -376,8 +376,10 @@ def chase_scenario(browser, base, width, height, decision):
                 tap('Cross the open lane')
         win=2 if decision=='catch' else 1
         expect(stage.locator('.east-payout')).to_have_text(f'+{2*win} silver')
+        expect(stage.locator('.east-rootwood-payout')).to_have_text(f'+{win} rootwood')
         completed=state(page)
         assert completed['silver']==11+2*win
+        assert completed["inventory"]["eastRootwood"]==win
         assert completed['story']['eastStreetWins']==1
         assert completed['sixWinStreak']['victories']==win, completed['sixWinStreak']
         # Reload before closing the reward screen, the payout must not replay.

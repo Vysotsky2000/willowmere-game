@@ -253,7 +253,14 @@
       reward.textContent = '+'+receipt.silver+' silver';
       const next = button('Continue',finish);
       next.dataset.eastContinue = '';
-      actions.append(reward,next);
+      actions.append(reward);
+      if(receipt.rootwood){
+        const timber=document.createElement('p');
+        timber.className='east-rootwood-payout';
+        timber.textContent='+'+receipt.rootwood+' rootwood';
+        actions.append(timber);
+      }
+      actions.append(next);
       next.focus({preventScroll:true});
     }
     function restart() {
