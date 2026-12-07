@@ -1,5 +1,5 @@
 import {regions, gates, nearestRoad} from './terrain.js';
-import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=journey1';
+import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=journey2';
 
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const area=document.querySelector('#area'), enter=document.querySelector('#enter');

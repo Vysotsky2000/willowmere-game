@@ -2,7 +2,7 @@
    the first discovery's coin flag; neither the campaign nor movement is saved here. */
 const kinds=Object.freeze({
   orchard:{
-    title:'The orchard cart',picture:'🍎',symbol:'▤',
+    title:'The orchard cart',picture:'▤',symbol:'🍎',
     line:(a,b)=>a+' baskets hold '+b+' apples each. How many apples?',
     labels:['baskets','apples per basket'],operation:'×',
     solved:'You count the load. The cart rattles on.'

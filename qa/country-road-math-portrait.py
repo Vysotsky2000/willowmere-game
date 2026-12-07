@@ -40,6 +40,11 @@ def play(browser,base,w,h):
         cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         expect(panel).to_have_attribute('data-job',job)
         expect(panel.locator('.country-answers button')).to_have_count(3)
+        if job=='orchard':
+            cards=panel.locator('.country-math-art span')
+            assert [(card.locator('b').inner_text(),card.locator('em').inner_text()) for card in cards.all()] == [
+                ('▤','baskets'),('🍎','apples per basket')]
+
         assert panel.bounding_box()['height'] < h-10
         a,b=map(int,re.findall(r'\d+',panel.locator('.country-equation').inner_text()))
         if path:=os.getenv('WM_COUNTRY_ROAD_SHOTS'):
