@@ -61,9 +61,20 @@ for(const r of regions){
   const label=document.createElement('b');label.textContent=r.name;
   label.style.left=r.x/10.24+'%';label.style.top=r.y/10.24+'%';figure.append(label);
 }
-const marker=document.createElement('i');marker.textContent='●';figure.append(marker);
+for(const g of Object.values(gates)){
+  const pin=document.createElement('i');pin.className='map-gate';pin.textContent='⌂';
+  pin.setAttribute('aria-hidden','true');
+  pin.style.left=g.x/10.24+'%';pin.style.top=g.y/10.24+'%';figure.append(pin);
+}
+const marker=document.createElement('i');marker.className='map-player';
+marker.setAttribute('aria-hidden','true');figure.append(marker);
 document.querySelector('#map').onclick=()=>{
-  goal=null;keys.clear();stick.reset();marker.style.left=position.x/10.24+'%';marker.style.top=position.y/10.24+'%';map.showModal();
+  goal=null;keys.clear();stick.reset();
+  marker.style.left=position.x/10.24+'%';marker.style.top=position.y/10.24+'%';
+  map.showModal();
+  const unit=figure.clientWidth/1024;
+  marker.toggleAttribute('data-near-gate',Object.values(gates).some(g=>Math.hypot(position.x-g.x,position.y-g.y)*unit<13));
+  marker.toggleAttribute('data-near-name',regions.some(r=>Math.abs(position.x-r.x)*unit<33&&Math.abs(position.y-r.y)*unit<10));
 };
 document.querySelector('#close').onclick=()=>map.close();
 let left=0,top=0,scale=1,currentGate=null;
