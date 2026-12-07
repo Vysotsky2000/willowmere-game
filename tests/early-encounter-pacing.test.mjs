@@ -12,13 +12,13 @@ const combat=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8'
 test('Normal battles come quickly after the tutorial, while Test Kit has no surprise battles',()=>{
  const newHero={level:1,story:{}}, returned={level:1,story:{firstBattleLootClaimed:true}};
  const rescued={level:2,story:{healerRescued:true}};
- assert.deepEqual([pacing.nextDistance(newHero,()=>0),pacing.nextDistance(newHero,()=>1)],[76,96]);
- assert.deepEqual([pacing.nextDistance(returned,()=>0),pacing.nextDistance(returned,()=>1)],[98,136]);
+ assert.deepEqual([pacing.nextDistance(newHero,()=>0),pacing.nextDistance(newHero,()=>1)],[40,52]);
+ assert.deepEqual([pacing.nextDistance(returned,()=>0),pacing.nextDistance(returned,()=>1)],[54,74]);
  assert.deepEqual([pacing.nextDistance(rescued,()=>0),pacing.nextDistance(rescued,()=>1)],[86,130]);
  assert.equal(pacing.nextDistance({...newHero,testKit:true}),Infinity);
  assert.equal(pacing.openingGrace(rescued,'victory'),3500);
  assert.equal(pacing.openingGrace(returned,'defeat'),9000);
- assert.equal(pacing.openingGrace(newHero,'victory'),3500);
+ assert.equal(pacing.openingGrace(newHero,'victory'),2100);
  assert.equal(pacing.openingGrace({...newHero,testKit:true},'victory'),0);
  assert.equal(pacing.openingGrace(newHero,''),0);
  assert.match(village,/walkEncounterWeight\(hero.x,hero.y,livedState,forestCanopy\)[\s\S]+encounter.walked>=encounter.next&&now>=encounter.readyAt[\s\S]+launchEncounter/);
@@ -236,4 +236,66 @@ test('After Ilya, the road offers a one-time late pack on the way to the Worksho
  assert.equal(pacing.workshopRoadPack(hero,next,prior,door),0);
  assert.equal(pacing.workshopRoadPack(hero,prior,{x:1215,y:362},door),0);
  assert.equal(pacing.workshopRoadPack(hero,{x:600,y:450},{x:650,y:450},door),0);
+});
+
+test('First six genuine completed battles precede the Witness, and speed waits for both gates',()=>{
+ const s={winCount:0,lossCount:30,level:5,story:{}};
+ for(let wins=0;wins<6;wins++){
+  s.winCount=wins;
+  assert.equal(pacing.witnessUnlocked(s),false);
+  assert.equal(pacing.noteWitness(s),0);
+ }
+ s.winCount=6;
+ assert.equal(pacing.witnessUnlocked(s),true);
+ for(let visit=1;visit<=3;visit++){
+  assert.equal(pacing.noteWitness(s),visit);
+  assert.equal(pacing.witnessPace(s),.32);
+ }
+ assert.equal(pacing.noteWitness(s),4);
+ assert.equal(pacing.witnessPace(s),.56);
+ s.story.tavernQuestComplete=true;
+ assert.equal(pacing.noteWitness(s),4);
+ assert.equal(pacing.witnessPace(s),1);
+ assert.equal(pacing.witnessPace({story:{nightWitnessVisits:2,tavernQuestComplete:true}}),.32);
+ assert(pacing.witnessUnlocked({roamWins:6}));
+ assert(pacing.witnessUnlocked({streetWins:4,questWins:2}));
+ assert(pacing.witnessUnlocked(JSON.parse(JSON.stringify(s))));
+ assert(pacing.witnessUnlocked({story:{nightWitnessVisits:1}}),'retain previously seen Witness on copied/older data');
+ assert(!pacing.witnessUnlocked({winCount:4,roamWins:4,streetWins:4}),'do not count the same wins across counters');
+});
+
+test('The road follower does not bank pre-unlock movement and saves each appearance before showing it',()=>{
+ const source=readFileSync(new URL('../road-follower.js',import.meta.url),'utf8');
+ const node=()=>({dataset:{},style:{},hidden:false,append(){},remove(){},setAttribute(){}});
+ const rng=Object.create(Math);
+ let r=0;
+ rng.random=()=>((++r*13)%57)/57;
+ const scope={Math:rng,document:{createElement:node,body:{append(){}}},window:{}};
+ vm.runInNewContext(source,scope);
+ let s={winCount:5,story:{}}, calls=0;
+ const hero={x:780,y:540};
+ const follower=scope.window.WillowmereRoadFollower.create({
+  hero,quiet:()=>false,available:()=>pacing.witnessUnlocked(s),intro:()=>pacing.witnessVisits(s)===0,
+  onStart(){calls++;pacing.noteWitness(s);return pacing.witnessPace(s);}
+ });
+ follower.tick(15,600,false);
+ assert.equal(follower.introDistance(),0);
+ assert.equal(calls,0);
+ s={...s,winCount:6};
+ follower.tick(15,200,false);
+ assert.equal(follower.introDistance(),200);
+ assert.equal(calls,0);
+ follower.tick(.04,41,false);
+ assert.equal(calls,1);
+ assert(follower.isActive());
+ assert.equal(s.story.nightWitnessVisits,1);
+ assert.equal(follower.introDistance(),0);
+});
+
+test('The starter corridor is bounded to surveyed pavement and ends at six',()=>{
+ assert.match(village,/Math\.hypot\(x-787,y-544\)>36&&\s*pacing\.openingPractice\(state\)&&projectRoad\(\{x,y\}\)\?\.d<=15/);
+ assert.equal(pacing.openingPractice({winCount:5,story:{}}),true);
+ assert.equal(pacing.openingPractice({winCount:6,story:{}}),false);
+ assert.equal(pacing.openingPractice({winCount:2,story:{healerRescued:true}}),false);
+ assert.equal(pacing.openingPractice({testKit:true,story:{}}),false);
 });

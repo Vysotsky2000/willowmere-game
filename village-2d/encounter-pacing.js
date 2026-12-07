@@ -3,15 +3,35 @@
   'use strict';
   const WIN_REST_MS=3500,DEFEAT_REST_MS=9000;
   const isEarly=s=>!s?.testKit&&!s?.story?.healerRescued;
+  const count=value=>Number.isFinite(Number(value))?Math.max(0,Math.floor(Number(value))):0;
+  // winCount already commits once per finished combat, even for a whole
+  // rat pack. Older saves sometimes only have the wandering-battle counter.
+  const battleWins=s=>s?.winCount!=null||s?.roamWins!=null
+    ? Math.max(count(s?.winCount),count(s?.roamWins))
+    : count(s?.streetWins)+count(s?.questWins);
+  const witnessVisits=s=>count(s?.story?.nightWitnessVisits);
+  const witnessUnlocked=s=>battleWins(s)>=6||witnessVisits(s)>0;
+  const openingPractice=s=>isEarly(s)&&!witnessUnlocked(s);
+  function witnessPace(s,visit=witnessVisits(s)){
+    if(visit>=1&&visit<=3)return .32;
+    return s?.story?.tavernQuestComplete?1:.56;
+  }
+  function noteWitness(s){
+    if(!witnessUnlocked(s))return 0;
+    const story=s.story||(s.story={});
+    return story.nightWitnessVisits=Math.min(4,witnessVisits(s)+1);
+  }
   function nextDistance(s,random=Math.random){
     if(s?.testKit)return Infinity;
+    if(openingPractice(s))return !s?.story?.firstBattleLootClaimed&&!s?.inventory?.healerCottageMap
+      ? 40+random()*12 : 54+random()*20;
     if(!isEarly(s))return 86+random()*44;
     if(!s?.story?.firstBattleLootClaimed&&!s?.inventory?.healerCottageMap)return 76+random()*20;
     return 98+random()*38;
   }
   function openingGrace(s,outcome){
     if(s?.testKit)return 0;
-    if(outcome==='victory')return WIN_REST_MS;
+    if(outcome==='victory')return openingPractice(s)?2100:WIN_REST_MS;
     return outcome==='defeat'||outcome==='witness-altar'?DEFEAT_REST_MS:0;
   }
   function starterVictoryBonus(s,foe,source,eligible){
@@ -98,7 +118,7 @@
     }
     return peak;
   }
-  const api={isEarly,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,battleWins,witnessVisits,witnessUnlocked,openingPractice,witnessPace,noteWitness,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
