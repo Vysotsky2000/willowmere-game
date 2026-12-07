@@ -1,17 +1,26 @@
 /* One selected hero owns the room checkpoint, story discoveries and combat payouts. */
 (function(root){
   'use strict';
-  const rooms=['street','bakery','well','depth'];
+  const rooms=['street','bakery','orenHome','well','depth'];
   const art=name=>'/east-village/art/'+name+'.svg';
   const homeArt=name=>art('homes/'+name);
   const evidence={
     brina:{name:'The copper fox button',room:'bakery',place:'brina',person:'Brina',lead:'Ask Brina about the girl at the bakery.',
       line:'She paid for bread here with this fox button.',finding:'Her last stop for bread was Brina’s bakery.'},
-    oren:{name:'The two wrist straps',room:'well',place:'oren',person:'Oren',lead:'Ask Oren about the girl at the well house.',
+    oren:{name:'The two wrist straps',room:'orenHome',place:'oren',person:'Oren',lead:'Ask Oren in his cottage about the girl.',
       line:'By the second morning, her claws had cut the longer strap.',finding:'Her changing hand outgrew both straps.'},
     edra:{name:'The fallen lantern',room:'street',place:'gate',person:'Edra',lead:'Ask Edra about the girl at the East Gate.',
       line:'I watched her carry my lantern down Oren’s well steps.',finding:'The lantern lies at the foot of the well steps.'}
   };
+
+  // The street door named `well` opens into the cottage. The older `well`
+  // checkpoint still means the room containing the shaft and its machinery.
+  function routeTarget(room,destination,place){
+    if(room===destination)return place;
+    if(room==='street')return destination==='orenHome'?'well':destination;
+    if(room==='orenHome'&&destination==='well')return 'wellRoom';
+    return 'exit';
+  }
 
   function bind(world){
     const profiles=root.WillowmereProfiles, campaign=root.WillowmereCampaign, memory=root.WillowmereMemoryTrail;
@@ -22,8 +31,8 @@
       catch{save={};}
     }
     reload();
-    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world});
-    const wood=root.WillowmereRootwood, woodwork=wood?.bind({read:()=>save,write,world});
+    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world,routeTarget});
+    const wood=root.WillowmereRootwood, woodwork=wood?.bind({read:()=>save,write,world,routeTarget});
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
     const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
     const legal=room=>rooms.includes(room)&&(room!=='depth'||stepsOpen());
@@ -73,21 +82,23 @@
         memory?.active(save)?(s.eastSunriseFreed?'Find the girl from your memory.':'Bring back the dawn. Find the girl.'):
         s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
       function step(target,objective){return {goal,target,objective};}
-      function toward(destination,target,objective,outside){
-        return room===destination?step(target,objective):room==='street'?step(destination,outside):step('exit',outside);
+      function toward(destination,place,objective,outside,fromCottage){
+        const target=routeTarget(room,destination,place);
+        return step(target,room===destination?objective:target==='wellRoom'?fromCottage:outside);
       }
       if(memory?.descended(save))return step(null,'Her trail leads deeper than the First Sounding.');
       if(memory?.hasCure(save)){
-        return toward('well','down','Take the cure down the marked well steps.','Find the marked steps in Oren’s well house.');
+        return toward('well','down','Take the cure down the marked well steps.','Carry the cure through Oren’s cottage to the Well steps.','Take the cure into the Well workroom to reach the steps.');
       }
       if(memory?.active(save)&&memory.asked(save,'alchemist')){
         if(memory.readyForCure(save))return step('exit',room==='street'?
           'Cross the west bridge and bring the clues to the Alchemist.':'Go back to the Alchemist with the three clues.');
         const remaining=Object.keys(evidence).filter(id=>memory.available(save,id)&&!memory.evidenceFound(save,id));
-        const id=remaining.find(id=>room!=='street'&&evidence[id].room===room)||remaining[0];
+        const nearest=room==='well'?'orenHome':room;
+        const id=remaining.find(id=>room!=='street'&&evidence[id].room===nearest)||remaining[0];
         if(id){
           const {room:where,place,person,lead}=evidence[id];
-          const target=room===where?place:room==='street'?where:'exit';
+          const target=routeTarget(room,where,place);
           return step(target,room===where&&where!=='street'?'Ask '+person+' about the girl.':lead);
         }
       }
@@ -100,9 +111,9 @@
       if(s.eastGuardianDefeated&&room==='depth')return step('sunrise','Free the sunrise caught in the roots.');
       if(s.eastGrateRaised)return room==='depth'
         ?step('guardian','Break through the roots that guard the light.')
-        :toward('well','down','Take the well steps. The roots lead down.','Go to Oren’s well house and take the steps.');
-      if(s.eastBellHeard)return toward('well','weights','Use the counterweights to lift the grate.','Go to the counterweights in Oren’s well house.');
-      if(s.eastBakeryLit)return toward('well','bucket','Raise the bucket to trace the root.','Follow the oven root to Oren’s well house.');
+        :toward('well','down','Take the well steps. The roots lead down.','Go through Oren’s cottage to the Well steps.','Enter the Well workroom to reach the steps.');
+      if(s.eastBellHeard)return toward('well','weights','Use the counterweights to lift the grate.','Go through Oren’s cottage to reach the counterweights.','Enter the Well workroom to lift the grate.');
+      if(s.eastBakeryLit)return toward('well','bucket','Raise the bucket to trace the root.','Follow the oven root to Oren’s cottage.','Enter the Well workroom to draw up the bucket.');
       if(s.eastBrinaHeard)return toward('bakery','oven','Smother the Oven Briar before it drinks the light.','Return to Brina’s bakery and stop the Oven Briar.');
       return toward('bakery','brina','Ask Brina why her flame casts no light.','Start at Brina’s bakery. Its window went dark.');
     }
@@ -200,7 +211,7 @@
         onClose(){
           pause(false);
           if(save.story.eastGrateRaised){
-            if(awaitingClue('oren'))world.speak('I kept the wrist straps she left beside the winch.','/investigation-art/oren.svg',[['Ask about the girl',()=>askGirl('oren')]]);
+            if(awaitingClue('oren'))world.speak('Two straps hang by the winch. Ask Oren next door about the girl.','/investigation-art/oren.svg');
             else world.speak('See the light below the grate? Take the steps.',homeArt('gold-steps'));
           }
         }
@@ -270,14 +281,14 @@
       const t=trail(save);
       if(t.met||(!t.heard&&!t.asked))return null;
       if(t.sent)return room==='street'
-        ?{target:'nera',text:'Optional: Confront the woman south of Oren’s well to learn the truth.'}
-        :{target:'exit',text:'Optional: Find the woman south of the well to hear her side.'};
+        ?{target:'nera',text:'Optional: Confront the woman south of Oren’s cottage to learn the truth.'}
+        :{target:'exit',text:'Optional: Find the woman south of Oren’s cottage to hear her side.'};
       const next=missing(save);
       if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Take the warnings to Edra at the East Gate for a lead.'};
       const [id,name]=next;
-      const interior=id==='brina'?'bakery':id==='oren'?'well':null;
-      const at=id==='brina'?'the bakery':id==='oren'?'the well house':'the bell workshop';
-      return {target:room==='street'?(interior||id):room===interior?id:'exit',
+      const where=id==='brina'?'bakery':id==='oren'?'orenHome':'street';
+      const at=id==='brina'?'the bakery':id==='oren'?'the cottage':'the bell workshop';
+      return {target:routeTarget(room,where,id),
         text:'Optional: Ask '+name+' at '+at+' who frightened the village.'};
     }
     function writeTrail(change){
@@ -311,7 +322,7 @@
         recollect(id);
         return;
       }
-      if(trail(save).sent)return world.speak('Take your torch to the lane south of Oren’s well.',homeArt('edra-torch'));
+      if(trail(save).sent)return world.speak('Take your torch to the lane south of Oren’s cottage.',homeArt('edra-torch'));
       if(missing(save)){
         if(!trail(save).asked&&!writeTrail(t=>{t.asked=true;}))return;
         const [,name]=missing(save);
@@ -322,7 +333,7 @@
         if(!writeTrail(t=>{if((t.heard&7)!==7||t.met)return false;t.sent=true;})){
           world.speak('Couldn’t save Edra’s request.',null,[['Try again',accept]]);return;
         }
-        world.speak('Take my torch. Find her in the lane south of Oren’s well.',homeArt('edra-torch'));
+        world.speak('Take my torch. Find her in the lane south of Oren’s cottage.',homeArt('edra-torch'));
       }
       world.speak('Three doors, three warnings. Will you hear the woman’s side?',homeArt('edra-torch'),[['I’ll confront her',accept],['Not now',()=>world.hush()]]);
     }
@@ -378,19 +389,19 @@
           break;
         case 'oren': {
           const [line,picture]=s.eastGrateRaised
-            ? ['See the gold on the steps? The roots run deeper.',homeArt('gold-steps')]
+            ? ['Go through the Well workroom. The gold runs down the steps.',homeArt('gold-steps')]
             : s.eastBellHeard
-              ? ['That bell is below us. Use the counterweights to lift the grate.',homeArt('counterweights')]
+              ? ['Hear the bell? The counterweights in my workroom lift the grate.',homeArt('counterweights')]
               : s.eastBakeryLit
-                ? ['The root went down the shaft. Pull up the bucket.',art('oren')]
+                ? ['I tend the village well. Try the bucket through that door.',homeArt('empty-bucket')]
                 : ['Brina’s oven is burning. Why is her window black?',homeArt('gate-window')];
-          world.speak(line,picture,offer('oren'));
+          world.speak(line,picture,offer('oren'),'Oren, the well keeper');
           break;
         }
         case 'bucket':
           if(!s.eastBellHeard&&!write(f=>{f.story.eastBellHeard=true;}))return false;
           soundWellBell();
-          world.speak('An empty bucket. Hear that bell beneath the grate?',homeArt('empty-bucket'));
+          world.speak('The bucket comes up empty. A bell rings beneath the grate.',homeArt('empty-bucket'));
           break;
         case 'weights':liftGrate();break;
         case 'guardian':return fight('guardian');

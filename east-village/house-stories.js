@@ -8,11 +8,11 @@
   const packed = house => Number.isInteger(house.rolls) ? house.rolls : startingRolls;
   const errands = {
     dog: {
-      trail: ['street', 'pipTracks', 'Check the pawprints outside Oren’s well house.'],
+      trail: ['street', 'pipTracks', 'Check the pawprints outside Oren’s cottage.'],
       sluice: ['street', 'pipWheel', 'Turn the drain wheel to lower the water around Pip.'],
       cast: ['street', 'drain', 'Go to the lane drain. Throw the lead from a dry stone.'],
       crossing: ['street', 'pipPlank', 'Lay the last plank so Pip can cross the ditch.'],
-      return: ['well', 'dogBed', 'Bring Pip to his bed in Oren’s well house.']
+      return: ['orenHome', 'dogBed', 'Bring Pip home to his bed in Oren’s cottage.']
     },
     bread: {
       pack: ['bakery', 'breadOrder', 'Pack Brina’s bread order at the bakery for six families.'],
@@ -20,7 +20,7 @@
     }
   };
 
-  function bind({read, write, world}) {
+  function bind({read, write, world, routeTarget}) {
     const house = () => states(read());
     function stage(quest, before, after, finish = false) {
       const ok = write(save => {
@@ -263,6 +263,8 @@
       const h = house();
       switch (id) {
         case 'dogBed': return h.dog === 'return' ? 'Bring Pip home' : 'Look in the dog bed';
+        case 'orenBed': return 'Inspect Oren’s bed';
+        case 'supper': return 'Look at the supper table';
         case 'scratches': return 'Inspect the scratched door';
         case 'wetRope': return 'Check the wet rope';
         case 'ovenMouth': return 'Inspect the oven stones';
@@ -285,6 +287,11 @@
           else if (h.dog === 'home') dogHome();
           else say('A hollow in the blanket. Oren’s old boot is tucked inside.', 'dog-bed', 'Pip’s bed');
           break;
+        case 'orenBed': say('Oren keeps his boots together at the foot of his bed.',
+          'oren-bedtime', 'Oren’s bed'); break;
+        case 'supper': say(h.dog === 'home' ? 'Pip has a little bowl beside Oren’s supper.' :
+          'Stew and dark bread for Oren. He still sets out Pip’s bowl.',
+          'oren-supper', 'Supper for two'); break;
         case 'scratches': say('Three low scratches. Russet fur clings to one splinter.',
           'door-scratches', 'The scratched door'); break;
         case 'wetRope': inspectRope(); break;
@@ -316,7 +323,7 @@
         const step = steps[h[quest]];
         if (!step) continue;
         const [destination, place, text] = step;
-        result.push({target:room === destination ? place : room === 'street' ? destination : 'exit', text:'Optional: ' + text});
+        result.push({target:routeTarget(room, destination, place), text:'Optional: ' + text});
       }
       return result;
     }

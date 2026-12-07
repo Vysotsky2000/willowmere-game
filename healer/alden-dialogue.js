@@ -187,7 +187,7 @@
         if (story.eastBellHeard) return goal(text, 'well', 'I need to lift the well grate',
           'Look for the two chains to the right of Oren’s well. Arrange their weights.');
         if (story.eastBakeryLit) return goal(text, 'well', 'I need to find Oren’s well',
-          'Take the street to Oren’s well house, then choose Draw up the bucket.');
+          'Inside Oren’s cottage, enter the Well workroom and draw up the bucket.');
         if (story.eastBrinaHeard) return goal(text, 'bakery', 'I need to save Brina’s oven',
           'At the glowing roots beside Brina’s oven, choose Smother the Oven Briar.');
         if (story.eastVisited) return goal(text, 'bakery', 'I need to find Brina’s bakery',
