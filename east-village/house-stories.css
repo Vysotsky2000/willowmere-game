@@ -33,3 +33,6 @@
 .pip-rescue-diagram b{font-size:15px}
 .pip-rescue-diagram small{font-size:10px;font-weight:650}
 .pip-rescue-diagram + .house-puzzle-hint:empty{display:none}
+#east-places button[data-pip-lowered]{transform:translate(-50%,calc(-100% + var(--pip-drop)))}
+#east-places button[data-pip-lowered]::after{top:calc(-1 * var(--pip-drop) + 100% - 5px);bottom:auto;pointer-events:none}
+#east-places button[data-pip-lowered]::before{content:"";position:absolute;left:50%;bottom:calc(100% - 4px);height:calc(var(--pip-drop) - 100% + 4px);width:1px;background:#d6bb84;pointer-events:none}

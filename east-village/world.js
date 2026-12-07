@@ -435,6 +435,17 @@
         const lift=Math.max(0,path.offsetTop-well.offsetTop+well.offsetHeight+8)+'px';
         if(path.style.getPropertyValue('--pin-lift')!==lift)path.style.setProperty('--pin-lift',lift);
       }
+      // A low pawprint label shares the well doorstep. Keep both controls
+      // reachable instead of moving the actual interaction or paving.
+      for(const id of ['pipTracks','pipWheel','pipPlank']){
+        const task=buttons.get(id);
+        if(task.hidden)continue;
+        const overlaps=!well.hidden&&Math.abs(well.offsetLeft-task.offsetLeft)<(well.offsetWidth+task.offsetWidth)/2+6&&
+          task.offsetTop-task.offsetHeight<well.offsetTop+4&&task.offsetTop>well.offsetTop-well.offsetHeight-4;
+        const drop=Math.max(0,well.offsetTop-task.offsetTop+task.offsetHeight+6);
+        task.toggleAttribute('data-pip-lowered',overlaps);
+        if(overlaps&&task.style.getPropertyValue('--pip-drop')!==drop+'px')task.style.setProperty('--pip-drop',drop+'px');
+      }
     }
     near=closest;
     interact.hidden=!visible||!near;
