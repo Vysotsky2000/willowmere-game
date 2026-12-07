@@ -409,9 +409,15 @@
     c.globalCompositeOperation='source-over';c.clearRect(0,0,shade.width,shade.height);
     c.setTransform(s,0,0,s,-camera.left*s,-camera.top*s);
     const depth=room==='depth', street=room==='street';
-    const opacity=street?.73:room==='bakery'&&story.eastBakeryLit?.54:depth?.68:.65;
-    c.fillStyle='rgba(8,15,25,'+opacity+')';c.fillRect(0,0,width,height);
+    const blackLane=street&&!story.eastSunriseFreed;
+    const opacity=street?(blackLane?.86:.73):room==='bakery'&&story.eastBakeryLit?.54:depth?.68:.65;
+    c.fillStyle=(blackLane?'rgba(6,11,21,':'rgba(8,15,25,')+opacity+')';c.fillRect(0,0,width,height);
     c.globalCompositeOperation='destination-out';
+    // Keep a trace of reflected light on the walkable paving, not on the walls.
+    if(blackLane){
+      c.beginPath();floor.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+      c.fillStyle='rgba(0,0,0,.115)';c.fill();
+    }
     function clearLight(x,y,rx,ry,power){
       c.save();c.translate(x,y);c.scale(1,ry/rx);
       const pool=c.createRadialGradient(0,0,0,0,0,rx);
@@ -426,11 +432,11 @@
     }
     const breathing=reduced.matches?1:1+Math.sin(now*.004)*.038+Math.sin(now*.009)*.021;
     const tx=hero.x+h*side,ty=hero.y-h*.78;
-    const radius=(street?176:depth?190:216)*breathing;
-    clearLight(tx,ty,radius,radius*.81,.88);
+    const radius=(blackLane?158:street?176:depth?190:216)*breathing;
+    clearLight(tx,ty,radius,radius*.81,blackLane?.96:.88);
     if(street){
-      anchored(layout.bakeryLantern,108,115,.58);
-      anchored(layout.wellLight,99,110,.53);
+      anchored(layout.bakeryLantern,blackLane?92:108,blackLane?107:115,blackLane?.79:.58);
+      anchored(layout.wellLight,blackLane?85:99,blackLane?101:110,blackLane?.72:.53);
       if(story.eastBakeryLit)anchored(layout.lamp,122,107,.75);
       if(story.eastSunriseFreed)anchored(layout.gateSill,105,58,.56);
     }else if(room==='bakery'){
@@ -443,6 +449,53 @@
     }
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(shade,0,0);ctx.restore();
     glow(tx,ty,radius*.66,'232,151,73',street?.19:.14);
+  }
+  // Fine, torch-lit bark sits on the facade, behind every world actor.
+  // This is a visual beat only: no obstacle, interaction, or save flag.
+  const shutterRoots=[
+    {x:18.1,y:68.0,flip:1,scale:.82},
+    {x:36.4,y:65.6,flip:-1,scale:1},
+    {x:73.2,y:69.0,flip:1,scale:1.04}
+  ];
+  function streetShadows(h){
+    for(const source of [layout.bakeryLantern,layout.wellLight]){
+      const light=point(...source),dx=hero.x-light.x,dy=hero.y-light.y,d=Math.hypot(dx,dy);
+      const power=clamp(1-d/147,0,1);
+      if(!power)continue;
+      ctx.save();ctx.translate(hero.x,hero.y+1);ctx.rotate(Math.atan2(dy,dx*.95));
+      const reach=h*(.26+.26*power);
+      const fade=ctx.createLinearGradient(0,0,reach,0);
+      fade.addColorStop(0,'rgba(9,8,7,'+(.35*power)+')');fade.addColorStop(1,'rgba(9,8,7,0)');
+      ctx.fillStyle=fade;ctx.beginPath();ctx.ellipse(reach*.36,0,reach*.64,h*.075,0,0,Math.PI*2);ctx.fill();ctx.restore();
+    }
+  }
+  function torchRoots(now,h,side){
+    const torch={x:hero.x+h*side,y:hero.y-h*.78};
+    for(const mark of shutterRoots){
+      const p=point(mark.x,mark.y),tip={x:p.x,y:p.y-37};
+      const brightness=clamp((121-Math.min(dist(torch,tip),dist(torch,p)))/79,0,1);
+      if(brightness<.018)continue;
+      const bend=reduced.matches?0:Math.sin(now*.0018+p.x)*3.2;
+      ctx.save();ctx.translate(p.x,p.y);ctx.scale(mark.flip*mark.scale,mark.scale);
+      ctx.globalAlpha=brightness*.91;ctx.lineCap='round';ctx.lineJoin='round';
+      const root=()=>{
+        ctx.beginPath();ctx.moveTo(-26,12);ctx.bezierCurveTo(-8,4,0,1,7,-13);
+        ctx.bezierCurveTo(14,-28,3,-33,23+bend,-55);
+        ctx.moveTo(6,-11);ctx.bezierCurveTo(19,-12,23,-23,34+bend*.7,-23);
+        ctx.moveTo(10,-27);ctx.bezierCurveTo(1,-29,-5,-42,-1+bend,-49);
+        ctx.moveTo(-9,6);ctx.quadraticCurveTo(-11,-1,-19,-5);
+      };
+      root();ctx.strokeStyle='#151112';ctx.lineWidth=5.1;ctx.stroke();
+      ctx.translate(-.65,-.75);root();ctx.strokeStyle='#76624d';ctx.lineWidth=1.25;ctx.stroke();
+      // Hair roots catch torchlight unevenly; keep the silhouette low contrast.
+      ctx.strokeStyle='#695443';ctx.lineWidth=.72;
+      ctx.beginPath();ctx.moveTo(-16,7);ctx.quadraticCurveTo(-20,1,-29,1);
+      ctx.moveTo(-4,2);ctx.quadraticCurveTo(8,3,15,-3);
+      ctx.moveTo(11,-22);ctx.quadraticCurveTo(20,-19,24,-15);
+      ctx.moveTo(17,-44);ctx.quadraticCurveTo(23,-41,29+bend,-43);
+      ctx.moveTo(-3,-34);ctx.quadraticCurveTo(-8,-35,-11,-41);ctx.stroke();
+      ctx.restore();
+    }
   }
   function atmosphere(now){
     const t=reduced.matches?0.76:(Math.max(0,now-entryClock)%8200)/8200;
@@ -512,6 +565,7 @@
     const h=heroHeight(),row=hero.face==='up'?2:hero.face==='down'?0:1;
     const side={left:-.22,right:.22,up:.18,down:-.16}[hero.face];
     nightLight(now,h,side);atmosphere(now);
+    if(room==='street'&&!story.eastSunriseFreed){torchRoots(now,h,side);streetShadows(h);}
     if(actor&&actor.y<=hero.y)drawActor();
     window.WillowmereAppearance.draw(ctx,{...hero,frame:window.WillowmereAppearance.walkFrame(hero,h),row,height:h,fallback,grounded:true});
     if(actor&&actor.y>hero.y)drawActor();
