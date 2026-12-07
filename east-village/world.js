@@ -19,7 +19,7 @@
   let chapter,room,layout,background,floor,targets=[],width=1000,height=667,route=[],destination=null;
   let story={},focus=null,sideFocus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
-  let errands=[],errandIndex=0,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
+  let errands=[],errandIndex=0,lastSearch,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
   let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sunriseClock=-Infinity;
   const point = (x,y) => ({x:width*x/100,y:height*y/100});
   function image(name,retry=false) {
@@ -67,11 +67,12 @@
     const choices=typeof ask==='function'?[['Ask about the girl',ask]]:ask||[];
     line.textContent=text;
     memory.hidden=!art;
-    choiceList.replaceChildren(...choices.map(([label,action],i)=>{
+    choiceList.replaceChildren(...choices.map(([label,action,search],i)=>{
       const button=document.createElement('button');
       button.type='button';
       if(i<2)button.id=i===0?'east-ask':'east-ask-other';
       button.textContent=label;
+      if(search){button.dataset.searchIcon=search;button.setAttribute('aria-label',label);}
       button.onclick=action;
       return button;
     }));
@@ -125,8 +126,12 @@
     sideFocus=lead?.target||null;
     const side=byId('east-side');side.hidden=!lead;
     if(lead&&side.textContent!==lead.text)side.textContent=lead.text;
+    const selected=chapter.selectedSearch();
+    const preferred=(lastSearch!==selected?selected:errands[errandIndex]?.quest)||selected;
+    lastSearch=selected;
     errands=chapter.houseSides(room);
-    errandIndex=Math.min(errandIndex,Math.max(0,errands.length-1));
+    const match=errands.findIndex(e=>e.quest===preferred);
+    errandIndex=match<0?0:match;
     showErrand();
     if(ready){
       syncActor();
@@ -142,6 +147,8 @@
     errandBar.hidden=!clue;
     if(!clue)return;
     track.textContent=clue.text;
+    if(clue.quest==='dog'||clue.quest==='compass')track.dataset.searchIcon=clue.quest;
+    else delete track.dataset.searchIcon;
     track.disabled=!clue.target;
     track.setAttribute('aria-label',clue.text+(clue.target?' Walk toward this place.':''));
     switchQuest.hidden=errands.length<2;
@@ -809,7 +816,9 @@
   });
   switchQuest.addEventListener('click',()=>{
     if(!errands.length)return;
-    errandIndex=(errandIndex+1)%errands.length;showErrand();updateTargets();
+    const next=(errandIndex+1)%errands.length, quest=errands[next].quest;
+    if((quest==='dog'||quest==='compass')&&!chapter.selectSearch(quest))return;
+    errandIndex=next;showErrand();updateTargets();
   });
   interact.addEventListener('click',()=>{if(free()&&near)use(near.id);});
   // Leaving uses the current room, not its painting or projected walk targets.

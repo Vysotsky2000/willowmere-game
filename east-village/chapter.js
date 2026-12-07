@@ -6,7 +6,7 @@
   const homeArt=name=>art('homes/'+name);
   const evidence={
     brina:{name:'The copper fox button',room:'bakery',place:'brina',person:'Brina',lead:'Ask Brina about the girl at the bakery.',
-      line:'She paid for bread here with this fox button.',finding:'Her last stop for bread was Brina’s bakery.'},
+      line:'The girl with the compass paid for bread with this fox button.',finding:'Her last stop for bread was Brina’s bakery.'},
     oren:{name:'The two wrist straps',room:'orenHome',place:'oren',person:'Oren',lead:'Ask Oren in his cottage about the girl.',
       line:'By the second morning, her claws had cut the longer strap.',finding:'Her changing hand outgrew both straps.'},
     edra:{name:'The fallen lantern',room:'street',place:'gate',person:'Edra',lead:'Ask Edra about the girl at the East Gate.',
@@ -243,9 +243,16 @@
     function awaitingClue(id){
       return memory?.asked(save,'alchemist')&&memory.available(save,id)&&!memory.evidenceFound(save,id);
     }
+    function selectedSearch(){return save.story?.eastSearchFocus;}
+    function selectSearch(quest){
+      if(quest!=='dog'&&quest!=='compass')return false;
+      if(selectedSearch()!==quest&&!write(s=>{s.story.eastSearchFocus=quest;}))return false;
+      world.refresh();
+      return true;
+    }
     function askGirl(id){
       reload();
-      if(!active()||!memory?.active(save))return;
+      if(!active()||!memory?.active(save)||!selectSearch('compass'))return;
       if(!memory.asked(save,'alchemist')){
         world.speak('Ask the Alchemist who came to his workshop.','/alchemist-workshop/chase-inspect-alembic.svg');
         return;
@@ -300,7 +307,7 @@
       const wantsHelp=houses&&id==='oren'&&!trail(save).met&&save.story.eastHouses?.dog==='trail';
       const options={alt,speaker:id,reaction:'recoil',recollection:true,trackErrand:wantsHelp?'dog':undefined};
       const repeat=['Tell me again',()=>recollect(witness)];
-      const follow=wantsHelp?[['I’ll follow the pawprints',houses.pawprints]]:[];
+      const follow=wantsHelp?[['I’ll follow the pawprints',()=>{if(selectSearch('dog'))houses.pawprints();}]]:[];
       function lowerVoice(){
         world.speak('You didn’t see her. The creatures changed her. Who else could it have been?',
           picture,[...follow,repeat],'Oren lowers his voice',options);
@@ -350,10 +357,10 @@
     function offer(id){
       const choices=[];
       const favor=houses?.offer(id);
-      if(favor)choices.push(favor);
+      if(favor)choices.push(id==='oren'?[favor[0],()=>{if(selectSearch('dog'))favor[1]();},'dog']:favor);
       const woodChoice=woodwork?.offer(id);
       if(woodChoice)choices.push(woodChoice);
-      if(memory?.active(save)&&id!=='sella')choices.push(['Ask about the girl',()=>askGirl(id)]);
+      if(memory?.active(save)&&id!=='sella')choices.push(['Ask about the girl',()=>askGirl(id),'compass']);
       choices.push(['Ask about the black-haired woman',()=>rumor(id)]);
       return choices;
     }
@@ -471,8 +478,33 @@
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
     root.addEventListener('pagehide',()=>memoryWalk?.flush());
     root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
-    const houseSides=room=>[...(houses?.sides(room)||[]),...(woodwork?.sides(room)||[])];
-    return {houseSides,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
+    function compassSearch(room){
+      if(!memory?.active(save)||memory.descended(save))return null;
+      const item=(target,text)=>({quest:'compass',target,text:'Girl with the compass: '+text});
+      if(memory.hasCure(save)){
+        const path=guidance(room);
+        return item(path.target,path.objective);
+      }
+      if(!memory.asked(save,'alchemist'))return item('exit','Ask the Alchemist about her.');
+      if(memory.readyForCure(save))return item('exit','Bring the three clues to the Alchemist.');
+      const remaining=Object.keys(evidence).filter(id=>!memory.evidenceFound(save,id));
+      const id=remaining.find(id=>evidence[id].room===room&&memory.available(save,id))||
+        remaining.find(id=>memory.available(save,id))||remaining[0];
+      if(!id)return null;
+      const {room:where,place,person}=evidence[id];
+      if(!memory.available(save,id)){
+        const path=guidance(room);
+        return item(path.target,path.objective);
+      }
+      return item(routeTarget(room,where,place),'Ask '+person+' about her.');
+    }
+    const houseSides=room=>{
+      const all=[...(houses?.sides(room)||[]),...(woodwork?.sides(room)||[])];
+      const compass=compassSearch(room);
+      if(compass)all.push(compass);
+      return all;
+    };
+    return {houseSides,selectedSearch,selectSearch,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);

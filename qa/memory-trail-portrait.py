@@ -235,6 +235,8 @@ def east_clues(page, width):
         assert state(page)['story']['girlTrail']['evidence'][id]
         page.locator('#east-hush').tap()
         expect(page.locator('#east-speech')).to_be_hidden()
+        expect(page.locator('#east-track')).to_have_attribute('data-search-icon','compass')
+        expect(page.locator('#east-track')).to_contain_text('Girl with the compass:')
         if room!='street':
             page.locator('#east-leave').tap()
             bell['wait_room'](page,'street')
