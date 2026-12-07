@@ -52,6 +52,7 @@ test('only known unique horses can follow and home horses stay in their stalls',
   assert.deepEqual(q.home, ['ripple']);
   assert.deepEqual(q.following, ['bracken']);
   assert.equal(q.trained, false);
+  assert.deepEqual(objective({...q, following:[]}, 'stable'), ['gate', 'Take the west gate. Look for hoofprints.']);
   assert.deepEqual(objective(q, 'forest'), [null, 'Find the lost horses.']);
   assert.deepEqual(objective(q, 'stable')[0], 'stalls');
 });

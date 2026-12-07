@@ -37,7 +37,7 @@ def check(browser, base, w, h, following):
         trail, go = page.locator('#trail'), page.locator('#go')
         expect(go).to_be_enabled(timeout=45000)
         expect(trail).to_have_attribute('data-scene', 'stable')
-        clue = 'Lead your horses to their stalls.' if following else 'Find the lost horses.'
+        clue = 'Lead your horses to their stalls.' if following else 'Take the west gate. Look for hoofprints.'
         expect(page.locator('#clue')).to_have_text(clue)
         if directory := os.getenv('WM_STABLE_DOOR_SHOTS'):
             page.screenshot(path=Path(directory) / f'stable-door-{w}.png')
