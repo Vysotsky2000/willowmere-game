@@ -161,11 +161,11 @@
         },ctx.quiet ? 0 : 350);
       });
       strike.dataset.ovenStrike = '';
-      // Android can suppress the click immediately after a continuous cloth drag.
-      // Keep that first deliberate tap on the opening, including its release bounds.
+      // A drag can suppress the next native tap. Let that tap's click settle
+      // before replacing the struck button, or it can land on Victory's Continue.
       strike.addEventListener('pointerup', e => {
         if (e.pointerType === 'touch' && e.isPrimary && document.elementFromPoint(e.clientX,e.clientY) === strike) {
-          root.setTimeout(() => { if (strike.isConnected && stage.open) strike.click(); },0);
+          root.setTimeout(() => { if (strike.isConnected && stage.open) strike.click(); },350);
         }
       });
       actions.append(strike);
