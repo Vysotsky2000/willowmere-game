@@ -3799,7 +3799,11 @@
         nearby={id:'westStable'};interact.hidden=false;interact.textContent='Enter West Stable';interact.setAttribute('aria-label','Enter West Stable');return;
       }
       for(const [side,gate] of Object.entries(countryGates)){
-        if(Math.hypot(hero.x-gate.x,hero.y-gate.y)>23)continue;
+        const gateDistance=Math.hypot(hero.x-gate.x,hero.y-gate.y);
+        if(gateDistance>23)continue;
+        // The south road and campsite are close enough for their prompts to overlap.
+        // Keep the campsite readable at the tent and the road usable at the gate.
+        if(side==='south'&&candidate===forestCamp&&best<gateDistance)continue;
         nearby={country:side};interact.hidden=false;
         interact.textContent='Walk to '+gate.name;
         interact.setAttribute('aria-label',interact.textContent);return;
