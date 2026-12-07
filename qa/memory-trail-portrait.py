@@ -273,12 +273,10 @@ def cure_and_descend(page):
     road(page,'eastVillage')
     bell['wait_room'](page,'street')
     trails=bell['go'].__globals__['APPROACH']
-    trails[('street','well')]=list(reversed(GATE))+WELL
+    trails[('street','publicWell')]=list(reversed(GATE))+WELL
     trails[('well','down')]=[(465,511),(515,493),(574,454),(635,429)]
     battles=[]
-    bell['go'](page,'well',battles,'orenHome')
-    bell['wait_room'](page,'orenHome')
-    bell['go'](page,'wellRoom',battles,'well')
+    bell['go'](page,'publicWell',battles,'well')
     bell['wait_room'](page,'well')
     expect(page.locator('#east-objective')).to_contain_text('marked well steps')
     bell['go'](page,'down',battles,'depth')

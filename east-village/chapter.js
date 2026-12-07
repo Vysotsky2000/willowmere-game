@@ -13,12 +13,11 @@
       line:'I watched her carry my lantern down Oren’s well steps.',finding:'The lantern lies at the foot of the well steps.'}
   };
 
-  // The street door named `well` opens into the cottage. The older `well`
-  // checkpoint still means the room containing the shaft and its machinery.
+  // The cottage and public well have separate street entrances. Keep the
+  // existing room keys so previously saved positions still resume.
   function routeTarget(room,destination,place){
     if(room===destination)return place;
-    if(room==='street')return destination==='orenHome'?'well':destination;
-    if(room==='orenHome'&&destination==='well')return 'wellRoom';
+    if(room==='street')return destination==='orenHome'?'well':destination==='well'?'publicWell':destination;
     return 'exit';
   }
 
@@ -79,16 +78,22 @@
       const s=sceneStory();
       const goal=memory?.descended(save)?'You carried the cure below.':
         memory?.hasCure(save)?'Take the cure below and find her before she loses herself.':
-        memory?.active(save)?(s.eastSunriseFreed?'Find the girl from your memory.':'Bring back the dawn. Find the girl.'):
-        s.eastSunriseFreed?'Dawn is back here. The roots still feed below.':'Find where the roots took the dawn.';
+        memory?.active(save)?'Find the girl from your memory.':
+        s.eastSunriseFreed?'The well has water. The roots still feed.':'Bring water back to the village well.';
       function step(target,objective){return {goal,target,objective};}
-      function toward(destination,place,objective,outside,fromCottage){
-        const target=routeTarget(room,destination,place);
-        return step(target,room===destination?objective:target==='wellRoom'?fromCottage:outside);
+      function toward(destination,place,objective,outside){
+        return step(routeTarget(room,destination,place),room===destination?objective:outside);
       }
+      if(s.eastWaterRestored&&!s.eastWellThanksSeen){
+        if(room==='depth')return step('exit','Go back upstairs. See who has water again.');
+        return toward('well','villagers','See the neighbors fill their jugs.','Go to the Well workroom to see the water return.');
+      }
+      if(room==='depth'&&!s.eastSunriseFreed&&s.eastGrateRaised)
+        return s.eastGuardianDefeated?step('sunrise',s.eastSluiceBalanced?'Pull the sluice lever.':'Set the sluice. Send water to the well.'):
+          step('guardian','Clear the roots blocking the sluice.');
       if(memory?.descended(save))return step(null,'Her trail leads deeper than the First Sounding.');
       if(memory?.hasCure(save)){
-        return toward('well','down','Take the cure down the marked well steps.','Carry the cure through Oren’s cottage to the Well steps.','Take the cure into the Well workroom to reach the steps.');
+        return toward('well','down','Take the cure down the marked well steps.','Go to the Well workroom next to Oren’s cottage.');
       }
       if(memory?.active(save)&&memory.asked(save,'alchemist')){
         if(memory.readyForCure(save))return step('exit',room==='street'?
@@ -108,12 +113,9 @@
       if(s.eastSunriseFreed)return room==='depth'
         ?step(null,'Your bronze plate marks the Third Arch below.')
         :step(null,'Lead for later: the Third Arch on your bronze plate.');
-      if(s.eastGuardianDefeated&&room==='depth')return step('sunrise','Free the sunrise caught in the roots.');
-      if(s.eastGrateRaised)return room==='depth'
-        ?step('guardian','Break through the roots that guard the light.')
-        :toward('well','down','Take the well steps. The roots lead down.','Go through Oren’s cottage to the Well steps.','Enter the Well workroom to reach the steps.');
-      if(s.eastBellHeard)return toward('well','weights','Use the counterweights to lift the grate.','Go through Oren’s cottage to reach the counterweights.','Enter the Well workroom to lift the grate.');
-      if(s.eastBakeryLit)return toward('well','bucket','Raise the bucket to trace the root.','Follow the oven root to Oren’s cottage.','Enter the Well workroom to draw up the bucket.');
+      if(s.eastGrateRaised)return toward('well','down','Take the well steps to find the leak.','Go to the Well workroom next to Oren’s cottage.');
+      if(s.eastBellHeard)return toward('well','weights','Use the counterweights to lift the grate.','Go to the Well workroom to lift the grate.');
+      if(s.eastBakeryLit)return toward('well','bucket','Draw up the bucket. See why it comes up dry.','Find the Well workroom next to Oren’s cottage.');
       if(s.eastBrinaHeard)return toward('bakery','oven','Smother the Oven Briar before it drinks the light.','Return to Brina’s bakery and stop the Oven Briar.');
       return toward('bakery','brina','Ask Brina why her flame casts no light.','Start at Brina’s bakery. Its window went dark.');
     }
@@ -126,8 +128,9 @@
         case 'bucket':return s.eastBakeryLit&&!s.eastGrateRaised?'Draw up the bucket':null;
         case 'weights':return s.eastBellHeard&&!s.eastGrateRaised?'Arrange counterweights':null;
         case 'down':return stepsOpen()?(memory?.hasCure(save)&&!memory.descended(save)?'Take the cure down the well steps':'Descend the well'):null;
-        case 'guardian':return s.eastGrateRaised&&!s.eastGuardianDefeated?'Face the bell guardian':null;
-        case 'sunrise':return s.eastGuardianDefeated?(s.eastSunriseFreed?'Read the sounding plate':'Free the trapped sunrise'):null;
+        case 'guardian':return s.eastGrateRaised&&!s.eastGuardianDefeated?'Clear the roots from the sluice':null;
+        case 'sunrise':return s.eastGuardianDefeated?(s.eastSunriseFreed?'Read the sounding plate':s.eastSluiceBalanced?'Pull the sluice lever':'Set the sluice'):null;
+        case 'villagers':return s.eastBakeryLit?(s.eastSunriseFreed?'See the neighbors fill their jugs':'Talk to the neighbors with empty jugs'):null;
         case 'echo':return s.eastSunriseFreed&&s.compassMemoryTaken?'Look into the reflection':null;
         case 'sella':return 'Visit Sella’s workshop';
         case 'woodShelf':return wood?.built(save,'shelf')?'Inspect the rope rack':null;
@@ -185,9 +188,9 @@
           if(!receipt)return;
           if(kind==='oven'){
             if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.','/investigation-art/brina.svg',[['Ask about the girl',()=>askGirl('brina')]]);
-            else world.speak('My light’s back! That root runs to Oren’s well.',homeArt('oven-relit'));
+            else world.speak('My light’s back! That root runs to the village well.',homeArt('oven-relit'));
           }
-          if(kind==='guardian')world.speak('The roots can’t hold it now. Free that piece of sunrise.',art('underwell'));
+          if(kind==='guardian')world.speak('The lever is clear. Set the sluice to send water back to the well.',art('underwell'));
         }
       });
       return true;
@@ -391,7 +394,7 @@
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
-          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward Oren’s well.':'My oven’s gone dark. Look at the roots around its mouth.',homeArt(s.eastBakeryLit?'oven-relit':'cold-oven'),offer('brina'));
+          world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward the village well.':'My oven’s gone dark. Look at the roots around its mouth.',homeArt(s.eastBakeryLit?'oven-relit':'cold-oven'),offer('brina'));
           break;
         case 'oven':
           if(!s.eastBakeryLit)return fight('oven');
@@ -399,11 +402,11 @@
           break;
         case 'oren': {
           const [line,picture]=s.eastGrateRaised
-            ? ['Go through the Well workroom. The gold runs down the steps.',homeArt('gold-steps')]
+            ? ['The public well is next door. Those steps lead to the sluice.',homeArt('gold-steps')]
             : s.eastBellHeard
-              ? ['Hear the bell? The counterweights in my workroom lift the grate.',homeArt('counterweights')]
+              ? ['The well is next door. Use the counterweights to lift its grate.',homeArt('counterweights')]
               : s.eastBakeryLit
-                ? ['I tend the village well. Try the bucket through that door.',homeArt('empty-bucket')]
+                ? ['I look after the village well. It’s next door, and the bucket comes up dry.',homeArt('empty-bucket')]
                 : ['Brina’s oven is burning. Why is her window black?',homeArt('gate-window')];
           world.speak(line,picture,offer('oren'),'Oren, the well keeper');
           break;
@@ -411,19 +414,45 @@
         case 'bucket':
           if(!s.eastBellHeard&&!write(f=>{f.story.eastBellHeard=true;}))return false;
           soundWellBell();
-          world.speak('The bucket comes up empty. A bell rings beneath the grate.',homeArt('empty-bucket'));
+          world.speak('The bucket is empty. The bell rings below the grate. Find where the water went.',homeArt('empty-bucket'));
           break;
         case 'weights':liftGrate();break;
         case 'guardian':return fight('guardian');
         case 'sunrise':
-          if(!s.eastSunriseFreed){
-            if(!write(f=>{
-              if(!f.story.eastGuardianDefeated)return false;
-              f.story.eastSunriseFreed=true;
-              (f.inventory||={}).eastSoundingPlate=true;
-            }))return false;
-            world.speak('Dawn reaches the stone. One root still pulls the light deeper.',art('underwell'));
-          }else world.speak('Three cuts in bronze: “Lower Cistern · Third Arch.”',homeArt('sounding-plate'));
+          if(s.eastSunriseFreed){
+            world.speak('Three cuts in bronze: “Lower Cistern · Third Arch.”',homeArt('sounding-plate'));
+            break;
+          }
+          if(!s.eastSluiceBalanced){
+            function setSluice(first=true){
+              world.speak(first?'48 buckets flow in. 19 leak away. How many still reach the well?':'That is not enough. Take 19 away from 48.',null,
+                [24,29,39].map(amount=>[amount+' buckets',()=>{
+                  if(amount!==29){setSluice(false);return;}
+                  if(!write(f=>{
+                    if(!f.story.eastGuardianDefeated||f.story.eastSunriseFreed)return false;
+                    f.story.eastSluiceBalanced=true;
+                  }))return;
+                  world.refresh();
+                  world.speak('The sluice is set. Pull the lever.',null,[['Pull the sluice lever',()=>action('sunrise')]]);
+                }]),'Set the sluice');
+            }
+            setSluice();
+            break;
+          }
+          if(!write(f=>{
+            if(!f.story.eastGuardianDefeated||!f.story.eastSluiceBalanced||f.story.eastSunriseFreed)return false;
+            f.story.eastWaterRestored=true;
+            // Keep the former chapter-completion flag for existing campaign/cure gates.
+            f.story.eastSunriseFreed=true;
+            (f.inventory||={}).eastSoundingPlate=true;
+          }))return false;
+          world.speak('Water runs back to the well. The roots are still carrying light deeper.',art('underwell'));
+          break;
+        case 'villagers':
+          if(s.eastWaterRestored&&!s.eastWellThanksSeen&&!write(f=>{f.story.eastWellThanksSeen=true;}))return false;
+          world.speak(s.eastSunriseFreed?'Look! We can fill our jugs again.': 'Not a drop. Can you find where the water went?',
+            homeArt(s.eastSunriseFreed?'well-jugs-full':'well-jugs-empty'),null,s.eastSunriseFreed?'Water for the village':'The dry well',
+            {alt:s.eastSunriseFreed?'The two neighbors fill their jugs from a flowing spout.':'Two neighbors hold empty jugs under a dry spout.'});
           break;
         case 'echo':
           world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
@@ -433,7 +462,7 @@
         case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',homeArt('still-bells'),offer('sella'));break;
         case 'nera':if(trail(save).met)meetNera();else shadow();break;
         case 'gate':
-          world.speak(s.eastSunriseFreed?'You brought light back. The rest of the light runs under the gate.':
+          world.speak(s.eastSunriseFreed?'You brought the water back. The roots still take light under the gate.':
             s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':
             'I shut the gate. See Brina’s window? Her oven is still burning.',homeArt(s.eastBakeryLit?'gate-root':'gate-window'),offer('edra'));
           break;

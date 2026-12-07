@@ -64,7 +64,7 @@ test('clues, checkpoints and rewards survive room reloads and spent callbacks',(
   oven.onWin({count:1});
   oven.onLeave();
   assert.equal(h.read().silver,12);
-  assert.match(h.controls.line.text,/Oren’s well/);
+  assert.match(h.controls.line.text,/village well/);
   assert(c.setRoom('well'));
   assert.equal(c.action('weights'),false);
   assert(c.action('bucket'));
@@ -86,6 +86,21 @@ test('clues, checkpoints and rewards survive room reloads and spent callbacks',(
   assert.equal(c.action('guardian'),false);
   assert.equal(h.read().silver,21);
   assert(c.action('sunrise'));
+  h.pick('24 buckets');
+  assert.equal(h.read().story.eastSluiceBalanced,undefined);
+  h.pick('29 buckets');
+  assert.equal(h.read().story.eastSluiceBalanced,true);
+  assert.equal(h.read().story.eastSunriseFreed,undefined);
+  c=h.enter();
+  assert.match(c.objective('depth'),/Pull the sluice lever/);
+  assert(c.action('sunrise'));
+  assert.equal(h.read().story.eastWaterRestored,true);
+  assert.match(c.objective('depth'),/upstairs/);
+  assert(c.setRoom('well'));
+  assert(c.action('villagers'));
+  assert.match(h.controls.line.picture,/well-jugs-full/);
+  assert.equal(h.read().story.eastWellThanksSeen,true);
+  assert(c.setRoom('depth'));
   assert(c.action('sunrise'));
   assert.equal(campaign.describe(h.read()).next,null);
   assert.match(c.objective('depth'),/Third Arch/);
@@ -163,7 +178,7 @@ test('the darkness gives every chapter beat a purpose and the gate is never a pr
   const flags={sluiceWardenDefeated:true};
   const h=hero(flags), c=h.enter();
   c.setRoom('street');
-  assert.match(c.guidance('street').goal,/roots took the dawn/);
+  assert.match(c.guidance('street').goal,/Bring water back/);
   assert.equal(c.guidance('street').target,'bakery');
   const before=h.read();
   assert(c.action('gate'));
@@ -171,23 +186,23 @@ test('the darkness gives every chapter beat a purpose and the gate is never a pr
   assert.deepEqual(h.read(),before);
   for(const [stage,room,target,clue] of [
     [{eastBrinaHeard:true},'well','exit',/Brina’s bakery/],
-    [{eastBakeryLit:true},'street','well',/oven root/],
-    [{eastBakeryLit:true},'well','bucket',/trace the root/],
+    [{eastBakeryLit:true},'street','publicWell',/Well workroom/],
+    [{eastBakeryLit:true},'well','bucket',/comes up dry/],
     [{eastBellHeard:true},'well','weights',/lift the grate/],
-    [{eastGrateRaised:true},'well','down',/roots lead down/],
-    [{eastGrateRaised:true},'depth','guardian',/guard the light/],
-    [{eastGrateRaised:true,eastGuardianDefeated:true},'depth','sunrise',/sunrise/],
-    [{eastGrateRaised:true,eastGuardianDefeated:true},'street','well',/Oren’s cottage/],
+    [{eastGrateRaised:true},'well','down',/find the leak/],
+    [{eastGrateRaised:true},'depth','guardian',/blocking the sluice/],
+    [{eastGrateRaised:true,eastGuardianDefeated:true},'depth','sunrise',/Set the sluice/],
+    [{eastGrateRaised:true,eastGuardianDefeated:true},'street','publicWell',/Oren’s cottage/],
     [{eastSunriseFreed:true},'street',null,/Third Arch/]
   ]){
     const g=hero({...flags,...stage}).enter().guidance(room);
     assert.equal(g.target,target);
     assert.match(g.objective,clue);
-    assert.match(g.goal,stage.eastSunriseFreed?/Dawn is back/:/roots took the dawn/);
+    assert.match(g.goal,stage.eastSunriseFreed?/well has water/:/Bring water back/);
   }
   const done=hero({...flags,eastSunriseFreed:true});
   assert(done.enter().action('gate'));
-  assert.match(done.controls.line.text,/The rest of the light runs under the gate/);
+  assert.match(done.controls.line.text,/water back.*still take light under the gate/);
 });
 
 
@@ -390,15 +405,15 @@ test('legacy well checkpoints retain the shaft, while domestic favors point back
   let c=h.enter();
   assert.deepEqual({...c.location()},{room:'well',x:512,y:448});
   for(const [room,chapterTarget,dogTarget,carpentryTarget,rumorTarget] of [
-    ['street','well','well','well','well'],
-    ['orenHome','wellRoom','dogBed','oren','oren'],
+    ['street','publicWell','well','well','well'],
+    ['orenHome','exit','dogBed','oren','oren'],
     ['well','bucket','exit','exit','exit']
   ]){
     assert.equal(c.guidance(room).target,chapterTarget);
     assert.deepEqual(Array.from(c.houseSides(room),clue=>clue.target),[dogTarget,carpentryTarget]);
     assert.equal(c.side(room).target,rumorTarget);
   }
-  assert.match(c.guidance('orenHome').objective,/Well workroom.*bucket/);
+  assert.match(c.guidance('orenHome').objective,/Well workroom.*next to/);
   assert(c.setRoom('orenHome'));assert(c.remember('orenHome',234,401));
   c=h.enter();
   assert.deepEqual({...c.location()},{room:'orenHome',x:234,y:401});

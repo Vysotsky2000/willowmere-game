@@ -20,7 +20,7 @@
   let story={},focus=null,sideFocus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
   let errands=[],errandIndex=0,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
-  let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sunriseClock=-Infinity;
+  let resumePath=null,bucketClock=-Infinity,grateClock=-Infinity,sluiceClock=-Infinity;
   const point = (x,y) => ({x:width*x/100,y:height*y/100});
   function image(name,retry=false) {
     if(!images.has(name)||retry) {
@@ -117,7 +117,7 @@
     if(!chapter)return;
     const latest=chapter.sceneStory();
     if(ready&&room==='well'&&latest.eastGrateRaised&&!story.eastGrateRaised)grateClock=performance.now();
-    if(ready&&room==='depth'&&latest.eastSunriseFreed&&!story.eastSunriseFreed)sunriseClock=performance.now();
+    if(ready&&room==='depth'&&latest.eastWaterRestored&&!story.eastWaterRestored)sluiceClock=performance.now();
     story={...latest};
     const clue=chapter.guidance(room);
     focus=clue.target;
@@ -207,7 +207,7 @@
     if(id==='well'){image('dry-bucket');image('well-grate');}
     byId('east-name').textContent=layout.title;
     byId('east-leave').textContent=id==='street'?'Return to the bridge':id==='depth'?'Climb to the well workroom':
-      id==='well'?'Return to Oren’s cottage':'Step outside';
+      'Step outside';
     byId('east-retry').hidden=true;interact.hidden=true;places.replaceChildren();buttons.clear();
     scene.dataset.room=id;delete scene.dataset.hero;
     refresh();
@@ -288,8 +288,8 @@
   function label(id){
     if(id==='towpath')return 'Walk to Millstream Towpath';
     if(id==='exit')return exits[room];
-    if(id==='wellRoom'&&room==='orenHome')return 'Enter the well workroom';
-    if(room==='street'&&(id==='bakery'||id==='well'))return names[id];
+    if(id==='wellRoom'&&room==='orenHome')return 'Step outside to the well';
+    if(room==='street'&&['bakery','well','publicWell'].includes(id))return names[id];
     return chapter.label(id);
   }
   function setupPlaces(){
@@ -308,6 +308,7 @@
       if(t.id==='exit')caption=exits[room];
       if(t.id==='bucket'&&!story.eastBellHeard)caption='Well bucket';
       if(t.id==='sunrise'&&story.eastSunriseFreed)caption='Sounding plate';
+      if(t.id==='villagers'&&story.eastSunriseFreed)caption='Neighbors · Water is back';
       if(t.id==='down'&&t.id===focus&&t.label==='Take the cure down the well steps')caption='Marked well steps';
       if(t.id==='nera'&&story.eastNera?.met)caption='Nera';
       b.firstChild.textContent=caption;
@@ -328,7 +329,7 @@
     if(!chapter.active()){location.replace('/village-2d/');return;}
     if(room==='street'){persist();chapter.setRoom('street');location.assign('/village-2d/');}
     else if(room==='depth')moveToRoom('well','down');
-    else if(room==='well')moveToRoom('orenHome','wellRoom');
+    else if(room==='well')moveToRoom('street','publicWell');
     else moveToRoom('street',room==='orenHome'?'well':room);
   }
   function use(id){
@@ -337,7 +338,8 @@
     if(id==='towpath'){location.assign('/country/?gate=east&from=east');return;}
     if(id==='exit'){leave();return;}
     if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id==='well'?'orenHome':id);return;}
-    if(room==='orenHome'&&id==='wellRoom'){moveToRoom('well');return;}
+    if(room==='street'&&id==='publicWell'){moveToRoom('well');return;}
+    if(room==='orenHome'&&id==='wellRoom'){moveToRoom('street','publicWell');return;}
     if(id==='down'){moveToRoom('depth');return;}
     if(actor&&(id==='brina'||id==='oren'))actor.goal=point(layout.npc.toX,layout.npc.toY);
     if(id==='bucket')bucketClock=performance.now();
@@ -448,7 +450,7 @@
       // Hidden places still remain discoverable by approaching their true door.
       const neraClose=t.id!=='nera'||(d<155&&(speech.hidden||speaker!==actor));
       const inFrame=p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
-      const bakeryEdge=room==='street'&&t.id==='bakery'&&t.id===focus&&!inFrame;
+      const bakeryEdge=room==='street'&&['bakery','publicWell'].includes(t.id)&&t.id===focus&&!inFrame;
       const edge=bakeryEdge?(p.x<17?'left':p.x>sw-17?'right':p.y<=24?'up':'down'):'';
       if(edge){if(b.dataset.edge!==edge)b.dataset.edge=edge;}
       else if(b.hasAttribute('data-edge'))b.removeAttribute('data-edge');
@@ -458,7 +460,7 @@
       if(pin)b.toggleAttribute('data-distant',distant);
       if(canShow){
         const half=b.offsetWidth/2;
-        const laneDoor=room==='street'&&(t.id==='well'||t.id==='towpath');
+        const laneDoor=room==='street'&&['well','publicWell','towpath'].includes(t.id);
         const overFace=!bakeryEdge&&!laneDoor&&!fixtures.has(t.id)&&Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
         const center=Math.round(clamp(p.x,half+(bakeryEdge?8:2),sw-half-(bakeryEdge?8:2)));
         const left=center+'px',top=Math.round(bakeryEdge?clamp(p.y,52,sh-8):overFace?Math.max(28,head-5):p.y)+'px';
@@ -480,7 +482,11 @@
         const lift=Math.max(0,path.offsetTop-well.offsetTop+well.offsetHeight+8)+'px';
         if(path.style.getPropertyValue('--pin-lift')!==lift)path.style.setProperty('--pin-lift',lift);
       }
-      // A low pawprint label shares the well doorstep. Keep both controls
+      const publicWell=buttons.get('publicWell');
+      const doors=!well.hidden&&!publicWell.hidden&&Math.abs(well.offsetLeft-publicWell.offsetLeft)<(well.offsetWidth+publicWell.offsetWidth)/2+6;
+      publicWell.toggleAttribute('data-paired',doors&&!publicWell.hasAttribute('data-edge'));
+      if(doors)publicWell.style.setProperty('--pin-lift',Math.max(0,publicWell.offsetTop-well.offsetTop+well.offsetHeight+12)+'px');
+      // A low pawprint label shares the cottage doorstep. Keep both controls
       // reachable instead of moving the actual interaction or paving.
       for(const id of ['pipTracks','pipWheel','pipPlank']){
         const task=buttons.get(id);
@@ -544,26 +550,24 @@
     }
     if(raised>.56){drawGrate();drawBucket();}else{drawBucket();drawGrate();}
   }
-  function freeSunrise(now){
-    const start=point(...layout.lamp),shaft=point(5.1,3.8);
-    const progress=reduced.matches?1:clamp((now-sunriseClock)/2400,0,1);
-    const bend=point(55,8);
-    const u=1-progress;
-    const front={x:u*u*start.x+2*u*progress*bend.x+progress*progress*shaft.x,
-      y:u*u*start.y+2*u*progress*bend.y+progress*progress*shaft.y};
-    // Daylight crosses the vault towards the ladder and stays caught on the
-    // damp stone by the shaft. Its reflection remains legible on a still frame.
-    ctx.save();ctx.globalCompositeOperation='screen';
-    const sun=ctx.createLinearGradient(shaft.x,shaft.y,start.x,start.y);
-    sun.addColorStop(0,'rgba(255,215,132,.72)');sun.addColorStop(.4,'rgba(240,175,74,.38)');sun.addColorStop(1,'rgba(233,143,45,.11)');
-    ctx.globalAlpha=.35+progress*.5;ctx.fillStyle=sun;ctx.beginPath();
-    const mid={x:start.x+(bend.x-start.x)*progress,y:start.y+(bend.y-start.y)*progress};
-    ctx.moveTo(start.x,start.y);ctx.quadraticCurveTo(mid.x,mid.y,front.x,front.y);
-    ctx.lineTo(front.x,front.y+11*progress);ctx.quadraticCurveTo(mid.x,mid.y+8*progress,start.x,start.y+1);ctx.fill();
-    ctx.restore();glow(front.x,front.y,progress===1?98:47,'255,199,92',.68);
-    if(progress<1){
-      glow(start.x,start.y,115*(1-progress)+22,'255,202,105',.76*(1-progress));
-    }
+  // A local watercourse, not a light source. Paint it before actors. The
+  // separate gold pulse below still marks the deeper roots.
+  function sluiceRun(now){
+    const from=point(86,39),joined=story.eastSunriseFreed;
+    const turn=joined?point(63,57):point(79,50);
+    const end=joined?point(36,71):point(81,58);
+    const fill=reduced.matches||!joined?1:clamp((now-sluiceClock)/950,0,1);
+    const tail={x:from.x+(end.x-from.x)*fill,y:from.y+(end.y-from.y)*fill};
+    const bend={x:from.x+(turn.x-from.x)*fill,y:from.y+(turn.y-from.y)*fill};
+    const stream=()=>{
+      ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.quadraticCurveTo(bend.x,bend.y,tail.x,tail.y);
+    };
+    ctx.save();ctx.lineCap='round';
+    stream();ctx.lineWidth=7;ctx.strokeStyle='rgba(16,25,30,.74)';ctx.stroke();
+    stream();ctx.lineWidth=3.5;ctx.strokeStyle='rgba(86,150,159,.62)';ctx.stroke();
+    stream();ctx.lineWidth=1.6;ctx.strokeStyle='rgba(187,218,206,.67)';
+    if(!reduced.matches){ctx.setLineDash([5,12,2,8]);ctx.lineDashOffset=-now*.044;}
+    ctx.stroke();ctx.restore();
   }
   // Mask only the painted world, never the controls or world labels. Draw at
   // viewport size, then recover the existing painted colors around real lights.
@@ -573,7 +577,7 @@
     c.globalCompositeOperation='source-over';c.clearRect(0,0,shade.width,shade.height);
     c.setTransform(s,0,0,s,-camera.left*s,-camera.top*s);
     const depth=room==='depth', street=room==='street';
-    const blackLane=street&&!story.eastSunriseFreed;
+    const blackLane=street;
     const opacity=street?(blackLane?.86:.73):room==='bakery'&&story.eastBakeryLit?.54:depth?.68:.65;
     c.fillStyle=(blackLane?'rgba(6,11,21,':'rgba(8,15,25,')+opacity+')';c.fillRect(0,0,width,height);
     c.globalCompositeOperation='destination-out';
@@ -602,14 +606,13 @@
       anchored(layout.bakeryLantern,blackLane?92:108,blackLane?107:115,blackLane?.79:.58);
       anchored(layout.wellLight,blackLane?85:99,blackLane?101:110,blackLane?.72:.53);
       if(story.eastBakeryLit)anchored(layout.lamp,122,107,.75);
-      if(story.eastSunriseFreed)anchored(layout.gateSill,105,58,.56);
     }else if(room==='bakery'){
       const lit=story.eastBakeryLit;
       anchored(layout.lamp,lit?199:36,lit?163:43,lit?.91:.50);
     }else if(room==='well'&&story.eastGrateRaised){
       anchored(layout.lip,101,77,.61);
     }else if(depth){
-      anchored(story.eastSunriseFreed?[5.1,3.8]:layout.lamp,126,105,.65);
+      anchored(layout.lamp,126,105,.65);
     }
     ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(shade,0,0);ctx.restore();
     glow(tx,ty,radius*.66,'232,151,73',street?.19:.14);
@@ -675,14 +678,9 @@
         }
         glow(at.x,at.y,44,'246,174,75',.48*(1-dim));
       }else glow(at.x,at.y,81,'255,166,63',.70);
-      if(story.eastSunriseFreed){
-        const p=point(...layout.gateSill);
-        glow(p.x,p.y,77,'214,161,91',.22);
-      }else{
-        // A tiny stolen-light seam appears under the portcullis when nearby.
-        const p=point(...layout.gateSill);
-        if(dist(hero,p)<190)glow(p.x,p.y,24,'216,119,53',reduced.matches?.22:.18+.07*Math.sin(now*.003));
-      }
+      // The well cannot lift the dark over the village.
+      const gate=point(...layout.gateSill);
+      if(dist(hero,gate)<190)glow(gate.x,gate.y,24,'216,119,53',reduced.matches?.22:.18+.07*Math.sin(now*.003));
       if(story.eastGrateRaised&&layout.wellLight){
         const p=point(...layout.wellLight);glow(p.x,p.y,51,'221,183,103',.4);
       }
@@ -704,8 +702,8 @@
     }else if(room==='depth'){
       const at=point(...layout.lamp);
       glow(at.x,at.y,story.eastSunriseFreed?57:55,'255,172,54',story.eastSunriseFreed?.43:.51);
-      if(story.eastSunriseFreed)freeSunrise(now);
-      pulse(reduced.matches?.56:t);
+      sluiceRun(now);
+      pulse(reduced.matches?.74:t);
     }
   }
   function drawActor(){
@@ -778,7 +776,7 @@
     }else{
       nightLight(now,h,side);atmosphere(now);
     }
-    if(room==='street'&&!story.eastSunriseFreed){torchRoots(now,h,side);streetShadows(h);}
+    if(room==='street'){torchRoots(now,h,side);streetShadows(h);}
     figures.sort((a,b)=>a.y-b.y);
     for(const figure of figures){
       if(figure===actor)drawActor();

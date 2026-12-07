@@ -14,7 +14,7 @@
     {id:'alchemistWorkshop',name:'Alchemist’s Workshop',complete:'alchemistWorkshopComplete',lead:'Find the root the Alchemist saw at his Workshop.',outcome:'The Alchemist traced a root from his dark lamp to Garrick’s wall.',gate:'Restore Ilya’s name at the Bellkeeper’s Cottage first.'},
     {id:'gardenRoots',name:'Garrick’s Cottage',complete:'gardenRootsComplete',lead:'Follow the root under Garrick’s Cottage to find where the light goes.',outcome:'Stolen light ran along a root toward the Old Mill’s waterwheel.',gate:'Recover the Garden Survey Sketch from the Alchemist’s Workshop.'},
     {id:'mill',name:'Old Mill',complete:'sluiceWardenDefeated',lead:'Go beneath the Old Mill to free the stolen light.',outcome:'The mill roots held the garden’s light. You opened the watergate. Water tore the roots loose. Garrick’s lamp burns again.',gate:'Take the Old Mill rubbing from the copper ring beneath Garrick’s Cottage.'},
-    {id:'eastVillage',name:'East Village',complete:'eastSunriseFreed',lead:'The roots are carrying daylight into East Village.',outcome:'One piece of sunrise is free. The sounding plate marks the Third Arch beneath the Lower Cistern.',gate:'Open the watergate beneath the Old Mill.'}
+    {id:'eastVillage',name:'East Village',complete:'eastSunriseFreed',lead:'The roots are carrying daylight into East Village.',outcome:'The well has water again. The sounding plate marks the Third Arch beneath the Lower Cistern.',gate:'Open the watergate beneath the Old Mill.'}
   ].map(Object.freeze));
   const savedAccess={
     healer:['healerDoorOpen','healerRescued'],
@@ -100,10 +100,10 @@
   function eastObjective(save,room){
     const s=save?.story||{};
     if(s.eastSunriseFreed)return 'Chapter complete · Your sounding plate marks the Third Arch of the Lower Cistern.';
-    if(s.eastGuardianDefeated)return 'Free the sunrise caught in the roots.';
-    if(s.eastGrateRaised)return room==='depth'?'Follow the roots to the bell guardian.':'Take the Well steps in Oren’s cottage to follow the roots.';
+    if(s.eastGuardianDefeated)return s.eastSluiceBalanced?'Pull the sluice lever to restore the well.':'Set the sluice so water runs back to the well.';
+    if(s.eastGrateRaised)return room==='depth'?'Clear the bell roots blocking the sluice.':'Take the steps in the Well workroom to find the leak.';
     if(s.eastBellHeard)return 'Use the counterweights in the Well workroom to raise the grate.';
-    if(s.eastBakeryLit)return room==='well'?'Draw up Oren’s bucket. Listen below.':'Follow the oven root to the Well workroom inside Oren’s cottage.';
+    if(s.eastBakeryLit)return room==='well'?'Draw up Oren’s bucket. Listen below.':'Enter the public Well workroom next to Oren’s cottage.';
     if(s.eastBrinaHeard)return 'Smother the Oven Briar to save Brina’s light.';
     if(room==='bakery')return 'Talk to Brina beside the oven.';
     if(room||s.eastVisited)return 'Find Brina’s bakery. Its window has gone dark.';
