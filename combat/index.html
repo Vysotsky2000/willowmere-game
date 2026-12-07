@@ -819,7 +819,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" data-defer-pack-preview defer></script>
-<script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=math-first1"></script>
+<script src="/memory-trail.js?v=memory-pacing1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=ratwatch1"></script><script src="/village-2d/encounter-pacing.js?v=starter-rat1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
 <script src="/assets/hearty-meal.js?v=1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=venom-treatment1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=venom-treatment1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
@@ -1258,6 +1258,12 @@ if(window.WillowmereSixWin?.gameMode(location.search)){
    }
  }
 }
+if(id==='rat'&&source==='roam'&&M.battle.sixWinId&&!(packSize>1)&&
+ window.WillowmereEncounterPacing.starterRat(M.s)){
+ M.battle.starterRat=true;
+ enemy={...enemy,name:'Rat',hp:1};
+ M.battle.enemy=enemy;M.battle.hp=enemy.hp;
+}
 if(source==='roam'&&M.battle.sixWinId){
  const state=window.WillowmereSixWin.status(M.s),hunt=window.WillowmereHunt.offer(M.s,state);
  if(hunt){
@@ -1397,6 +1403,7 @@ function placeValueQuestion(subtract){
 M.creatureQuestion=function(id){
  var a,b,answer;
  const fight=M.battle?.id===id?M.battle:null;
+ if(fight?.starterRat)return {question:'6 × 3 = ?',answer:18,kind:'Multiplication',fact:[6,3]};
  if(fight?.hunt?.guided){
   if(fight.hunt.id==='carry')return placeValueQuestion(false);
   if(fight.hunt.id==='sixes'){
