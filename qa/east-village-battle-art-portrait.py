@@ -59,7 +59,7 @@ def check_art(page, stage, kind):
     viewport(page, stage.locator('.east-withdraw'))
 
 
-def battle(page, name, records, *, detailed=False):
+def battle(page, name, records, *, detailed=False, stop_at_chase=False):
     """Solve only from visible prompts. The chapter route also uses this helper."""
     stage = page.locator('#east-combat')
     expect(stage).to_have_attribute('data-kind', name)
@@ -202,7 +202,12 @@ def battle(page, name, records, *, detailed=False):
             expect(stage.locator('[data-foe=stalker] small')).to_contain_text(re.compile(r'Knocked back|Fleeing the lane'))
             expect(stage.locator('[data-foe=briar] small')).to_contain_text('soaked', ignore_case=True)
             capture('collision')
-            tap(stage.get_by_role('button',name=re.compile('Cross')))
+            if stage.get_attribute('data-stalker-escapes') == 'true':
+                if stop_at_chase:
+                    return
+                tap(stage.get_by_role('button',name='Let it go',exact=True))
+            else:
+                tap(stage.get_by_role('button',name=re.compile('Cross')))
         elif phase == 'knots':
             loose = stage.locator('.cistern-binding[data-loose=true]').count()
             capture('knots')
@@ -322,6 +327,67 @@ def scenario(browser, base, width, height, kind):
         print(f'PASS {width}×{height} {kind}, +{expected} silver, {history[0]}',flush=True)
 
 
+def chase_scenario(browser, base, width, height, decision):
+    with browser.new_context(viewport=dict(width=width,height=height),is_mobile=True,has_touch=True,
+                             user_agent=walk['AGENT'],reduced_motion='reduce') as ctx:
+        page=ctx.new_page()
+        crashes=[]
+        page.on('pageerror',lambda e:crashes.append(str(e)))
+        seed=walk['old_save']()
+        seed.update(silver=11, eastVillagePosition=dict(room='street',x=546,y=462))
+        seed['story'].update(eastVisited=True,eastStreetWins=0,compassMemoryTaken=True)
+        walk['seed'](page,seed)
+        page.goto(base+'/east-village/',wait_until='domcontentloaded')
+        walk['wait_room'](page,'street')
+        stage=page.locator('#east-combat')
+        def tap(name):
+            action=stage.get_by_role('button',name=name,exact=True)
+            viewport(page,action)
+            action.tap()
+        open_encounter(page,'street')
+        battle(page,'street',[],stop_at_chase=True)
+        screenshot(page,'lane-chase-choice')
+        assert state(page)['silver']==11
+        if decision=='leave':
+            tap('Let it go')
+        else:
+            tap('Chase the Stalker')
+            panel=stage.locator('.regular-shield')
+            expect(stage).to_have_attribute('data-trap-beat','intercept')
+            viewport(page,stage.locator('.east-fight-controls'))
+            viewport(page,stage.get_by_role('button',name='Let it go'))
+            screenshot(page,'lane-chase-intercept')
+            question=panel.locator('.legacy-shield-frame p').inner_text()
+            a,b=map(int,re.findall(r'\d+',question))
+            assert 10<=a<=99 and 1<=b<=a%10, question
+            correct=a-b
+            attempts=3 if decision=='miss' else 1
+            for i in range(attempts):
+                panel.locator(f'[data-shield-value]:not([data-shield-value="{correct}"])').first.tap()
+                if decision=='miss' and i==2:
+                    tap('Return to the lane')
+                else:
+                    tap('Steady yourself')
+                    expect(panel.locator('.legacy-shield-frame p')).to_have_text(question)
+            if decision=='catch':
+                panel.locator(f'[data-shield-value="{correct}"]').tap()
+                expect(stage).to_have_attribute('data-trap-beat','caught')
+                assert state(page)['silver']==11
+                tap('Cross the open lane')
+        win=2 if decision=='catch' else 1
+        expect(stage.locator('.east-payout')).to_have_text(f'+{2*win} silver')
+        completed=state(page)
+        assert completed['silver']==11+2*win
+        assert completed['story']['eastStreetWins']==1
+        assert completed['sixWinStreak']['victories']==win, completed['sixWinStreak']
+        # Reload before closing the reward screen, the payout must not replay.
+        page.reload()
+        walk['wait_room'](page,'street')
+        assert all(state(page).get(k)==completed.get(k) for k in ('silver','sixWinStreak','xp','inventory'))
+        assert not crashes,crashes
+        print(f'PASS {width}×{height} Stalker {decision}, +{2*win} silver, {win} streak credit',flush=True)
+
+
 if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),partial(walk['Quiet'],directory=str(ROOT))) as host,sync_playwright() as pw:
         Thread(target=host.serve_forever,daemon=True).start()
@@ -330,6 +396,9 @@ if __name__=='__main__':
         for width,height in ((393,852),(320,680)):
             if os.getenv('WM_WIDTH') and int(os.environ['WM_WIDTH'])!=width:
                 continue
-            for kind in ('oven','street','guardian'):
-                scenario(browser,base,width,height,kind)
+            if not os.getenv('WM_CHASE_ONLY'):
+                for kind in ('oven','street','guardian'):
+                    scenario(browser,base,width,height,kind)
+            for decision in ('leave','catch','miss'):
+                chase_scenario(browser,base,width,height,decision)
         browser.close()

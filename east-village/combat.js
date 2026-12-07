@@ -28,13 +28,13 @@
     const encounters = {oven:root.WillowmereOvenTrap, street:root.WillowmereLaneTrap, guardian:root.WillowmereCisternTrap};
     if (active || !encounters[kind]) return false;
     const actors = kind==='street' ? ['briar','stalker'] : [kind==='oven' ? 'briar' : 'guardian'];
-    // Keep the chapter's alternating one-/two-foe street payments and badge credit.
-    const rewardCount = kind==='street' && streetIndex%2===1 ? 2 : 1;
+    // Every other lane encounter scatters the pair instead of knocking both out.
+    const lanePair = kind==='street' && streetIndex%2===1 ? 2 : 1;
     const shield = gear.itemById(gear.wornId(save,'shield'));
     const bow = gear.itemById(gear.wornId(save,'weapon'))?.attackMode === 'ranged';
     const quiet = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const force = Math.min(3, 1 + gear.weaponDamage(save));
-    let footing = 3, won = false, beat = 0, cards = [];
+    let footing = 3, won = false, beat = 0, cards = [], onRetreat = null;
     const stage = document.createElement('dialog');
     stage.id = 'east-combat'; stage.className = 'east-combat'; stage.dataset.kind = kind;
     stage.setAttribute('aria-labelledby','east-foe-title');
@@ -104,8 +104,16 @@
       active = null; host.battleDone = true; stage.remove();
       onLeave?.({won});
     },{once:true});
-    stage.addEventListener('cancel',e=>{ e.preventDefault(); finish(); });
-    el('.east-withdraw').onclick = finish;
+    function retreat() {
+      if (onRetreat && !won) onRetreat();
+      else finish();
+    }
+    function allowRetreat(action) {
+      onRetreat = action;
+      el('.east-withdraw').hidden = !!action;
+    }
+    stage.addEventListener('cancel',e=>{ e.preventDefault(); retreat(); });
+    el('.east-withdraw').onclick = retreat;
 
     function buildField() {
       field.dataset.size = actors.length;
@@ -211,7 +219,7 @@
       }
       return meter.value;
     }
-    function miss(message,retry) {
+    function miss(message,retry,onExhausted) {
       beat++;
       footing--;
       syncFooting();
@@ -219,24 +227,27 @@
       paintHero();
       tell.textContent = message;
       clearActions();
-      const recover = button(footing?'Steady yourself':'Try again',footing?retry:restart);
-      if (!footing) title.textContent = 'You lose your footing';
+      const recover = button(footing?'Steady yourself':onExhausted?'Return to the lane':'Try again',footing?retry:onExhausted||restart);
+      if (!footing && !onExhausted) title.textContent = 'You lose your footing';
       actions.append(recover);
+      return footing;
     }
-    function win() {
+    function win(streetResult) {
       if (won || !stage.open) return;
       beat++;
       clearActions();
+      const rewardCount = kind==='street' && streetResult!=='escaped' ? 2 : 1;
       const receipt = onWin({kind,count:rewardCount});
       if (!receipt) {
         tell.textContent = 'The win could not be saved.';
-        actions.append(button('Save this win',win));
+        actions.append(button('Save this win',()=>win(streetResult)));
         return;
       }
       won = true;
       title.textContent = kind==='guardian' ? 'The bell breaks the roots' : kind==='oven' ? 'The oven burns bright' : 'The street clears';
       tell.textContent = kind==='guardian' ? 'Gold light runs through the cistern.' :
-        kind==='oven' ? 'Warm light spills back over the bread.' : rewardCount===1 ? 'The Briar falls. The Stalker flees down the drain.' : 'Both roots fall back from the steaming stones.';
+        kind==='oven' ? 'Warm light spills back over the bread.' : streetResult==='escaped' ? 'The Stalker is gone. The lane is clear.' :
+        streetResult==='caught' ? 'You catch the Stalker before it reaches the drain.' : 'Both roots fall back from the steaming stones.';
       const reward = document.createElement('p');
       reward.className = 'east-payout';
       reward.textContent = '+'+receipt.silver+' silver';
@@ -248,6 +259,7 @@
     function restart() {
       title.textContent = fightName;
       footing = 3;
+      allowRetreat(null);
       syncFooting();
       props.replaceChildren();
       for (const [type,{node,meter}] of slots) {
@@ -256,7 +268,7 @@
         delete node.dataset.hit;
         meter.value = foes[type].hp;
       }
-      encounters[kind].start({stage,field,props,actions,tell,shield,bow,force,quiet,rewardCount,
+      encounters[kind].start({stage,field,props,actions,tell,shield,bow,force,quiet,lanePair,allowRetreat,
         button,product,defenseQuestion,choices,defense,options,scene,wound,miss,win,ringBell});
     }
     buildField();

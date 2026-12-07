@@ -32,7 +32,7 @@
 #east-combat[data-kind=street] .east-fight-field .east-foe-label { position:relative; z-index:6; }
 #east-combat[data-kind=street] .east-foe-label b { font-size:clamp(11.5px,3.55vw,16px); }
 #east-combat[data-kind=street] .east-foe-label small { color:#f1ddba; opacity:1; }
-#east-combat[data-trap-beat=flood] .lane-wave { animation:lane-surge 1.9s ease-out infinite; }
+#east-combat:is([data-trap-beat=flood],[data-trap-beat=intercept]) .lane-wave { animation:lane-surge 1.9s ease-out infinite; }
 #east-combat[data-trap-beat=swept] .lane-wave { top:40%; border-color:#cfe0d9; }
 #east-combat:is([data-trap-beat=coals],[data-trap-beat=collision]) .lane-wave { opacity:.2; top:-11%; }
 #east-combat:is([data-trap-beat=coals],[data-trap-beat=closed]) .lane-coals { opacity:1; animation:lane-cinders 1.2s ease-out infinite alternate; }
