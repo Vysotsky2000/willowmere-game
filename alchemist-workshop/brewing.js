@@ -144,9 +144,13 @@
       for (const n of b.choices) button(page.querySelector('.brew-amounts'),n+' mL',async()=>{
         if (pouring || !active()) return;
         if (n !== b.answer){
-          bench.dataset.stage = 'miss';
+          const high = n>b.answer;
+          bench.dataset.stage = high?'over':'under';
+          if(!b.divided)page.querySelector('.second strong').textContent = n+' mL';
           bench.getAnimations({subtree:true}).forEach(anim=>{anim.currentTime=0;});
-          feedback.textContent = n>b.answer?'It foams over. Try a smaller pour.':'Below the mark. Try a larger pour.';
+          feedback.textContent = b.divided
+            ? high?'Too much in each vial. Try a smaller share.':'Too little in each vial. Try a larger share.'
+            : high?'It foams over. Try a smaller pour.':'Below the mark. Try a larger pour.';
           return;
         }
         pouring = true;
