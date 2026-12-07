@@ -10,3 +10,20 @@
 .house-packing button:disabled{opacity:.55;cursor:default}
 .east-rootwood-payout{margin:2px 0;color:#ead6aa;font:600 .85rem/1.2 system-ui,sans-serif}
 #east-track:disabled{opacity:1;cursor:default}
+/* Oren’s work plans use a large, annotated workbench card for the math.
+   Other speech and the finished-furniture paintings keep their sizing. */
+#east-view #east-speech:has(.rootwood-plan):not([hidden]){
+  width:min(309px,calc(100% - 14px));padding:10px 9px 9px;
+  background:linear-gradient(140deg,#f6e8c8,#dcc79b);
+}
+.rootwood-plan svg{
+  display:block;width:100%;margin-top:7px;border-radius:8px;
+  background:repeating-linear-gradient(0deg,#c59f621c 0 1px,transparent 1px 5px),radial-gradient(ellipse at 30% 30%,#58463a,#2e2621);
+  border:1px solid #81674a;box-shadow:inset 0 0 13px #211d19;
+  font:700 13px/1 system-ui,sans-serif;fill:#fff0d3;
+}
+.rootwood-plan .plan-note{fill:#ead2ae;font-size:11px;font-weight:600}
+.rootwood-plan .plan-line{stroke:#d9b685;stroke-width:1.35;fill:none}
+.rootwood-plan .plan-inset{fill:#352a24;stroke:#9b7856}
+.rootwood-plan .house-stones button{border-radius:8px;background:linear-gradient(#604c37,#3d3228);border:1px solid #9a764b;font-size:17px}
+.rootwood-plan .house-stones button:active,.rootwood-plan .house-stones button:focus-visible{outline:2px solid #76511d;outline-offset:1px;background:#574025}
