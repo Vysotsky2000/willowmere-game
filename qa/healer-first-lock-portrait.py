@@ -24,7 +24,7 @@ def exercise(browser, base, size, legacy=False):
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script("if(location.pathname==='/village-2d/') Math.random=()=>0.25;")
         if legacy:
-            state = {'started': True, 'hp': 4, 'level': 1, 'winCount': 1, 'roamWins': 1,
+            state = {'started': True, 'hp': 4, 'level': 1, 'winCount': 1, 'roamWins': 1, 'xp': 25, 'gold': 22,
                      'story': {'firstBattleLootClaimed':True,'lockpicksFound':True},
                      'inventory': {'lockpickTools':True,'healerCottageMap':True},
                      'villagePosition': {'x': 438, 'y': 563, 'face': 'up'}}
