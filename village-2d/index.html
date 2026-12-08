@@ -2707,6 +2707,10 @@
       if(trail)return '<details class="story-memory"><summary>The girl in the memory</summary><p>'+escapeText(trail)+'</p>'+replay+'</details>';
       return guide.sisterLead?'<details class="story-memory"><summary>Optional memory</summary><p>'+guide.sisterLead+'</p></details>':'';
     }
+    function clapperRoadStage(state){
+      const stage=window.WillowmereThirdStep?.stage(state);
+      return stage==='looking'||stage==='found'?stage:null;
+    }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
       const state=readProgress(),guide=villageGuide(state),hunt=!developerMode&&guide.next==='healer'&&pacing.isEarly(state);
       const tracks=!developerMode&&pacing.canTrackRatPacks(state);
@@ -2744,6 +2748,11 @@
       const battleButton='<button type="button" data-sheet-action="find-battles">Find battles · Western lane</button><p id="western-hunt-status" class="campaign-walk-hint" role="status"></p>';
       const fishingSpot=fishing?.spot;
       const fishingPin=fishingSpot?'<g data-fishing-pin transform="translate('+fishingSpot.x+' '+fishingSpot.y+')" fill="#20403e" stroke="#c9e3c2"><circle r="30" stroke-width="5"/><path d="M-16 0Q-4-12 9 0Q-4 12-16 0ZM9 0l10-8v16Z" fill="#c9e3c2" stroke="none"/><circle cx="-9" cy="-1.5" r="2" fill="#20403e" stroke="none"/></g>':'';
+      const clapperStage=fishingSpot&&clapperRoadStage(state);
+      const clapperGuide=!clapperStage?'':'<section class="campaign-fishing-guide" aria-label="The Third Step">'+
+        '<strong>'+ (clapperStage==='found'?'Return the brass clapper':'Find the brass clapper')+'</strong>'+
+        '<p>'+ (clapperStage==='found'?'Take it to the ferryman’s marker by the river.':'At the riverbank, tap Dive.')+'</p>'+
+        '<button type="button" data-sheet-action="village-map-fishing">Follow road to the riverbank</button></section>';
       const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong>'+
         '<p>Catch a fish or swim under the stone bridge.</p>'+
         '<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button></div>';
@@ -2758,7 +2767,7 @@
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+storyGuidance(state,guide,active)+
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
           '<button type="button" data-sheet-action="village-map-follow-eastVillage">Visit East Village</button>':'')+'</section>'+
-        memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
+        clapperGuide+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
           (fishingSpot?fishingButton:'')+stableButton+'</div>':'')+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
         (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button>'+
@@ -2857,7 +2866,7 @@
       clearPausedCampaignRoad();resumeStableButton.hidden=true;
       route=planned;destination={...planned.at(-1),fishingStop:true,campaignId:fishingRoadId};
       warmFishingBank();
-      message.textContent='Following the road to the fishing spot…';
+      message.textContent='Following the road to the '+(clapperRoadStage(state)?'riverbank':'fishing spot')+'…';
     }
     function showHealerMap(){if(readProgress().inventory.healerCottageMap)showVillageMap('healer');}
     function followHealerMap(){if(readProgress().inventory.healerCottageMap)followVillageMap('healer');}
@@ -4540,7 +4549,7 @@
       const resumeEast=pausedCampaignRoad==='eastVillage'&&campaign.canEnter(arrivalState,'eastVillage');
       const revisit=pausedRoadRevisit&&canResumeRevisit(guide,pausedCampaignRoad);
       const resumeCountry=countryRoadGate(pausedCampaignRoad);
-      const resumeFishing=pausedCampaignRoad===fishingRoadId&&fishing?.spot&&!arrivalState.testKit?{name:'fishing spot'}:null;
+      const resumeFishing=pausedCampaignRoad===fishingRoadId&&fishing?.spot&&!arrivalState.testKit?{name:clapperRoadStage(arrivalState)?'the riverbank':'fishing spot'}:null;
       const resumeHouse=resumeCountry||resumeFishing||(pausedRoadRevisit
         ?(revisit?guide.houses.find(h=>h.id===pausedCampaignRoad):null)
         :resumeEast?eastLane:resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
