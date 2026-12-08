@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#102322" />
     <title>West Stable · Willowmere</title>
-    <link rel="stylesheet" href="trail.css?v=herd-count1" />
+    <link rel="stylesheet" href="trail.css?v=ride-pace1" />
     <link rel="stylesheet" href="/combat/victory-rewards.css">
     <link rel="stylesheet" href="west-watch.css?v=root-arithmetic1" />
     <link rel="stylesheet" href="bale-fight.css?v=tapcue1" />
@@ -33,6 +33,7 @@
         </div>
         <div class="actions">
           <button id="go" disabled>Loading…</button>
+          <button id="ride-pace" type="button" aria-pressed="false" hidden><span id="ride-pace-name">Canter</span><meter id="ride-breath" min="0" max="100" value="100" aria-label="Bracken’s breath"></meter></button>
           <div>
             <button id="routes">Paths</button><button id="back">To village</button
             ><button id="saddle" hidden>Mount</button>
@@ -55,7 +56,7 @@
     <script src="/indoor-joystick.js"></script>
     <script src="/battle-music.js"></script>
     <script src="/skill-challenge.js?v=grain1"></script><script src="/memory-surprise.js?v=once1"></script><script src="/sister-conversations.js?v=optional2"></script>
-    <script src="woodland-travel.js"></script>
-    <script type="module" src="trail.mjs?v=optional2"></script>
+    <script src="woodland-travel.js?v=ride-pace1"></script>
+    <script type="module" src="trail.mjs?v=ride-pace1"></script>
   </body>
 </html>

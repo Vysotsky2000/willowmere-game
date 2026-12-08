@@ -46,6 +46,10 @@ let opened = openedPassages(startingSave),
   parkedMount = false,
   entryOpening = 0,
   lesson = false;
+const rideReduced=matchMedia('(prefers-reduced-motion: reduce)');
+let rideStats=startingSave, rideBreath=1, cantering=false, hoofDistance=0;
+const rideContact=window.WillowmereWoodlandTravel.contact();
+const hoofTrail=[];
 const positionKey = key + '-west-trail-v1';
 const baleKey = key + '-west-stable-bale-v1';
 let roomBale = null, savedBaleId = null;
@@ -406,6 +410,7 @@ function hudText(element, value) {
   if (element.textContent !== value) element.textContent = value;
 }
 function sync() {
+  rideStats=read();
   const id = targetId(),
     p = places[id],
     at = id === 'horse' || (p && nearby(p));
@@ -443,6 +448,16 @@ function sync() {
   hudText($('saddle'), mounted ? 'Dismount' : 'Mount');
   canvas.dataset.scene = scene;
   canvas.dataset.mounted = String(mounted);
+  const paceButton=$('ride-pace'), eligible=mounted&&quest.trained&&scene==='forest'&&!lesson;
+  paceButton.hidden=!eligible;
+  if(!eligible)cantering=false;
+  paceButton.disabled=!cantering&&rideBreath<.32;
+  paceButton.setAttribute('aria-pressed',String(cantering));
+  const breath=$('ride-breath');
+  if(breath.value!==Math.round(rideBreath*100))breath.value=Math.round(rideBreath*100);
+  hudText($('ride-pace-name'),cantering?'Ease to trot':paceButton.disabled?'Catch breath':'Canter');
+  canvas.dataset.gait=mounted?(cantering?'canter':'trot'):'foot';
+
 }
 function navigate(id) {
   if (!places[id] || places[id].map !== scene) return;
@@ -664,6 +679,11 @@ $('saddle').onclick = () => {
   remember();
   sync();
 };
+$('ride-pace').onclick = () => {
+  if(!mounted||!quest.trained||scene!=='forest'||lesson||!cantering&&rideBreath<.32)return;
+  cantering=!cantering;
+  sync();
+};
 $('routes').onclick = () => {
   const here = Object.entries(places).filter(([id, p]) => p.map === scene && id!=='rowanHay');
   show(
@@ -842,7 +862,7 @@ function meetBrush(passage, dx, dy) {
     }
   });
 }
-function move(dt) {
+function move(dt, now) {
   if (pendingCrossing) { squeeze = pendingCrossing; pendingCrossing = null; }
   if (squeeze) {
     squeeze.progress = Math.min(1, squeeze.progress + dt/.58);
@@ -873,9 +893,11 @@ function move(dt) {
   const len = Math.hypot(dx, dy);
   if (len < 0.04) {
     if (dest) route.shift();
+    rideContact(dt,0,0,now);
     return false;
   }
-  const stride = Math.min(dest ? len : Infinity, (mounted ? 235 : 150) * dt),
+  const travel=window.WillowmereWoodlandTravel;
+  const stride = Math.min(dest ? len : Infinity, (scene==='inside'?150:travel.pace(rideStats,mounted))*(cantering?1.34:1)*dt),
     steps = Math.ceil(stride / (scene === 'forest' ? .85 : 3));
   const mx = ((dx / len) * stride) / steps,
     my = ((dy / len) * stride) / steps,
@@ -902,7 +924,14 @@ function move(dt) {
   }
   if (dest && distance(hero, dest) < 0.5) route.shift();
   hero.face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down';
-  if (distance(hero, old) < 0.01) return false;
+  const moved=distance(hero,old);
+  if(rideContact(dt,moved,mounted&&!lesson&&!dest?stride:0,now)){
+    const check=travel.impact(travel.rideRank(rideStats),cantering);
+    cantering=false;
+    if(!check.stayed){mounted=false;keys.clear();stick.reset();route=[];remember();}
+    notice(travel.impactText(check));
+  }
+  if(moved<.01)return false;
   if (scene === 'stable' && hero.y <= 179 && hero.y < old.y && openingAt(hero.x) >= 0) {
     void goInside(openingAt(hero.x));
     return false;
@@ -1064,7 +1093,7 @@ function drawPlayer(now, brush) {
   if (mounted) horse(herd[0], hero.x, hero.y, facing, 62, brush);
   if (scene === 'forest' && lighting === 'moonlit') brush.filter = moonShade;
   window.WillowmereAppearance.draw(brush, {
-    ...(mounted ? travel.riderPose(hero) : {...hero, row:facing === 'up' ? 2 : facing === 'down' ? 0 : 1, frame}),
+    ...(mounted ? travel.riderPose({...hero,y:hero.y-(walking&&!rideReduced.matches?(cantering?2.7:1.35)*Math.abs(Math.sin(hoofDistance/(cantering?9:13))):0)}) : {...hero, row:facing === 'up' ? 2 : facing === 'down' ? 0 : 1, frame}),
     height, grounded: !mounted,
     fallback: images.hero
   });
@@ -1138,6 +1167,15 @@ function render(now) {
           )
       });
   });
+  if(scene==='forest'&&!rideReduced.matches&&hoofTrail.length){
+    ctx.save();
+    for(const mark of hoofTrail){
+      ctx.globalAlpha=Math.max(0,1-(now-mark.t)/540)*.52;
+      ctx.fillStyle='#b29777';
+      ctx.beginPath();ctx.ellipse(mark.x-3,mark.y,2.2,1.2,-.25,0,Math.PI*2);ctx.ellipse(mark.x+3,mark.y-2,2,1,-.25,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
   actors.push({ x: hero.x, y: hero.y, draw: (brush) => drawPlayer(now, brush) });
   actors
     .sort((a, b) => a.y - b.y)
@@ -1162,7 +1200,16 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
   lastTime = now;
   const prior={x:hero.x,y:hero.y};
-  walking = !liveRoam && !sheet.open && !rowanSearching && !document.hidden && move(dt);
+  walking = !liveRoam && !sheet.open && !rowanSearching && !document.hidden && move(dt,now);
+  if(!walking&&(!mounted||sheet.open||document.hidden))rideContact(dt,0,0,now);
+  const stride=walking?distance(hero,prior):0;
+  if(mounted&&stride>0){
+    const before=hoofDistance;hoofDistance+=stride;
+    if(cantering&&!rideReduced.matches&&Math.floor(before/21)!==Math.floor(hoofDistance/21))hoofTrail.push({x:prior.x,y:prior.y,t:now});
+  }
+  while(hoofTrail.length&&now-hoofTrail[0].t>540)hoofTrail.shift();
+  if(cantering&&mounted&&stride>0){rideBreath=Math.max(0,rideBreath-dt/3.2);if(!rideBreath)cantering=false;}
+  else rideBreath=Math.min(1,rideBreath+dt/4.4);
   if(walking&&safeForRoam()){
     const ticket=roam.step({zone:scene,distance:distance(hero,prior),now:Date.now(),eligible:true,mounted});
     if(ticket)beginRoam(ticket);

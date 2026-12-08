@@ -256,7 +256,7 @@
 ./forest-exploration.js?v=forest2.1
 /village-2d/encounter-pacing.js?v=starter-rat1
 -->
-<script src="./boot-forest-e18348f6323ee36e.js" data-village-boot="forest"></script>
+<script src="./boot-forest-6e8fa7a0ca465024.js" data-village-boot="forest"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -636,6 +636,7 @@
     let gateLampLit=!!savedHero?.story?.sluiceWardenDefeated;
     const canRide=window.WillowmereHerdState.progress(savedHero).trained;
     let mounted=canRide && savedLocation?.mounted===true;
+    const rideContact=woodlandTravel.contact();
     const villagePony=new Image();
     if(canRide)villagePony.src='/west-forest/pony.svg';
     addEventListener('storage',e=>{
@@ -4280,13 +4281,15 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
+      let manualStride=0;
       if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
-        const n=Math.hypot(dx,dy),stride=(mounted?235:180)*dt*Math.min(1,n);
+        const n=Math.hypot(dx,dy),stride=woodlandTravel.pace(livedState,mounted,180)*dt*Math.min(1,n);
+        manualStride=stride;
         dx=dx/n*stride;dy=dy/n*stride;move(dx,dy);
       }
       else if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
-        const step=Math.min(d,(mounted?235:150)*dt);
+        const step=Math.min(d,woodlandTravel.pace(livedState,mounted)*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk(true);}
         else {
           const target={x:hero.x+vx/d*step,y:hero.y+vy/d*step};
@@ -4298,6 +4301,12 @@
       if(riverSwim.isActive()){dx=0;dy=1;if(!window.WillowmereRiverEntry?.isPlaying())riverSwim.tick(dt);}
       if(Math.abs(dx)>Math.abs(dy))hero.face=dx<0?'left':'right';else if(Math.abs(dy)>.001)hero.face=dy<0?'up':'down';
       const moved=Math.hypot(hero.x-priorX,hero.y-priorY);
+      if(rideContact(dt,moved,mounted?manualStride:0,now)){
+        const check=woodlandTravel.impact(woodlandTravel.rideRank(livedState),false);
+        if(!check.stayed){mounted=false;joystick.reset();pressed.clear();keyDirs.clear();saveVillagePosition();}
+        toast(woodlandTravel.impactText(check,'Use Village Map → Woodland travel to remount.'));
+      }
+
       walkMotion=!mounted&&!riverSwim.isActive()&&moved>.08&&moved<22;
       if(walkMotion)walkDistance+=moved;else if(moved>=22)walkDistance=0;
       const forestHere=!!forest.zoneAt(hero),forestCanopy=forest.canopyAt(hero);
