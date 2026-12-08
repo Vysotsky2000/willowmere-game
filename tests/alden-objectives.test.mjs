@@ -169,10 +169,10 @@ test('Alden’s East Village advice follows the last saved clue without changing
     [null, 'I want to follow the roots', /stone bridge.*Old Mill/, 'district'],
     ['eastVisited', 'I need to find Brina’s bakery', /main street.*door marked Brina/, 'brina'],
     ['eastBrinaHeard', 'I need to save Brina’s oven', /Smother the Oven Briar/, 'brina'],
-    ['eastBakeryLit', 'I need to find Oren’s well', /Oren’s cottage.*Well workroom.*draw up the bucket/, 'oren'],
-    ['eastBellHeard', 'I need to lift the well grate', /two chains.*Arrange their weights/, 'oren'],
+    ['eastBakeryLit', 'I need to find the public well', /Well workroom next to Oren’s cottage.*Draw up the bucket/, 'oren'],
+    ['eastBellHeard', 'I need to lift the well grate', /Well workroom.*weights.*public well/, 'oren'],
     ['eastGrateRaised', 'I need to go beneath the well', /raised grate.*stone path/, 'underwell'],
-    ['eastGuardianDefeated', 'I need to free the sunrise', /broken bell.*strip of gold/, 'underwell'],
+    ['eastGuardianDefeated', 'I need to set the sluice', /sluice by the broken bell.*water back to the well/, 'underwell'],
     ['eastSunriseFreed', 'I want to read the sounding plate', /Third Arch/, 'oren']
   ];
   for (const [flag, intent, clue, art] of beats) {

@@ -310,6 +310,8 @@ def investigate_workshop(page):
     button(page,'Did you help?').tap()
     expect(panel).to_contain_text('keep myself safe')
     button(page,'Where did she go?').tap()
+    expect(panel).to_contain_text('stone bridge toward Brina’s bakery')
+    expect(panel).not_to_contain_text('East Gate')
     expect(panel).to_contain_text('copper fox button')
     never_exactly_name(page, panel)
     s=state(page)
@@ -425,7 +427,7 @@ def old_confession(browser, base, w, h):
         road(page,'alchemistWorkshop')
         expect(page.locator('#ask-workshop-girl')).to_have_text('Recall his clue')
         page.locator('#ask-workshop-girl').tap()
-        expect(page.locator('#description')).to_contain_text('East Gate')
+        expect(page.locator('#description')).to_contain_text('Brina’s bakery')
         assert state(page)['story']['girlTrail']==hero['story']['girlTrail']
         assert not state(page)['inventory'].get('girlRemedy')
         assert state(page)['story']['eastSunriseFreed']

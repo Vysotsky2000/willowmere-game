@@ -180,14 +180,14 @@
           'I want to follow the rubbing', 'Open Village Map and follow the road to the mill. Take the stairs under the waterwheel.');
       case 'eastVillage': {
         const text = campaign.eastObjective(save);
-        if (story.eastGuardianDefeated) return goal(text, 'underwell', 'I need to free the sunrise',
-          'Past the broken bell, look for a strip of gold between the roots.');
+        if (story.eastGuardianDefeated) return goal(text, 'underwell', story.eastSluiceBalanced?'I need to pull the sluice lever':'I need to set the sluice',
+          story.eastSluiceBalanced?'Pull the lever by the broken bell to send water back to the well.':'Use the sluice by the broken bell to send water back to the well.');
         if (story.eastGrateRaised) return goal(text, 'underwell', 'I need to go beneath the well',
           'Step through the raised grate and follow the stone path to the bell.');
         if (story.eastBellHeard) return goal(text, 'well', 'I need to lift the well grate',
-          'Look for the two chains to the right of Oren’s well. Arrange their weights.');
-        if (story.eastBakeryLit) return goal(text, 'well', 'I need to find Oren’s well',
-          'Inside Oren’s cottage, enter the Well workroom and draw up the bucket.');
+          'In the Well workroom, arrange the weights hanging beside the public well.');
+        if (story.eastBakeryLit) return goal(text, 'well', 'I need to find the public well',
+          'Enter the Well workroom next to Oren’s cottage. Draw up the bucket.');
         if (story.eastBrinaHeard) return goal(text, 'bakery', 'I need to save Brina’s oven',
           'At the glowing roots beside Brina’s oven, choose Smother the Oven Briar.');
         if (story.eastVisited) return goal(text, 'bakery', 'I need to find Brina’s bakery',

@@ -174,7 +174,7 @@
     if(descended(s))return 'You carried the cure down Oren’s well steps. Her trail leads deeper.';
     const stage=workshopStage(s);
     if(stage==='east'){
-      if(!evidenceFound(s,'brina'))return 'Follow the copper fox button to Brina’s bakery through the East Gate.';
+      if(!evidenceFound(s,'brina'))return 'Cross the stone bridge to Brina’s bakery. Ask about the copper fox button.';
       if(!evidenceFound(s,'oren'))return 'Ask Oren in his cottage about the girl’s hands.';
       return 'Ask Edra at the East Gate where the girl went.';
     }

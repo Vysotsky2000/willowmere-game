@@ -87,7 +87,7 @@
       return true;
     }
     function eastLead(){
-      say('She went through the East Gate with a copper fox button on her coat.');
+      say('She crossed the stone bridge toward Brina’s bakery. Her coat had a copper fox button.');
       choice('Follow her trail',()=>walkTo(goEast));
       choice('What happened to her?',confession);
     }

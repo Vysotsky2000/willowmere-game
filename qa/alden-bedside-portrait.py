@@ -72,12 +72,12 @@ STAGES = {
 
 
 STAGES['east-after-bakery'] = Stage({**STAGES['finished'].story, 'eastVisited': True, 'eastBrinaHeard': True, 'eastBakeryLit': True},
-                      'East Village', 'Oren’s cottage', 'I need to find Oren’s well',
-                      'Inside Oren’s cottage, enter the Well workroom and draw up the bucket.',
+                      'East Village', 'Oren’s cottage', 'I need to find the public well',
+                      'Enter the Well workroom next to Oren’s cottage. Draw up the bucket.',
                       'third arch|guardian|sunrise')
 STAGES['east-after-bell'] = Stage({**STAGES['east-after-bakery'].story, 'eastBellHeard': True},
                       'East Village', 'counterweights', 'I need to lift the well grate',
-                      'Look for the two chains to the right of Oren’s well. Arrange their weights.',
+                      'In the Well workroom, arrange the weights hanging beside the public well.',
                       'third arch|guardian|sunrise')
 
 
