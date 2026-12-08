@@ -1,0 +1,29 @@
+#bend-house {
+  box-sizing: border-box;
+  inset: 0;
+  width: 100%; height: 100dvh;
+  max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0;
+  color: #f3e7d4; background: #171411 url('/east-village/art/fight-bakery.svg') center 53% / cover;
+  font-family: Georgia, serif;
+}
+#bend-house[open] { display: flex; flex-direction: column; justify-content: space-between; }
+#bend-house header {
+  padding: max(24px, env(safe-area-inset-top)) 20px 46px;
+  background: linear-gradient(#0d1518e6, transparent);
+}
+#bend-house h2 { font: 500 clamp(23px, 7vw, 34px)/1.1 Georgia, serif; margin: 0; }
+#bend-house footer {
+  display: grid; gap: 8px; padding: 44px 20px max(21px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #111919e8 26%, #0e1719);
+}
+#bend-house p { margin: 0 0 6px; font: 16px/1.4 Georgia, serif; }
+#bend-house button {
+  min-height: 46px; border: 1px solid #a68b60; border-radius: 5px;
+  color: #fff1d2; background: #34372d; font: 600 15px/1.2 system-ui, sans-serif;
+  cursor: pointer; touch-action: manipulation;
+}
+#bend-house #bend-exit { color: #dfded1; background: #202b2b; border-color: #72766c; }
+#bend-house button:focus-visible { outline: 2px solid #f1d8a4; outline-offset: 2px; }
+#bend-house button[hidden] { display: none; }
+#east-combat.bend-hearth[data-kind=oven] { --arena: url('/east-village/art/fight-bakery.svg'); }
