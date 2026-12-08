@@ -105,7 +105,7 @@
  ];
  function firewoodPanel(heading,line,beat,choices){
   const sister=window.WillowmereSisterTalk;
-  const questions=sister?.eligible(read())?[[sister.label,()=>sister.ask({id:'nell',read,close:finishDialog,back:()=>talk.onclick()})]]:[];
+  const questions=sister?.optionalEligible(read())?[[sister.label,()=>sister.ask({id:'nell',read,close:finishDialog,back:()=>talk.onclick()})]]:[];
   panel(heading,line,[...choices,...questions]);
   const [picture,alt]=firewoodArt[beat],scene=document.createElement('div');
   scene.className='wood-story';scene.setAttribute('data-beat',String(beat));

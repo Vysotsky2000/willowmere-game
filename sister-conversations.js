@@ -26,6 +26,10 @@
     rowan:['Rowan','I was hiding in the hay. How would I know which girl you mean?','Ask if he saw a compass','I haven’t seen her. Ask Alden. He let people in even when everyone else barred their doors.','Ask about the hayloft','I can see the path between the boards. I can’t see people’s faces.']
   });
   const eligible=s=>!!(!s?.testKit&&s?.story?.compassMemoryTaken===true&&!s.story.memoryThief);
+  // An armed replay keeps the story flags so required leads can remain usable.
+  function optionalEligible(s,storage=root.localStorage,key=root.WillowmereProfiles?.saveKey()){
+    return eligible(s)&&!(key&&root.WillowmereMemorySurprise?.read(storage,key));
+  }
   const bonus=s=>Math.floor(((Number(s?.stats?.CHA)||10)-10)/2)+(Number(s?.skills?.Diplomacy)||0);
   const heading=id=>'Charisma · Ask '+speakers[id][0];
   function render(name,line,choices){
@@ -52,9 +56,10 @@
   }
   function ask({id,read,close,back,lead}){
     const person=speakers[id];
-    if(!person||!eligible(read())||!root.WillowmereSkillChallenge)return false;
+    const available=lead?eligible:optionalEligible;
+    if(!person||!available(read())||!root.WillowmereSkillChallenge)return false;
     const profileKey=root.WillowmereProfiles?.saveKey();
-    const current=()=>root.WillowmereProfiles?.saveKey()===profileKey&&eligible(read());
+    const current=()=>root.WillowmereProfiles?.saveKey()===profileKey&&available(read());
     const [name,first,approach,fallback,question,detail]=person;
     function help(){if(current())render(name,detail,[['Back',back]]);}
     function inquire(){
@@ -74,5 +79,5 @@
     function prompt(){if(current())render(name,first,[[approach+' · Charisma',inquire],['Back',back]]);}
     close?.();prompt();return true;
   }
-  return Object.freeze({label,eligible,speakers,heading,bonus,ask});
+  return Object.freeze({label,eligible,optionalEligible,speakers,heading,bonus,ask});
 });

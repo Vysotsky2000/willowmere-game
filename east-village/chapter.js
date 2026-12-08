@@ -261,8 +261,10 @@
     function sisterChoice(id,back=()=>action(id==='edra'?'gate':id)){
       const talk=root.WillowmereSisterTalk;
       if(!talk)return ['sella','nera','wellNeighbors'].includes(id)?[]:[['Ask about the girl',()=>askGirl(id),'compass']];
-      return talk.eligible(save)?[[talk.label,()=>talk.ask({id,read:()=>{reload();return save;},close:()=>world.hush(),back,
-        lead:['sella','nera','wellNeighbors'].includes(id)?undefined:()=>askGirl(id)}),'compass']]:[];
+      const optional=['sella','nera','wellNeighbors'].includes(id);
+      return (optional?talk.optionalEligible(save):talk.eligible(save))?[[talk.label,()=>talk.ask({
+        id,read:()=>{reload();return save;},close:()=>world.hush(),back,
+        lead:optional?undefined:()=>askGirl(id)}),'compass']]:[];
     }
     function askGirl(id){
       reload();

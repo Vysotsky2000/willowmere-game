@@ -210,11 +210,11 @@
 <script src="./boot-hero-3cae9985f0738ab4.js" data-village-boot="hero"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
   <!-- village-boot:skills
 /skill-challenge.js?v=witness-result1
-/sister-conversations.js?v=1
+/sister-conversations.js?v=optional2
 /sluice-warden/model.js?v=sluice1
 /badges/progress.js?v=daily-hunt1
 -->
-<script src="./boot-skills-9c700557f4a4222d.js" data-village-boot="skills"></script>
+<script src="./boot-skills-3e1b56111e32f08d.js" data-village-boot="skills"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><!-- village-boot:story
 /badges/six-win.js?v=rat-packs-antidote1
 /badges/todays-hunt.js?v=daily-hunt1
@@ -1729,7 +1729,7 @@
         }
         if(open)choices.push([lampRestored?'Visit beneath the garden · Optional':'Enter beneath the garden','garden-enter-roots',!lampRestored&&!hasRubbing],['Turn the window mirror · Optional','garden-window']);
         choices.push(['Visit the flower bed · Optional','garden-flower-bed']);
-        if(window.WillowmereSisterTalk?.eligible(s))choices.push([window.WillowmereSisterTalk.label,'sister-garrick']);
+        if(window.WillowmereSisterTalk?.optionalEligible(s))choices.push([window.WillowmereSisterTalk.label,'sister-garrick']);
       }else{
         title=found==='gardenPetal'?'A loose petal':found==='gardenRoot'?'A fallen root-thread':found==='villagerFlower'?'A whole moonwhite flower':'The moonwhite flowers';
         if(found){
@@ -1770,7 +1770,7 @@
       const s=readProgress();
       const enter=s.story.healerRescued?[{label:'Enter West Cottage',action:'enter-west-cottage',primary:true}]:[];
       const sister=globalThis.WillowmereSisterTalk;
-      if(sister?.eligible(s))enter.push({label:sister.label,action:'sister-nell'});
+      if(sister?.optionalEligible(s))enter.push({label:sister.label,action:'sister-nell'});
       if(enter.length&&!s.story.villagerFlowerAsked&&!s.story.villagerFlowerDone&&!s.story.villagerMotiveKnown){
         questPanel('Nell · West Cottage','“Come inside. My mother won’t wake, and her flower casts the strangest shadow.”',villagerArt,
           [...enter,{label:'Ask about Garrick’s flowers',action:'villager-flower-offer'},{label:'Leave',action:'close'}]);return;

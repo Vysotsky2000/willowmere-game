@@ -21,3 +21,20 @@ test('each resident has a distinct initial reaction and follow-up question',()=>
   }
   assert.equal(talk.heading('mara'),'Charisma · Ask Mara');
 });
+
+test('only optional questions wait for a valid road surprise on the current save',()=>{
+  const save={story:{compassMemoryTaken:true}};
+  const storage=new Map();
+  storage.getItem=key=>storage.get(key)??null;
+  const previous=globalThis.WillowmereMemorySurprise;
+  globalThis.WillowmereMemorySurprise={read:(disk,key)=>disk.getItem(key)==='armed'?{nonce:'fixture',left:0}:null};
+  try{
+    storage.set('hero1','armed');
+    assert.equal(talk.eligible(save),true,'required clues remain available');
+    assert.equal(talk.optionalEligible(save,storage,'hero1'),false);
+    assert.equal(talk.optionalEligible(save,storage,'hero2'),true);
+    assert.equal(talk.optionalEligible({story:{}},storage,'hero2'),false);
+    storage.delete('hero1');
+    assert.equal(talk.optionalEligible(save,storage,'hero1'),true);
+  }finally{globalThis.WillowmereMemorySurprise=previous;}
+});

@@ -542,7 +542,7 @@ function meetRowan() {
   if(rowanStatus!=='hidden'){
     const talk=window.WillowmereSisterTalk;
     return rowanDuel({show,panel,stage:rowanStatus,art:!!images.rowan,saveTrust:()=>changeRowan('found','trusted'),
-      askSister:talk?.eligible(read())?{label:talk.label,act:()=>talk.ask({id:'rowan',read,close,back:meetRowan})}:null});
+      askSister:talk?.optionalEligible(read())?{label:talk.label,act:()=>talk.ask({id:'rowan',read,close,back:meetRowan})}:null});
   }
   stop();
   rowanSearching=true;
