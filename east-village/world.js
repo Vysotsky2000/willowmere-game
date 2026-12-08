@@ -1,5 +1,8 @@
 (() => {
   'use strict';
+  const profiles=window.WillowmereProfiles;
+  const resumeThief=window.WillowmereMemoryTrail.resumeRoad(profiles.readSlot(profiles.activeSlot()));
+  if(resumeThief&&profiles.selectedExplicitly()){location.replace(resumeThief);return;}
   const byId = id => document.getElementById(id);
   const scene = byId('east-scene'), ctx = scene.getContext('2d',{alpha:false});
   const shade = document.createElement('canvas'), shadeCtx = shade.getContext('2d');
