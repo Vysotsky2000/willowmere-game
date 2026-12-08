@@ -60,11 +60,14 @@ def play(browser, base, w, h):
         # handoff without making the turn depend on random road monsters.
         page.evaluate("""k=>{const s=JSON.parse(localStorage.getItem(k));
           s.left=120;localStorage.setItem(k,JSON.stringify(s));}""",PENDING)
+        page.reload(wait_until='domcontentloaded')
         for key in ('ArrowDown','ArrowUp','ArrowLeft','ArrowRight')*5:
             if 'memorySurprise=' in page.url:break
             page.keyboard.down(key);page.wait_for_timeout(1050);page.keyboard.up(key)
             if '/combat/' in page.url and 'memorySurprise=' not in page.url:
                 suite['finish_fight'](page)
+            step_back=page.get_by_role('button',name='Step back',exact=True)
+            if step_back.is_visible():step_back.tap()
         expect(page).to_have_url(re.compile(r'/combat/\?villageEncounter=memory-thief&memorySurprise='))
         pause_url=page.url
         expect(page.locator('#battle')).to_have_attribute('data-foe','memory-thief')
