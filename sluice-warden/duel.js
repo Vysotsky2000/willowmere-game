@@ -96,16 +96,19 @@
   clearWrong();status.textContent='Match a problem to its answer.';
   render({side:'equation'},true);
  }
- $('begin-duel').onclick=begin;
+ const beginButton=$('begin-duel');
+ beginButton.onclick=begin;
+ beginButton.textContent=practice?'Begin practice duel':'Begin the duel';
  const visitGarrick=()=>leaveMill(true);
  if(practice){
   status.textContent='Water runs through the open gate. Replay the duel for practice.';
   transition.querySelector('p').textContent='The roots washed loose here. Garrick’s gate lamp is lit again.';
   const visit=button('See Garrick’s lamp',visitGarrick);
-  const replay=$('begin-duel');replay.textContent='Begin practice duel';replay.className='';
+  const replay=beginButton;replay.className='';
   const links=doc.createElement('div');links.className='duel-handoff';links.append(visit,replay);
   transition.append(links);
  }
+ beginButton.disabled=false;
  function rewardReceipt(){
   const receipt=doc.createElement('ul');receipt.className='reward-receipt';receipt.setAttribute('aria-label','New rewards');
   for(const [name,where,icon] of [['Mill Gatekeeper','Pack · Badges',root.WillowmereBadgeArt?.url('mill-gatekeeper')],['Sluice seal','Pack · Finds',null]]){
