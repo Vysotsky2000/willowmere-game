@@ -83,6 +83,9 @@ test('The new patches use division with rings left over, and plans resume withou
  const source=bench.slice(bench.indexOf('  const mailStock'),bench.indexOf('  function element'));
  const result=vm.runInNewContext(source+`JSON.stringify({
   total:mailStock, perPatch:patchSize, patches:fullPatches, remainder:spareRings,
+  counted:restoredGroups('shelf',{place:'shelf',size:0,groups:0,patchesCounted:true}),
+  invalidCounted:restoredGroups('shelf',{place:'shelf',size:3,groups:0,patchesCounted:true}),
+  staleCounted:restoredGroups('shelf',{place:'shelf',size:4,groups:1,planned:true,patchesCounted:true}),
   plan:restoredGroups('shelf',{place:'shelf',size:4,groups:0,planned:true}),
   legacy:restoredGroups('shelf',{place:'shelf',size:3,groups:2}),
   invalid:restoredGroups('shelf',{place:'shelf',size:3,groups:0,planned:true}),
@@ -90,6 +93,9 @@ test('The new patches use division with rings left over, and plans resume withou
  })`);
  assert.deepEqual(JSON.parse(result),{
   total:14,perPatch:4,patches:3,remainder:2,
+  counted:{place:'shelf',size:0,groups:0,patchesCounted:true},
+  invalidCounted:{place:'shelf',size:0,groups:0},
+  staleCounted:{place:'shelf',size:4,groups:1,planned:true},
   plan:{place:'shelf',size:4,groups:0,planned:true},
   legacy:{place:'shelf',size:3,groups:2},
   invalid:{place:'shelf',size:0,groups:0},

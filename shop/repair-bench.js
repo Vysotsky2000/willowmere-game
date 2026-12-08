@@ -1,4 +1,4 @@
-/* Torren's bench keeps only physical work in progress. The shop owns the quest,
+/* Torren's bench keeps work and arithmetic checkpoints. The shop owns the quest,
  * its reward and its save, including the final handoff. */
 (function (root) {
   'use strict';
@@ -21,6 +21,8 @@
   function restoredGroups(place, saved) {
     const empty = {place, size: place === 'racks' ? 2 : 0, groups: 0};
     if (!saved || saved.place !== place || !Number.isInteger(saved.groups) || saved.groups < 0) return empty;
+    if (place === 'shelf' && saved.size === 0 && saved.groups === 0 && saved.patchesCounted === true && !saved.planned)
+      return {...empty, patchesCounted:true};
     const planned = place === 'shelf' && saved.size === patchSize && saved.planned === true;
     if (saved.groups === 0 && !planned) return empty;
     const legalSize = place === 'racks' ? saved.size === 2 : [3, 4].includes(saved.size);
@@ -81,7 +83,7 @@
     const priorFocus = document.activeElement;
     let planned = !!saved.planned;
     let ordersDone = saved.ordersDone || 0;
-    let planning = mail && !saved.groups && !planned ? 'patches' :
+    let planning = mail && !saved.groups && !planned ? (saved.patchesCounted ? 'remainder' : 'patches') :
       !mail && saved.groups === 3 && ordersDone < buckleOrders.length ? 'buckles' : '';
     let planHint = '';
     let selected = saved.groups || planned ? saved.size : (mail ? 0 : 2);
@@ -132,7 +134,8 @@
     const complete = () => groups === maxGroups() && (mail || ordersDone === buckleOrders.length);
     const activeSize = () => fittedSize || selected || 4;
     function saveProgress() {
-      onProgress?.({place, size:fittedSize, groups, ...(planned ? {planned:true} : {}), ...(ordersDone ? {ordersDone} : {})});
+      onProgress?.({place, size:fittedSize, groups, ...(planned ? {planned:true} : {}),
+        ...(planning === 'remainder' ? {patchesCounted:true} : {}), ...(ordersDone ? {ordersDone} : {})});
     }
 
     function benchPieces(newGroup) {
@@ -252,7 +255,7 @@
             if (planning) renderPlan(true);
             else finish.focus({preventScroll:true});
           } else if (planning === 'patches' && value === fullPatches) {
-            planning = 'remainder'; planHint = ''; render(); renderPlan(true);
+            planning = 'remainder'; planHint = ''; saveProgress(); render(); renderPlan(true);
           } else if (planning === 'remainder' && value === spareRings) {
             planning = ''; planned = true; selected = fittedSize = patchSize; planHint = '';
             saveProgress();
