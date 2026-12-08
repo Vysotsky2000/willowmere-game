@@ -2746,15 +2746,26 @@
       if(road?.points.length&&lineFree(road.end,target))return [...road.points,target];
       return null;
     }
+    let fishingBankImage=null;
+    function warmFishingBank(){
+      if(fishingBankImage)return;
+      // Warm only after the player asks the map for fishing directions.
+      const image=new Image();
+      fishingBankImage=image;
+      image.fetchPriority='low';
+      image.onerror=()=>{fishingBankImage=null;};
+      image.src='./fishing-willow-bank.svg';
+    }
     function followFishingMap(){
       const state=readProgress();
       if(!fishing||state.testKit)return;
       closeSheet();
-      if(fishHere(state)){cancelWalk();message.textContent=villageArrivalHint(state,hero,true);return;}
+      if(fishHere(state)){warmFishingBank();cancelWalk();message.textContent=villageArrivalHint(state,hero,true);return;}
       const planned=planFishingMapRoute();
       if(!planned){toast('Reach the cobbled road and try again. Look beside the garden north of the stone bridge.',4900);return;}
       clearPausedCampaignRoad();resumeStableButton.hidden=true;
       route=planned;destination={...planned.at(-1),fishingStop:true,campaignId:fishingRoadId};
+      warmFishingBank();
       message.textContent='Following the road to the fishing spot…';
     }
     function showHealerMap(){if(readProgress().inventory.healerCottageMap)showVillageMap('healer');}
