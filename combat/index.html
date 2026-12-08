@@ -815,9 +815,9 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 
 </style><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/combat/level-training.js"></script>
 <script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" data-defer-pack-preview defer></script>
-<script src="/memory-trail.js?v=memory-thief2"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/village-2d/encounter-pacing.js?v=starter-rat1"></script>
-<link rel="stylesheet" href="/combat/memory-thief-scene.css">
-<script src="/combat/memory-thief-battle.js"></script><script src="/combat/memory-thief-scene.js"></script>
+<script src="/memory-trail.js?v=guard-replay1"></script><script src="/village-campaign.js?v=mill-light1"></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/village-2d/encounter-pacing.js?v=starter-rat1"></script>
+<link rel="stylesheet" href="/combat/memory-thief-scene.css?v=guard-replay1">
+<script src="/combat/memory-thief-battle.js?v=guard-replay1"></script><script src="/combat/memory-thief-scene.js?v=guard-replay1"></script>
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
 <script src="/combat/memory-thief-art.js"></script>
@@ -888,6 +888,7 @@ return s;}catch(e){return M.newSave();}
 M.s=M.load();
 M.memoryStamp=window.WillowmereMemoryBattle?.stamp(M.s.story);
 M.save=function(stageStreak){
+ if(M.memoryReplay)return true;
  try{
   const raw=localStorage.getItem(M.KEY),latest=JSON.parse(raw||'null');
   const thief=window.WillowmereMemoryBattle;
@@ -1773,7 +1774,8 @@ if(regularShield||dodge){
  M.fightMessage(dodge?'Dodge!':witnessHit?'Raise your shield!':'Block!',950);
  if(regularShield)window.WillowmereShields.armSound();
  const gear=regularShield&&window.WillowmereInventory.itemById(window.WillowmereInventory.wornId(M.s,'shield'));
- const name=b.memoryToken?(dodge?'Dodge the reaching hand':gear.name+' · Block the hand'):b.pack?(dodge?'Dodge':'Block')+' the '+(attack==='venom'?'venom bite':attack):gear.name+' · Block!';
+ const theftGuard=b.memoryToken&&window.WillowmereMemoryBattle.isTheftCounter(M);
+ const name=theftGuard?(dodge?'Dodge the long fingers':'Block the long fingers'):b.memoryToken?(dodge?'Dodge the reaching hand':gear.name+' · Block the hand'):b.pack?(dodge?'Dodge':'Block')+' the '+(attack==='venom'?'venom bite':attack):gear.name+' · Block!';
  shield=await window.WillowmereLegacyEncounters.askShield(M,b,{regular:true,name,attack:b.memoryToken?'reach':attack,dodge,
    limit:gear?.id==='buckler'?7000:gear?.id==='runed-shield'||attack==='scratch'?8000:11000,
    onPace:b.pack?untimed=>ratPack.setUntimed(b.pack,untimed,performance.now()):null,
@@ -1786,6 +1788,17 @@ if(regularShield||dodge){
    onMiss:equation=>{missedEquation=equation;}
  });
  if(M.battle!==b||M.battleDone||shield==='stale')return;
+}
+if(b.memoryToken&&window.WillowmereMemoryBattle.isTheftCounter(M)){
+ // The last defense still counts. Even a good block only stops the blow:
+ // the second, unnatural reach gets around it. Don't demand a wrong answer.
+ const held=shield==='blocked';
+ M.animateBattle(held?(dodge?'hero-dodge':'hero-block'):'hero-hit');
+ if(held&&regularShield)window.WillowmereShields.impact();
+ M.fightMessage(held?'You stop the blow. Its fingers reach around.':'The hand slips past your guard.');
+ await M.wait(520);if(M.battle!==b||M.battleDone)return;
+ await window.WillowmereMemoryBattle.breakGuard(M);
+ return;
 }
 M.animateBattle("enemy-attack");
 await M.wait(230);if(M.battle!==b||M.battleDone)return;
@@ -1852,9 +1865,19 @@ if(shield===null&&!wardMessage)M.fightMessage(witnessHit?"The shadow pulls away.
 M.combatQuestion();
 }finally{if(witnessHit)M.$('battle').classList.remove('witness-threat');b.incomingPending=false;b.shieldRaised=false;}
 };
+function endMemoryReplay(won){
+ M.battleDone=true;window.WillowmereBattleMusic?.stop();
+ M.animateBattle(won?'victory':'defeat');
+ if(won)M.$('monster').classList.add('dead');
+ M.open('<section class="vr-card" aria-label="Memory replay"><div class="vr-head"><small>MEMORY REPLAY</small><h2>'+
+   (won?'The memory fades':'The Shade drives you back')+'</h2></div><p>Your adventure hasn’t changed.</p>'+
+   M.options([{text:'Return to Willowmere',action:'leave-memory-replay'},...(!won?[{text:'Try the replay again',action:'retry-memory-replay'}]:[])])+'</section>',false);
+ M.$('dialog').querySelector('[data-action="leave-memory-replay"]').focus({preventScroll:true});
+}
 M.victory=function(){
 var b=M.battle;if(!b||M.battleDone)return;
 if(b.source==='memory-road'&&!window.WillowmereMemoryTrail.finish(M.s,b.memoryToken))return;
+if(M.memoryReplay){endMemoryReplay(true);return;}
 var rewards=window.WillowmereVictoryRewards, priorStory={...M.s.story};
 var before={...rewards.snapshot(M.s),xp:b.startXP};
 M.clearDukeSpeech();
@@ -1984,6 +2007,7 @@ settle();
 };
 M.defeat=function(){
 var b=M.battle;if(!b||M.battleDone)return;
+if(M.memoryReplay){endMemoryReplay(false);return;}
 try{sessionStorage.removeItem('willowmere-first-battle-origin');}catch(e){}
 M.clearDukeSpeech();
 if(b.source==='healer-ambush')window.WillowmereCampaign.settleHealerAmbush(M.s);
@@ -2464,6 +2488,8 @@ case "drink-antidote":
  if(M.battle?.poisonEligible && !M.battleDone && M.s.hp>0)window.WillowmereInventoryUI?.drinkAntidote(M.KEY);
  break;
 case "end-battle":M.endBattle();break;
+case "leave-memory-replay":if(M.memoryReplay)M.leaveMemoryReplay();break;
+case "retry-memory-replay":if(M.memoryReplay)location.reload();break;
 case "reset-prompt":M.resetPrompt();break;
 case "reset":M.reset();break;
 }
@@ -2493,15 +2519,36 @@ if(e.key==="Escape"&&M.s.started&&!M.battle&&!M.levelling){if(M.pendingSwim)M.ca
 // system. Use its same character save, rewards, learning XP and defeat rules,
 // then return to the walkable map without resetting the overworld position.
 var villageEncounter=new URLSearchParams(location.search).get('villageEncounter');
-const roadMemory=entryParams.get('memoryRoad'),memoryTrail=window.WillowmereMemoryTrail;
+const replayRequested=entryParams.get('memoryReplay')==='1';
+M.memoryReplay=replayRequested&&entryParams.get('villageEncounter')==='memory-thief'&&
+ window.WillowmereProfiles.selectedExplicitly()&&!!window.WillowmereMemoryTrail?.canReplay(M.s);
+M.leaveMemoryReplay=()=>{window.WillowmereBattleMusic?.stop();location.replace('/village-2d/');};
+if(replayRequested&&!M.memoryReplay){M.leaveMemoryReplay();return;}
+if(M.memoryReplay){
+ // M.load() returned a fresh object. Changes here, including HP, exist
+ // only in this page. No slots, ticket, Quest, loot, XP or streak can change.
+ delete M.s.story.compassMemoryTaken;
+ delete M.s.story.girlTrail;
+ delete M.s.pendingLevel;
+ M.s.xp=0;M.s.maxHp=Math.max(16,M.s.maxHp);M.s.hp=M.s.maxHp;
+}
+const roadMemory=M.memoryReplay?'preview-memory':entryParams.get('memoryRoad'),memoryTrail=window.WillowmereMemoryTrail;
 if(roadMemory&&villageEncounter==='moonshade')villageEncounter='memory-thief';
 if(roadMemory&&villageEncounter==='memory-thief'&&
  (!window.WillowmereMemoryBattle||!window.WillowmereThiefScene||!window.WillowmereMemoryThiefArt||!memoryTrail)){
  document.dispatchEvent(new Event('willowmere:combat-entry-failed'));return;
 }
-if((roadMemory||villageEncounter==='memory-thief')&&
+if(!M.memoryReplay&&(roadMemory||villageEncounter==='memory-thief')&&
  (villageEncounter!=='memory-thief'||!window.WillowmereMemoryBattle?.canEnter(M.s,sessionStorage,M.KEY,roadMemory))){
  location.replace('/village-2d/');return;
+}
+if(M.memoryReplay){
+ const battle=M.$('battle');
+ battle.dataset.memoryReplay='true';
+ M.$('battle-player-hp').insertAdjacentHTML('afterend','<button type="button" class="memory-replay-leave" data-action="leave-memory-replay">Leave replay</button>');
+ M.startBattle('memory-thief','memory-road',1,roadMemory);
+ document.documentElement.classList.add('encounter-ready');
+ return;
 }
 if(gardenFoe){
  let ticket;try{ticket=JSON.parse(sessionStorage.getItem('willowmere-garden-fight'));}catch{}

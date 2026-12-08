@@ -1,3 +1,5 @@
+.memory-replay-leave{position:fixed;left:8px;top:max(8px,env(safe-area-inset-top));z-index:5;min-height:44px;padding:5px 10px;border:1px solid #9a845b;border-radius:8px;background:#1a211b;color:#f5e1ae;font:600 13px system-ui}
+#battle[data-memory-replay] .memory-replay-leave{position:static;display:block;margin-top:3px;pointer-events:auto}
 #memory-thief-scene {
   position: fixed;
   inset: 0;

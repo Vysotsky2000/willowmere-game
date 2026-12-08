@@ -198,7 +198,7 @@
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=memory-thief2"></script><script src="/village-campaign.js?v=wellwater1"></script>
+<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=guard-replay1"></script><script src="/village-campaign.js?v=wellwater1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=catch-find1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -1035,6 +1035,12 @@
       if(action.startsWith('letter-guess-')){showLetters('',action.slice(13));return;}
       if(action==='return-hero-letters'){showCharacter();return;}
       if(action==='show-village-map'){showVillageMap();return;}
+      if(action==='replay-memory-thief'){
+        if(profiles.selectedExplicitly()&&memoryTrail.canReplay(readProgress())){
+          location.assign('/combat/?villageEncounter=memory-thief&memoryReplay=1');
+        }
+        return;
+      }
       if(action==='west-stable'){followStableLane();return;}
       if(action==='show-daily-hunt'){showCharacter();return;}
       if(action==='daily-hunt'){followDailyHunt();return;}
@@ -2616,9 +2622,13 @@
         (active?'':'<p>'+mapQuestHint(state,active)+'</p>');
     }
     function memoryRecap(guide){
-      if(guide.investigation)return '';
-      const trail=window.WillowmereMemoryTrail?.recall(readProgress());
-      if(trail)return '<details class="story-memory"><summary>The girl in the memory</summary><p>'+escapeText(trail)+'</p></details>';
+      const state=readProgress();
+      const trailModule=window.WillowmereMemoryTrail;
+      const replay=window.WillowmereProfiles?.selectedExplicitly?.()&&trailModule?.canReplay?.(state)?
+        '<button type="button" data-sheet-action="replay-memory-thief">Replay the Memory Thief</button><small>Just a replay. No rewards or save changes.</small>':'';
+      if(guide.investigation)return replay?'<details class="story-memory"><summary>Memory replay</summary>'+replay+'</details>':'';
+      const trail=trailModule?.recall(state);
+      if(trail)return '<details class="story-memory"><summary>The girl in the memory</summary><p>'+escapeText(trail)+'</p>'+replay+'</details>';
       return guide.sisterLead?'<details class="story-memory"><summary>Optional memory</summary><p>'+guide.sisterLead+'</p></details>':'';
     }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){

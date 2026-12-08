@@ -60,3 +60,13 @@ test('a failed slot write can retry the same theft checkpoint', () => {
   assert.equal(saved.story.girlTrail.roadSpell, 'road');
   assert.deepEqual(navigations, []);
 });
+
+test('a replay cannot write to the real hero slot or pay staged rewards', () => {
+  const {game, localStorage} = openCombat({compassMemoryTaken:true,girlTrail:{alden:true}});
+  const before = localStorage.get('hero');
+  game.memoryReplay = true;
+  game.s.gold = 1;
+  delete game.s.story.compassMemoryTaken;
+  assert.equal(game.save(() => { throw Error('replay must not award streaks'); }), true);
+  assert.equal(localStorage.get('hero'), before);
+});
