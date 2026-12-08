@@ -166,7 +166,7 @@ test('after finding the rubbing, Alden names the real Old Mill stairs action', (
 test('Alden’s East Village advice follows the last saved clue without changing progress', () => {
   const save = {story: {healerRescued: true, sluiceWardenDefeated: true}, inventory: {riverPerch: true}};
   const beats = [
-    [null, 'I want to follow the roots', /stone bridge.*Old Mill/, 'district'],
+    [null, 'I want to follow the roots', /stone bridge.*Old Mill/, 'blackwater-row'],
     ['eastVisited', 'I need to find Brina’s bakery', /main street.*door marked Brina/, 'brina'],
     ['eastBrinaHeard', 'I need to save Brina’s oven', /Smother the Oven Briar/, 'brina'],
     ['eastBakeryLit', 'I need to find the public well', /Well workroom next to Oren’s cottage.*Draw up the bucket/, 'oren'],

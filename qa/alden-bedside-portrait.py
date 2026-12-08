@@ -186,6 +186,8 @@ def open_current_intent(page, panel, stage):
     expect(spoken).to_have_text(stage.reply)
     assert spoken.inner_text() not in page.locator("#hint").inner_text()
     assert not re.search(stage.future, panel.inner_text(), re.I)
+    if stage.intent == "I want to follow the roots":
+        expect(panel.locator(".alden-memory")).to_have_attribute("src", "/east-village/art/blackwater-row.svg")
     assert save(page) == prior, "Asking for the campaign clue changed the active save"
 
 

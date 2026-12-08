@@ -5,6 +5,7 @@ The five locations use fixed paintings. Walls, furniture, water and roofs in tho
 | Scene | Painted boundary or landmark |
 | --- | --- |
 | `east-village/art/district.svg` | Cobbles lead past the amber bakery window, between the bell shop and Oren’s cottage, to the shut gate. Foreground roofs mark the bottom edge of the lane. |
+| `east-village/art/blackwater-row.svg` | Undimmed stream-side night painting under the separately rendered lights. Platforms and rooflines are not foreground pixels. The stone-gate artwork is kept separately for the other town. |
 | `east-village/art/bakery.svg` | The rear oven and benches enclose the floured stone floor. The front threshold remains visible. |
 | `east-village/art/oren-home.svg` | A timber cottage with a human bed, cooking hearth, supper table, and workroom door. The checks around the open floor follow the bed foot, hearth and table bases. |
 | `east-village/art/oren-closeup.svg` | Full dialogue scene with Oren by the hearth; used only inside his modal. No alpha compositing, floor occlusion, or gameplay geometry changes. |
@@ -38,6 +39,19 @@ These square crops come from the original **Willowmere East Village - Four House
 - `east-village/art/nera-standing.svg`: Original character-only alpha, inspected on a checkerboard at asset and game sizes. Both boots and clear negative space retained; no cobbles, scenery, or baked shadow. The street draws a small independent contact shadow at her boots and uses foot depth.
 - `east-village/art/nera-portrait.svg`: Head and shoulders from the same artwork, with four transparent pixels of added pad. The speech bubble owns the separate backdrop; no street pixels in the portrait.
 - On both 393×852 and 320×680, a real street interaction can reach the woman from outside her footprint and read her optional conversation without advancing quests.
+
+## Blackwater Row’s passing Shade (draft)
+
+- `east-village/art/canal-shade.svg` reuses the approved preview alpha without raster changes. The high-contrast checkerboard reveals the clear space between the three tapering cloth strands and the empty margin around the figure. No terrain or cast ground shadow is part of the cutout. The mobile renderer waits for its decoded pixels before starting the harmless light effect.
+
+### Culvert foreground
+Original pixels, traced narrowly against the revised unlit art. The glowing surfaces use the same scene light within the cutout, not a light painted over the surroundings. Foot positions and collision remain tied to the road.
+
+- `east-village/art/culvert-rail-west.svg`
+- `east-village/art/culvert-rail-center.svg`
+- `east-village/art/culvert-rail-bend.svg`
+- `east-village/art/culvert-rail-east.svg`
+- `east-village/art/culvert-post.svg`
 
 ## The girl's trail
 

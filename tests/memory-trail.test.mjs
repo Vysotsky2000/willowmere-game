@@ -276,3 +276,10 @@ test('memory replay is available only after the one-time encounter is fully sett
   assert.equal(trail.canReplay({story:{compassMemoryTaken:true,girlTrail:{roadSpell:'unfinished'}}}),false);
   assert.equal(trail.canReplay({story:{compassMemoryTaken:true,girlTrail:{alden:true}}}),true);
 });
+
+test('Edra’s shared journal clue works on either map and asks for water, not dawn',()=>{
+  const save=memorySave({eastSunriseFreed:true,girlTrail:{alchemist:true,evidence:{brina:true,oren:true}}});
+  assert.match(trail.recall(save),/Find Edra on the east bank/);
+  assert.match(trail.blocked.edra,/water to the public well/);
+  assert.doesNotMatch(trail.recall(save)+' '+trail.blocked.edra,/east gate|dawn|sunrise/i);
+});

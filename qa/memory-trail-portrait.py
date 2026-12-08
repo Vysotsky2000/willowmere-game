@@ -177,7 +177,7 @@ DOORS = {'shop': (602, 803, '/shop/'), 'alchemistWorkshop': (1215, 354, '/alchem
          'eastVillage': (1512, 653, '/east-village/')}
 
 
-def road(page, place):
+def road(page, place, *, wait_until='load'):
     tx, ty, dest = DOORS[place]
     world = page.locator('#world')
     for _ in range(12):
@@ -212,7 +212,7 @@ def road(page, place):
             continue
         if place == 'alchemistWorkshop':
             button(page, 'Enter the workshop').tap()
-        page.wait_for_url('**'+dest+'**')
+        page.wait_for_url('**'+dest+'**',wait_until=wait_until)
         print(f'{page.viewport_size["width"]}: entered {place} by its door', flush=True)
         return
     raise AssertionError(f'Could not reach {place}')
@@ -374,7 +374,7 @@ def east_clues(page, width):
     print(f'{width}: all evidence by touch, in order {order}',flush=True)
 
 
-def cure_and_descend(page):
+def cure_and_descend(page, public_well_route=None):
     road(page,'alchemistWorkshop')
     ask=page.locator('#ask-workshop-girl')
     expect(ask).to_have_text('Show the east clues')
@@ -396,7 +396,7 @@ def cure_and_descend(page):
     road(page,'eastVillage')
     bell['wait_room'](page,'street')
     trails=bell['go'].__globals__['APPROACH']
-    trails[('street','publicWell')]=list(reversed(GATE))+WELL
+    trails[('street','publicWell')]=public_well_route or list(reversed(GATE))+WELL
     trails[('well','down')]=[(465,511),(515,493),(574,454),(635,429)]
     battles=[]
     bell['go'](page,'publicWell',battles,'well')

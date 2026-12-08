@@ -34,7 +34,7 @@
     clock: ['/forest-cottage/ilya-clock-face.svg', 'Ilya’s midnight clock'],
     ilya: ['/forest-cottage/bellmaker-portrait-v2.svg', 'Ilya, the bellkeeper'],
     alchemist: ['/assets/portrait-alchemist-quest-v1.webp', 'The village alchemist'],
-    eastStreet: ['/east-village/art/district.svg', 'The street through East Village'],
+    eastStreet: ['/east-village/art/blackwater-row.svg', 'Blackwater Row, on Willowmere’s east bank'],
     bakery: ['/east-village/art/brina.svg', 'Brina at her brick oven'],
     well: ['/east-village/art/oren.svg', 'Oren leaning over the stone well'],
     underwell: ['/east-village/art/underwell.svg', 'Stone steps and roots beneath the well'],

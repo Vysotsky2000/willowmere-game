@@ -10,7 +10,7 @@
     oren:{name:'The two wrist straps',room:'orenHome',place:'oren',person:'Oren',lead:'Ask Oren in his cottage about the girl.',
       line:'By the second morning, her claws had cut the longer strap.',finding:'Her changing hand outgrew both straps.'},
     edra:{name:'The fallen lantern',room:'street',place:'gate',person:'Edra',lead:'Ask Edra about the girl at the East Gate.',
-      line:'I watched her carry my lantern down Oren’s well steps.',finding:'The lantern lies at the foot of the well steps.'}
+      line:'I saw her take my lantern down the public well steps.',finding:'The lantern lies at the foot of the well steps.'}
   };
 
   // The cottage and public well have separate street entrances. Keep the
@@ -22,6 +22,9 @@
   }
 
   function bind(world){
+    const watch=Boolean(root.WillowmereEastLayout?.rooms.street.edraWatch);
+    const neraAt=watch?'by the culvert rail':'south of Oren’s cottage';
+    const edraAt=watch?'at the watch shelter':'at the East Gate';
     const profiles=root.WillowmereProfiles, campaign=root.WillowmereCampaign, memory=root.WillowmereMemoryTrail;
     const key=profiles.saveKey();
     let save, bellAudio, nextBell=0, busy=false, distance=0, nextEncounter=235;
@@ -65,11 +68,12 @@
         if(s.eastVillagePosition?.room!==room)s.eastVillagePosition={room};
       });
     }
-    function remember(room,x,y){
+    function remember(room,x,y,streetVersion){
       if(!Number.isFinite(x)||!Number.isFinite(y))return false;
       return write(s=>{
         if(!legal(room)||s.eastVillagePosition?.room!==room)return false;
         s.eastVillagePosition={room,x:Math.round(x),y:Math.round(y)};
+        if(room==='street'&&typeof streetVersion==='string'&&streetVersion)s.eastVillagePosition.streetVersion=streetVersion;
       });
     }
     // One chapter-long reason, with a room-specific action that works after reload.
@@ -103,8 +107,9 @@
         const id=remaining.find(id=>room!=='street'&&evidence[id].room===nearest)||remaining[0];
         if(id){
           const {room:where,place,person,lead}=evidence[id];
+          const localLead=id==='edra'&&watch?'Ask Edra about the girl '+edraAt+'.':lead;
           const target=routeTarget(room,where,place);
-          return step(target,room===where&&where!=='street'?'Ask '+person+' about the girl.':lead);
+          return step(target,room===where&&where!=='street'?'Ask '+person+' about the girl.':localLead);
         }
       }
       if(s.eastSunriseFreed&&memory?.active(save)&&!memory.asked(save,'alchemist')){
@@ -135,7 +140,7 @@
         case 'sella':return 'Visit Sella’s workshop';
         case 'woodShelf':return wood?.built(save,'shelf')?'Inspect the rope rack':null;
         case 'woodBench':return wood?.built(save,'bench')?'Inspect the tool chest bench':null;
-        case 'gate':return 'Look at the East Gate';
+        case 'gate':return watch?'Talk to Edra at the watch shelter':'Look at the East Gate';
         case 'nera':return s.eastNera?.met?'Talk to Nera':s.eastNera?.sent?'Confront the woman':null;
         default:return houses?.label(id)||null;
       }
@@ -265,12 +270,13 @@
       if(!memory.asked(save,'alchemist')){
         const line=id==='brina'?'I don’t remember the compass. Try the Alchemist; people talked while he filled their bottles.':
           id==='oren'?'I know who came for water, not who passed through. Ask the Alchemist.':
+          watch?'I watched the street, not the faces. The Alchemist may know who crossed.':
           'I watched the gate, not the faces. The Alchemist may know who crossed.';
         world.speak(line,'/alchemist-workshop/chase-inspect-alembic.svg');
         return;
       }
       if(!memory.available(save,id)){
-        world.speak(memory.blocked[id],id==='brina'?homeArt('cold-oven'):id==='oren'?art('well-house'):art('district'));
+        world.speak(memory.blocked[id],id==='brina'?homeArt('cold-oven'):art('well-house'));
         return;
       }
       const clue=evidence[id],picture='/investigation-art/'+id+'.svg';
@@ -298,10 +304,10 @@
       const t=trail(save);
       if(t.met||(!t.heard&&!t.asked))return null;
       if(t.sent)return room==='street'
-        ?{target:'nera',text:'Optional: Confront the woman south of Oren’s cottage to learn the truth.'}
-        :{target:'exit',text:'Optional: Find the woman south of Oren’s cottage to hear her side.'};
+        ?{target:'nera',text:'Optional: Find the woman '+neraAt+' to learn the truth.'}
+        :{target:'exit',text:'Optional: Find the woman '+neraAt+' to hear her side.'};
       const next=missing(save);
-      if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Take the warnings to Edra at the East Gate for a lead.'};
+      if(!next)return {target:room==='street'?'gate':'exit',text:'Optional: Tell Edra about the warnings '+edraAt+'.'};
       const {id,name}=next;
       const where=id==='brina'?'bakery':id==='oren'?'orenHome':'street';
       const at=id==='brina'?'the bakery':id==='oren'?'the cottage':'the bell workshop';
@@ -351,7 +357,7 @@
         recollect(person);
         return;
       }
-      if(trail(save).sent)return world.speak('Take your torch to the lane south of Oren’s cottage.',homeArt('edra-torch'));
+      if(trail(save).sent)return world.speak('Take your torch. Look '+neraAt+'.',homeArt('edra-torch'));
       if(missing(save)){
         if(!trail(save).asked&&!writeTrail(t=>{t.asked=true;}))return;
         const {name}=missing(save);
@@ -362,7 +368,7 @@
         if(!writeTrail(t=>{if((t.heard&7)!==7||t.met)return false;t.sent=true;})){
           world.speak('Couldn’t save Edra’s request.',null,[['Try again',accept]]);return;
         }
-        world.speak('Take my torch. Find her in the lane south of Oren’s cottage.',homeArt('edra-torch'));
+        world.speak('Take my torch. Find her '+neraAt+'.',homeArt('edra-torch'));
       }
       world.speak('Three doors, three warnings. Will you hear the woman’s side?',homeArt('edra-torch'),[['I’ll confront her',accept],['Not now',()=>world.hush()]]);
     }
@@ -478,6 +484,12 @@
         case 'sella':world.speak('My bells aren’t moving. That sound comes from under the well.',homeArt('still-bells'),offer('sella'));break;
         case 'nera':if(trail(save).met)meetNera();else shadow();break;
         case 'gate':
+          if(watch){
+            world.speak(s.eastWaterRestored||s.eastSunriseFreed?'The jugs are full again. But the roots still carry light below.':
+              s.eastBakeryLit?'I saw roots run from Brina’s oven toward the well. Check the bucket.':
+              'I saw Brina’s window go black. Start at the bakery.',homeArt(s.eastBakeryLit?'gate-root':'gate-window'),offer('edra'),'Edra at the watch shelter');
+            break;
+          }
           world.speak(s.eastSunriseFreed?'You brought the water back. The roots still take light under the gate.':
             s.eastBakeryLit?'I shut the gate when the lights died. The roots slipped under it toward the well.':
             'I shut the gate. See Brina’s window? Her oven is still burning.',homeArt(s.eastBakeryLit?'gate-root':'gate-window'),offer('edra'));

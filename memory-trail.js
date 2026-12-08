@@ -76,7 +76,7 @@
   const blocked=Object.freeze({
     brina:'Help me get the light back in my oven.',
     oren:'Help me raise the grate in the Well workroom. Then I’ll show you her straps.',
-    edra:'Bring the dawn back so I can show you.'
+    edra:'Get water to the public well. Then I’ll show you where she went.'
   });
   const witnesses=Object.freeze(['brina','oren','edra']);
   function available(s,id){
@@ -171,12 +171,12 @@
   }
   function recall(s){
     if(!active(s))return '';
-    if(descended(s))return 'You carried the cure down Oren’s well steps. Her trail leads deeper.';
+    if(descended(s))return 'You took the cure down the public well steps. Her trail leads deeper.';
     const stage=workshopStage(s);
     if(stage==='east'){
       if(!evidenceFound(s,'brina'))return 'Cross the stone bridge to Brina’s bakery. Ask about the copper fox button.';
       if(!evidenceFound(s,'oren'))return 'Ask Oren in his cottage about the girl’s hands.';
-      return 'Ask Edra at the East Gate where the girl went.';
+      return 'Find Edra on the east bank. Ask where the girl went.';
     }
     if(objectives[stage])return objectives[stage];
     if(asked(s,'torren')||asked(s,'alden'))return 'Ask the Alchemist at his workshop about the girl.';
