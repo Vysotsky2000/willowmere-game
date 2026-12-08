@@ -86,8 +86,8 @@
   function sisterLead(save){
     const f=save?.story||{};
     if(save?.testKit)return null;
-    if(f.compassMemoryTaken)return 'A spirit took a memory. You still have the broken compass.';
-    if(f.sisterCompass)return 'You remember giving a girl the broken compass.';
+    if(f.compassMemoryTaken)return 'You still have her compass. You can’t remember her face.';
+    if(f.sisterCompass)return 'You remember your sister giving you the brass compass.';
     return null;
   }
   function workshopLead(save){

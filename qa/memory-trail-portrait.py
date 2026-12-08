@@ -33,6 +33,21 @@ def walk(page):
                 finish_fight(page)
     raise AssertionError(('No road fight',page.url,page.locator('#world').get_attribute('data-hero')))
 
+def math_choice(page, is_block, wrong=False):
+    prompt=page.locator('.legacy-shield-frame p:visible' if is_block else '#combat-question .question:visible').inner_text()
+    missing=re.search(r'(?:\?\s*×\s*(\d+)|(\d+)\s*×\s*\?)\s*=\s*(\d+)',prompt)
+    answer=int(missing[3])//int(missing[1] or missing[2]) if missing else bell['numeric'](prompt)
+    extra=re.search(r'×\s*\d+\s*([+−-])\s*(\d+)',prompt)
+    if extra: answer+=int(extra[2])*(1 if extra[1]=='+' else -1)
+    field='data-shield-value' if is_block else 'data-combat-answer'
+    selector=f'[{field}]:not([{field}="{answer}"])' if wrong else f'[{field}="{answer}"]'
+    choice=page.locator(selector+':enabled:visible').first
+    old=choice.element_handle()
+    choice.tap()
+    page.wait_for_function("old=>!old.isConnected||old.disabled||!old.offsetWidth||!!document.querySelector('[data-action=end-battle]')",arg=old)
+    return prompt
+
+
 def finish_fight(page):
     end=button(page,'Continue the adventure')
     for _ in range(90):
@@ -49,19 +64,102 @@ def finish_fight(page):
         if ready=='train':
             page.locator('[data-training-choice]:visible').first.tap()
             continue
-        is_block=ready=='shield'
-        q=page.locator('.legacy-shield-frame p:visible' if is_block else '#combat-question .question:visible')
-        prompt=q.inner_text()
-        missing=re.search(r'(?:\?\s*×\s*(\d+)|(\d+)\s*×\s*\?)\s*=\s*(\d+)',prompt)
-        answer=int(missing[3])//int(missing[1] or missing[2]) if missing else bell['numeric'](prompt)
-        extra=re.search(r'×\s*\d+\s*([+−-])\s*(\d+)',prompt)
-        if extra: answer+=int(extra[2])*(1 if extra[1]=='+' else -1)
-        field='data-shield-value' if is_block else 'data-combat-answer'
-        choice=page.locator(f'[{field}="{answer}"]:enabled:visible')
-        old=choice.element_handle()
-        choice.tap()
-        page.wait_for_function("old=>!old.isConnected||old.disabled||!old.offsetWidth||!!document.querySelector('[data-action=end-battle]')",arg=old)
+        math_choice(page,ready=='shield')
     raise AssertionError('Road fight did not finish')
+
+
+SCENE_ORDER=['still','reach','strands','sister','dissolve','face','purpose','empowered','compass','reason']
+SCENE_TEXT={
+    'face':"The Shade has stolen the memory of your sister's face.",
+    'purpose':"It has also stolen the memory of why you came to Willowmere.",
+    'compass':"My sister gave me this. I remember that much. But her face… Why can't I remember her face?",
+    'reason':"I came here for something important. What was it?"
+}
+
+
+def finish_thief(page, *, checkpoint=False, on_beat=None, miss_before_theft=False):
+    """Tap visible answers and story controls. Never write combat or story state."""
+    scene=page.locator('#memory-thief-scene')
+    heard=[]
+    opening,defenses,after=0,0,0
+    missed_attack=False
+    missed_defense=False
+    def observe(beat):
+        if on_beat: on_beat(page,beat)
+    for _ in range(110):
+        ready=page.wait_for_function("""()=>{
+          const s=document.getElementById('memory-thief-scene');
+          if(s?.offsetWidth && s.dataset.phase)return s.dataset.phase;
+          const el=sel=>document.querySelector(sel)?.offsetWidth;
+          if(el('[data-training-choice]:enabled'))return 'train';
+          if(el('[data-action=end-battle]'))return 'win';
+          if(el('[data-shield-value]:enabled'))return 'guard';
+          if(el('[data-combat-answer]:enabled')&&!window.MQ?.battle?.busy)return 'attack';
+        }""").json_value()
+        if ready in SCENE_ORDER:
+            assert ready not in heard,(ready,heard)
+            heard.append(ready)
+            if ready=='still':
+                assert opening==4 and defenses>=3,(opening,defenses)
+                if miss_before_theft: assert missed_attack and missed_defense
+            if ready=='compass': assert after>=1,after
+            observe(ready)
+            if ready=='dissolve':
+                assert state(page)['story']['compassMemoryTaken']
+                if checkpoint and page.viewport_size['width']==320:
+                    # The theft already committed. Closing during absorption
+                    # resumes at the first unread message, without a second cast.
+                    page.reload(wait_until='domcontentloaded')
+                    expect(scene).to_have_attribute('data-phase','face')
+            if ready in SCENE_TEXT:
+                expect(scene).to_contain_text(SCENE_TEXT[ready])
+                for other in (x for x in SCENE_TEXT if x!=ready):
+                    assert SCENE_TEXT[other] not in scene.inner_text()
+                if checkpoint and ready in ('face','purpose','compass','reason'):
+                    prior=state(page)
+                    page.reload(wait_until='domcontentloaded')
+                    expect(scene).to_have_attribute('data-phase',ready)
+                    expect(scene).to_contain_text(SCENE_TEXT[ready])
+                    assert state(page)['story']['memoryThief']['phase']==prior['story']['memoryThief']['phase']
+                onward=scene.locator('.memory-scene-next')
+                bell['viewport'](page,onward)
+                onward.tap()
+            page.wait_for_function("""phase=>{
+               const s=document.getElementById('memory-thief-scene');
+               return !s?.offsetWidth||s.dataset.phase!==phase;
+            }""",arg=ready)
+        elif ready=='train':
+            page.locator('[data-training-choice]:visible').first.tap()
+        elif ready=='win':
+            assert heard==SCENE_ORDER,heard
+            assert state(page)['story']['compassMemoryTaken'] and not state(page)['story'].get('memoryThief')
+            observe('win')
+            page.locator('[data-action=end-battle]:visible').first.tap()
+            return
+        else:
+            assert ready in ('guard','attack'),ready
+            if 'empowered' not in heard:
+                assert not state(page)['story'].get('compassMemoryTaken')
+            observe(ready)
+            # Miss just before the expected fourth strike, including the ensuing
+            # defense. The normal question must return before any theft can start.
+            is_miss=miss_before_theft and opening==3 and (
+                (ready=='attack' and not missed_attack) or
+                (ready=='guard' and missed_attack and not missed_defense))
+            prompt=math_choice(page,ready=='guard',is_miss)
+            if ready=='guard':
+                a, b=map(int,re.search(r'(\d+)\s*[−-]\s*(\d+)',prompt).groups())
+                assert 10<=a<=99 and 1<=b<=9 and a%10>=b,prompt
+                if 'still' not in heard: defenses+=1
+                if is_miss: missed_defense=True
+            elif is_miss:
+                missed_attack=True
+            elif 'empowered' in heard:
+                after+=1
+            else:
+                opening+=1
+    raise AssertionError(('Memory Thief encounter did not finish',heard))
+
 
 def never_exactly_name(page,locator):
     assert not re.search(r'\bsister\b',locator.inner_text(),re.I)
@@ -335,18 +433,12 @@ def adventure(browser, base, w, h):
         try:
             page.goto(base+'/village-2d/',wait_until='domcontentloaded')
             walk(page)
-            memory=page.get_by_label('The stolen memory',exact=True)
-            expect(memory).to_contain_text('stole her face')
-            never_exactly_name(page,memory)
-            expect(memory.locator('img')).to_be_visible()
-            once=state(page)['story']['girlTrail']['roadSpell']
-            page.reload(wait_until='domcontentloaded')
-            expect(memory).to_be_visible()
-            assert state(page)['story']['girlTrail']['roadSpell']==once
-            button(page,'Fight the shade').tap()
-            finish_fight(page)
+            expect(page.locator('#battle')).to_have_attribute('data-foe','memory-thief')
+            once=page.url.split('memoryRoad=')[1]
+            finish_thief(page)
+            expect(page).to_have_url(re.compile('/village-2d/'))
             settled=state(page)
-            assert settled['story']['compassMemoryTaken'] and 'roadSpell' not in settled['story']['girlTrail']
+            assert settled['story']['compassMemoryTaken'] and 'roadSpell' not in settled['story'].get('girlTrail',{})
             page.goto(base+'/combat/?villageEncounter=moonshade&memoryRoad='+once,wait_until='domcontentloaded')
             expect(page).to_have_url(re.compile(r'/village-2d/'))
             assert all(state(page)[k]==settled[k] for k in ('gold','xp'))

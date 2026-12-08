@@ -47,7 +47,8 @@
   .sister-picture img{display:block;width:100%;height:clamp(140px,28dvh,235px);object-fit:cover;object-position:center 54%}
   .dialog:has(.sister-picture) .portrait{display:none}
   .sister-picture.memory-view{border-radius:20% 15% 16% 18%/20% 22% 20% 21%;border-color:#e4c18d;box-shadow:0 0 18px #c5a05d50}
-  .sister-picture .memory-wisp{position:absolute;right:4%;bottom:4%;width:30%;height:64%;object-fit:contain;pointer-events:none}
+  .sister-picture.memory-view{width:fit-content;max-width:100%;margin-inline:auto}
+  .sister-picture.memory-view img{width:auto;max-width:100%;object-fit:contain}
   @media(prefers-reduced-motion:no-preference){
     .sister-picture.memory-view{animation:sister-remember .53s ease-out both}
     @keyframes sister-remember{from{opacity:.35;filter:blur(3px)}to{opacity:1;filter:none}}
@@ -199,17 +200,13 @@
   }
   torrenChoices();
  }
- function compassPicture(memory=false,spirit=false){
+ function compassPicture(memory=false){
   const art=document.createElement('figure');
   art.className=memory?'sister-picture memory-view':'sister-picture';
   const picture=new Image();
-  picture.src=memory?'./sister-memory-v1.svg?v=mill-light1':'./sister-compass-v1.svg';
-  picture.alt=memory?'You place a brass compass in a girl’s hand. Sunlight hides her face.':'A broken brass compass on Torren’s workbench.';
+  picture.src=memory?'/combat/memory-sister-before.svg':'./sister-compass-v1.svg';
+  picture.alt=memory?'Your sister smiles and holds her brass compass out to you.':'A broken brass compass on Torren’s workbench.';
   art.append(picture);
-  if(spirit){
-   const wisp=new Image();wisp.className='memory-wisp';wisp.src='/healer/floorboard-wisp-painterly-v2.svg';
-   wisp.alt='A pale spirit draws near.';art.append(wisp);
-  }
   extra.append(art);
  }
  function showSisterCompass(step=0){
@@ -228,13 +225,13 @@
    if(campaign.keepSisterCompass(s)&&!write(s)){
     say('The broken compass','Couldn’t save the compass.',[{text:'Try again',do:()=>showSisterCompass(1)}]);return;
    }
-   say('A memory returns','You gave this compass to a girl. For a moment you can see her.',[
+   say('A memory returns','Your sister holds out the brass compass. “Here. So you can find your way home.”',[
     {text:'Listen to the whisper',primary:true,do:()=>showSisterCompass(2)}],'Optional · The compass');
    compassPicture(true);return;
   }
   say('A whisper','“May I hold one thing you love?” The voice fades. You still remember her.',[
    {text:'Back to Torren',primary:true,do:torrenChoices}],'Optional · The compass');
-  compassPicture(true,true);
+  compassPicture(true);
  }
  function torrenChoices(){const save=read(),f=story(save),actions=[];
   const trail=window.WillowmereMemoryTrail;

@@ -462,7 +462,7 @@
             {alt:s.eastSunriseFreed?'The two neighbors fill their jugs from a flowing spout.':'Two neighbors hold empty jugs under a dry spout.'});
           break;
         case 'echo':
-          world.speak('For a moment, a girl’s hand rests beside yours. The water moves.', '/shop/sister-memory-v1.svg');
+          world.speak('In the water, you glimpse her hand holding out the compass. A ripple carries it away.', memory.picture);
           break;
         case 'woodShelf':world.speak('The rope is drying. The bucket is ready for its next trip.',art('oren-shelf'));break;
         case 'woodBench':world.speak('A dry place for the tools, and a seat to take off wet boots.',art('oren-bench'));break;
@@ -480,10 +480,10 @@
     }
     const memoryWalk=memory?.tracker(ms=>!memory.eligible(save)||write(s=>memory.advance(s,ms)));
     function streetWalk(dt,clear){
-      if(!active()||busy||!memory?.eligible(save))return false;
+      if(!active()||busy||!memory||(!memory.eligible(save)&&!memory.due(save)))return false;
       if(!memory.due(save))memoryWalk.walk(dt,memory.remaining(save));
       if(!clear||!memory.due(save))return false;
-      const url=memory.openRoad(root.sessionStorage,key,true);
+      const url=memory.resumeRoad(save,true)||memory.openRoad(root.sessionStorage,key,true);
       if(!url)return false;
       pause(true);root.location.assign(url);return true;
     }

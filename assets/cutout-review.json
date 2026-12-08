@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path":"combat/memory-thief-v1.svg","role":"cutout","kind":"character","usage":"Articulated Memory Thief in the road fight and during the reach.","review":{"checkerboard":true,"noTerrain":true,"notes":"Single transparent raster sheet of mourning veils, the forearm, five fingers, small illuminated memory shards and reflected light. Openings between ribbons and fingers have real alpha; no road, cast shadow or surrounding scenery."}},
+    {"path":"combat/memory-sister-before.svg","role":"scene","usage":"The intact sister recollection during the road fight.","reason":"Full painted riverbank and the younger sister offering an open brass compass. Her short honey-brown hair, green cloak and fox clasp align with the faded memory."},
+    {"path":"combat/memory-compass-in-hand.svg","role":"scene","usage":"The hero examines his compass on the road after defeating the Memory Thief.","reason":"The full painted first-person view includes his glove and the open brass dial above wet cobbles, with the bridge behind them."},
     {"path":"shop/compass-girl-memory-v1.svg","role":"scene","usage":"The first stolen-memory glimpse in combat.","reason":"Warm painted riverbank has the short-haired girl, compass and copper fox button. Her face has faded; later illustrations are untouched."},
     {"path":"east-village/art/homes/well-jugs-empty.svg","role":"scene","usage":"Illustrated payoff for the public well repair.","reason":"The same neighbors at the spout, waiting with empty jugs; full dark interior is part of the picture, not a foreground layer."},
     {"path":"east-village/art/homes/well-jugs-full.svg","role":"scene","usage":"Illustrated payoff for the public well repair.","reason":"The same neighbors at the spout, filling jugs after the public well is restored; full dark interior is part of the picture, not a foreground layer."},

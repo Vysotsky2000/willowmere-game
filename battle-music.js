@@ -5,6 +5,7 @@
   const battleKey='willowmere-battle-music-enabled-v2';
   const ambientKey='willowmere-overworld-music-enabled-v1';
   let context=null,compressor=null,master=null,echoInput=null;
+  let memoryFilter=null,memoryPhase='fight';
   let battle='',step=0,nextTime=0,clock=null,button=null,unlocked=false;
   let kind='battle',embedded=false,mix=1;
   let gestureSeen=false,pageActive=true,playbackVersion=0,resumeRequest=null,recordedPlayer=null;
@@ -57,8 +58,9 @@
     old.gain.setTargetAtTime(0,t,.035);
     // Isolate earlier notes and echo tails from the next cue, including when
     // switching tabs while audio is suspended.
-    setTimeout(()=>old.disconnect?.(),240);
-    master=null;echoInput=null;
+    const filter=memoryFilter;
+    setTimeout(()=>{old.disconnect?.();filter?.disconnect?.();},240);
+    master=null;echoInput=null;memoryFilter=null;
   }
   function stopRecorded(immediately){
     const player=recordedPlayer;
@@ -86,7 +88,13 @@
       compressor.attack.value=.006;compressor.release.value=.23;compressor.connect(context.destination);
     }
     if(master)return;
-    master=context.createGain();master.gain.value=0;master.connect(compressor);
+    master=context.createGain();master.gain.value=0;
+    if(battle==='memory-thief'){
+      memoryFilter=context.createBiquadFilter();memoryFilter.type='lowpass';
+      memoryFilter.Q.value=.55;
+      memoryFilter.frequency.value=memoryMix[memoryPhase][0];
+      master.connect(memoryFilter);memoryFilter.connect(compressor);
+    }else master.connect(compressor);
     const echo=context.createDelay(.7);echo.delayTime.value=.28;
     const feedback=context.createGain();feedback.gain.value=.14;
     const tone=context.createBiquadFilter();tone.type='lowpass';tone.frequency.value=1200;
@@ -146,6 +154,9 @@
   // accompaniment and percussion all belong to each individual cue.
   const cue=(title,tempo,meter,roots,line,lead,back,accents,register=0)=>({title,tempo,meter,roots,line,lead,back,accents,register});
   const cues={
+    'memory-thief':cue('The Unwinding Thread',73,8,[50,46,43,45],
+      [[74,0,0,69,0,72,0,0],[74,0,0,70,0,65,0,0],
+       [71,0,0,67,0,74,0,0],[73,0,0,69,0,64,0,0]],'bell','strings',[0,5]),
     healer:cue('Alden’s Hearth',63,6,[45,41,48,43],[[69,0,72,76,0,74],[72,0,69,65,0,0],[67,0,72,74,0,76],[74,0,71,67,0,0]],'harp','flute',[]),
     'healer-haunted':cue('Breathing Floorboards',51,8,[45,46,41,40],[[69,0,0,70,0,0,64,0],[70,0,0,0,67,0,65,0],[65,0,69,0,0,68,0,0],[64,0,0,68,0,71,0,0]],'bell','drone',[]),
     'mara-counter':cue('The Copper Kettle',74,6,[50,46,53,45,50,43,46,45],[
@@ -194,7 +205,35 @@
   const cueBookmarks=new Map();
   cues.puzzle={...cues['house-books'],title:'Puzzle'};
   cues.mystery={...cues['sluice-chamber'],title:'Something Hidden'};
-  function level(){return (kind==='battle'?.88:.42)*mix*(getCue()?.level?.()??1);}
+  // Filter cutoff and level for the road encounter. Its score keeps the
+  // same pulse as it recedes; only close, diegetic sounds survive the cut.
+  const memoryMix={
+    fight:[18000,1],still:[360,.33],reach:[260,.27],draw:[740,.33],
+    portrait:[1800,.5],dissolve:[750,.38],loss:[180,0],empowered:[840,.61]
+  };
+  function level(){
+    const sceneLevel=battle==='memory-thief'?memoryMix[memoryPhase][1]:1;
+    return (kind==='battle'?.88:.42)*mix*sceneLevel*(getCue()?.level?.()??1);
+  }
+  function memoryBeat(phase){
+    if(battle!=='memory-thief'||!Object.hasOwn(memoryMix,phase)||memoryPhase===phase)return;
+    memoryPhase=phase;
+    if(!memoryFilter||quiet()||context.state!=='running')return;
+    const now=context.currentTime;
+    memoryFilter.frequency.setTargetAtTime(memoryMix[phase][0],now,.26);
+    master.gain.setTargetAtTime(level(),now,phase==='fight'?.35:.18);
+    if(phase==='draw'){
+      voice(69,now,1.8,.084,'flute');
+      voice(70,now+.42,1.9,.064,'flute');
+    }else if(phase==='portrait'){
+      // The compass has a little two-note ring. Only the first note
+      // returns as the face dissolves, leaving its answer missing.
+      voice(74,now+.18,.9,.13,'bell');voice(69,now+1.09,1,.1,'harp');
+    }else if(phase==='dissolve')voice(74,now,1.65,.105,'bell');
+    else if(phase==='empowered'){
+      voice(45,now,2.1,.14,'drone');voice(52,now+.2,1.8,.095,'strings');
+    }
+  }
   function mediaLevel(){return recordedLevels[battle]*mix*(getCue()?.level?.()??1);}
   function refreshLevel(){
     if(master&&context?.state==='running'&&!quiet())master.gain.setTargetAtTime(level(),context.currentTime,.12);
@@ -248,6 +287,7 @@
     }
   }
   function schedule(n,when){
+    if(battle==='memory-thief'&&!['fight','still','reach'].includes(memoryPhase))return;
     if(battle==='duke'){scheduleDuke(n,when);return;}
     const c=getCue();if(c){scheduleCue(c,n,when);return;}
     const s=score();
@@ -343,6 +383,7 @@
     const bookmark=getCue()?.resumeKey;
     if(bookmark)cueBookmarks.set(bookmark,step);
     silence();battle=selected;step=cueBookmarks.get(getCue()?.resumeKey)||0;embedded=isEmbedded;mix=1;
+    memoryPhase='fight';
     kind=sceneIds.has(selected)?'ambient':'battle';
     enabled=preference();unlocked=!!context&&context.state==='running'&&!recordedTrack();
     if(battle)interfaceButton();
@@ -378,7 +419,7 @@
   root.addEventListener('pageshow',()=>{pageActive=true;if((gestureSeen||context?.state==='running')&&battle&&enabled)void resume();});
   const sceneIds=new Set(['healer','healer-haunted','tavern','mara-counter','shop','forest-cottage','house-books',
     'west-cottage','alchemist-workshop','garden-roots','sluice-chamber','forest','fishing','swimming','diving','moth-talk','puzzle','mystery']);
-  root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,setEnabled,
+  root.WillowmereBattleMusic={start:id=>select(id),scene:id=>select(id,true),stop,resume,sync,setEnabled,memoryBeat,
     registerScores(scores){
       for(const score of scores){
         if(!Object.hasOwn(cues,score.id)){

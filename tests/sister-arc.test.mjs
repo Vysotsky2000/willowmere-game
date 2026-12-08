@@ -25,13 +25,13 @@ test('the optional compass recap only remembers witnessed scenes, independent of
  const s={story:{forgeRescue:'free'}};
  assert.equal(campaign.sisterLead(s),null);
  campaign.keepSisterCompass(s);
- const legacyRecap='You remember giving a girl the broken compass.';
+ const compassRecap='You remember your sister giving you the brass compass.';
  for(const flag of ['outfitterQuestComplete','cottageComplete','alchemistWorkshopComplete','gardenRootsComplete','sluiceWardenDefeated']){
   s.story[flag]=true;
-  assert.equal(campaign.describe(s).sisterLead,legacyRecap);
+  assert.equal(campaign.describe(s).sisterLead,compassRecap);
  }
  assert.equal(campaign.sisterLead({story:{sluiceWardenDefeated:true}}),null);
  s.story.compassMemoryTaken=true;
- assert.equal(campaign.sisterLead(s),'A spirit took a memory. You still have the broken compass.');
+ assert.equal(campaign.sisterLead(s),'You still have her compass. You can’t remember her face.');
  assert.equal(campaign.sisterLead({...s,testKit:true}),null);
 });

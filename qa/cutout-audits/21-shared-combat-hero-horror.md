@@ -95,3 +95,9 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 - Compared original and treated art on the checkerboard and inspected the capture and lit road in battle at 393×852 and 320×680. The road and bridge remain visible through the ghost; the eye and mouth shapes still read clearly. The tiny window cameo keeps the original asset.
 - `qa/night-witness-cold-iron-portrait.py` opens Alden's clue before obtaining iron, checks the ordinary iron’s direct-entry gate and capture blackout, then follows the cold iron sword’s actual capture button into combat for both layouts. It uses disposable profiles and deterministic capture, not a real player's save.
 - The cold iron heirloom now replaces the old rank-based gate; equipped ordinary iron and stronger ordinary blades still fail. The same portrait remains in use.
+
+## Memory Thief on the road
+
+- `combat/memory-thief-v1.svg` holds the painted body, forearm, five fingers and patches of window light on transparent WebP. The painted feet sit above a separate battle shadow. At 393×852 and 320×680 the night road shows through the open folds, including between the hands and the torso. Checkerboard frames show each digit opening as the wrist stretches. The absorbed compass and its reflected gold stay within the ribs and veil.
+- `combat/memory-sister-before.svg` is the intact riverbank memory. The girl, green cloak, copper fox clasp and compass occupy the same scene as the later, faded painting. Only the portrait in the story sequence displays the riverbank.
+- `combat/memory-compass-in-hand.svg` shows the glove, old brass compass and wet lane as one first-person story painting. The portrait crop holds the dial above the two lines of dialogue at both phone sizes.

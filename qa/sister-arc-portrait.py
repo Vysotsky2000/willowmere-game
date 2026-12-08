@@ -58,9 +58,9 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as 
                 assert 'sisterCompass' not in saved()['story']
                 compass.tap()
                 button('Hold the compass').tap()
-            expect(page.locator('#speech')).to_contain_text('You gave this compass to a girl')
+            expect(page.locator('#speech')).to_contain_text('Your sister holds out the brass compass')
             picture=page.locator('.sister-picture img').first
-            expect(picture).to_have_attribute('alt','You place a brass compass in a girl’s hand. Sunlight hides her face.')
+            expect(picture).to_have_attribute('alt','Your sister smiles and holds her brass compass out to you.')
             page.wait_for_function("document.querySelector('.sister-picture img')?.naturalWidth>0")
             expect(picture).to_be_in_viewport()
             shot('memory')
