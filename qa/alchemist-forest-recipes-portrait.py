@@ -52,7 +52,9 @@ def play(browser,base,w,h):
         expect(button('Brew Barkskin Potion')).to_have_count(0)
         button('Take request: Burdock root').tap()
         button('Take request: Pine resin').tap()
+        expect(menu).to_contain_text('Take the path below the Gear sign.')
         expect(menu).to_contain_text('abandoned campsite')
+        expect(menu).to_contain_text('Dig burdock root.')
         expect(menu).to_contain_text('Listening Stones')
         assert bell['state'](page)['alchemy']['forestFinds']=={'bitterroot':'gathering','barkskin':'gathering'}
         page.screenshot(path=shots/f'forest-ingredients-{w}.png')
