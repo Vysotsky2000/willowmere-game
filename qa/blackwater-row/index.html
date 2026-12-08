@@ -13,7 +13,7 @@
     <header class="location">
       <div>
         <h1>Blackwater Row</h1>
-        <p>Culvert bend</p>
+        <p id="stretch-name">Culvert bend</p>
       </div>
       <button id="map-open" class="map-button" type="button" aria-haspopup="dialog" aria-controls="district-map">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 5.5 6-2 6 2 6-2v15l-6 2-6-2-6 2zM9 3.5v15m6-13v15"/></svg>
@@ -22,7 +22,7 @@
     </header>
 
     <div id="view">
-      <canvas id="scene" tabindex="0" aria-label="Culvert bend. Tap the path to walk, the cottage to approach, or a nearby dark lamp to relight it."></canvas>
+      <canvas id="scene" tabindex="0" aria-label="Walk the east bank between the culvert cottage and the ferry steps. Drag the stick or tap the path. Tap a nearby dark lamp to relight it."></canvas>
     </div>
 
     <div class="field-controls">
@@ -48,12 +48,12 @@
     </header>
     <div class="map-painting">
       <img id="east-bank" width="1104" height="736" alt="The river and bridge are to the west. The well sits among the houses. A raised lane curves over a culvert above the waterside cottages in the southeast.">
-      <button class="map-pin" id="bend-pin" type="button" aria-label="Return to the culvert bend">
-        <span>Culvert bend</span>
+      <button class="map-pin" id="bend-pin" type="button" aria-label="Return to the east-bank lane">
+        <span>Culvert &amp; ferry steps</span>
       </button>
     </div>
     <div class="map-footer">
-      <button type="button" id="map-return" autofocus>Return to bend</button>
+      <button type="button" id="map-return" autofocus>Return to lane</button>
     </div>
   </dialog>
   <script src="../../indoor-joystick.js"></script>

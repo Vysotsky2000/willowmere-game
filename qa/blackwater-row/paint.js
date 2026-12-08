@@ -1,5 +1,5 @@
-// The bend's painting uses a fixed 760-unit square. Each plate carries its
-// own crop and registration in that space, including its transparent margins.
+// The cottage keeps its original registration. Ferry Steps extends the same
+// painting to the west; all receivers have their own signed world bounds.
 const artURL = new URL('./art/layers.json', import.meta.url);
 const wick = {x: 244, y: 114};
 const postFeet = 217;
@@ -19,6 +19,27 @@ const paving = new Path2D(
   'L19 294 L10 299 L10 310 L0 313 Z'
 );
 
+// The back edge includes the four stair treads. The near edge follows the
+// upper rail, dipping out around each post. These coordinates refer to the
+// ferry painting's left edge; the old culvert's origin is 680 units east.
+paving.addPath(new Path2D(
+  'M0 399 L30 394 77 386 120 379 133 373 133 348 149 343 150 328 ' +
+  '165 322 166 312 180 309 182 298 197 296 200 287 329 285 337 286 ' +
+  '337 300 358 300 358 316 380 316 380 337 402 337 402 320 431 310 ' +
+  '469 299 510 285 548 265 590 249 629 229 660 209 680 199 680 313 ' +
+  '631 318 628 316 622 312 615 313 613 317 613 324 559 344 558 335 ' +
+  '551 330 542 334 541 347 470 370 469 356 459 350 447 355 447 377 ' +
+  '356 405 355 392 341 386 327 391 327 413 236 443 235 429 221 423 ' +
+  '206 429 205 450 115 478 114 465 99 459 83 464 82 487 0 510 Z'
+), new DOMMatrix().translate(-680, 0));
+
+function surface(width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+
 async function loadPlate(spec) {
   const img = new Image();
   img.src = new URL(spec.file, artURL).href;
@@ -26,20 +47,101 @@ async function loadPlate(spec) {
   if (img.naturalWidth !== spec.w || img.naturalHeight !== spec.h) {
     throw new Error('The bend painting and its registration differ: ' + spec.file);
   }
-  return {...spec, img};
+  // Resolve the embedded raster once. Mobile canvas otherwise re-rasterizes
+  // its SVG envelope at different walking scales.
+  const raster = surface(spec.w, spec.h);
+  raster.getContext('2d').drawImage(img, 0, 0);
+  return {...spec, img: raster};
 }
 
-// The lamp lights its own metal. When it occludes someone, restore only its
-// dark cutout and the bits of lit metal that lie within that precise alpha.
-function makeMetalLight(post, spill) {
-  const image = document.createElement('canvas');
-  image.width = post.w;
-  image.height = post.h;
-  const g = image.getContext('2d');
-  g.drawImage(spill.img, spill.x - post.x, spill.y - post.y);
+// Keep only the material's receiver pixels that lie on the true foreground
+// silhouette. Most of the near rail is outside any one light's crop.
+function foregroundLight(prop, spill) {
+  if (!overlaps(prop, spill)) return null;
+  const x = Math.max(prop.x, spill.x), y = Math.max(prop.y, spill.y);
+  const w = Math.min(prop.x + prop.w, spill.x + spill.w) - x;
+  const h = Math.min(prop.y + prop.h, spill.y + spill.h) - y;
+  const img = surface(w, h);
+  const g = img.getContext('2d');
+  g.drawImage(spill.img, spill.x - x, spill.y - y);
   g.globalCompositeOperation = 'destination-in';
-  g.drawImage(post.img, 0, 0);
-  return {...post, img: image};
+  g.drawImage(prop.img, prop.x - x, prop.y - y);
+  return {x, y, w, h, img};
+}
+
+// Convert the painted relief of the paving into a stationary receiver. Joints
+// and recesses stay dark; the lips of the individual wet stones catch heat.
+// At runtime the torch reveals a hand-sized piece of this field under the
+// boots. No floor colors or ground shadows live on the character silhouette.
+function torchPainter(backdrop, plates) {
+  const west = plates.ferrySteps.x;
+  const field = surface(backdrop.width, 530);
+  const g = field.getContext('2d', {willReadFrequently: true});
+  g.save();
+  g.translate(-west, 0);
+  g.clip(paving);
+  g.drawImage(backdrop, west, 0);
+  g.restore();
+  g.globalCompositeOperation = 'destination-out';
+  for (const prop of [plates.lampPost, plates.ferryRail]) {
+    g.drawImage(prop.img, prop.x - west, prop.y);
+  }
+  g.globalCompositeOperation = 'source-over';
+  const image = g.getImageData(0, 0, field.width, field.height);
+  const rgb = image.data;
+  const luminance = new Uint8Array(field.width * field.height);
+  for (let i = 0; i < luminance.length; i++) {
+    luminance[i] = rgb[i * 4] * .24 + rgb[i * 4 + 1] * .53 + rgb[i * 4 + 2] * .23;
+  }
+  for (let i = 0; i < luminance.length; i++) {
+    const index = i * 4;
+    if (!rgb[index + 3]) continue;
+    const value = luminance[i];
+    const lip = Math.max(0, value - (luminance[i + field.width * 2] || value));
+    const wet = clamp((value - 13) / 55) * clamp(.14 + (value - 14) / 95 + lip / 42);
+    rgb[index] = 192 + Math.min(42, lip);
+    rgb[index + 1] = 92 + Math.min(52, value * .48 + lip * .3);
+    rgb[index + 2] = 27 + Math.min(27, value * .16 + lip * .22);
+    rgb[index + 3] *= wet * .93;
+  }
+  g.putImageData(image, 0, 0);
+
+  const reach = plates.torchSpill;
+  const aperture = surface(reach.w, reach.h);
+  const mask = aperture.getContext('2d');
+  // The old brush provides the falloff only. The stationary stone relief
+  // above supplies every visible glint, even when the carrier turns around.
+  for (let i = 0; i < 4; i++) mask.drawImage(reach.img, 0, 0);
+  const patch = surface(144, 64);
+  const brush = patch.getContext('2d');
+  return (ctx, hero, facing, visible) => {
+    const scale = hero.scale ?? 1;
+    const w = Math.round(124 * scale), h = Math.round(52 * scale);
+    const x = Math.round(hero.x - (facing > 0 ? 34 : 90) * scale);
+    const y = Math.round(hero.y - 28 * scale);
+    if (!overlaps({x, y, w, h}, visible)) return false;
+    brush.clearRect(0, 0, patch.width, patch.height);
+    brush.drawImage(field, west - x, -y);
+    brush.globalCompositeOperation = 'destination-in';
+    brush.save();
+    if (facing < 0) { brush.translate(w, 0); brush.scale(-1, 1); }
+    brush.drawImage(aperture, 0, 0, w, h);
+    brush.restore();
+    brush.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(patch, 0, 0, w, h, x, y, w, h);
+    ctx.restore();
+    return true;
+  };
+}
+
+function anchoredBounds(item, at, face, scale = 1) {
+  return {
+    x: at.x + scale * (face > 0 ? item.x - item.anchor.x : item.anchor.x - item.x - item.w),
+    y: at.y + scale * (item.y - item.anchor.y), w: item.w * scale, h: item.h * scale
+  };
 }
 
 export async function createPainter(canvas) {
@@ -49,7 +151,16 @@ export async function createPainter(canvas) {
   const plates = Object.fromEntries(await Promise.all(
     Object.entries(spec).map(async ([name, item]) => [name, await loadPlate(item)])
   ));
-  const metalLight = makeMetalLight(plates.lampPost, plates.lampSpill);
+  const metalLight = foregroundLight(plates.lampPost, plates.lampSpill);
+  const west = plates.ferrySteps;
+  const backdrop = surface(plates.base.w - west.x, plates.base.h);
+  const ground = backdrop.getContext('2d', {alpha: false});
+  ground.drawImage(plates.base.img, -west.x, 0);
+  ground.drawImage(west.img, 0, 0);
+  const torch = torchPainter(backdrop, plates);
+  const railLights = [plates.ferrySpill, plates.lampSpill].map(spill =>
+    foregroundLight(plates.ferryRail, spill)
+  );
   const ctx = canvas.getContext('2d', {alpha: false});
 
   return function paint({camera, hero, shade, left, right, lamp, lean, catching, seconds, reduced}) {
@@ -72,23 +183,21 @@ export async function createPainter(canvas) {
       drawn.push(name);
     }
 
-    // Modulate the painted ripples in short horizontal bands. Their source
-    // coordinates never slide across a pier or drift onto the cottage.
+    // Each water plate contains separate, irregular strokes. Breathe their
+    // value gently without sliding one across a reed, pier or stone bank.
     function water(name, amount, phase) {
-      if (reduced) { plate(name, amount); return; }
-      const item = plates[name];
-      if (amount <= 0 || !overlaps(item, visible)) return;
-      const start = Math.max(0, Math.floor((visible.y - item.y) / 12) * 12);
-      const end = Math.min(item.h, visible.y + visible.h - item.y);
-      for (let y = start; y < end; y += 12) {
-        const h = Math.min(12, item.h - y);
-        ctx.globalAlpha = clamp(amount * (.94 + .06 * Math.sin(seconds * 1.8 + y * .115 + phase)));
-        ctx.drawImage(item.img, 0, y, item.w, h, item.x, item.y + y, item.w, h);
-      }
-      drawn.push(name);
+      const shimmer = reduced ? 1 : .966 + .034 * Math.sin(seconds * 1.8 + phase);
+      plate(name, amount * shimmer);
     }
 
-    plate('base', 1);
+    // One cached painting through the join avoids independent interpolation
+    // along the old edge. Lights are still culled by their individual bounds.
+    ctx.drawImage(backdrop, west.x, 0);
+    if (overlaps(plates.base, visible)) drawn.push('base');
+    if (overlaps(west, visible)) drawn.push('ferrySteps');
+    plate('ferrySpill', 1);
+    water('ferryWater', 1, 4.3);
+    plate('ferryFlame', 1);
     for (const [prefix, heat, phase] of [['left', left, 0], ['right', right, 2]]) {
       plate(prefix + 'Spill', heat * heat);
       water(prefix + 'Water', heat * heat, phase);
@@ -106,31 +215,9 @@ export async function createPainter(canvas) {
     const heroName = reach ? 'heroReach' : 'hero';
     const direction = reach ? (hero.x > wick.x ? -1 : 1) : facing;
     const stride = hero.moving && !reduced ? Math.sin(hero.step) : 0;
-    function anchoredBounds(item, at, face) {
-      return {
-        x: at.x + (face > 0 ? item.x - item.anchor.x : item.anchor.x - item.x - item.w),
-        y: at.y + item.y - item.anchor.y, w: item.w, h: item.h
-      };
-    }
-    const heroBounds = anchoredBounds(plates[heroName], hero, direction);
-    const pool = plates.torchSpill;
-    const poolBounds = anchoredBounds(pool, hero, direction);
-    if (overlaps(poolBounds, visible)) {
-      ctx.save();
-      ctx.clip(paving);
-      ctx.translate(hero.x, hero.y);
-      ctx.scale(direction, 1);
-      // Soft light preserves the texture of the destination stone and its
-      // mortar. The second warm glaze gives even blue-grey stone a little amber.
-      ctx.globalCompositeOperation = 'hard-light';
-      ctx.globalAlpha = .86;
-      ctx.drawImage(pool.img, pool.x - pool.anchor.x, pool.y - pool.anchor.y);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = .42;
-      ctx.drawImage(pool.img, pool.x - pool.anchor.x, pool.y - pool.anchor.y);
-      ctx.restore();
-      drawn.push('torchSpill');
-    }
+    const scale = hero.scale ?? 1;
+    const heroBounds = anchoredBounds(plates[heroName], hero, direction, scale);
+    if (torch(ctx, hero, direction, visible)) drawn.push('torchSpill');
 
     function drawHero() {
       if (!overlaps(heroBounds, visible)) return;
@@ -138,6 +225,7 @@ export async function createPainter(canvas) {
       ctx.save();
       ctx.globalAlpha = 1;
       ctx.translate(hero.x, hero.y);
+      ctx.scale(scale, scale);
       ctx.transform(direction, 0, stride * .014, 1 - Math.abs(stride) * .014, 0, 0);
       ctx.drawImage(item.img, item.x - item.anchor.x, item.y - item.anchor.y);
       ctx.restore();
@@ -157,7 +245,7 @@ export async function createPainter(canvas) {
       if (crosses && overlaps(post, visible)) {
         plate('lampPost', 1);
         ctx.globalAlpha = clamp(groundLight);
-        if (groundLight > 0) ctx.drawImage(metalLight.img, post.x, post.y);
+        if (groundLight > 0 && metalLight) ctx.drawImage(metalLight.img, metalLight.x, metalLight.y);
       }
       const fire = plates.lampFlame;
       if (lamp <= 0 || !overlaps(fire, visible)) return;
@@ -220,6 +308,29 @@ export async function createPainter(canvas) {
       }
       ctx.restore();
       drawn.push('sparks');
+    }
+    // Both actors walk inland of this near rail. Restore only its actual
+    // painted slats and posts where a silhouette reaches them, followed by
+    // the light that belonged to that same wood.
+    const rail = plates.ferryRail;
+    const crossings = [heroBounds, shadeBounds].filter(bounds =>
+      bounds && overlaps(bounds, rail) && overlaps(bounds, visible)
+    );
+    if (crossings.length) {
+      ctx.save();
+      ctx.beginPath();
+      for (const bounds of crossings) {
+        ctx.rect(bounds.x - 3, bounds.y - 2, bounds.w + 6, bounds.h + 4);
+      }
+      ctx.clip();
+      plate('ferryRail', 1);
+      const strengths = [1, groundLight];
+      railLights.forEach((lit, index) => {
+        if (!lit || strengths[index] <= 0 || !overlaps(lit, visible)) return;
+        ctx.globalAlpha = strengths[index];
+        ctx.drawImage(lit.img, lit.x, lit.y);
+      });
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     return drawn;

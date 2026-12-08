@@ -5,18 +5,28 @@ const scene = document.querySelector('#scene');
 const status = document.querySelector('#status');
 const action = document.querySelector('#action');
 const cottage = document.querySelector('#cottage');
+const stretchName = document.querySelector('#stretch-name');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
-// Feet stay on the raised cobbles. The near edge follows the fence to the
-// culvert, and the back edge follows the grass. The landing is on this path.
-const edges = [[17,208,296],[83,188,272],[135,155,251],[198,127,231],
-  [253,114,208],[298,122,193],[352,127,171],[404,124,151],[470,120,133]];
+// World x=0 is the join. The feet corridor follows the back verge and the
+// waterside rail, opening up the stair treads as far as the ferry threshold.
+const edges = [
+  [-595,394,485],[-550,378,474],[-527,357,467],[-512,331,462],
+  [-498,310,457],[-474,289,450],[-384,288,422],[-354,292,413],
+  [-340,311,409],[-321,330,402],[-297,349,395],[-277,349,390],
+  [-251,308,380],[-205,288,363],[-155,265,349],[-87,236,326],
+  [0,205,302],[17,208,296],[83,188,272],[135,155,251],[198,127,231],
+  [253,114,208],[298,122,193],[352,127,171],[404,124,151],[470,120,133]
+];
 const landing = {x:146,y:226};
 const lightReach = {x:184,y:224};
 const wick = {x:243,y:102};
-const hero = {...landing, face:'right', moving:false, step:0};
+// At this footprint the reaching torch meets the glass. A nearby tap takes
+// one short step into this pose. Distant taps only approach the post.
+const torchRange = 56;
+const hero = {...landing, face:'right', moving:false, step:0, scale:1};
 function laneAt(x) {
   const high = edges.findIndex(point => point[0] >= x);
   if (high <= 0) return edges[high === 0 ? 0 : edges.length - 1].slice(1);
@@ -33,9 +43,11 @@ const distance = (a,b) => Math.hypot(a.x - b.x, a.y - b.y);
 function cameraForHero() {
   const height = 760;
   const width = Math.min(760, height * scene.clientWidth / Math.max(1, scene.clientHeight));
-  const restingX = 337 - width / 2;
-  const follow = hero.x > 340 ? (hero.x - 340) * 1.65 : Math.min(0, hero.x - 103);
-  return {x:clamp(restingX + follow, 0, 760 - width), y:0, width, height};
+  // At the landing, frame both windows and the glass together. Ease away from
+  // that composition as the hero walks west, keeping his torch hand in view.
+  const westLead = 170 * ease((hero.x + 320) / 452);
+  const center = hero.x < 132 ? hero.x + westLead : 302 + Math.max(0, hero.x - 212);
+  return {x:clamp(center - width / 2, -680, 760 - width), y:0, width, height};
 }
 const held = new Set();
 const axes = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],
@@ -87,6 +99,7 @@ function move(dt) {
   } else hero.moving = false;
   if (destination && distance(destination.point,hero) < 1.2) {
     const arrive = destination.arrival;
+    Object.assign(hero, destination.point);
     destination = null; hero.moving = false;
     arrive?.();
   }
@@ -117,7 +130,7 @@ function startCatch() {
 }
 function approachLamp() {
   if (lamp !== 'out') return;
-  if (distance(hero,lightReach) <= 64) {
+  if (distance(hero,lightReach) <= torchRange) {
     place(lightReach, startCatch);
   } else {
     place(lightReach, () => say('Tap the lamp to relight it.'));
@@ -125,37 +138,43 @@ function approachLamp() {
   }
 }
 function showControl() {
-  const canRelight = lamp === 'out' && distance(hero,lightReach) <= 64;
+  const canRelight = lamp === 'out' && distance(hero,lightReach) <= torchRange;
   action.hidden = !canRelight;
   if (canRelight && action.textContent !== 'Relight lamp') action.textContent = 'Relight lamp';
-  const text = clock < noticeUntil ? notice :
-    lamp === 'out' ? 'Your torch can relight the street lamp.' :
-    saved.rescued ? 'The cottage windows shine across the water.' : 'The waterside cottage is dark.';
+  const atSteps = hero.x < -56;
+  const title = atSteps ? 'Ferry steps' : 'Culvert bend';
+  if (stretchName.textContent !== title) stretchName.textContent = title;
+  const entry = distance(hero,landing) < 20 ? 'Enter cottage' : 'Walk to cottage';
+  if (cottage.textContent !== entry) cottage.textContent = entry;
+  let text = saved.rescued ? 'The cottage windows shine across the water.' : 'The waterside cottage is dark.';
+  if (atSteps) text = hero.x < -390 && hero.y < 325
+    ? 'The ferryman’s door is shut.' : 'Stone steps lead up to the ferryman’s door.';
+  if (lamp === 'out') text = canRelight ? 'Touch the wick with your torch.' :
+    atSteps ? 'Follow the lane east to the dark lamp.' : 'Walk close enough to light the wick.';
+  if (clock < noticeUntil) text = notice;
   if (status.textContent !== text) status.textContent = text;
-}
-function visibleWick() {
-  return wick.x >= camera.x + 24 && wick.x <= camera.x + camera.width - 24;
 }
 function updateLights() {
   const age = windowsAt == null ? Infinity : clock - windowsAt;
-  const left = saved.rescued ? (reduced.matches ? 1 : ease((age - .2) / .86)) : 0;
-  const right = saved.rescued ? (reduced.matches ? 1 : ease((age - 1.25) / .9)) : 0;
+  // Reduced motion still shows the two separate houseside beats.
+  const left = saved.rescued ? (reduced.matches ? Number(age >= .06) : ease((age - .1) / .55)) : 0;
+  const right = saved.rescued ? (reduced.matches ? Number(age >= .38) : ease((age - .85) / .6)) : 0;
   if (saved.rescued && right === 1 && lamp === 'lit' && !saved.shadeSeen && !shade) {
-    if (!visibleWick()) patrolAt = null;
-    else if (patrolAt === null) patrolAt = clock + 3.3;
-    else if (clock >= patrolAt) shade = {started:clock,x:639,y:124,progress:0};
+    if (patrolAt === null) patrolAt = clock + 2.6;
+    else if (clock >= patrolAt) shade = {started:clock,x:639,y:124,progress:0,attempted:false};
   }
   if (shade) {
-    const previousX = shade.x;
     const age = clock - shade.started;
-    // It slows to reach for the wick, then glides on down the lane.
-    shade.x = age < 2.85 ? 639 - age * 84
-      : age < 5.15 ? 399.6 - (age - 2.85) * 32
-      : 326 - (age - 5.15) * 94;
-    shade.y = 198 - (shade.x - 325) * .17;
-    shade.progress = clamp(age / 9.0, 0, 1);
-    // The outstretched hand reaches the hanging glass only on this actual pass.
-    if (previousX > 389 && shade.x <= 389 && lamp === 'lit' && visibleWick()) {
+    // The hand is registered 82 units left and 94 units above the Shade's
+    // feet in the painted plate. Its arc crosses the glass in world space.
+    shade.x = age < 2.55 ? 639 - 100 * age
+      : age < 4.25 ? 384 - (age - 2.55) * 62
+      : 278.6 - (age - 4.25) * 102;
+    shade.y = 196 - (shade.x - 326) * .15;
+    shade.progress = clamp(age / 7.7, 0, 1);
+    const hand = {x:shade.x - 82, y:shade.y - 94};
+    if (!shade.attempted && lamp === 'lit' && distance(hand, wick) <= 40) {
+      shade.attempted = true;
       if (douseLamp()) {
         saved = readLights(); snuffAt = clock; lamp = 'snuffing';
         say('The Shade drinks the flame.', 1.6);
@@ -165,7 +184,7 @@ function updateLights() {
   }
   let strength = lamp === 'out' ? 0 : 1, lean = 0;
   if (lamp === 'snuffing') {
-    const t = (clock - snuffAt) / (reduced.matches ? .25 : 1.1);
+    const t = (clock - snuffAt) / (reduced.matches ? .15 : .76);
     lean = Math.sin(clamp(t,0,1) * Math.PI) * .98;
     strength = 1 - ease((t - .12) / .85);
     if (t >= 1) { lamp = 'out'; strength = 0; }
@@ -173,8 +192,8 @@ function updateLights() {
   let catching = null;
   if (lamp === 'catching') {
     const elapsed = clock - catchAt;
-    strength = ease(elapsed / (reduced.matches ? .18 : .95));
-    if (elapsed < 1.18) catching = elapsed;
+    strength = ease(elapsed / (reduced.matches ? .12 : .66));
+    if (elapsed < (reduced.matches ? .15 : .86)) catching = elapsed;
     else lamp = 'lit';
   }
   return {left,right,lean,lamp:strength,catching};
@@ -190,6 +209,7 @@ function tick(now) {
   last = now; clock += dt;
   move(dt);
   if (!canShow()) return;
+  hero.scale = clamp(1 + (hero.y - 224) * .0032, .65, 1.06);
   camera = cameraForHero();
   const lights = updateLights();
   const drawn = paint({camera,hero,shade,...lights,seconds:clock,reduced:reduced.matches});
@@ -208,8 +228,16 @@ scene.addEventListener('pointerdown', e => {
   if (distance({x,y},wick) < 38 || (Math.abs(x - 292) < 20 && y > 115 && y < 225)) {
     if (lamp === 'out') approachLamp();
     else place(lightReach);
+  } else if (x >= -476 && x <= -382 && y >= 130 && y < 286) {
+    const threshold = {x:-432,y:290};
+    const climb = () => place(threshold, () => say('The ferryman’s door is shut.'));
+    if (hero.x >= -485 && hero.x <= -363 && hero.y < 378) climb();
+    else place({x:threshold.x,y:378}, climb);
   } else if (x > 145 && x < 565 && y > 270 && y < 541) place(landing,openCottage);
-  else if (y < 320) place(onLane(x,y));
+  else if (x >= edges[0][0] - 25 && x <= edges.at(-1)[0] + 25) {
+    const [back, front] = laneAt(x);
+    if (y >= back - 24 && y <= front + 20) place(onLane(x,y));
+  }
 });
 document.addEventListener('keydown', e => {
   if (room !== 'bend' || !axes[e.key] || e.target.closest('#stick') || e.altKey || e.ctrlKey || e.metaKey) return;
