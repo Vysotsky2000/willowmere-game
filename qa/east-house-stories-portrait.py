@@ -222,10 +222,17 @@ def inspect_both_rooms(t):
     assert t.houses()['bread'] == 'pack'
 
 
+def ask_sister(t):
+    t.say('Have you seen my sister?')
+    import runpy
+    suite=runpy.run_path(str(Path(__file__).with_name('memory-trail-portrait.py')))
+    suite['sister_charisma'](t.page)
+
+
 def both_favors(t):
     s = t.state()
     t.go('brina')
-    t.say('Ask about the girl')
+    ask_sister(t)
     t.illustrated()
     t.say('Keep the clue')
     assert t.state()['story']['girlTrail']['evidence']['brina']
@@ -270,8 +277,8 @@ def both_favors(t):
     expect(tracker).to_have_attribute('data-search-icon','dog')
     t.go('oren')
     expect(t.page.locator('#east-choices [data-search-icon="dog"]')).to_have_text('Ask about Pip')
-    expect(t.page.locator('#east-choices [data-search-icon="compass"]')).to_have_text('Ask about the girl')
-    t.say('Ask about the girl')
+    expect(t.page.locator('#east-choices [data-search-icon="compass"]')).to_have_text('Have you seen my sister?')
+    ask_sister(t)
     t.say('Keep the clue')
     t.close()
     expect(tracker).to_have_attribute('data-search-icon','compass')

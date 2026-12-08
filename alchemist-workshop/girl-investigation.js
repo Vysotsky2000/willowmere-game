@@ -4,7 +4,7 @@
   const portrait='/assets/portrait-alchemist-quest-v1.webp';
   const proof='/investigation-art/proof.svg', cure='/investigation-art/cure.svg';
   const buttons={
-    ask:'Ask about the girl','find-proof':'Look in the herb book','show-proof':'Show the folded request',
+    ask:'Have you seen my sister?','find-proof':'Look in the herb book','show-proof':'Show the folded request',
     diplomacy:'Talk about the request',measure:'Go to the measuring bench',fill:'Finish the lamp oil',
     confess:'Ask what happened',east:'Recall his clue',return:'Show the east clues',cured:'Check the marked steps'
   };
@@ -117,12 +117,17 @@
     function open(){
       const current=stage();
       switch(current){
-        case 'ask':
-          advance('deny',()=>{
+        case 'ask': {
+          const deny=()=>advance('deny',()=>{
             say('A girl with a compass? I’ve never met her.');
             document.getElementById('book-clue').hidden=false;
             choice('Look in the herb book',()=>walkTo(goBook));
-          });break;
+          });
+          const talk=root.WillowmereSisterTalk;
+          if(talk)talk.ask({id:'alchemist',read,close:()=>panel.close(),back:()=>panel.close(),lead:deny});
+          else deny();
+          break;
+        }
         case 'find-proof':walkTo(goBook);break;
         case 'show-proof':advance('show-proof',askForTrust);break;
         case 'diplomacy':askForTrust();break;

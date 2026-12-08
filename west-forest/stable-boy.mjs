@@ -57,7 +57,7 @@ export const guardRounds=Object.freeze([
   {a:91,b:57,options:[44,36,34]}
 ]);
 
-export function rowanDuel({show,panel,stage,saveTrust,art}) {
+export function rowanDuel({show,panel,stage,saveTrust,art,askSister}) {
   let round=0,misses=0;
   const picture=art?'<div class="rowan-picture"><img src="'+rowanArt+'" alt="Rowan holding his pitchfork beside a lantern"></div>':'';
   const display=(title,line,body='')=>show('<section class="rowan-card" aria-label="'+title+'"><h2 tabindex="-1">'+title+'</h2>'+picture+
@@ -66,12 +66,14 @@ export function rowanDuel({show,panel,stage,saveTrust,art}) {
   function trusted(earned) {
     display('Rowan','“You only blocked. A monster wouldn’t do that.”',
       '<button class="rowan-wide" type="button" data-rowan-lantern>Ask about the lantern</button>'+
+      (askSister?'<button class="rowan-wide" type="button" data-rowan-sister>'+askSister.label+'</button>':'')+
       (earned?'<p class="rowan-xp" role="status">Rowan trusts you · +'+rowanXP+' XP</p>':''));
     panel.querySelector('[data-rowan-lantern]').onclick=()=>{
       display('The ward lantern','“The rats won’t cross this light.”',
         '<p>I sleep in the hay, with the lantern close.</p>');
       focus('h2');
     };
+    if(askSister)panel.querySelector('[data-rowan-sister]').onclick=askSister.act;
     focus('h2');
   }
   function finish() {

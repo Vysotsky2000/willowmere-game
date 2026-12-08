@@ -187,7 +187,7 @@
           pause(false);
           if(!receipt)return;
           if(kind==='oven'){
-            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.','/investigation-art/brina.svg',[['Ask about the girl',()=>askGirl('brina')]]);
+            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.','/investigation-art/brina.svg',sisterChoice('brina'));
             else world.speak('My light’s back! That root runs to the village well.',homeArt('oven-relit'));
           }
           if(kind==='guardian')world.speak('The lever is clear. Set the sluice to send water back to the well.',art('underwell'));
@@ -253,11 +253,20 @@
       world.refresh();
       return true;
     }
+    function sisterChoice(id,back=()=>action(id==='edra'?'gate':id)){
+      const talk=root.WillowmereSisterTalk;
+      if(!talk)return ['sella','nera','wellNeighbors'].includes(id)?[]:[['Ask about the girl',()=>askGirl(id),'compass']];
+      return talk.eligible(save)?[[talk.label,()=>talk.ask({id,read:()=>{reload();return save;},close:()=>world.hush(),back,
+        lead:['sella','nera','wellNeighbors'].includes(id)?undefined:()=>askGirl(id)}),'compass']]:[];
+    }
     function askGirl(id){
       reload();
       if(!active()||!memory?.active(save)||!selectSearch('compass'))return;
       if(!memory.asked(save,'alchemist')){
-        world.speak('Ask the Alchemist who came to his workshop.','/alchemist-workshop/chase-inspect-alembic.svg');
+        const line=id==='brina'?'I don’t remember the compass. Try the Alchemist; people talked while he filled their bottles.':
+          id==='oren'?'I know who came for water, not who passed through. Ask the Alchemist.':
+          'I watched the gate, not the faces. The Alchemist may know who crossed.';
+        world.speak(line,'/alchemist-workshop/chase-inspect-alembic.svg');
         return;
       }
       if(!memory.available(save,id)){
@@ -363,7 +372,7 @@
       if(favor)choices.push(id==='oren'?[favor[0],()=>{if(selectSearch('dog'))favor[1]();},'dog']:favor);
       const woodChoice=woodwork?.offer(id);
       if(woodChoice)choices.push(woodChoice);
-      if(memory?.active(save)&&id!=='sella')choices.push(['Ask about the girl',()=>askGirl(id),'compass']);
+      if(memory?.active(save))choices.push(...sisterChoice(id));
       choices.push(['Ask about the black-haired woman',()=>rumor(id)]);
       return choices;
     }
@@ -388,7 +397,7 @@
           ['Do you mean Dolin?',answer],['The singer who lost her voice?',answer]
         ]);
       }
-      const choices=[['What did it take from others?',losses]];
+      const choices=[['What did it take from others?',losses],...(root.WillowmereSisterTalk?sisterChoice('nera',meetNera):[])];
       if(memory?.active(save))choices.push(['Did you carry a compass?',()=>{
         world.speak('No, love. I’ve lived here since before that girl was born.',art('nera-portrait'),[['Tell me again',meetNera]]);
       }]);
@@ -458,7 +467,7 @@
         case 'villagers':
           if(s.eastWaterRestored&&!s.eastWellThanksSeen&&!write(f=>{f.story.eastWellThanksSeen=true;}))return false;
           world.speak(s.eastSunriseFreed?'Look! We can fill our jugs again.': 'Not a drop. Can you find where the water went?',
-            homeArt(s.eastSunriseFreed?'well-jugs-full':'well-jugs-empty'),null,s.eastSunriseFreed?'Water for the village':'The dry well',
+            homeArt(s.eastSunriseFreed?'well-jugs-full':'well-jugs-empty'),sisterChoice('wellNeighbors',()=>action('villagers')),s.eastSunriseFreed?'Water for the village':'The dry well',
             {alt:s.eastSunriseFreed?'The two neighbors fill their jugs from a flowing spout.':'Two neighbors hold empty jugs under a dry spout.'});
           break;
         case 'echo':
