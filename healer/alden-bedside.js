@@ -50,7 +50,9 @@
       const state=read(),trail=window.WillowmereMemoryTrail;
       const questionsForAlden=[nextQuestion(), ...ironClue(), {label:'Ask about the village',act:questions}];
       if(trail?.available(state,'alden')){
-        const aboutGirl={label:trail.question,act:askAboutGirl};
+        const talk=window.WillowmereSisterTalk;
+        const aboutGirl={label:talk?.label||trail.question,
+          act:()=>talk?.ask({id:'alden',read,close,back:hub,lead:askAboutGirl})||(!talk&&askAboutGirl())};
         if(trail.destination(state)==='healer')questionsForAlden.unshift({...aboutGirl,primary:true});
         else questionsForAlden.push(aboutGirl);
       }

@@ -104,7 +104,9 @@
   ['wood-bundle','A bundle of firewood tied with twine.']
  ];
  function firewoodPanel(heading,line,beat,choices){
-  panel(heading,line,choices);
+  const sister=window.WillowmereSisterTalk;
+  const questions=sister?.eligible(read())?[[sister.label,()=>sister.ask({id:'nell',read,close:finishDialog,back:()=>talk.onclick()})]]:[];
+  panel(heading,line,[...choices,...questions]);
   const [picture,alt]=firewoodArt[beat],scene=document.createElement('div');
   scene.className='wood-story';scene.setAttribute('data-beat',String(beat));
   const girl=document.createElement('img');
@@ -136,7 +138,7 @@
   firewoodPanel('Nell’s firewood','I need to tell Garrick what I did.',0,
    [['Go with Nell',firewoodConfession,true],['Come back later',finishDialog]]);
  };
- const uiBlocked=()=>ending||dialog.open||!!$('.wmi-veil:not([hidden])');
+ const uiBlocked=()=>ending||dialog.open||!!$('.wmi-veil:not([hidden]),.sister-talk[open],.wm-check-overlay');
  document.addEventListener('click',e=>{if(e.target?.closest('.wmi-open'))clear();});
  addEventListener('keydown',e=>{
   if(uiBlocked()||!boyKeys[e.key]||e.target?.closest?.('input,button,.wm-joystick'))return;

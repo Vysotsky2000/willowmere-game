@@ -68,7 +68,7 @@
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/battle-music.js?v=score3"></script><script src="/profile-saves.js?v=more-saves1"></script><script src="/assets/willowmere-inventory.js?v=cold-iron2"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/indoor-joystick.js"></script><script src="/assets/hero-appearance-v2.js?v=boot-contact1"></script><script src="/indoor-geometry.js"></script><script src="./room-layout.js"></script><script src="./foreground-alpha.js"></script><script src="./stock-ledger.js?v=ledger1"></script><script src="/shop/stock-icons.js?v=alchemy1"></script>
 <script src="/memory-trail.js?v=missing-girl1"></script><script src="/village-campaign.js?v=missing-girl1"></script>
 <script src="./torren-first-night.js"></script>
-<script src="/skill-challenge.js?v=heirloom1"></script>
+<script src="/skill-challenge.js?v=heirloom1"></script><script src="/sister-conversations.js?v=1"></script>
 <script src="./repair-bench.js?v=mail-checkpoint1"></script>
 <script src="/tavern/counter-ledger.js"></script>
 <script src="./paid-orders.js"></script>
@@ -139,7 +139,7 @@
   const trail=window.WillowmereMemoryTrail;
   return trail.active(s)&&!trail.asked(s,'torren')&&['healer','shop'].includes(trail.destination(s));
  }
- function updateHUD(){const s=read(),next=raidRoom?.active()?(raidRoom.hud()||''):askingTorren(s)?'Ask Torren about the girl.':outfitterObjective(story(s));
+ function updateHUD(){const s=read(),next=raidRoom?.active()?(raidRoom.hud()||''):askingTorren(s)?'Ask Torren if he’s seen your sister.':outfitterObjective(story(s));
   sisterGuide.hidden=!!raidRoom?.active()||!campaign.compassAvailable(s)||!!s.story?.compassMemoryTaken;
   document.body.classList.toggle('forge-visit',!!raidRoom?.active());
   document.querySelector('#trade').hidden=!!raidRoom?.active();
@@ -235,7 +235,9 @@
  }
  function torrenChoices(){const save=read(),f=story(save),actions=[];
   const trail=window.WillowmereMemoryTrail;
-  if(trail?.available(save,'torren'))actions.push({text:trail.question,primary:askingTorren(save),do:askTorrenAboutGirl});
+  const talk=window.WillowmereSisterTalk;
+  if(trail?.available(save,'torren'))actions.push({text:talk?.label||trail.question,primary:askingTorren(save),
+   do:()=>talk?.ask({id:'torren',read,close,back:torrenChoices,lead:askTorrenAboutGirl})||(!talk&&askTorrenAboutGirl())});
   if(campaign.compassAvailable(save)&&!f.compassMemoryTaken)actions.push({text:'Look at the broken compass · Optional',do:()=>showSisterCompass()});
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
   if(window.WillowmereInventory?.COLD_IRON_ID&&!owned(save,window.WillowmereInventory.COLD_IRON_ID))actions.push({text:'Ask about cold iron',do:discussColdIron});

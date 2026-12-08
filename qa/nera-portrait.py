@@ -51,7 +51,7 @@ def play(browser,base,w,h):
         walk('gate','speech')
         expect(line).to_contain_text('You brought light back')
         # The missing-girl storyline keeps its own action alongside these rumors.
-        expect(button('Ask about the girl')).to_be_visible()
+        expect(button('Have you seen my sister?')).to_be_visible()
         rumor()
         expect(line).to_contain_text('Ask Brina')
         expect(button('I’ll confront her')).to_have_count(0)

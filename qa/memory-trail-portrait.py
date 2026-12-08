@@ -233,10 +233,22 @@ def check_diplomacy(page, roll):
     expect(page.locator('.wm-check-overlay')).to_have_count(0, timeout=16000)
 
 
+def sister_charisma(page, roll=20):
+    prompt=page.locator('.sister-talk')
+    expect(prompt).to_be_visible(timeout=12000)
+    prompt.get_by_role('button',name=re.compile(' · Charisma$')).tap()
+    expect(page.locator('.wm-quick-equation')).to_be_visible()
+    check_diplomacy(page,roll)
+
+
 def visit_torren(page):
     road(page, 'shop')
     page.locator('#inspect').tap()
-    button(page, 'Ask about the girl').tap()
+    button(page, 'Have you seen my sister?').tap()
+    sister_charisma(page,1)
+    assert not state(page)['story']['girlTrail'].get('torren')
+    button(page,'Try Charisma again').tap()
+    check_diplomacy(page,20)
     expect(page.locator('#speech')).to_contain_text(re.compile('alchemist',re.I))
     never_exactly_name(page, page.locator('#speech'))
     assert state(page)['story']['girlTrail']['torren']
@@ -257,6 +269,7 @@ def investigate_workshop(page):
     panel = page.locator('#discovery')
     close = panel.get_by_role('button', name='Close')
     ask.tap()
+    sister_charisma(page)
     expect(panel).to_contain_text('I’ve never met her')
     expect(button(page,'Ask him to help · Diplomacy')).to_have_count(0)
     assert not state(page)['inventory'].get('girlPrescription')
@@ -330,7 +343,8 @@ def east_clues(page, width):
             bell['go'](page,door,battles,room)
             bell['wait_room'](page,room)
         bell['go'](page,'gate' if id=='edra' else id,battles,'speech')
-        button(page,'Ask about the girl').tap()
+        button(page,'Have you seen my sister?').tap()
+        sister_charisma(page)
         never_exactly_name(page,page.locator('#east-line'))
         picture(page,'#east-memory')
         assert page.locator('#east-memory').get_attribute('src').endswith(f'/{id}.svg')

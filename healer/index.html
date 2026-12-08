@@ -245,7 +245,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
 <script src="/village-campaign.js?v=oren-cottage1"></script>
 <script src="/shop/forge-raid.js"></script><script src="./alden-dialogue.js?v=oren-cottage1"></script>
 <script src="./alden-trust.js"></script>
-<script src="./alden-bedside.js?v=story-iron1"></script>
+<script src="/sister-conversations.js?v=1"></script><script src="./alden-bedside.js?v=sister-talk1"></script>
 <script>
 (()=>{'use strict';
  const W=1122,H=1402;
@@ -728,7 +728,7 @@ button:active{background:#74613f}button:focus-visible{outline:3px solid #d7ba77;
    if(story.healerRescued){
      if(!rescuedHint){
        const state=read(),trail=window.WillowmereMemoryTrail;
-       if(trail.destination(state)==='healer')rescuedHint='Ask Alden about the girl.';
+       if(trail.destination(state)==='healer')rescuedHint='Ask Alden if he’s seen your sister.';
        else if(trail.asked(state,'alden')&&trail.destination(state)==='alchemistWorkshop'&&trail.available(state,'alchemist'))rescuedHint=trail.recall(state);
        else{
          const goal=window.WillowmereAldenDialogue.objective(state);
