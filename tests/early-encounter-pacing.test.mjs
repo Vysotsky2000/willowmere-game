@@ -117,7 +117,8 @@ test('The arrival note names the actual map button before the first win and the 
  assert.equal(scope.hint({story:{healerDoorOpen:true}}),'Healer’s door is open. Use Village Map.');
  assert.equal(scope.hint({story:{healerRescued:true}}),'Next: Lantern Tavern. Open Village Map.');
  const back={inventory:{lockpickTools:true},story:{healerLockAmbush:'spent'}};
- assert.equal(scope.hint(back,{x:438,y:563}),'Tap Inspect to try the lock again.');
+ assert.equal(scope.hint(back,{x:438,y:563}),'Tap Inspect the Healer’s Cottage door to try the lock again.');
+ assert.equal(scope.hint({...back,story:{healerLockAmbush:'pending',healerLockFailures:2}},{x:438,y:563}),'Tap Inspect the Healer’s Cottage door to face the Forest Rat.');
  assert.equal(scope.hint(back,{x:787,y:544}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({...back,story:{...back.story,healerDoorOpen:true}},{x:438,y:563}),'Tap Enter.');
  const postMill={story:{...Object.fromEntries(campaign.chapters.filter(chapter=>chapter.id!=='eastVillage').map(chapter=>[chapter.complete,true])),sluiceWardenDefeated:true}};

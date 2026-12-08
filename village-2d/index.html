@@ -2512,8 +2512,8 @@
       if(state.inventory?.lockpickTools){
         if(atDoor){
           const ambush=campaign.healerLockProgress(state).ambush;
-          if(ambush==='pending')return 'Tap Inspect to face the Forest Rat.';
-          if(ambush==='spent')return 'Tap Inspect to try the lock again.';
+          if(ambush==='pending')return 'Tap Inspect the Healer’s Cottage door to face the Forest Rat.';
+          if(ambush==='spent')return 'Tap Inspect the Healer’s Cottage door to try the lock again.';
         }
         return 'Tap Village Map. Follow the road to the healer’s door.';
       }

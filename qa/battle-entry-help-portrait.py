@@ -79,7 +79,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
                 if action=='ambush-return':
                     assert 'battle-return=1' in page.url
                     assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).story.healerLockAmbush",SAVE)=='pending'
-                    expect(page.locator('#message')).to_have_text('Tap Inspect to face the Forest Rat.', timeout=3500)
+                    expect(page.locator('#message')).to_have_text('Tap Inspect the Healer’s Cottage door to face the Forest Rat.', timeout=3500)
                     expect(page.locator('#interact')).to_be_visible()
                     expect(page.locator('#interact')).to_have_text('Inspect')
                     page.locator('#interact').tap()
