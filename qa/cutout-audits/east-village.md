@@ -116,6 +116,7 @@ The following paintings include their own surroundings inside the thought bubble
 | `east-village/art/homes/oven-relit.svg` | Brina’s fired oven throws a shadow across the peel and loaf. |
 | `east-village/art/homes/pip-asleep.svg` | Pip asleep in the coat-lined dog basket at home. |
 | `east-village/art/homes/pip-follows.svg` | Pip walking on a slack lead toward the well house. |
+| `east-village/art/homes/pip-shadow.svg` | Opaque scene: the shadow reaches for Pip’s memory in the lantern-lit culvert. Not a cutout. |
 | `east-village/art/homes/pip-found.svg` | A lantern lights Pip’s face behind the wet stones of the drain arch. |
 | `east-village/art/homes/rumor-brina.svg` | Brina remembers dark hair reaching across her oven fire as she raises her lantern. |
 | `east-village/art/homes/rumor-oren.svg` | Oren remembers black hair beside the well, Pip a few steps away and pawprints on the wet stones. |

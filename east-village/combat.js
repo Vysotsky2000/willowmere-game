@@ -6,9 +6,10 @@
   const foes = {
     briar: {name:'Oven Briar', art:'/east-village/art/fight-oven-briar.svg', hp:5},
     stalker: {name:'Wellroot Stalker', art:'/east-village/art/fight-wellroot.svg', hp:5},
-    guardian: {name:'Bellbound Root', art:'/east-village/art/fight-bellbound.svg', hp:14}
+    guardian: {name:'Bellbound Root', art:'/east-village/art/fight-bellbound.svg', hp:14},
+    pip:{name:'Culvert Shadow',art:'/combat/memory-thief-v1.svg',hp:3}
   };
-  const arenas={street:'East Village · Night lane',oven:'Brina’s bakery · Oven room',guardian:'Beneath the well · Bell chamber'};
+  const arenas={street:'East Village · Night lane',oven:'Brina’s bakery · Oven room',guardian:'Beneath the well · Bell chamber',pip:'Blackwater Row · Lane drain'};
   const areas = [[7,8],[9,8],[8,8],[7,9],[6,8],[7,7],[6,9]];
   let active = null;
 
@@ -24,17 +25,17 @@
     const offsets = shuffled([-step, step, -1, 1]);
     return shuffled([value, value + offsets[0], value + offsets[1]]);
   }
-  function open({kind,save,onWin,onLeave,ringBell,streetIndex=0}) {
+  function open({kind,save,onWin,onLeave,ringBell,onPipResult,streetIndex=0}) {
     const encounters = {oven:root.WillowmereOvenTrap, street:root.WillowmereLaneTrap, guardian:root.WillowmereCisternTrap};
-    if (active || !encounters[kind]) return false;
-    const actors = kind==='street' ? ['briar','stalker'] : [kind==='oven' ? 'briar' : 'guardian'];
+    if (active || (kind!=='pip'&&!encounters[kind])) return false;
+    const actors = kind==='street' ? ['briar','stalker'] : [kind==='oven' ? 'briar' : kind==='pip' ? 'pip' : 'guardian'];
     // Every other lane encounter scatters the pair instead of knocking both out.
     const lanePair = kind==='street' && streetIndex%2===1 ? 2 : 1;
     const shield = gear.itemById(gear.wornId(save,'shield'));
     const bow = gear.itemById(gear.wornId(save,'weapon'))?.attackMode === 'ranged';
     const quiet = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const force = Math.min(3, 1 + gear.weaponDamage(save));
-    let footing = 3, won = false, beat = 0, cards = [], onRetreat = null;
+    let footing = 3, won = false, beat = 0, pipOutcome=null, cards = [], onRetreat = null;
     const stage = document.createElement('dialog');
     stage.id = 'east-combat'; stage.className = 'east-combat'; stage.dataset.kind = kind;
     stage.setAttribute('aria-labelledby','east-foe-title');
@@ -102,7 +103,7 @@
     }
     stage.addEventListener('close',()=>{
       active = null; host.battleDone = true; stage.remove();
-      onLeave?.({won});
+      onLeave?.({won,pipOutcome});
     },{once:true});
     function retreat() {
       if (onRetreat && !won) onRetreat();
@@ -263,6 +264,49 @@
       actions.append(next);
       next.focus({preventScroll:true});
     }
+    function pipBattle(){
+      const dog=document.createElement('span');
+      dog.className='east-pip-battle-dog';
+      dog.setAttribute('role','img');
+      dog.setAttribute('aria-label','Pip crouches on a stone.');
+      props.append(dog);
+      function remember(result){
+        if(pipOutcome!==null)return;
+        beat++;
+        clearActions();
+        if(!onPipResult?.(result)){
+          tell.textContent='That result could not be saved.';
+          actions.append(button('Try saving again',()=>remember(result)));
+          return;
+        }
+        pipOutcome=result;won=result;allowRetreat(null);
+        if(!result){dog.classList.add('east-pip-flees');dog.setAttribute('aria-label','Pip runs from the drain.');}
+        el('.east-withdraw').hidden=true;
+        title.textContent=result?'Pip’s memory is safe':'Pip forgets Oren';
+        tell.textContent=result?'The shadow breaks apart. At Oren’s name, Pip lifts his ears.':'The shadow takes the last thread. Pip turns and runs.';
+        actions.append(button('Continue',finish));
+        actions.firstChild.focus({preventScroll:true});
+      }
+      function loseFooting(){
+        if(footing===1){
+          footing=0;syncFooting();stage.dataset.move='miss';paintHero();remember(false);return;
+        }
+        miss('The shadow pulls the memory closer.',strike);
+      }
+      function strike(){
+        scene({foe:'pip',windup:'reach',message:'Strike before the shadow takes Pip’s memory.'});
+        const value=product();
+        choices(value,'Find the product.',n=>{
+          if(n!==value.answer){loseFooting();return;}
+          if(wound('pip',1)===0)remember(true);
+          else{
+            scene({foe:'pip',windup:'reach',move:'ready',message:'The shadow lashes out.'});
+            defense(defenseQuestion(),'The shadow lashes out',strike,loseFooting);
+          }
+        });
+      }
+      strike();
+    }
     function restart() {
       title.textContent = fightName;
       footing = 3;
@@ -275,6 +319,7 @@
         delete node.dataset.hit;
         meter.value = foes[type].hp;
       }
+      if(kind==='pip'){pipBattle();return;}
       encounters[kind].start({stage,field,props,actions,tell,shield,bow,force,quiet,lanePair,allowRetreat,
         button,product,defenseQuestion,choices,defense,options,scene,wound,miss,win,ringBell});
     }

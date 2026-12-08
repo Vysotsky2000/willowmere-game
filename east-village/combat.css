@@ -10,6 +10,21 @@
 }
 #east-combat[data-kind=oven]{--arena:url('/east-village/art/bakery.svg')}
 #east-combat[data-kind=guardian]{--arena:url('/east-village/art/underwell.svg')}
+#east-combat[data-kind=pip]{--arena:url('/east-village/art/fight-lane.svg')}
+.east-pip-battle-dog{
+  position:absolute;right:0;bottom:4%;z-index:4;width:52px;height:40px;
+  pointer-events:none;background:url('/east-village/art/house-pip.svg') 0 0/200% 100% no-repeat;
+  filter:drop-shadow(0 3px 2px #121715a9);
+}
+.east-pip-flees{animation:east-pip-run .8s ease-in both}
+@keyframes east-pip-run{to{transform:translateX(110px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.east-pip-flees{animation:none;visibility:hidden}}
+
+#east-combat[data-kind=pip] .east-foe-paint img{
+  position:absolute;left:50%;bottom:0;width:auto;height:100%;max-width:none;
+  transform:translateX(-43%);clip-path:inset(0 27.5% 0 0);opacity:.83;
+  filter:drop-shadow(0 3px 4px #0e100e88);
+}
 #east-combat::backdrop{background:#0e151a}
 #east-combat[open]{display:grid;grid-template-rows:auto minmax(160px,1fr) auto;gap:6px}
 #east-combat *{box-sizing:border-box}

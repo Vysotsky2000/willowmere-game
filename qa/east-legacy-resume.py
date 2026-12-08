@@ -83,7 +83,62 @@ def exercise_pip(page, base, records, before):
         print('Pip route:',target,flush=True)
         go(page,target,records,'speech')
         start=dog()
-        if target=='drain':button('Throw Pip’s lead')
+        if target=='drain':
+            modal=page.locator('#east-combat')
+            expect(page.locator('#east-evidence-name')).to_have_text('The shadow reaches for Pip')
+            expect(page.locator('#east-memory')).to_have_attribute('src',re.compile('pip-shadow.svg'))
+            expect(page.locator('#east-speech').get_by_role('button',name='Throw Pip’s lead')).to_have_count(0)
+            if folder:=os.getenv('WM_SURVEY_SHOTS'):
+                page.screenshot(path=f'{folder}/pip-{page.viewport_size["width"]}-shadow-reveal.png')
+            button('Fight the shadow')
+            expect(modal).to_have_attribute('data-kind','pip')
+            if folder:=os.getenv('WM_SURVEY_SHOTS'):
+                page.screenshot(path=f'{folder}/pip-{page.viewport_size["width"]}-shadow-battle.png')
+            if page.viewport_size['width']==320:
+                for i in range(3):
+                    a,b=map(int,re.findall(r'\d+',modal.locator('.east-equation').inner_text()))
+                    modal.locator(f'[data-east-value]:not([data-east-value="{a*b}"])').first.tap()
+                    if i<2:modal.get_by_role('button',name='Steady yourself').tap()
+                expect(modal.get_by_role('heading',name='Pip forgets Oren')).to_be_visible()
+                expect(modal.locator('.east-pip-battle-dog')).to_have_class(re.compile('east-pip-flees'))
+                assert dog()=='lost'
+                modal.get_by_role('button',name='Continue').tap()
+                expect(page.locator('#east-line')).to_contain_text('Pip bolts')
+                leave()
+                page.reload(wait_until='domcontentloaded')
+                show(page,'street')
+                assert dog()=='lost'
+                expect(page.locator('#east-track')).to_contain_text('fresh pawprints')
+                # Walk back through the same safe stones to the pawprint marker.
+                paths['street','pipTracks']=[(839,324),(786,337),(746,338)]
+                go(page,'pipTracks',records,'speech')
+                button('18 prints')
+                assert dog()=='lost'
+                button('24 prints')
+                assert dog()=='cast'
+                leave()
+                go(page,'drain',records,'speech')
+                expect(page.locator('#east-evidence-name')).to_have_text('Get Pip’s memory back')
+                button('Fight the shadow')
+            for i in range(3):
+                a,b=map(int,re.findall(r'\d+',modal.locator('.east-equation').inner_text()))
+                modal.locator(f'[data-east-value="{a*b}"]').tap()
+                if i<2:
+                    defense=modal.locator('.legacy-shield')
+                    a,b=map(int,re.findall(r'\d+',defense.locator('.legacy-shield-frame p').inner_text()))
+                    defense.locator(f'[data-shield-value="{a-b}"]').tap()
+            expect(modal.get_by_role('heading',name='Pip’s memory is safe')).to_be_visible()
+            assert state(page)['story']['eastHouses']['pipShadow']=='won'
+            modal.get_by_role('button',name='Continue').tap()
+            expect(page.locator('#east-evidence-name')).to_have_text('You found Pip')
+            if folder:=os.getenv('WM_SURVEY_SHOTS'):
+                page.screenshot(path=f'{folder}/pip-{page.viewport_size["width"]}-shadow-win.png')
+            leave()
+            page.reload(wait_until='domcontentloaded')
+            show(page,'street')
+            go(page,'drain',records,'speech')
+            expect(page.locator('#east-speech').get_by_role('button',name='Fight the shadow')).to_have_count(0)
+            button('Throw Pip’s lead')
         if target=='pipWheel':
             narrow=page.viewport_size['width']==320
             page.emulate_media(reduced_motion='reduce' if narrow else 'no-preference')

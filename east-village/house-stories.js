@@ -11,6 +11,7 @@
       trail: ['street', 'pipTracks', 'Follow the pawprints outside Oren’s cottage to find Pip.'],
       sluice: ['street', 'pipWheel', 'Turn the drain wheel to lower the water.'],
       cast: ['street', 'drain', 'Go to the lane drain with Pip’s lead.'],
+      lost: ['street', 'pipTracks', 'Follow the fresh pawprints to find Pip again.'],
       crossing: ['street', 'pipPlank', 'Lay the last plank so Pip can cross the ditch.'],
       return: ['orenHome', 'dogBed', 'Bring Pip home to his bed in Oren’s cottage.']
     },
@@ -20,7 +21,7 @@
     }
   };
 
-  function bind({read, write, world, routeTarget, hearOren}) {
+  function bind({read, write, world, routeTarget, hearOren, fightPip}) {
     const house = () => states(read());
     function stage(quest, before, after, finish = false) {
       const ok = write(save => {
@@ -115,6 +116,7 @@
         case 'trail': return pawprints();
         case 'sluice': return say('Try the drain wheel. We need to see under those stones.','wet-rope','The drain wheel');
         case 'cast': return say('Take his lead down to the stones. Call his name.','empty-lead','The drain stones');
+        case 'lost': return say('“He knows these paths. Look for fresh paws in the mud.”','wet-rope','Oren’s advice');
         case 'crossing': return say('“He hates wet paws. Find a plank that fits the gap.”','pip-follows','The ditch');
         default: return say('Oren holds out an empty lead. “He slept by my boots.”',
           'empty-lead', 'Oren’s dog', [['What happened?', rememberDog]]);
@@ -126,6 +128,35 @@
     }
     function rescueDog() {
       if (house().dog !== 'cast') return;
+      if (house().pipShadow === 'won') return leadReady();
+      const retry=house().pipShadow==='lost', attempt=Number(house().pipShadowAttempts)||0;
+      say(retry?'Pip is back by the stones. The shadow still has his memory.':
+        'A shadow reaches for Pip. In its grasp, you see Oren’s boots and Pip’s blanket.',
+        'pip-shadow',retry?'Get Pip’s memory back':'The shadow reaches for Pip',
+        [['Fight the shadow',()=>fightPip?.(won=>resolveShadow(won,attempt), shadowResult)]],
+        {discovery:true,alt:'A shadow reaches toward Pip. A thread of light leads from him to a memory of Oren and his blanket.'});
+    }
+    function resolveShadow(won,attempt) {
+      return write(save=>{
+        if(states(save).dog!=='cast'||states(save).pipShadow==='won'||(Number(states(save).pipShadowAttempts)||0)!==attempt)return false;
+        const h=save.story.eastHouses;
+        h.pipShadow=won?'won':'lost';
+        if(!won){h.dog='lost';h.pipShadowAttempts=attempt+1;}
+      });
+    }
+    function shadowResult(won) {
+      if(won)return leadReady();
+      say('Pip doesn’t remember Oren. Pip bolts. Follow his fresh pawprints.',
+        'wet-rope','Pip has forgotten Oren',[],{trackErrand:'dog'});
+    }
+    function followLostPip(){
+      rescueMath({from:'lost',to:'cast',title:'Fresh tracks',text:'Four sets of wet pawprints have 6 prints each. Which trail is Pip’s?',
+        art:'wet-rope',visual:[['4','Sets of prints'],['6','Prints per set'],['?','Prints in all']],
+        choices:[[18,'18 prints'],[24,'24 prints'],[30,'30 prints']],right:24,wrong:'Count 4 sets of 6.',
+        success:()=>say('The pawprints lead back to the lane drain. You can still get Pip’s memory back.',
+          'wet-rope','You found Pip’s trail',[],{trackErrand:'dog'})});
+    }
+    function leadReady(){
       say('Pip! He’s alive, shivering behind the drain stones.', 'pip-found', 'You found Pip',
         [['Throw Pip’s lead', castLead]], {discovery:true,alt:'Pip crouches behind the wet drain stones. His ears are back in the lantern light.'});
     }
@@ -285,10 +316,10 @@
         case 'ovenMouth': return 'Inspect the oven stones';
         case 'breadOrder': return h.bread === 'pack' ? 'Pack the bread order' : 'Read the bread order';
         case 'deliveryCrate': return 'Inspect the sealed flour chest';
-        case 'pipTracks': return h.dog==='trail'?'Check Pip’s pawprints':null;
+        case 'pipTracks': return h.dog==='trail'?'Check Pip’s pawprints':h.dog==='lost'?'Follow Pip’s fresh pawprints':null;
         case 'pipWheel': return h.dog==='sluice'?'Turn the drain wheel':null;
         case 'pipPlank': return h.dog==='crossing'?'Lay the last plank':null;
-        case 'drain': return h.dog==='cast'?'Throw Pip’s lead from the dry stones':null;
+        case 'drain': return h.dog==='cast'?(h.pipShadow==='won'?'Throw Pip’s lead from the dry stones':'Look for Pip at the drain'):null;
         case 'shutters': return h.bread === 'deliver' ? 'Knock at the shutters' : h.bread === 'fed' ? 'Visit the neighbors' : null;
         default: return null;
       }
@@ -323,7 +354,7 @@
           break;
         case 'deliveryCrate': say('Rye flour dusts the miller’s knot. The parcel is sealed.',
           'sealed-delivery', 'The unopened delivery'); break;
-        case 'pipTracks': followTracks(); break;
+        case 'pipTracks': h.dog==='lost'?followLostPip():followTracks(); break;
         case 'pipWheel': lowerWater(); break;
         case 'pipPlank': bridgeDitch(); break;
         case 'drain': rescueDog(); break;

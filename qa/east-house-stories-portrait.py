@@ -6,6 +6,7 @@ Usage: python qa/east-house-stories-portrait.py [--width 320|393] [--route arriv
 import argparse
 import math
 import os
+import re
 import runpy
 import time
 from functools import partial
@@ -332,6 +333,17 @@ def both_favors(t):
     assert t.houses()['dog'] == 'cast'
     t.outside()
     t.go('drain')
+    expect(t.speech).to_contain_text('A shadow reaches for Pip')
+    t.say('Fight the shadow')
+    modal=t.page.locator('#east-combat')
+    for i in range(3):
+        a,b=map(int,re.findall(r'\d+',modal.locator('.east-equation').inner_text()))
+        modal.locator(f'[data-east-value="{a*b}"]').tap()
+        if i<2:
+            defense=modal.locator('.legacy-shield')
+            a,b=map(int,re.findall(r'\d+',defense.locator('.legacy-shield-frame p').inner_text()))
+            defense.locator(f'[data-shield-value="{a-b}"]').tap()
+    modal.get_by_role('button',name='Continue').tap()
     expect(t.speech).to_contain_text('shivering behind the drain stones')
     assert 'pip-found.svg' in t.illustrated()
     t.shot('finding-pip')

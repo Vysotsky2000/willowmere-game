@@ -33,7 +33,7 @@
       catch{save={};}
     }
     reload();
-    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world,routeTarget,hearOren:()=>rumor('oren')});
+    const houses=root.WillowmereHouseStories?.bind({read:()=>save,write,world,routeTarget,hearOren:()=>rumor('oren'),fightPip});
     const wood=root.WillowmereRootwood, woodwork=wood?.bind({read:()=>save,write,world,routeTarget});
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
     const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
@@ -149,6 +149,16 @@
       busy=value;
       world.suspend(value);
       if(!value)world.refresh();
+    }
+    function fightPip(settle,showResult){
+      if(busy||!active())return;
+      pause(true);
+      world.hush();
+      const opened=root.WillowmereEastCombat?.open({kind:'pip',save,onPipResult:settle,onLeave(result){
+        pause(false);
+        if(result.pipOutcome!==null)showResult(result.pipOutcome);
+      }});
+      if(!opened)pause(false);
     }
     function fight(kind){
       if(busy||!active())return false;

@@ -19,7 +19,7 @@ function hero(story,checkpoint={}){
   const ctx=vm.createContext({
     localStorage:{getItem:k=>slots.get(k),setItem:(k,v)=>slots.set(k,v)},
     WillowmereCampaign:campaign,WillowmereMemoryTrail:memory,WillowmereProfiles:{saveKey:()=>controls.slot},
-    WillowmereEastCombat:{open:b=>{controls.battle=b;}},
+    WillowmereEastCombat:{open:b=>{controls.battle=b;return true;}},
     WillowmereCounterweight:{open:p=>{controls.puzzle=p;}},
     location:{search:''},addEventListener(){}
   });
@@ -355,7 +355,7 @@ test('older rescue checkpoints retain their next action when Oren tells his stor
 });
 
 test('finding Pip at the drain leaves the throw ready after closing and reloading',()=>{
-  const h=hero({eastSunriseFreed:true,eastNera:{heard:2},eastHouses:{dog:'cast'}});
+  const h=hero({eastSunriseFreed:true,eastNera:{heard:2},eastHouses:{dog:'cast',pipShadow:'won'}});
   const old=h.read();
   for(let visit=0;visit<2;visit++){
     const chapter=h.enter();
@@ -366,6 +366,27 @@ test('finding Pip at the drain leaves the throw ready after closing and reloadin
     assert.equal(chapter.houseSides('street')[0].target,'drain');
     assert.deepEqual(h.read(),old);
   }
+});
+
+test('Pip’s shadow defeat persists and the original lead is gated to victory',()=>{
+  const h=hero({eastSunriseFreed:true,eastHouses:{dog:'cast'}});
+  const chapter=h.enter();
+  assert(chapter.action('drain'));
+  assert.match(h.controls.line.picture,/homes\/pip-shadow\.svg$/);
+  assert(!h.controls.line.choices.some(([label])=>label==='Throw Pip’s lead'));
+  h.pick('Fight the shadow');
+  const first=h.controls.battle;
+  assert.equal(first.kind,'pip');
+  assert.equal(h.controls.paused,true);
+  assert.equal(first.onPipResult(false),true);
+  assert.equal(first.onPipResult(true),false);
+  first.onLeave({pipOutcome:false});
+  assert.equal(h.controls.line.title,'Pip has forgotten Oren');
+  const returning=h.enter();
+  assert.equal(returning.label('drain'),null);
+  assert.equal(returning.houseSides('street')[0].target,'pipTracks');
+  assert.equal(h.read().story.eastHouses.dog,'lost');
+  assert.equal(h.read().silver,7);
 });
 
 test('house payoffs survive simultaneous tabs, selected-hero changes, and returning with the cure',()=>{

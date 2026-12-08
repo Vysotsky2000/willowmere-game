@@ -164,7 +164,7 @@
   }
   function prepareProps(){
     const house=story.eastHouses||{};
-    const visible={away:house.dog!=='home',home:house.dog==='home',trail:['trail','sluice','cast','crossing'].includes(house.dog),
+    const visible={away:house.dog!=='home',home:house.dog==='home',trail:['trail','sluice','cast','lost','crossing'].includes(house.dog),
       waiting:house.bread!=='fed',fed:house.bread==='fed',shelf:house.woodwork?.shelf,bench:house.woodwork?.bench};
     paintedProps=(layout.props||[]).filter(p=>!p.when||visible[p.when]).map(p=>({
       ...point(p.x,p.y),width:width*p.w/100,solid:p.solid,art:image(p.art),when:p.when,
