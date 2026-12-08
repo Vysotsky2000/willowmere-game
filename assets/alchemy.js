@@ -7,7 +7,7 @@
     wildMint: {name:'Wild mint', tile:0, clue:'Pick mint at the forest campsite.'},
     gardenVegetables: {name:'Garden vegetables', tile:2, clue:'Ask Garrick at his garden for vegetables.'},
     chamomile: {name:'Chamomile', tile:1, clue:'Gather chamomile at the forest campsite.'},
-    burdockRoot: {name:'Burdock root', symbol:'♧', clue:'Dig up burdock at the abandoned campsite in the southern woods.'},
+    burdockRoot: {name:'Burdock root', symbol:'♧', clue:'Take the path below the Gear sign. At the abandoned campsite, tap “Dig burdock root.”'},
     pineResin: {name:'Pine resin', symbol:'◆', clue:'Look by the Listening Stones in the Hushwood.'}
   };
   const recipes = {
