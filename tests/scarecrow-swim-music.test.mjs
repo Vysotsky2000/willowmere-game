@@ -100,7 +100,7 @@ test('battle music starts on a gesture, schedules voices and stops when combat e
   music.stop();
   assert.equal(elements.length,1,'one accessible music button');
   const html=file('combat/index.html');
-  assert.ok(html.includes('<script src="/battle-music.js?v=uploaded1"></script>'));
+  assert.match(html, /<script src="\/battle-music\.js\?v=uploaded\d+"><\/script>/);
   assert.ok(html.includes('window.WillowmereBattleMusic?.start(id)'));
   assert.ok(html.includes('window.WillowmereBattleMusic?.stop()'));
 });

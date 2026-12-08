@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import trail from '../memory-trail.js';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 test('the first road spell is slot-bound and leaves a faceless memory, never a new item',()=>{
   const s={story:{outfitterQuestComplete:true},inventory:{oldSword:true}};
   assert(trail.eligible(s));
@@ -153,4 +155,112 @@ test('an East Village return ticket cannot drift between slots',()=>{
   assert.equal(trail.fromEast(storage,'east-save',token),true);
   assert.equal(trail.fromEast(storage,'west-save',token),false);
   assert.equal(trail.fromEast(storage,'east-save','other'),false);
+});
+
+
+const battleScript=readFileSync(new URL('../combat/memory-thief-battle.js',import.meta.url),'utf8');
+
+function roadBattle(save,legacyTicket=false){
+  const scene={preload(){},close(){},play(_M,phase,next){this.phase=phase;this.next=next;}};
+  const storage={getItem:()=>legacyTicket?'["slot","old","east"]':null};
+  const window={WillowmereMemoryTrail:trail,WillowmereThiefScene:scene,WillowmereInventory:{weaponDamage:()=>6}};
+  runInNewContext(battleScript,{window,history:{state:{},replaceState(){}},sessionStorage:storage});
+  const engine=window.WillowmereMemoryBattle;
+  const element={classList:{add(){},remove(){}},dataset:{},replaceChildren(){}};
+  const M={s:copy(save),KEY:'slot',battle:{startXP:save.xp,enemy:{}},$(){return element;},
+    battleHearts(){},animateBattle(){},combatQuestion(){},enemyStrike(){},save(){return true;},
+    victory(){this.won=trail.finish(this.s,this.battle.memoryToken);}};
+  return {scene,storage,engine,M};
+}
+
+test('three full opening exchanges precede the theft, even with late-game combinations',async()=>{
+  const save={feats:['combo2'],xp:115,inventory:{compass:true},story:{eastNera:{heard:7}}};
+  let {engine,M,scene}=roadBattle(save);
+  await engine.begin(M,'first');
+  let record=M.s.story.memoryThief;
+  for(let turn=1;turn<=4;turn++){
+    M.battle.hp=engine.hit(M,M.battle,6,true);
+    if(turn<4){
+      M.battle.hp=engine.hit(M,M.battle,6,false);
+      assert.equal(record.phase,'opening');
+      assert.equal(record.counter,true);
+      record.counter=false;
+    }
+  }
+  assert.equal(M.s.xp,119);
+  assert.equal(record.phase,'still');
+  assert.equal(record.counter,false);
+  assert.equal(trail.active(M.s),false);
+  assert.equal(M.s.story.compassMemoryTaken,undefined);
+  await engine.show(M);
+  for(const phase of ['still','reach','strands','sister']){
+    assert.equal(scene.phase,phase);
+    assert.equal(M.s.story.compassMemoryTaken,undefined);
+    await scene.next();
+  }
+  assert.equal(scene.phase,'dissolve');
+  assert.equal(M.s.story.compassMemoryTaken,true);
+  assert.equal(M.s.story.girlTrail.roadSpell,'first');
+  assert.equal(trail.cast(M.s,'first'),false);
+  assert.equal(trail.active(M.s),false);
+  assert(!trail.finish(M.s,'first'));
+
+  // Reopening during absorption resumes with the first unread loss message.
+  ({engine,M,scene}=roadBattle(M.s));
+  await engine.begin(M,'first');
+  for(const phase of ['face','purpose','empowered']){
+    assert.equal(scene.phase,phase);
+    await scene.next();
+  }
+  record=M.s.story.memoryThief;
+  assert.equal(record.phase,'fight');
+  assert.equal(M.battle.memoryEmpowered,true);
+  assert.equal(M.battle.enemy.attack,2);
+  assert.ok(M.battle.hp>0);
+  M.battle.hp=engine.hit(M,M.battle,M.battle.hp,true);
+  await engine.show(M);
+  assert.equal(scene.phase,'compass');
+  await scene.next();
+  assert.equal(scene.phase,'reason');
+  await scene.next();
+  assert.equal(M.won,true);
+  assert.equal(M.s.story.memoryThief,undefined);
+  assert.equal(M.s.story.girlTrail.roadSpell,undefined);
+  assert.equal(trail.active(M.s),true);
+  assert.equal(trail.finish(M.s,'first'),false);
+  assert.equal(trail.resumeRoad(M.s),'');
+  assert.deepEqual(M.s.inventory,save.inventory);
+  assert.deepEqual(M.s.story.eastNera,save.story.eastNera);
+});
+
+test('legacy cast, closed tabs and retreats preserve the one-off ticket without blocking old investigations',async()=>{
+  const save={feats:[],xp:6,story:{compassMemoryTaken:true,girlTrail:{roadSpell:'old',evidence:{edra:true}}}};
+  const {engine,storage,M}=roadBattle(save,true);
+  assert(!trail.resumeRoad(save));
+  assert(trail.active(save));
+  assert(engine.canEnter(save,storage,'slot','old'));
+  assert(!engine.canEnter(save,storage,'other','old'));
+  await engine.begin(M,'old');
+  assert.equal(M.s.story.memoryThief.phase,'fight');
+  assert.equal(M.s.story.memoryThief.east,true);
+  const reopened=roadBattle(M.s);
+  assert(reopened.engine.canEnter(reopened.M.s,reopened.storage,'slot','old'));
+  assert(!reopened.engine.canEnter(reopened.M.s,reopened.storage,'slot','copied'));
+  assert.match(trail.resumeRoad(reopened.M.s),/memory-thief&memoryRoad=old$/);
+  engine.retreat(M);
+  assert(!trail.resumeRoad(M.s));
+  assert(trail.due(M.s));
+  assert.match(trail.resumeRoad(M.s,true),/memoryRoad=old$/);
+  assert.deepEqual(M.s.story.girlTrail.evidence,{edra:true});
+});
+
+test('the compass identifies a reachable witness and preserves any more advanced investigation objective',()=>{
+  const s=memorySave({healerRescued:false});
+  assert.match(trail.handoff(s),/Find Alden at the Healer’s Cottage/);
+  s.story.healerRescued=true;
+  assert.match(trail.handoff(s),/Ask Alden at the Healer’s Cottage/);
+  s.story.forgeRescue='free';
+  assert.match(trail.handoff(s),/Alden or Torren/);
+  trail.mark(s,'alden');
+  assert.equal(trail.handoff(s),trail.recall(s));
 });

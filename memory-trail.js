@@ -8,7 +8,9 @@
   const picture='/shop/compass-girl-memory-v1.svg';
   const ticketKey='willowmere-memory-road-fight-v1';
   const question='Ask about the girl';
-  const active=save=>!save?.testKit&&save?.story?.compassMemoryTaken===true;
+  // The old investigation remains active for every completed legacy save.
+  // A new battle opens it only after the hero has examined the compass.
+  const active=save=>!save?.testKit&&save?.story?.compassMemoryTaken===true&&!save.story.memoryThief;
   const eligible=save=>!!(save&&!save.testKit&&!save.story?.compassMemoryTaken);
   // One hidden draw per save. Each 12s threshold is a cumulative chance;
   // the last checkpoint guarantees the next safe chance, even on a new save.
@@ -29,6 +31,7 @@
     return true;
   }
   function due(s){
+    if(!s?.testKit&&s?.story?.memoryThief?.retreated)return true;
     const p=s?.story?.memoryRoadPace;
     return eligible(s)&&Number.isFinite(p?.walked)&&Number.isFinite(p?.after)&&
       p.after>=interval*2&&p.after<=limit&&p.walked>=p.after;
@@ -51,12 +54,17 @@
     }
     return {walk,flush};
   }
+  const roadUrl=token=>'/combat/?villageEncounter=memory-thief&memoryRoad='+encodeURIComponent(token);
+  function resumeRoad(save,includeRetreat=false){
+    const fight=save?.story?.memoryThief;
+    return !save?.testKit&&fight?.token&&(includeRetreat||!fight.retreated)?roadUrl(fight.token):'';
+  }
   function openRoad(storage,key,fromEast=false){
     try{
       const token=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
       storage.setItem(ticketKey,JSON.stringify([key,token,fromEast?'east':'west']));
       storage.removeItem('willowmere-first-battle-origin');
-      return '/combat/?villageEncounter=moonshade&memoryRoad='+encodeURIComponent(token);
+      return roadUrl(token);
     }catch{return '';}
   }
   const asked=(s,id)=>s?.story?.girlTrail?.[id]===true;
@@ -152,6 +160,14 @@
     return:'Bring the three clues back to the Alchemist for the cure.',
     cured:'Take the cure below and find her before she loses herself.'
   });
+  function firstLead(s){
+    const f=s.story;
+    const torrenReady=f.forgeRescue==='free'||f.outfitterQuestComplete||f.cottageComplete;
+    if(f.healerRescued&&torrenReady)return 'Ask Alden or Torren about your sister.';
+    if(f.healerRescued)return 'Ask Alden at the Healer’s Cottage about your sister.';
+    if(torrenReady)return 'Ask Torren at the Worn Shield about your sister.';
+    return 'Find Alden at the Healer’s Cottage. He might remember your sister.';
+  }
   function recall(s){
     if(!active(s))return '';
     if(descended(s))return 'You carried the cure down Oren’s well steps. Her trail leads deeper.';
@@ -163,7 +179,10 @@
     }
     if(objectives[stage])return objectives[stage];
     if(asked(s,'torren')||asked(s,'alden'))return 'Ask the Alchemist at his workshop about the girl.';
-    return 'You remember a girl and a brass compass, but not her face. Ask Alden or Torren about her.';
+    return 'You remember a girl and a brass compass, but not her face. '+firstLead(s);
+  }
+  function handoff(s){
+    return descended(s)||asked(s,'alden')||asked(s,'torren')||asked(s,'alchemist')||s.story.girlTrail?.workshop?recall(s):firstLead(s);
   }
   function cast(s,token){
     if(!eligible(s)||typeof token!=='string'||!token)return false;
@@ -173,7 +192,10 @@
     return true;
   }
   function finish(s,token){
-    if(!active(s)||s.story.girlTrail?.roadSpell!==token)return false;
+    if(s?.testKit||!s?.story?.compassMemoryTaken||s.story.girlTrail?.roadSpell!==token)return false;
+    const battle=s.story.memoryThief;
+    if(battle&&(battle.token!==token||battle.phase!=='reward'))return false;
+    delete s.story.memoryThief;
     delete s.story.girlTrail.roadSpell;
     return true;
   }
@@ -189,5 +211,5 @@
     try{return ticket(storage,key,token)&&JSON.parse(storage.getItem(ticketKey))[2]==='east';}
     catch{return false;}
   }
-  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,fromEast,asked,route,blocked,available,mark,recall,destination,workshopStage,advanceWorkshop,evidenceFound,recordEvidence,readyForCure,hasCure,recordDescent,descended,cast,finish,helped,ticket});
+  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,resumeRoad,fromEast,asked,route,blocked,available,mark,recall,handoff,destination,workshopStage,advanceWorkshop,evidenceFound,recordEvidence,readyForCure,hasCure,recordDescent,descended,cast,finish,helped,ticket});
 });

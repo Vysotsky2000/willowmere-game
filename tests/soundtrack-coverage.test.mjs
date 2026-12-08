@@ -15,9 +15,15 @@ function mock(path='/combat/',store={}){
   const node=()=>({connect(){},disconnect(){},threshold:param(),knee:param(),ratio:param(),attack:param(),
     release:param(),gain:param(),delayTime:param(),frequency:param(),Q:param(),detune:param()});
   let audio,interval=null,notes=[];
+  const filters=[];
   class Audio {
     constructor(){audio=this;this.state='suspended';this.currentTime=1;this.destination={};this.sampleRate=1024;}
-    createGain(){return node();} createDelay(){return node();} createBiquadFilter(){return node();}
+    createGain(){return node();} createDelay(){return node();}
+    createBiquadFilter(){
+      const filter=node();
+      filter.frequency.setTargetAtTime=value=>{filter.frequency.value=value;};
+      filters.push(filter);return filter;
+    }
     createDynamicsCompressor(){return node();}
     createOscillator(){
       const osc=node();let pitch;osc.frequency.setValueAtTime=x=>{pitch=x;};
@@ -32,7 +38,7 @@ function mock(path='/combat/',store={}){
   const window={AudioContext:Audio,location:{pathname:path},addEventListener:(id,fn)=>navEvents[id]=fn};
   vm.runInNewContext(source,{window,document,setTimeout:f=>f(),setInterval:f=>(interval=f,1),
     clearInterval:()=>{interval=null;},localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v;}}});
-  return {document,api:window.WillowmereBattleMusic,docEvents,navEvents,buttons,
+  return {document,api:window.WillowmereBattleMusic,docEvents,navEvents,buttons,filters,
     clock:()=>interval, async sample(){
       notes=[];await window.WillowmereBattleMusic.resume();
       if(interval){const t0=audio.currentTime;
@@ -43,7 +49,7 @@ function mock(path='/combat/',store={}){
 }
 
 test('every actual combat enemy and alternate duel has a distinct scheduled score',async()=>{
-  assert.equal(foes.length,24);
+  assert.equal(foes.length,25);
   const f=mock(),scores=new Set();
   for(const id of [...foes,'sluice-warden','moth-scratch','river-wraith']){
     f.api.start(id);
@@ -54,6 +60,27 @@ test('every actual combat enemy and alternate duel has a distinct scheduled scor
     scores.add(signature);f.api.stop();
     assert.equal(f.clock(),null);
   }
+});
+test('the Memory Thief muffles the score, leaves both losses silent, and restores combat music',async()=>{
+  const f=mock();
+  f.api.start('memory-thief');
+  await f.api.resume();
+  const filter=f.filters[0];
+  assert.equal(filter.frequency.value,18000);
+  f.api.memoryBeat('still');
+  assert.equal(filter.frequency.value,360);
+  f.api.memoryBeat('reach');
+  assert.equal(filter.frequency.value,260);
+  f.api.memoryBeat('loss');
+  assert.equal(await f.sample(),'[]');
+  f.document.hidden=true;f.docEvents.visibilitychange();
+  f.document.hidden=false;f.docEvents.visibilitychange();
+  assert.equal(await f.sample(),'[]','returning to the loss message must remain silent');
+  f.api.memoryBeat('fight');
+  assert.notEqual(await f.sample(),'[]');
+  f.api.setEnabled(false);
+  f.api.memoryBeat('portrait');
+  assert.equal(await f.sample(),'[]');
 });
 test('each live interior loads its score and every activity has a different cue',async()=>{
   const scores=new Set();
