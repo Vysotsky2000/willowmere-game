@@ -35,11 +35,11 @@
       return ok;
     }
     function say(text, image, title, choices = [], options = {}) {
-      world.speak(text, pictures(image), choices, title, options);
+      world.speak(text, image ? pictures(image) : null, choices, title, options);
     }
     const later = ['Not now', () => world.hush()];
 
-    function rescueMath({from,to,title,text,art,visual,choices,right,wrong,success}){
+    function rescueMath({from,to,title,text,art,visual,choices,right,wrong,success,scene}){
       const controls=document.createElement('div'), diagram=document.createElement('div'), hint=document.createElement('span');
       controls.className='house-stones';
       diagram.className='pip-rescue-diagram';
@@ -48,6 +48,7 @@
         mark.textContent=sign;label.textContent=caption;part.append(mark,label);diagram.append(part);
       }
       hint.className='house-puzzle-hint';hint.setAttribute('role','status');
+      if(scene)controls.append(scene);
       controls.append(diagram,hint);
       for(const [value,caption] of choices){
         const button=document.createElement('button');button.type='button';button.textContent=caption;
@@ -65,11 +66,23 @@
         choices:[[48,'48 feet'],[56,'56 feet'],[64,'64 feet']],right:56,wrong:'That trail bends away. Use 7 gaps of 8 feet.',
         success:()=>say('One wet print on the last marker. A thin whine comes from the drain wheel.','wet-rope','The trail leads to the wheel')});
     }
+    function drainWater(open){
+      const scene=document.createElement('div'), water=document.createElement('span');
+      scene.className='pip-drain-view';
+      scene.dataset.water=open?'falling':'high';
+      scene.setAttribute('role','img');
+      scene.setAttribute('aria-label',open?'The water recedes and the first stepping stones are exposed.':'High water covers the stepping stones.');
+      water.setAttribute('aria-hidden','true');
+      scene.append(water);
+      return scene;
+    }
     function lowerWater(){
-      rescueMath({from:'sluice',to:'cast',title:'Lower the water',text:'The gate opens at 63 marks. The wheel has already turned 38. How many more marks?',
-        art:'wet-rope',visual:[['63','Opens here'],['38','Already turned'],['?','Marks to add']],
+      rescueMath({from:'sluice',to:'cast',title:'Lower the water',
+        text:'Open the gate to uncover the stones. It opens at 63 marks. The wheel is at 38. How many more?',
+        scene:drainWater(false),visual:[['63','Opens here'],['38','Already turned'],['?','Marks to add']],
         choices:[[15,'15 more'],[25,'25 more'],[35,'35 more']],right:25,wrong:'The wheel stops short or goes too far. Find the gap from 38 to 63.',
-        success:()=>say('The water drops below the stones. Take Pip’s lead to the lane drain.','wet-rope','The stones are showing')});
+        success:()=>say('The gate opens. The first stones are dry. Take Pip’s lead to the lane drain.',null,
+          'The way to Pip is open',[],{controls:drainWater(true),trackErrand:'dog'})});
     }
     function bridgeDitch(){
       rescueMath({from:'crossing',to:'return',title:'A dry way across',text:'Pip won’t cross the ditch. It’s 23 feet wide. Two planks cover 9 and 6 feet. How long is the last plank?',

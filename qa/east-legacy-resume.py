@@ -84,10 +84,37 @@ def exercise_pip(page, base, records, before):
         go(page,target,records,'speech')
         start=dog()
         if target=='drain':button('Throw Pip’s lead')
+        if target=='pipWheel':
+            narrow=page.viewport_size['width']==320
+            page.emulate_media(reduced_motion='reduce' if narrow else 'no-preference')
+            high=page.get_by_role('img',name='High water covers the stepping stones.')
+            expect(high).to_be_in_viewport()
+            expect(page.locator('#east-memory')).to_be_hidden()
+            if folder:=os.getenv('WM_SURVEY_SHOTS'):
+                high.screenshot(path=f'{folder}/pip-{page.viewport_size["width"]}-water-high.png')
         button(wrong)
         assert dog()==start,(target,dog())
+        if target=='pipWheel':
+            expect(high).to_be_visible()
+            expect(page.locator('.pip-drain-view[data-water="falling"]')).to_have_count(0)
         button(correct)
         assert dog()==after,(target,dog())
+        if target=='pipWheel':
+            cleared=page.get_by_role('img',name='The water recedes and the first stepping stones are exposed.')
+            expect(cleared).to_be_in_viewport()
+            expect(page.locator('#east-memory')).to_be_hidden()
+            expect(page.locator('#east-evidence-name')).to_have_text('The way to Pip is open')
+            expect(page.locator('#east-track')).to_contain_text('lane drain')
+            end=cleared.evaluate("""async el=>{
+              const overlay=el.firstElementChild, motion=overlay.getAnimations();
+              const y=()=>overlay.getBoundingClientRect().top-el.getBoundingClientRect().top;
+              const start=y(); await Promise.all(motion.map(a=>a.finished));
+              return {start,end:y(),height:el.clientHeight,animated:!!motion.length};
+            }""")
+            assert end['animated']!=narrow and end['end']>end['height']*.73,end
+            if not narrow: assert end['end']-end['start']>end['height']*.25,end
+            if folder:=os.getenv('WM_SURVEY_SHOTS'):
+                cleared.screenshot(path=f'{folder}/pip-{page.viewport_size["width"]}-water-low.png')
         if folder:=os.getenv('WM_SURVEY_SHOTS'):
             page.screenshot(path=f'{folder}/pip-{page.viewport_size["width"]}-{target}.png')
         leave()
@@ -95,6 +122,8 @@ def exercise_pip(page, base, records, before):
             page.reload(wait_until='domcontentloaded')
             show(page,'street')
             assert dog()=='cast'
+            expect(page.locator('#east-track')).to_contain_text('lane drain')
+            expect(page.locator('.pip-drain-view')).to_have_count(0)
     go(page,'well',records,'orenHome')
     silver=state(page).get('silver',0)
     go(page,'dogBed',records,'speech')
@@ -360,8 +389,11 @@ def exercise_towpath(page, records, width):
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host,sync_playwright() as pw:
     Thread(target=host.serve_forever,daemon=True).start()
-    base=f'http://127.0.0.1:{host.server_port}'
-    browser=pw.chromium.launch(executable_path=os.getenv('WM_CHROME'))
+    base=os.getenv('WM_EAST_BASE',f'http://127.0.0.1:{host.server_port}').rstrip('/')
+    launch=dict(executable_path=os.getenv('WM_CHROME'))
+    if trust:=os.getenv('WM_TRUST_HOME'):
+        launch.update(proxy={'server':os.environ['HTTPS_PROXY']},env={**os.environ,'HOME':trust})
+    browser=pw.chromium.launch(**launch)
     for width,height in ((393,852),(320,680)):
       for room,x,y in (('street',85,589),('bakery',470,553)):
         with browser.new_context(viewport=dict(width=width,height=height),is_mobile=True,has_touch=True) as ctx:
