@@ -77,9 +77,12 @@ SCENE_TEXT={
 }
 
 
-def finish_thief(page, *, checkpoint=False, on_beat=None, miss_before_theft=False):
+def finish_thief(page, *, checkpoint=False, on_beat=None, miss_before_theft=False, replay=False, miss_final_guard=False):
     """Tap visible answers and story controls. Never write combat or story state."""
     scene=page.locator('#memory-thief-scene')
+    exit_action='leave-memory-replay' if replay else 'end-battle'
+    actual=lambda: page.evaluate('MQ.s') if replay else state(page)
+    final_guard=False
     heard=[]
     opening,defenses,after=0,0,0
     missed_attack=False
@@ -87,25 +90,25 @@ def finish_thief(page, *, checkpoint=False, on_beat=None, miss_before_theft=Fals
     def observe(beat):
         if on_beat: on_beat(page,beat)
     for _ in range(110):
-        ready=page.wait_for_function("""()=>{
+        ready=page.wait_for_function("""action=>{
           const s=document.getElementById('memory-thief-scene');
           if(s?.offsetWidth && s.dataset.phase)return s.dataset.phase;
           const el=sel=>document.querySelector(sel)?.offsetWidth;
           if(el('[data-training-choice]:enabled'))return 'train';
-          if(el('[data-action=end-battle]'))return 'win';
+          if(el('[data-action='+action+']')&&document.querySelector('#overlay:not(.hidden) [data-action='+action+']'))return 'win';
           if(el('[data-shield-value]:enabled'))return 'guard';
           if(el('[data-combat-answer]:enabled')&&!window.MQ?.battle?.busy)return 'attack';
-        }""").json_value()
+        }""", arg=exit_action).json_value()
         if ready in SCENE_ORDER:
             assert ready not in heard,(ready,heard)
             heard.append(ready)
             if ready=='still':
-                assert opening==4 and defenses>=3,(opening,defenses)
+                assert opening==4 and defenses>=4 and final_guard,(opening,defenses)
                 if miss_before_theft: assert missed_attack and missed_defense
             if ready=='compass': assert after>=1,after
             observe(ready)
             if ready=='dissolve':
-                assert state(page)['story']['compassMemoryTaken']
+                assert actual()['story']['compassMemoryTaken']
                 if checkpoint and page.viewport_size['width']==320:
                     # The theft already committed. Closing during absorption
                     # resumes at the first unread message, without a second cast.
@@ -116,11 +119,11 @@ def finish_thief(page, *, checkpoint=False, on_beat=None, miss_before_theft=Fals
                 for other in (x for x in SCENE_TEXT if x!=ready):
                     assert SCENE_TEXT[other] not in scene.inner_text()
                 if checkpoint and ready in ('face','purpose','compass','reason'):
-                    prior=state(page)
+                    prior=actual()
                     page.reload(wait_until='domcontentloaded')
                     expect(scene).to_have_attribute('data-phase',ready)
                     expect(scene).to_contain_text(SCENE_TEXT[ready])
-                    assert state(page)['story']['memoryThief']['phase']==prior['story']['memoryThief']['phase']
+                    assert actual()['story']['memoryThief']['phase']==prior['story']['memoryThief']['phase']
                 onward=scene.locator('.memory-scene-next')
                 bell['viewport'](page,onward)
                 onward.tap()
@@ -132,20 +135,24 @@ def finish_thief(page, *, checkpoint=False, on_beat=None, miss_before_theft=Fals
             page.locator('[data-training-choice]:visible').first.tap()
         elif ready=='win':
             assert heard==SCENE_ORDER,heard
-            assert state(page)['story']['compassMemoryTaken'] and not state(page)['story'].get('memoryThief')
+            assert actual()['story']['compassMemoryTaken'] and not actual()['story'].get('memoryThief')
             observe('win')
-            page.locator('[data-action=end-battle]:visible').first.tap()
+            page.locator('#overlay [data-action='+exit_action+']:visible').first.tap()
             return
         else:
             assert ready in ('guard','attack'),ready
             if 'empowered' not in heard:
-                assert not state(page)['story'].get('compassMemoryTaken')
+                assert not actual()['story'].get('compassMemoryTaken')
             observe(ready)
             # Miss just before the expected fourth strike, including the ensuing
             # defense. The normal question must return before any theft can start.
             is_miss=miss_before_theft and opening==3 and (
                 (ready=='attack' and not missed_attack) or
                 (ready=='guard' and missed_attack and not missed_defense))
+            if ready=='guard' and opening==4 and 'still' not in heard:
+                final_guard=True
+                expect(page.locator('.legacy-shield-frame strong')).to_contain_text('the long fingers')
+                is_miss=miss_final_guard
             prompt=math_choice(page,ready=='guard',is_miss)
             if ready=='guard':
                 a, b=map(int,re.search(r'(\d+)\s*[−-]\s*(\d+)',prompt).groups())

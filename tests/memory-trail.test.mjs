@@ -188,6 +188,10 @@ test('three full opening exchanges precede the theft, even with late-game combin
     }
   }
   assert.equal(M.s.xp,119);
+  assert.equal(record.phase,'opening');
+  assert.equal(record.counter,true);
+  assert(engine.isTheftCounter(M));
+  await engine.breakGuard(M);
   assert.equal(record.phase,'still');
   assert.equal(record.counter,false);
   assert.equal(trail.active(M.s),false);
@@ -263,4 +267,12 @@ test('the compass identifies a reachable witness and preserves any more advanced
   assert.match(trail.handoff(s),/Alden or Torren/);
   trail.mark(s,'alden');
   assert.equal(trail.handoff(s),trail.recall(s));
+});
+
+
+test('memory replay is available only after the one-time encounter is fully settled',()=>{
+  assert.equal(trail.canReplay({story:{}}),false);
+  assert.equal(trail.canReplay({story:{compassMemoryTaken:true,memoryThief:{phase:'face'}}}),false);
+  assert.equal(trail.canReplay({story:{compassMemoryTaken:true,girlTrail:{roadSpell:'unfinished'}}}),false);
+  assert.equal(trail.canReplay({story:{compassMemoryTaken:true,girlTrail:{alden:true}}}),true);
 });

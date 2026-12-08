@@ -74,7 +74,7 @@
     if(!story.memoryThief){
       const legacy=story.compassMemoryTaken&&story.girlTrail?.roadSpell===token;
       const weapon=window.WillowmereInventory.weaponDamage(M.s);
-      // Three ordinary exchanges, then the thief breaks off the fourth blow.
+      // Three ordinary exchanges, then a special guard on the fourth counter.
       // Even a late hero's combination leaves enough health to see the theft.
       const maxHp=Math.max(6,weapon*(M.s.feats.includes('combo2')?9:M.s.feats.includes('combo')?8:6));
       story.memoryThief={token,east:trail.fromEast(sessionStorage,M.KEY,token),
@@ -98,15 +98,23 @@
       if(record.phase==='opening')record.rounds++;
     }
     record.counter=true;
-    if(record.phase==='opening'&&record.rounds>=4){record.phase='still';record.counter=false;}
-    else if(hp===0){record.phase='compass';record.counter=false;}
+    if(hp===0){record.phase='compass';record.counter=false;}
     record.hp=hp;
     return hp;
+  }
+  function isTheftCounter(M){
+    const record=M.s.story.memoryThief;
+    return record?.phase==='opening'&&record.rounds>=4;
+  }
+  async function breakGuard(M){
+    const record=M.s.story.memoryThief;
+    record.phase='still';record.counter=false;
+    if(await checkpoint(M))show(M);
   }
   function retreat(M){
     const record=M.s.story.memoryThief;
     record.retreated=true;
     record.counter=false;
   }
-  window.WillowmereMemoryBattle=Object.freeze({stamp,canEnter,checkpoint,show,begin,hit,retreat});
+  window.WillowmereMemoryBattle=Object.freeze({stamp,canEnter,checkpoint,show,begin,hit,isTheftCounter,breakGuard,retreat});
 })();

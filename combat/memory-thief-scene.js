@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const beats = {
-    still: {ms: 2100, sound: 'still', description: 'The Memory Thief goes still.'},
+    still: {ms: 2100, sound: 'still', description: 'The Memory Thief pauses. Its fingers slip past your guard.'},
     reach: {ms: 3100, sound: 'reach', description: 'It slowly opens a hand. Its long fingers reach for your temple.'},
     strands: {ms: 3400, sound: 'draw', description: 'You pull back. Pale threads unwind from your head and slip between its fingers.'},
     sister: {ms: 4300, sound: 'portrait', description: 'Your sister smiles at you. Her short sunlit hair, freckles, and eyes are clear. A brass compass rests in her hand.'},
@@ -193,6 +193,11 @@
       '<img class="memory-scene-compass" alt="Your gloved hand holds your sister’s open brass compass over the moonlit cobbles.">'+
       '<div class="memory-scene-caption" aria-live="polite" aria-atomic="true"><p></p></div>'+
       '<div class="memory-scene-action"><button type="button" class="memory-scene-next" hidden>Continue</button></div>';
+    if(M.memoryReplay){
+      const leave=document.createElement('button');
+      leave.type='button';leave.className='memory-replay-leave';leave.textContent='Leave replay';
+      leave.onclick=M.leaveMemoryReplay;node.append(leave);
+    }
     node.addEventListener('cancel',e => e.preventDefault());
     document.body.append(node);
     node.showModal();

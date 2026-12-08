@@ -11,6 +11,7 @@
   // The old investigation remains active for every completed legacy save.
   // A new battle opens it only after the hero has examined the compass.
   const active=save=>!save?.testKit&&save?.story?.compassMemoryTaken===true&&!save.story.memoryThief;
+  const canReplay=save=>active(save)&&!save.story.girlTrail?.roadSpell;
   const eligible=save=>!!(save&&!save.testKit&&!save.story?.compassMemoryTaken);
   // One hidden draw per save. Each 12s threshold is a cumulative chance;
   // the last checkpoint guarantees the next safe chance, even on a new save.
@@ -211,5 +212,5 @@
     try{return ticket(storage,key,token)&&JSON.parse(storage.getItem(ticketKey))[2]==='east';}
     catch{return false;}
   }
-  return Object.freeze({picture,ticketKey,question,active,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,resumeRoad,fromEast,asked,route,blocked,available,mark,recall,handoff,destination,workshopStage,advanceWorkshop,evidenceFound,recordEvidence,readyForCure,hasCure,recordDescent,descended,cast,finish,helped,ticket});
+  return Object.freeze({picture,ticketKey,question,active,canReplay,eligible,odds,interval,limit,schedule,advance,due,remaining,tracker,openRoad,resumeRoad,fromEast,asked,route,blocked,available,mark,recall,handoff,destination,workshopStage,advanceWorkshop,evidenceFound,recordEvidence,readyForCure,hasCure,recordDescent,descended,cast,finish,helped,ticket});
 });
