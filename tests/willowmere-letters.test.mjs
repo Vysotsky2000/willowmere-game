@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -44,5 +45,5 @@ test('Real album handler shows unlocked contents, keeps the ending optional, and
  assert.match(v,/data-sheet-action="show-letters">Read your letters/);
  assert.match(v,/letter-read-.*showLetters\(action.slice\(12\)/);
  assert.match(v,/letter-guess-.*showLetters\('',action.slice\(13\)/);
- assert.match(v,/letters\.js\?v=letters1/);
+ assert.match(expandVillageBoot(v),/letters\.js\?v=letters1/);
 });

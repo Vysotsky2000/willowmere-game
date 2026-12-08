@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -80,7 +81,7 @@ test('optional Alchemist repairs use puzzle music, restore on exit, and leave po
 
 test('the live soundtrack entry points load the recorded player before the score engine',()=>{
   for(const page of ['village-2d','alchemist-workshop','combat']){
-    const html=file(page+'/index.html');
+    const html=expandVillageBoot(file(page+'/index.html'));
     const tags=[...html.matchAll(/<script\b([^>]*)src="\/(recorded-music|battle-music)\.js\?v=uploaded[0-9]+"[^>]*><\/script>/g)];
     assert.deepEqual(tags.map(match=>match[2]),['recorded-music','battle-music'],page);
     assert.equal(tags.every(match=>/\bdefer\b/.test(match[1])),page==='alchemist-workshop',page);

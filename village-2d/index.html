@@ -169,6 +169,11 @@
     const map=document.querySelector('#village-map'),retry=document.querySelector('#retry-village');
     const status=document.querySelector('#message'),initial=status.textContent;
     const slow='Taking longer than usual.',failed='The village didn’t load.';
+    // A missing startup bundle must not let a half-loaded game touch saves.
+    window.addEventListener('error',event=>{
+      if(event.target instanceof HTMLScriptElement && event.target.hasAttribute('data-village-boot'))
+        map.dataset.bootFailed='true';
+    },true);
     function offer(text){
       if(!map.disabled)return;
       status.textContent=text;
@@ -194,48 +199,100 @@
   })();
   </script>
   <link rel="stylesheet" href="/assets/healer-letter.css?v=1"><script src="/assets/healer-letter.js?v=1"></script>
-  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><script src="/moon-scare.js"></script><script src="/road-follower.js?v=math-first1"></script><script src="/profile-saves.js?v=copy-saves1"></script><script src="/assets/hero-training.js?v=alchemy-rank1"></script><script src="/assets/willowmere-inventory.js?v=oren-cottage1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
-  <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sister-conversations.js?v=1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
-<link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
-
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=guard-replay1"></script><script src="/memory-surprise.js?v=once1" defer></script><script src="/village-campaign.js?v=wellwater1"></script>
-  <script src="/indoor-joystick.js"></script>
-  <script src="./road-centerlines-v1.js"></script>
-  <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=catch-find1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
-  <script src="/assets/story-language.js?v=ru1"></script>
-  <script src="./reedglass/shore.js?v=next-brood1"></script>
-  <script src="./foliage-fringes.js"></script>
-  <script src="/west-forest/herd-state.js"></script>
-  <script src="/west-forest/woodland-travel.js"></script>
-  <script src="./woodland-foliage.js?v=south-home1"></script>
-  <script src="./forest-exploration.js?v=forest2.1"></script><script src="/village-2d/encounter-pacing.js?v=starter-rat1"></script>
+  <link rel="stylesheet" href="/moon-scare.css"><link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1"><!-- village-boot:hero
+/moon-scare.js
+/road-follower.js?v=math-first1
+/profile-saves.js?v=copy-saves1
+/assets/hero-training.js?v=alchemy-rank1
+/assets/willowmere-inventory.js?v=oren-cottage1
+/assets/clarity-potion.js?v=1
+-->
+<script src="./boot-hero-3cae9985f0738ab4.js" data-village-boot="hero"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+  <!-- village-boot:skills
+/skill-challenge.js?v=witness-result1
+/sister-conversations.js?v=1
+/sluice-warden/model.js?v=sluice1
+/badges/progress.js?v=daily-hunt1
+-->
+<script src="./boot-skills-9c700557f4a4222d.js" data-village-boot="skills"></script>
+<link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><!-- village-boot:story
+/badges/six-win.js?v=rat-packs-antidote1
+/badges/todays-hunt.js?v=daily-hunt1
+/badges/art.js?v=daily-hunt1
+/combat/legacy-encounters.js?v=gentle-defense1
+/healer/moth-dialogue.js?v=3
+/badges/book.js?v=gentle-defense1
+/memory-trail.js?v=guard-replay1
+-->
+<script src="./boot-story-9c8fa92d20e231be.js" data-village-boot="story"></script><script src="/memory-surprise.js?v=once1" defer></script><!-- village-boot:road
+/village-campaign.js?v=wellwater1
+/indoor-joystick.js
+./road-centerlines-v1.js
+./river-dive.js?v=1
+-->
+<script src="./boot-road-d652123884f279f4.js" data-village-boot="road"></script><link rel="stylesheet" href="./current-dive.css?v=1"><!-- village-boot:river
+./current-dive.js?v=1
+./current-dive-view.js?v=surface-save1
+./river-wraith.js?v=2
+./third-step-quest.js?v=1
+/assets/river-fishing.js?v=shoals2
+./river-relic-die.js?v=bubbles1
+./fishing-water.js?v=1
+./fishing-scene.js?v=catch-find1
+-->
+<script src="./boot-river-2240df09e119abd2.js" data-village-boot="river"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><!-- village-boot:walk
+./river-swim.js?v=visible-strokes1
+./hidden-search.js?v=pockets1
+./letters.js?v=letters1
+-->
+<script src="./boot-walk-06e3356eb1250c16.js" data-village-boot="walk"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
+  <!-- village-boot:forest
+/assets/story-language.js?v=ru1
+./reedglass/shore.js?v=next-brood1
+./foliage-fringes.js
+/west-forest/herd-state.js
+/west-forest/woodland-travel.js
+./woodland-foliage.js?v=south-home1
+./forest-exploration.js?v=forest2.1
+/village-2d/encounter-pacing.js?v=starter-rat1
+-->
+<script src="./boot-forest-e18348f6323ee36e.js" data-village-boot="forest"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
-  <script src="/horror/horror-director.js?v=visibility2"></script>
-  <script src="/horror/watching-windows.js?v=visibility2"></script>
-  <script src="./west-garden-fence.js?v=1"></script>
-  <script src="./village-life.js?v=life1"></script>
-  <script src="./lane-woman.js?v=2"></script>
-  <script src="./lamp-lighting.js?v=tiny2-garrick"></script>
-  <script src="./bridge-boundaries.js?v=2"></script>
-  <script src="./river-depth.js?v=visible-strokes1"></script>
-  <script src="./river-entry.js?v=dive-handoff1"></script>
+  <!-- village-boot:hauntings
+/horror/horror-director.js?v=visibility2
+/horror/watching-windows.js?v=visibility2
+./west-garden-fence.js?v=1
+./village-life.js?v=life1
+./lane-woman.js?v=2
+./lamp-lighting.js?v=tiny2-garrick
+./bridge-boundaries.js?v=2
+./river-depth.js?v=visible-strokes1
+./river-entry.js?v=dive-handoff1
+-->
+<script src="./boot-hauntings-51fc6bb865aece07.js" data-village-boot="hauntings"></script>
   <link rel="stylesheet" href="./river-entry.css?v=arch2">
-  <link rel="stylesheet" href="./surface-crossing.css?v=visible-strokes1"><script src="./surface-crossing.js?v=2"></script><script src="./surface-strokes.js?v=1"></script><script src="./surface-crossing-view.js?v=visible-strokes1"></script>
-  <script src="/horror/hollow-pilgrim.js?v=visibility4"></script>
-  <script src="/horror/horror-audio.js?v=visibility2"></script>
-  <script src="/horror/ambient-horror.js?v=visibility2"></script>
-  <script src="/horror/horror-hide.js?v=grain1"></script>
-  <script src="/horror/bridge-horror.js?v=visibility2"></script>
-  <script src="/horror/scarecrow-haunting.js?v=straw1"></script>
-  <script src="/recorded-music.js?v=uploaded2"></script>
-  <script src="/battle-music.js?v=uploaded1"></script>
+  <link rel="stylesheet" href="./surface-crossing.css?v=visible-strokes1"><!-- village-boot:crossings
+./surface-crossing.js?v=2
+./surface-strokes.js?v=1
+./surface-crossing-view.js?v=visible-strokes1
+/horror/hollow-pilgrim.js?v=visibility4
+/horror/horror-audio.js?v=visibility2
+/horror/ambient-horror.js?v=visibility2
+/horror/horror-hide.js?v=grain1
+/horror/bridge-horror.js?v=visibility2
+/horror/scarecrow-haunting.js?v=straw1
+/recorded-music.js?v=uploaded2
+/battle-music.js?v=uploaded1
+-->
+<script src="./boot-crossings-ac50efbc4fd214c2.js" data-village-boot="crossings"></script>
   <script src="/willowmere-music.js?v=uploaded1" defer></script>
   <script src="/village-2d/fullscreen.js?v=fs1" defer></script>
   <script>
   (() => {
     'use strict';
+    if(document.querySelector('#village-map').dataset.bootFailed)return;
     const bootAt=performance.now();
     const forest=window.WillowmereForest;
     // The testing shortcuts should never obscure the player's real adventure.

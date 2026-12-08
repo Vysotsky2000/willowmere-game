@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -86,7 +87,7 @@ test('bridge previews never write a cooldown, award penalties, or wake the hero'
 });
 
 test('the preview controls share the existing village frame and preserve saves',()=>{
-  const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
+  const html=expandVillageBoot(readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8'));
   for(const id of ['windows','pilgrim','ambient','scarecrow','bridge'])assert.ok(html.includes('preview-horror-'+id));
   assert.match(html,/if\(horrorPreview\|\|riverSwim\.isActive\(\)\|\|witnessTransition/);
   assert.match(html,/horrorFrameState\.hero=horrorPreview\?\.hero\|\|hero/);

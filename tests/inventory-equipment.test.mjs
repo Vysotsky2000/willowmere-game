@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -133,7 +134,7 @@ test('old saves and stale shield fields never invent a shield or change existing
 
 test('shared inventory controls are available in overworld, interiors, shop and combat',()=>{
  for(const page of ['village-2d','healer','tavern','forest-cottage','house-books','shop','combat']){
-  const html=source(page+'/index.html');
+  const html=expandVillageBoot(source(page+'/index.html'));
   assert.match(html,/\/assets\/willowmere-inventory.css/,page+' CSS');
   assert.match(html,/\/assets\/willowmere-inventory.js/,page+' model');
   assert.match(html,/\/assets\/willowmere-inventory-ui.js/,page+' UI');

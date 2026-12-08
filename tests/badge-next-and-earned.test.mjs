@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -48,7 +49,7 @@ test('Practice completes into an earned moment without XP, rerolls, or a daily r
  assert.match(host.innerHTML,/Badge unlocked.*Sevens Scout/);
  press('dismiss-earned');assert.doesNotMatch(host.innerHTML,/Badge unlocked/);
  assert.equal(s.xp,11);
- assert.match(read('village-2d/index.html'),/\/badges\/book\.js\?v=gentle-defense1/);
+ assert.match(expandVillageBoot(read('village-2d/index.html')), /\/badges\/book\.js\?v=gentle-defense1/);
  assert.match(read('village-2d/index.html'),/\/badges\/book\.css\?v=badge5/);
 });
 

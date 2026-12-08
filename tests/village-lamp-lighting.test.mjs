@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -11,7 +12,7 @@ const lamps=create([[735,382],[782,230]],new Map([['735,382',346],['782,230',193
 const at=(g,x,y)=>[...g.getImageData(x,y,1,1).data];
 
 test('restore ALL original painted light, windows and ground illumination',()=>{
-  assert.match(source,/lamp-lighting\.js\?v=tiny2/);
+  assert.match(expandVillageBoot(source),/lamp-lighting\.js\?v=tiny2/);
   assert.match(source,/for\(const light of lightSources\)/);
   assert.doesNotMatch(source,/lampLighting\.(neutralise|spill|isLampPool|glass)/);
   assert.match(source,/lampLighting\.glimmer\(ctx,now,hero,'back',visibleWorld\)/);

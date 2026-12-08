@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,7 +19,7 @@ test('crow nest occupies a known passable thicket, with its own interact action'
   assert.match(village,/if\(forest\.nearCrowNest\(hero\)&&forest\.zoneAt\(hero\)\)/);
   assert.match(village,/action==='forest-nest-offer'/);
   assert.match(village,/creature-dusk-crow-v1\.webp/);
-  assert.match(village,/forest-exploration\.js\?v=forest2/);
+  assert.match(expandVillageBoot(village),/forest-exploration\.js\?v=forest2/);
 });
 
 test('math-and-Spot bird encounter grants one owned cap, and failure starts a crow fight',()=>{

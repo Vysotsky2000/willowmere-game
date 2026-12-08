@@ -1,3 +1,4 @@
+import {expandVillageBoot} from '../tools/village-boot.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -56,7 +57,7 @@ test('only foundations block feet, roofs mask the walker behind, and doorways st
 
 test('one visible Hauntings button, a safe Swim button, no change to hero size or music',()=>{
   for(const id of ['hauntings','swim-button'])assert.ok(html.includes(`id="${id}"`));
-  assert.ok(html.includes('river-swim.js?v='));
+  assert.ok(expandVillageBoot(html).includes('river-swim.js?v='));
   assert.ok(html.includes('frame,height:49.6'));
   assert.ok(html.includes('willowmere-music.js'));
   assert.ok(html.includes('WillowmereSurfaceCrossingView.open'));

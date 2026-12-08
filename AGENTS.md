@@ -105,3 +105,14 @@ Bitbucket `main`, not the old ChatGPT Site.
 - If neither authenticated publishing route is available, provide a complete
   recoverable patch or bundle and report the blocker. Never ask the user to
   paste an access token or private SSH key into a conversation.
+
+## Overworld startup bundles
+
+The live `village-2d/index.html` groups adjacent eager scripts under
+`village-boot:` markers. Edit the existing source files or the ordered URL list
+in the relevant marker, not the generated bundle. If changing a grouped
+source, run `npm run build:village-boot` and commit the regenerated HTML and
+new bundle(s). Keep parser-sensitive scripts and async/defer tags independent.
+A new bundle has a content-addressed URL; during rollout keep older bundle
+files so an already-cached page can still load. The test gate checks that every
+currently referenced bundle matches its source and URL exactly.
