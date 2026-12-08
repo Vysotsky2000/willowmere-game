@@ -198,7 +198,7 @@
   <script src="/skill-challenge.js?v=witness-result1"></script><script src="/sluice-warden/model.js?v=sluice1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
-<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=guard-replay1"></script><script src="/village-campaign.js?v=wellwater1"></script>
+<script src="/badges/art.js?v=daily-hunt1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/healer/moth-dialogue.js?v=3"></script><script src="/badges/book.js?v=gentle-defense1"></script><script src="/memory-trail.js?v=guard-replay1"></script><script src="/memory-surprise.js?v=once1" defer></script><script src="/village-campaign.js?v=wellwater1"></script>
   <script src="/indoor-joystick.js"></script>
   <script src="./road-centerlines-v1.js"></script>
   <script src="./river-dive.js?v=1"></script><link rel="stylesheet" href="./current-dive.css?v=1"><script src="./current-dive.js?v=1"></script><script src="./current-dive-view.js?v=surface-save1"></script><script src="./river-wraith.js?v=2"></script><script src="./third-step-quest.js?v=1"></script><script src="/assets/river-fishing.js?v=shoals2"></script><script src="./river-relic-die.js?v=bubbles1"></script><script src="./fishing-water.js?v=1"></script><script src="./fishing-scene.js?v=catch-find1"></script><link rel="stylesheet" href="./river-fishing.css?v=slip1"><script src="./river-swim.js?v=visible-strokes1"></script><script src="./hidden-search.js?v=pockets1"></script><script src="./letters.js?v=letters1"></script><link rel="stylesheet" href="./letters-scroll.css?v=pockets1">
@@ -536,10 +536,12 @@
           toast('The battle didn’t open. You can keep walking.',4200);
         };
         encounterRecoveryTimer=setTimeout(recover,8000);
-        const memorySave=memoryAmbush&&readProgress();
+        const surprise=memoryAmbush==='surprise'&&window.WillowmereMemorySurprise?.eligible(readProgress())&&
+          window.WillowmereMemorySurprise.road(localStorage,sessionStorage,saveKey);
+        const memorySave=memoryAmbush===true&&readProgress();
         const ambush=memorySave&&memoryTrail.due(memorySave)&&
           (memoryTrail.resumeRoad(memorySave,true)||memoryTrail.openRoad(sessionStorage,saveKey));
-        try{location.assign(ambush||('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure));}
+        try{location.assign(surprise||ambush||('/combat/?villageEncounter='+encodeURIComponent(foe)+biome+adventure));}
         catch(e){recover();}
       },320);
     }
@@ -563,6 +565,15 @@
       if(!memoryTrail.advance(s,ms)||!saveProgress(s))return false;
       memoryDue=memoryTrail.due(s);memoryRemaining=memoryTrail.remaining(s);return true;
     });
+    const surpriseWalk=memoryTrail.tracker(ms=>{
+      if(changingCharacter||profiles.saveKey()!==saveKey||!profiles.selectedExplicitly())return false;
+      const su=window.WillowmereMemorySurprise;
+      if(!su?.read(localStorage,saveKey))return true;
+      const ok=su.walk(localStorage,saveKey,ms);
+      surpriseLeft=su.read(localStorage,saveKey)?.left??Infinity;
+      return ok;
+    });
+    let surpriseLeft=Infinity;
     const woodlandTravel=window.WillowmereWoodlandTravel;
     let forestLight=woodlandTravel.lightMode(saveKey), woodlandBlend=0;
     let gateLampLit=!!savedHero?.story?.sluiceWardenDefeated;
@@ -4239,6 +4250,11 @@
         !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
         witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')&&
         memoryTrail.eligible(livedState)&&!memoryDue)memoryWalk.walk(dt,memoryRemaining);
+      if(Number.isFinite(surpriseLeft)&&surpriseLeft>0&&ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
+        !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
+        witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')){
+        surpriseWalk.walk(dt,surpriseLeft);
+      }
       const earlyEncounters=pacing.isEarly(livedState);
       const atTracks=destination?.ratTracks&&!route.length&&Math.hypot(hero.x-destination.x,hero.y-destination.y)<1;
       if(!searchCheck&&!healerLockCheck&&!horrorPreview&&!riverSwim.isActive()&&!swimChecking&&!bridgeHorror.isActive()&&!encounter.pending&&
@@ -4254,13 +4270,15 @@
           const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
           encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
           const ordinaryLane=weight>0||(!forestHere&&!riverSwim.entryAt(hero,82)&&!(hero.x>1060&&hero.x<1400&&hero.y>610&&hero.y<754));
-          if(weight>0||memoryDue&&ordinaryLane){
+          if(weight>0||(memoryDue||surpriseLeft<=0)&&ordinaryLane){
             const workshopPack=encounter.walked>=35&&now>=encounter.readyAt&&
               pacing.workshopRoadPack(livedState,{x:priorX,y:priorY},hero,workshopApproach);
             const firstPack=developerMode?0:pacing.firstWesternPack(livedState);
             // An outbound patrol can find its first duo during the opening rest.
             // Walking back from the fork toward the healer keeps the normal rest.
             if(weight>0&&workshopPack)launchEncounter(undefined,workshopPack,null,true);
+            else if(surpriseLeft<=0&&ordinaryLane&&!developerMode&&now>=encounter.readyAt)
+              launchEncounter(undefined,0,null,false,'surprise');
             else if(memoryDue&&ordinaryLane&&!developerMode&&now>=encounter.readyAt)
               launchEncounter(undefined,0,null,false,true);
             else if(weight>0&&firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
@@ -4279,6 +4297,8 @@
       if(now>=readLivedStoryAt){
         livedState=readProgress();livedStory=livedState.story;readLivedStoryAt=now+1700;
         memoryDue=memoryTrail.due(livedState);memoryRemaining=memoryTrail.remaining(livedState);
+        const su=window.WillowmereMemorySurprise;
+        surpriseLeft=su?.eligible(livedState)?su.read(localStorage,saveKey)?.left??Infinity:Infinity;
         const restored=!!livedStory.sluiceWardenDefeated;
         if(gateLampLit!==restored){gateLampLit=restored;prepareVillagePaint();}
       }
@@ -4534,8 +4554,8 @@
       }
       saveVillagePosition();
     });
-    window.addEventListener('pagehide',memoryWalk.flush);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden){memoryWalk.flush();saveVillagePosition();}});
+    window.addEventListener('pagehide',()=>{memoryWalk.flush();surpriseWalk.flush();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){memoryWalk.flush();surpriseWalk.flush();saveVillagePosition();}});
     const startParams=new URLSearchParams(location.search),startRoute=startParams.get('route');
     if(!profiles.selectedExplicitly()||startParams.get('characters')==='1')
       openCharacters();

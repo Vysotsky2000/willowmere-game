@@ -193,7 +193,7 @@
       '<img class="memory-scene-compass" alt="Your gloved hand holds your sister’s open brass compass over the moonlit cobbles.">'+
       '<div class="memory-scene-caption" aria-live="polite" aria-atomic="true"><p></p></div>'+
       '<div class="memory-scene-action"><button type="button" class="memory-scene-next" hidden>Continue</button></div>';
-    if(M.memoryReplay){
+    if(M.memoryReplay&&!M.memorySurprise){
       const leave=document.createElement('button');
       leave.type='button';leave.className='memory-replay-leave';leave.textContent='Leave replay';
       leave.onclick=M.leaveMemoryReplay;node.append(leave);

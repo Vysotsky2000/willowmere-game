@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Willowmere · Prepare a road surprise</title>
+<style>body{margin:0;padding:24px;color:#faecd0;background:#142121;font:17px/1.45 system-ui}.card{max-width:440px;margin:auto}h1{font:30px Georgia,serif}label,select,button,a{display:block;margin:10px 0}select,button{box-sizing:border-box;width:100%;min-height:48px;color:inherit;background:#253734;border:1px solid #987f51;border-radius:6px;padding:8px;font:inherit}button:not(:disabled){background:#66502e}button:disabled{opacity:.55}a{color:#ffe0a6}</style></head>
+<body><main class="card"><h1>Prepare the Memory Thief</h1><p>Choose the hero who should meet the Memory Thief unexpectedly again. This doesn’t reset their quest, equipment, health, coins or XP.</p>
+<label for="hero">Choose a saved hero</label><select id="hero"><option value="">Select a hero</option></select><button id="prepare" type="button" disabled>Arm the road surprise</button><p id="status" role="status"></p><a href="/village-2d/">Return to Willowmere</a></main>
+<script src="/profile-saves.js?v=more-saves1"></script><script src="/memory-surprise.js?v=once1"></script>
+<script>
+(() => {
+  const profiles=window.WillowmereProfiles,setup=window.WillowmereMemorySurprise;
+  const list=document.getElementById('hero'),button=document.getElementById('prepare'),status=document.getElementById('status');
+  const pick=()=>profiles.listSlots().find(n=>String(n)===list.value);
+  for(const slot of profiles.listSlots()){
+    const s=profiles.readSlot(slot);
+    if(!s)continue;
+    const option=document.createElement('option');
+    option.value=String(slot);option.dataset.saveKey=profiles.saveKey(slot);
+    option.textContent=profiles.displayName(slot)+' · Slot '+slot;
+    list.append(option);
+  }
+  if(list.length===1)status.textContent='No saves in this browser. Open this page in the same browser where you play Willowmere.';
+  list.onchange=()=>{
+    const slot=pick(),hero=slot==null?null:profiles.readSlot(slot);
+    button.disabled=!setup.eligible(hero);
+    status.textContent=slot!=null&&!setup.eligible(hero)?'This hero hasn’t finished the original encounter yet. Leave their game as it is.':'';
+  };
+  button.onclick=()=>{
+    const slot=pick(),key=slot==null?'':profiles.saveKey(slot);
+    if(!key||key!==list.selectedOptions[0]?.dataset.saveKey){
+      status.textContent='That save slot changed. Reload this page and select it again.';return;
+    }
+    if(!setup.arm(localStorage,key,profiles.readSlot(slot))){status.textContent='Couldn’t arm it. Nothing in the hero’s save was changed.';return;}
+    status.textContent='Ready. Close this page and let the hero play normally. The surprise will come while they walk outside.';
+    list.disabled=true;button.disabled=true;
+  };
+})();
+</script></body></html>

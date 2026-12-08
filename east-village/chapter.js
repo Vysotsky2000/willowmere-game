@@ -479,7 +479,22 @@
       return true;
     }
     const memoryWalk=memory?.tracker(ms=>!memory.eligible(save)||write(s=>memory.advance(s,ms)));
+    const surprise=root.WillowmereMemorySurprise;
+    let surprised=surprise?.eligible(save)?surprise.read(root.localStorage,key):null;
+    const surpriseWalk=memory?.tracker(ms=>{
+      if(!active()||!surprised)return false;
+      const ok=surprise.walk(root.localStorage,key,ms);
+      surprised=surprise.read(root.localStorage,key);
+      return ok;
+    });
     function streetWalk(dt,clear){
+      if(active()&&!busy&&surprised&&surprise.eligible(save)){
+        if(surprised.left>0)surpriseWalk.walk(dt,surprised.left);
+        if(clear&&surprised?.left<=0){
+          const target=surprise.road(root.localStorage,root.sessionStorage,key,true);
+          if(target){pause(true);root.location.assign(target);return true;}
+        }
+      }
       if(!active()||busy||!memory||(!memory.eligible(save)&&!memory.due(save)))return false;
       if(!memory.due(save))memoryWalk.walk(dt,memory.remaining(save));
       if(!clear||!memory.due(save))return false;
@@ -501,12 +516,13 @@
       world.refresh();
     }
     root.addEventListener('storage',e=>{
+      if(surprise&&e.key===surprise.namespace(key))surprised=surprise.read(root.localStorage,key);
       if(!e.key||e.key===key||e.key==='willowmere-selected-character-v1'||!active())refresh();
     });
     root.addEventListener('pagehide',()=>{if(bellAudio){bellAudio.close().catch(()=>{});bellAudio=null;nextBell=0;}});
     root.addEventListener('pageshow',e=>{if(e.persisted)refresh();});
-    root.addEventListener('pagehide',()=>memoryWalk?.flush());
-    root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden)memoryWalk?.flush();});
+    root.addEventListener('pagehide',()=>{memoryWalk?.flush();surpriseWalk?.flush();});
+    root.document?.addEventListener('visibilitychange',()=>{if(root.document.hidden){memoryWalk?.flush();surpriseWalk?.flush();}});
     function compassSearch(room){
       if(!memory?.active(save)||memory.descended(save))return null;
       const item=(target,text)=>({quest:'compass',target,text:'Girl with the compass: '+text});
