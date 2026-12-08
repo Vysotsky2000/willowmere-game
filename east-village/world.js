@@ -539,7 +539,7 @@
       if(doors)publicWell.style.setProperty('--pin-lift',Math.max(0,publicWell.offsetTop-well.offsetTop+well.offsetHeight+12)+'px');
       // A low pawprint label shares the cottage doorstep. Keep both controls
       // reachable instead of moving the actual interaction or paving.
-      for(const id of ['pipTracks','pipWheel','pipPlank']){
+      for(const id of ['pipTracks','pipWheel']){
         const task=buttons.get(id);
         if(!task||task.hidden||!well)continue;
         const overlaps=!well.hidden&&Math.abs(well.offsetLeft-task.offsetLeft)<(well.offsetWidth+task.offsetWidth)/2+6&&
@@ -547,6 +547,34 @@
         const drop=Math.max(0,well.offsetTop-task.offsetTop+task.offsetHeight+6);
         task.toggleAttribute('data-pip-lowered',overlaps);
         if(overlaps&&task.style.getPropertyValue('--pip-drop')!==drop+'px')task.style.setProperty('--pip-drop',drop+'px');
+      }
+      // The final plank is next to the country exit, with an optional wick
+      // action just above them. Space the whole touch areas, not just text.
+      const plank=buttons.get('pipPlank');
+      if(plank&&!plank.hidden){
+        const neighbors=[path,buttons.get('culvertLamp'),well,publicWell]
+          .filter(b=>b&&!b.hidden&&Math.abs(b.offsetLeft-plank.offsetLeft)<(b.offsetWidth+plank.offsetWidth)/2+6);
+        const ranges=neighbors.map(b=>{
+          const lift=b.hasAttribute('data-paired')?parseFloat(b.style.getPropertyValue('--pin-lift'))||0:0;
+          const bottom=b.offsetTop-lift;
+          return {top:bottom-b.offsetHeight,bottom};
+        });
+        const h=plank.offsetHeight,normal=plank.offsetTop-h;
+        const gap=6;
+        const hits=(y,r)=>y<r.bottom+gap&&y+h>r.top-gap;
+        let y=normal;
+        if(ranges.some(r=>hits(y,r))){
+          for(const r of [...ranges].sort((a,b)=>a.top-b.top))if(hits(y,r))y=r.bottom+gap;
+          if(y+h>sh-8){
+            y=normal;
+            for(const r of [...ranges].sort((a,b)=>b.bottom-a.bottom))if(hits(y,r))y=r.top-gap-h;
+          }
+        }
+        const move=Math.round(y-normal);
+        plank.toggleAttribute('data-pip-lowered',move>0);
+        plank.toggleAttribute('data-paired',move<0);
+        if(move>0&&plank.style.getPropertyValue('--pip-drop')!==move+'px')plank.style.setProperty('--pip-drop',move+'px');
+        if(move<0&&plank.style.getPropertyValue('--pin-lift')!==-move+'px')plank.style.setProperty('--pin-lift',-move+'px');
       }
     }
     near=closest;

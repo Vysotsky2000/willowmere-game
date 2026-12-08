@@ -27,6 +27,8 @@ def play(browser,base,w,h):
         save['villagePosition']={'x':1215,'y':354,'face':'up'}
         save['story'].update(eastSunriseFreed=True,memoryRoadPace={'walked':24000,'after':96000})
         save['inventory']['eastSoundingPlate']=True
+        mixed=os.getenv('WM_CULVERT_MIXED')=='1'
+        if mixed:save['story'].update(eastHouses={'dog':'crossing'},eastSearchFocus='dog')
         bell['seed'](page,save)
         bell['instrument_battles'](page)
         page.goto(base+'/village-2d/',wait_until='domcontentloaded')
@@ -109,7 +111,7 @@ def play(browser,base,w,h):
         assert 0<=x<dark.width and 0<=y<dark.height,(w,lamp,dark.size)
         wick=[(u,v) for u in range(max(0,x-6),min(dark.width,x+7))
                      for v in range(max(0,y-6),min(dark.height,y+7))]
-        if art_mode!='interrupt':
+        if art_mode!='interrupt' and not mixed:
             assert max(warm.getpixel(p)[0]-dark.getpixel(p)[0] for p in wick)>28,(w,lamp)
         marker=page.locator('[data-place=culvertLamp]')
         page.screenshot(path=shot/f'culvert-dark-{w}.png')
@@ -119,6 +121,36 @@ def play(browser,base,w,h):
               return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
             }''')
         assert walk([(818,325),(862,326),(892,338),(905,345)],target),route['show'](page,'street')
+        if mixed:
+            plank=page.locator('[data-place=pipPlank]')
+            path=page.locator('[data-place=towpath]')
+            walk([(904,344),(937,363)])
+            for label in ('pipPlank','towpath','culvertLamp'):
+                mark=page.locator(f'[data-place={label}]')
+                expect(mark).to_be_visible()
+                result=mark.evaluate("""b=>{
+                    const r=b.getBoundingClientRect();
+                    const at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                    return {rect:[r.x,r.y,r.width,r.height],hit:at?.closest('[data-place]')?.dataset.place};
+                }""")
+                assert result['hit']==label,(label,result)
+                assert result['rect'][2]>=44 and result['rect'][3]>=44
+                print(label,result,flush=True)
+            b=plank.bounding_box()
+            page.touchscreen.tap(b['x']+b['width']/2,b['y']+b['height']/2)
+            expect(page.get_by_role('button',name='8 feet',exact=True)).to_be_visible()
+            assert scene.get_attribute('data-culvert-lamp')=='snuffed'
+            page.get_by_role('button',name='8 feet',exact=True).tap()
+            assert bell['state'](page)['story']['eastHouses']['dog']=='return'
+            page.locator('#east-hush').tap()
+            expect(page.locator('#east-speech')).to_be_hidden()
+            path.tap()
+            expect(page).to_have_url(re.compile('/country/'))
+            expect(page.locator('#area')).to_have_text('Millstream Towpath')
+            assert bell['state'](page)['story']['eastHouses']['dog']=='return'
+            assert not errors,errors
+            print(f'PASS {w}: Pip’s plank opens at real touch centre in darkness, and completes.',flush=True)
+            return
         before=bell['state'](page)
         bell['viewport'](page,marker)
         marker.tap()

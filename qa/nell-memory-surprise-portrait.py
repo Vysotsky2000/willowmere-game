@@ -53,11 +53,13 @@ def play(browser, base, w, h):
         assert saved()['story']['villagerFlowerAsked']
         btn('Enter West Cottage').tap()
         expect(page).to_have_url(base + '/west-cottage/')
-        page.keyboard.down('ArrowUp')
-        try:
-            expect(btn('Speak to Nell')).to_be_visible(timeout=12000)
-        finally:
+        expect(page.get_by_text('Dawn letter saved',exact=False)).to_be_visible(timeout=30000)
+        for _ in range(25):
+            if btn('Speak to Nell').is_visible(): break
+            page.keyboard.down('ArrowUp')
+            page.wait_for_timeout(200)
             page.keyboard.up('ArrowUp')
+        expect(btn('Speak to Nell')).to_be_visible()
         btn('Speak to Nell').tap()
         expect(page.locator('.wood-story')).to_be_visible()
         expect(sister).to_have_count(0)
