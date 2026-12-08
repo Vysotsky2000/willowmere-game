@@ -57,34 +57,17 @@ def play(browser,base,w,h):
             if '/combat/' in page.url: fight(page)
             if page.locator('dialog[open]').count():
                 page.keyboard.press('Escape')
-        stolen=page.get_by_label('The stolen memory',exact=True)
-        expect(stolen).to_be_visible()
-        assert state(page)['story']['compassMemoryTaken']
-        assert 'memoryRoadPace' not in state(page)['story']
-        if w==393: assert not state(page)['story'].get('outfitterQuestComplete')
-        else: assert state(page)['story']['eastBakeryLit']
+        expect(page.locator('#battle')).to_have_attribute('data-foe','memory-thief')
+        assert not state(page)['story'].get('compassMemoryTaken')
+        assert not page.locator('#memory-thief-scene:visible').count()
         stolen_url=page.url
         page.reload(wait_until='domcontentloaded')
-        expect(stolen).to_be_visible()
-        suite['button'](page,'Fight the shade').tap()
-        if w==393:
-            fight(page)
-        else:
-            end=suite['button'](page,'Continue the adventure')
-            for _ in range(12):
-                q=page.locator('#combat-question .question')
-                q.or_(end).first.wait_for()
-                if end.is_visible():end.tap();break
-                text=q.inner_text()
-                m=re.search(r'(?:\?\s*×\s*(\d+)|(\d+)\s*×\s*\?)\s*=\s*(\d+)',text)
-                if m: answer=int(m[3])//int(m[1] or m[2])
-                else:
-                    a,op,b=re.search(r'(\d+)\s*([×+−-])\s*(\d+)',text).groups()
-                    answer=int(a)*int(b) if op=='×' else int(a)+int(b) if op=='+' else int(a)-int(b)
-                old=q.element_handle()
-                suite['button'](page,str(answer)).tap()
-                page.wait_for_function("old=>!old.isConnected||!!document.querySelector('[data-action=end-battle]')",arg=old)
+        expect(page.locator('#battle')).to_have_attribute('data-foe','memory-thief')
+        assert not state(page)['story'].get('compassMemoryTaken')
+        suite['finish_thief'](page,checkpoint=True,miss_before_theft=True)
         expect(page).to_have_url(re.compile(re.escape(start)))
+        if w==393: assert not state(page)['story'].get('outfitterQuestComplete')
+        else: assert state(page)['story']['eastBakeryLit']
         page.goto(stolen_url,wait_until='domcontentloaded')
         expect(page).to_have_url(re.compile(r'/village-2d/'))
         assert state(page)['story']['compassMemoryTaken']

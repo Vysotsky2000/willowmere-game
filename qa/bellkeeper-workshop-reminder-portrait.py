@@ -72,7 +72,7 @@ def check(browser, base, width, height, sister, finished):
                 recap = page.locator('details.story-memory p')
                 expect(recap).to_be_hidden()
                 page.get_by_text('Optional memory', exact=True).tap()
-                expect(recap).to_have_text('You remember giving a girl the broken compass.')
+                expect(recap).to_have_text('You remember your sister giving you the brass compass.')
         after = page.evaluate('key=>JSON.parse(localStorage.getItem(key))', KEY)
         for key in ('hp', 'gold', 'xp', 'inventory'):
             assert after[key] == state[key], (key, after)

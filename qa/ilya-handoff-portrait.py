@@ -72,7 +72,7 @@ with ThreadingHTTPServer(('127.0.0.1',0), partial(Quiet,directory=str(ROOT))) as
                     recap=p.locator('details.story-memory p')
                     expect(recap).to_be_hidden()
                     p.get_by_text('Optional memory',exact=True).tap()
-                    expect(recap).to_have_text('You remember giving a girl the broken compass.')
+                    expect(recap).to_have_text('You remember your sister giving you the brass compass.')
                 go=goal.get_by_role('button',name='Follow road to Alchemist’s Workshop',exact=True)
                 expect(go).to_be_visible()
                 if folder:=os.getenv('WM_ILYA_HANDOFF_SHOTS'):
