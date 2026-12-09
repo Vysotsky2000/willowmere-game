@@ -101,7 +101,10 @@
         choices);
     }
     function bringDogHome() {
-      if (stage('dog', 'return', 'home', true)) dogHome(true);
+      if (stage('dog', 'return', 'home', true)) {
+        world.reunitedPip?.();
+        dogHome(true);
+      }
       else if (house().dog === 'home') dogHome();
     }
     function pawprints() {

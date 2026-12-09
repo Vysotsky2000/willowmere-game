@@ -25,6 +25,7 @@
   let errands=[],errandIndex=0,lastSearch,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
   let streetLamps=null,streetStride=0,pipInspection=null;
   let laneFloor=[],buildingPieces=[],districtDepth=null;
+  let orenDoor=null,orenReveal=false,orenDoorAt=-Infinity;
   let bakeryReveal=false,bakeryLightsAt=-Infinity,bakeryDoor=null,canalForeground=[];
   // A harmless street moment, distinct from the Night Witness and fights.
   // Leave the selected hero's inventory, story, and saved route untouched.
@@ -246,7 +247,8 @@
       (Number.isFinite(entry.x)||Number.isFinite(entry.y)||entry.streetVersion);
     if(!returningStreet&&!chapter.setRoom(id))return;
     stop();hush();ready=false;bakeryLightsAt=-Infinity;
-    delete scene.dataset.bakeryDoor;
+    delete scene.dataset.bakeryDoor;delete scene.dataset.orenDoor;
+    orenDoorAt=-Infinity;
     const generation=++roomVersion;
     if(culvert.state==='passing'){culvert.state='lit';culvert.shown=0;culvert.walk=0;}
     streetLamps?.cancel();
@@ -325,6 +327,7 @@
         // Loading a versioned street must not commit an automatic migration.
         // Walking sets dirty; real transitions may still save their door return.
         ready=true;dirty=!(version&&restored);entryClock=performance.now();lastPlace=null;
+        if(id==='street'&&orenReveal){orenDoorAt=entryClock;orenReveal=false;}
         if(id==='street'&&layout.receiverLights&&bakeryReveal) {
           bakeryLightsAt=entryClock;
           bakeryReveal=false;
@@ -606,7 +609,13 @@
         const half=b.offsetWidth/2;
         const laneDoor=room==='street'&&['well','publicWell','towpath'].includes(t.id);
         const overFace=!bakeryEdge&&!laneDoor&&!fixtures.has(t.id)&&Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
-        const center=Math.round(clamp(p.x,half+(bakeryEdge?8:2),sw-half-(bakeryEdge?8:2)));
+        // When the westward workroom arrow occupies the left edge, keep
+        // Oren's caption beside it. Its diamond still points to his door.
+        const workroom=room==='street'&&t.id==='well'&&buttons.get('publicWell');
+        const besideArrow=workroom&&!workroom.hidden&&workroom.dataset.edge==='left'&&
+          Math.abs(workroom.offsetTop-p.y)<b.offsetHeight+6;
+        const minCenter=besideArrow?workroom.offsetLeft+workroom.offsetWidth/2+half+6:half+(bakeryEdge?8:2);
+        const center=Math.round(clamp(p.x,minCenter,sw-half-(bakeryEdge?8:2)));
         const left=center+'px',top=Math.round(bakeryEdge?clamp(p.y,52,sh-8):overFace?Math.max(28,head-5):p.y)+'px';
         if(b.style.left!==left)b.style.left=left;
         if(b.style.top!==top)b.style.top=top;
@@ -827,6 +836,17 @@
 
   // Receiver polygons register the light onto the underlying painting.
   // No background or ground pixels are drawn again above an actor.
+  function cottageDoor(now){
+    const home=story.eastHouses?.dog==='home';
+    const age=now-orenDoorAt;
+    const phase=!home?'closed':reduced.matches||age>=3700?'ajar':'opening';
+    if(scene.dataset.orenDoor!==phase)scene.dataset.orenDoor=phase;
+    if(!home)return;
+    const unit=width/background.naturalWidth;
+    if(camera.left>1105*unit||camera.left+view.clientWidth/camera.scale<1073*unit)return;
+    if(!orenDoor)orenDoor=window.WillowmereOrenDoor.create(background);
+    orenDoor.draw(ctx,unit,window.WillowmereOrenDoor.opening(age,reduced.matches));
+  }
   function streetReceiverLight(now){
     const layers=layout.receiverLights?.bakery;
     if(!layers)return;
@@ -1143,7 +1163,7 @@
     if(!ready)return;
     followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);
     ctx.drawImage(background,0,0,width,height);
-    if(room==='street'&&layout.receiverLights)streetReceiverLight(now);
+    if(room==='street'&&layout.receiverLights){streetReceiverLight(now);cottageDoor(now);}
     let lampShade=null;
     if(room==='street'&&streetLamps){
       const bounds={left:camera.left,top:camera.top,right:camera.left+view.clientWidth/camera.scale,bottom:camera.top+view.clientHeight/camera.scale};
@@ -1221,7 +1241,9 @@
     }
     requestAnimationFrame(loop);
   }
-  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend,showFurniture,showPipGrate});
+  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend,showFurniture,showPipGrate,
+    reunitedPip(){orenReveal=true;}
+  });
   const saved=chapter.location();
   if(!saved||!chapter.active()){location.replace('/village-2d/');return;}
   window.WillowmereEastHUD.bind({beforeOpen(){
