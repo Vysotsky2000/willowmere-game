@@ -52,7 +52,18 @@ def play(browser, base, w, h):
             expect(room.locator('.rg-clue')).to_contain_text(clue)
             expect(room.get_by_role('button', name=next_label, exact=True)).to_be_focused()
 
+        def surface_and_reload():
+            tap('↑ Surface')
+            expect(cave).to_be_focused()
+            page.reload(wait_until='domcontentloaded',timeout=65000)
+            cave.tap(timeout=45000);stage('arrival')
+
         cave.tap();stage('arrival')
+        tap('Follow lantern');stage('drift')
+        tap('Move ring one knot right')
+        surface_and_reload()
+        assert not state()['story'].get('reedglassCave')
+
         tap('Follow lantern');stage('drift')
         # Lose a bubble on purpose, then park the ring with the same controls.
         tap('Release lantern');stage('drift-result')
@@ -96,8 +107,15 @@ def play(browser, base, w, h):
 
         nursery([(11,3),(14,2)],take_breaks=True)
         check_prints(['Ripple'])
+        surface_and_reload()
+        check_prints(['Ripple'])
+        tap('Enter Bell Nursery')
+        tap('Load shell baskets');stage('load')
+        tap('3 shells');room.locator('[data-act="basket-0"]').tap()
+        surface_and_reload()
+        check_prints(['Ripple'])
         for loads,names in [([(13,3),(17,4)],['Ripple','Spiral']), ([(14,3),(19,4)],['Ripple','Spiral','Star'])]:
-            tap('Back to Reedglass Reach')
+            if room.get_attribute('data-phase') == 'complete':tap('Back to Reedglass Reach')
             check_prints(names[:-1])
             tap('Enter Bell Nursery');nursery(loads)
             check_prints(names)
@@ -109,7 +127,7 @@ def play(browser, base, w, h):
         expect(room.get_by_role('button',name='Enter Bell Nursery',exact=True)).to_be_visible()
         check_prints(['Ripple','Spiral','Star'])
         assert not errors,errors
-        print(f'PASS {w}×{h}: rest preserves puzzle and success/miss results, three distinct prints without surfacing and after reload.',flush=True)
+        print(f'PASS {w}×{h}: partial drift/load restart safely after surfacing; first completed print survives, then all three persist after reload.',flush=True)
 
 
 with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host,sync_playwright() as pw:
