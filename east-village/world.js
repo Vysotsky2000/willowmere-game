@@ -25,7 +25,7 @@
   let errands=[],errandIndex=0,lastSearch,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
   let streetLamps=null,streetStride=0,pipInspection=null;
   let laneFloor=[],buildingPieces=[],districtDepth=null;
-  let bakeryReveal=false,bakeryLightsAt=-Infinity,canalForeground=[];
+  let bakeryReveal=false,bakeryLightsAt=-Infinity,bakeryDoor=null,canalForeground=[];
   // A harmless street moment, distinct from the Night Witness and fights.
   // Leave the selected hero's inventory, story, and saved route untouched.
   const culvert={state:'lit',since:-Infinity,walk:0,shown:0,walking:false,shade:null,artStatus:'idle'};
@@ -245,7 +245,8 @@
     const returningStreet=id==='street'&&rooms[id].checkpointVersion&&entry?.room==='street'&&
       (Number.isFinite(entry.x)||Number.isFinite(entry.y)||entry.streetVersion);
     if(!returningStreet&&!chapter.setRoom(id))return;
-    stop();hush();ready=false;
+    stop();hush();ready=false;bakeryLightsAt=-Infinity;
+    delete scene.dataset.bakeryDoor;
     const generation=++roomVersion;
     if(culvert.state==='passing'){culvert.state='lit';culvert.shown=0;culvert.walk=0;}
     streetLamps?.cancel();
@@ -628,7 +629,22 @@
       const publicWell=buttons.get('publicWell');
       const doors=Boolean(well&&publicWell)&&!well.hidden&&!publicWell.hidden&&Math.abs(well.offsetLeft-publicWell.offsetLeft)<(well.offsetWidth+publicWell.offsetWidth)/2+6;
       publicWell?.toggleAttribute('data-paired',doors&&!publicWell.hasAttribute('data-edge'));
-      if(doors)publicWell.style.setProperty('--pin-lift',Math.max(0,publicWell.offsetTop-well.offsetTop+well.offsetHeight+12)+'px');
+      const wellLift=doors?Math.max(0,publicWell.offsetTop-well.offsetTop+well.offsetHeight+12):0;
+      if(doors)publicWell.style.setProperty('--pin-lift',wellLift+'px');
+      // Keep the bakery pin on its painted sign. If the touch areas meet,
+      // lift only its caption above the well's actual row.
+      const bakery=buttons.get('bakery');
+      if(bakery){
+        let lift=0;
+        if(publicWell&&!bakery.hidden&&!publicWell.hidden&&
+           Math.abs(bakery.offsetLeft-publicWell.offsetLeft)<(bakery.offsetWidth+publicWell.offsetWidth)/2+6){
+          const bottom=publicWell.offsetTop-(publicWell.hasAttribute('data-paired')?wellLift:0);
+          if(bakery.offsetTop-bakery.offsetHeight<bottom+6)
+            lift=Math.max(0,bakery.offsetTop-bottom+publicWell.offsetHeight+6);
+        }
+        bakery.toggleAttribute('data-paired',lift>0);
+        if(lift&&bakery.style.getPropertyValue('--pin-lift')!==lift+'px')bakery.style.setProperty('--pin-lift',lift+'px');
+      }
       // A low pawprint label shares the cottage doorstep. Keep both controls
       // reachable instead of moving the actual interaction or paving.
       for(const id of ['pipTracks','pipWheel']){
@@ -814,19 +830,15 @@
   function streetReceiverLight(now){
     const layers=layout.receiverLights?.bakery;
     if(!layers)return;
-    const age=now-bakeryLightsAt;
-    let count=0;
-    for(const [index,layer] of layers.entries()){
-      const gain=story.eastBakeryLit
-        ? reduced.matches?1:clamp((age-index*690-100)/430,0,1) : 0;
-      if(gain<=0)continue;
-      if(gain>=.99)count++;
-      const source=point(...layer.at);
-      for(const path of layer.spill)paintReceiver(source,path,layer.reach,.39,'233,143,58',gain);
-      for(const path of layer.faces)paintReceiver(source,path,32,.81,'255,171,74',gain);
-    }
-    const value=String(count);
+    const state=window.WillowmereBakeryDoor.stages(story.eastBakeryLit,now-bakeryLightsAt,reduced.matches);
+    const value=String(Number(state.lower>=.99)+Number(state.upper>=.99));
     if(scene.dataset.bakeryLights!==value)scene.dataset.bakeryLights=value;
+    const atDoor=state.door>.01?'open':'closed';
+    if(scene.dataset.bakeryDoor!==atDoor)scene.dataset.bakeryDoor=atDoor;
+    const unit=width/background.naturalWidth;
+    if(!state.lower||camera.left>603*unit||camera.left+view.clientWidth/camera.scale<446*unit)return;
+    if(!bakeryDoor)bakeryDoor=window.WillowmereBakeryDoor.create(background,layers);
+    bakeryDoor.draw(ctx,unit,state,state.door?image('bakery'):null,state.door?image('brina-standing'):null);
   }
   function preloadCulvert(wick){
     if(culvert.artStatus!=='idle')return;
@@ -936,7 +948,7 @@
   function atmosphere(now){
     const t=reduced.matches?0.76:(Math.max(0,now-entryClock)%8200)/8200;
     if(room==='street'){
-      if(layout.receiverLights){streetReceiverLight(now);return;}
+      if(layout.receiverLights)return;
       const at=point(...layout.lamp);
       if(!story.eastBakeryLit){
         const travelling=Math.min(t/.72,1);
@@ -1104,7 +1116,10 @@
          p.y>=person.y+h*.1 || p.y+p.h<=person.y-h*1.3)continue;
       const depth=contactHeight(p,person.x)-person.y;
       if(depth<0)continue;
-      if(p.transition){
+      if(p.id==='brina-lane-bakery-wall'&&bakeryDoor&&story.eastBakeryLit){
+        // Reveal the current doorway beneath covered actor pixels.
+        ink.globalCompositeOperation='destination-out';
+      }else if(p.transition){
         // Remove covered actor pixels to reveal the original lit scene under
         // the rake or between the leaves. Ease the last contact at the base.
         const t=Math.min(1,depth/p.transition);
@@ -1128,6 +1143,7 @@
     if(!ready)return;
     followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);
     ctx.drawImage(background,0,0,width,height);
+    if(room==='street'&&layout.receiverLights)streetReceiverLight(now);
     let lampShade=null;
     if(room==='street'&&streetLamps){
       const bounds={left:camera.left,top:camera.top,right:camera.left+view.clientWidth/camera.scale,bottom:camera.top+view.clientHeight/camera.scale};

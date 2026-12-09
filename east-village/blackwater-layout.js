@@ -123,7 +123,8 @@
     floor,
     places:{
       exit:anchor(151,352,151,331),
-      bakery:anchor(294,313,295,289),
+      // Keep the travel target on the same stone. Pin its label at the hanging sign.
+      bakery:anchor(294,313,326,246),
       publicWell:anchor(411,268,395,241),
       well:anchor(570,268,570,241),
       shutters:anchor(170,284,165,258),
