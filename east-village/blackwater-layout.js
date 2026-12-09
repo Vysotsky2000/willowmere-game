@@ -70,6 +70,7 @@
     title:'Blackwater Row',
     art:'blackwater-row',
     heroScale:.88,
+    cameraZoom:1.08,
     checkpointVersion:'blackwater-row-v1',
     spawn:pc([152,351]),
     floor,

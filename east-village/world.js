@@ -419,7 +419,7 @@
   function followCamera(){
     const sw=view.clientWidth,sh=view.clientHeight;
     // Fill the stage. A player can pan across the entire painting by walking.
-    camera.scale=Math.max(sw/width,sh/height);
+    camera.scale=Math.max(sw/width,sh/height)*(layout.cameraZoom||1);
     const visibleW=sw/camera.scale,visibleH=sh/camera.scale;
     camera.left=clamp(hero.x-visibleW*.49,0,Math.max(0,width-visibleW));
     camera.top=clamp(hero.y-visibleH*.70,0,Math.max(0,height-visibleH));

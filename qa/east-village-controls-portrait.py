@@ -45,6 +45,12 @@ def run(page, base):
         assert bounds['width']>=44 and bounds['height']>=44,bounds
 
     scene=page.locator('#east-scene')
+    bx, by, zoom = map(float,scene.get_attribute('data-camera').split(','))
+    vw,vh=page.locator('#east-view').evaluate("e => [e.clientWidth,e.clientHeight]")
+    cover=max(vw/1000,vh/(1000*1024/1536))
+    assert abs(zoom/cover-1.08)<.001,(zoom,cover)
+    assert bx>=0 and by>=0
+    bell['viewport'](page,button('Return to the bridge'))
     position=scene.get_attribute('data-hero')
     pack.tap()
     inventory=page.get_by_role('dialog', name='Hero collection and equipment')
@@ -84,6 +90,7 @@ def run(page, base):
     assert abs(checkpoint['x']-last_x)<=1 and abs(checkpoint['y']-last_y)<=1, (checkpoint,last_x,last_y)
     picker.get_by_role('button',name='Alder Slot 2 · Level 8').tap()
     bell['wait_room'](page,'orenHome')
+    assert page.evaluate("()=>WillowmereEastLayout.rooms.orenHome.cameraZoom")==None
     assert page.evaluate("()=>WillowmereProfiles.activeSlot()")==2
     assert page.evaluate("()=>WillowmereProfiles.readSlot(1)")==before
     assert page.evaluate("()=>WillowmereProfiles.readSlot(2).xp")==77
