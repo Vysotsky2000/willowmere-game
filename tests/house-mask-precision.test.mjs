@@ -85,7 +85,7 @@ test('foreground cutouts remain separate from their solid foundation polygons',(
   // The production river and map tests exercise the actual collision mask.
   // Here we additionally make sure foreground changes haven't touched it.
   assert.ok(source.includes('buildings.forEach((b,i)=>b.footprint=foundations[i])'));
-  assert.ok(html.includes('const roofOverlays=buildings.map(b=>b.shape)'));
+  assert.ok(html.includes('outdoorDepth.erase(leafInk,hits)'));
   assert.ok(html.includes('return buildings.some(b=>actor.y<b.footprint'));
   assert.ok(!html.slice(from,through).includes('footprint:'));
 });

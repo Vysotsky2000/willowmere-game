@@ -4,11 +4,11 @@
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
   // Measured hot glass centres. The iron feet still determine depth.
   const paneCentres=new Map([['895,277',[892,250]],['968,280',[965,250]],['1346,642',[1344,634]]]);
-  function create(posts,glassY){
+  function create(posts,glassY,canGlow=()=>true){
     const lamps=posts.map(([x,y],i)=>{
       const key=`${x},${y}`;
       const [glassX,paneY]=paneCentres.get(key)||[x,glassY.get(key)];
-      return {x,y,glassX,glassY:paneY,phase:i*2.379};
+      return {x,y,index:i,glassX,glassY:paneY,phase:i*2.379};
     }).filter(p=>Number.isFinite(p.glassY));
     function brightness(lamp,now){
       const t=now*.001;
@@ -17,6 +17,7 @@
     }
     function glimmer(g,now,actor,phase,view){
       for(const lamp of lamps){
+        if(!canGlow(lamp.index))continue;
         const x=lamp.glassX,y=lamp.glassY;
         if(view&&(x<view.left-8||x>view.right+8||
           y<view.top-8||y>view.bottom+8))continue;

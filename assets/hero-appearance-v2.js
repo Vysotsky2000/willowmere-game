@@ -91,6 +91,24 @@
   leather:[[[.025,.048],[.044,.022],[.025,.054]],[[.055,-.028],[.050,.041],[.044,-.151]],[[.003,.012],[.028,-.022],[.019,.055]]],
   mail:[[[.022,.048],[.036,.025],[.022,.052]],[[.055,-.019],[.047,.035],[.044,-.133]],[[.008,.012],[.028,.003],[.014,.057]]]
  };
+ // The lane uses the bottom opaque outsole row, followed by each planted
+ // sole's horizontal span in a 362 px frame. A raised shoe casts no mark.
+ const laneSoles={
+  old:[[[13,189,210],[18,160,185],[12,189,209]],[[21,248,260],[20,168,226],[20,111,142]],[[9,174,199],[12,159,185],[9,190,212]]],
+  cloth:[[[11,190,208],[17,159,183,196,216],[11,191,209]],[[22,132,163,248,259],[19,169,222],[19,112,139]],[[7,173,198],[11,159,186],[9,190,211]]],
+  leather:[[[10,189,208],[16,160,184,195,217],[10,192,210]],[[21,131,166,250,259],[18,171,221],[17,114,140]],[[1,174,196],[10,159,186],[8,192,211]]],
+  mail:[[[8,189,208],[14,159,184,194,220],[8,191,209]],[[20,132,162,248,261],[17,166,219],[16,111,140]],[[4,173,197],[10,160,187],[6,191,212]]]
+ };
+ function paintLaneContact(ctx,kind,row,frame,w,height){
+  const [padding,...spans]=laneSoles[kind][row][frame];
+  for(let i=0;i<spans.length;i+=2){
+   const left=spans[i],right=spans[i+1];
+   const center=((left+right)/724-.5)*w;
+   const radius=(right-left)*.65*w/362;
+   floorContact(ctx,center,0,radius,.23,.30);
+  }
+  ctx.translate(0,padding*height/362);
+ }
  function stride(distance,height,moving){
   if(!moving)return 1;
   return poseCycle[Math.floor(Math.max(0,distance)/(height*.40))%poseCycle.length];
@@ -113,7 +131,7 @@
   ink.addColorStop(0,'rgba(9,6,4,'+alpha+')');ink.addColorStop(.5,'rgba(11,8,6,'+alpha*.48+')');ink.addColorStop(1,'rgba(9,6,4,0)');
   ctx.fillStyle=ink;ctx.fillRect(-radius,-radius,radius*2,radius*2);ctx.restore();
  }
- function draw(ctx,{x,y,face,row,frame,height,fallback,shadow=false,grounded=false}){
+ function draw(ctx,{x,y,face,row,frame,height,fallback,shadow=false,grounded=false,laneFooting=false}){
   const s=state(),a=atlas(s,fallback);
   // The village uses a pre-graded canvas for its old painted atlas.
   const width=a?.naturalWidth||(a?.tagName==='CANVAS'?a.width:0);
@@ -121,7 +139,9 @@
   if(!width||!tall)return false;
   const sw=width/4,sh=tall/3,w=height*sw/sh;
   ctx.save();ctx.translate(grounded?x:Math.round(x),grounded?y:Math.round(y));if(face==='left')ctx.scale(-1,1);
-  if(grounded){
+  if(grounded && laneFooting){
+   paintLaneContact(ctx,atlasKind.get(a)||'old',row,frame,w,height);
+  }else if(grounded){
    const [bottom,sole]=soles[atlasKind.get(a)||'old'][row]?.[frame]||[0,0];
    // Torchlight comes from above the hero's feet. Keep only a narrow soft
    // contact directly underneath the planted boot, not a floating oval.

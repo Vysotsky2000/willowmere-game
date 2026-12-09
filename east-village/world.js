@@ -23,6 +23,8 @@
   let story={},focus=null,sideFocus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
   let errands=[],errandIndex=0,lastSearch,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
+  let streetLamps=null,streetStride=0;
+  let laneFloor=[],buildingPieces=[],districtDepth=null;
   let bakeryReveal=false,bakeryLightsAt=-Infinity,canalForeground=[];
   // A harmless street moment, distinct from the Night Witness and fights.
   // Leave the selected hero's inventory, story, and saved route untouched.
@@ -221,7 +223,13 @@
     stop();hush();ready=false;
     const generation=++roomVersion;
     if(culvert.state==='passing'){culvert.state='lit';culvert.shown=0;culvert.walk=0;}
+    streetLamps?.cancel();
     room=id;layout=rooms[id];actor=null;
+    if(id==='street'){
+      const value=chapter.lampStates()?.['east-culvert'];
+      culvert.state=value==='out'?'snuffed':value==='relit'?'relit':'lit';
+      culvert.shown=0;culvert.walk=0;streetLamps?.reload();
+    }
     if(id==='street'&&layout.receiverLights?.lamp)preloadCulvert(layout.receiverLights.lamp);
     if(id==='well'){image('dry-bucket');image('well-grate');}
     byId('east-name').textContent=layout.title;
@@ -240,6 +248,17 @@
           w:w/img.naturalWidth*width,h:h/img.naturalHeight*height,y:foot/img.naturalHeight*height,
           plate:document.createElement('canvas')
         }));
+        const unit=width/img.naturalWidth;
+        if(id==='street'&&!districtDepth)districtDepth=window.WillowmereOutdoorDepth.create(window.WillowmereBankAtlas,window.WillowmereBankPieces,unit);
+        if(id==='street'&&!streetLamps){
+          streetLamps=window.WillowmereOutdoorLamps.create({bank:'east',unit,rows:window.WillowmereOutdoorLampRows,
+            node:scene,read:chapter.lampStates,write:chapter.saveLamp,depth:districtDepth,shadeImage:culvert.shade,shadeReady:culvert.decoded});
+        }
+        buildingPieces=(layout.buildingPieces||[]).map(([id,x,y,w,h,contact,transition=0])=>({
+          id,art:image(id),transition:transition*unit,x:x*unit,y:y*unit,w:w*unit,h:h*unit,
+          contact:contact.map(([cx,cy])=>[cx*unit,cy*unit])
+        }));
+        laneFloor=(layout.laneFloor||[]).map(poly=>poly.map(([x,y])=>[x*width/100,y*height/100]));
         floor=layout.floor.map(([x,y])=>[width*x/100,height*y/100]);
         targets=Object.entries(layout.places).map(([id,[x,y,tx,ty]])=>({id,...point(x,y),anchor:point(tx,ty)}));
         const version=id==='street'&&layout.checkpointVersion;
@@ -247,6 +266,27 @@
         const approach=name=>targets.find(t=>t.id===name&&walkable(t.x,t.y));
         const legacy=version&&restored&&entry.streetVersion!==version;
         let spot=typeof entry==='string'?approach(entry):legacy?null:entry;
+        // Existing saves round feet to whole world units. At a sloping sill
+        // the rounded coordinate can land just inside the foundation.
+        if(version&&restored&&!legacy&&spot&&Number.isFinite(spot.x)&&Number.isFinite(spot.y)&&!walkable(spot.x,spot.y)){
+          const nearby=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+          spot=nearby.map(([dx,dy])=>({x:entry.x+dx,y:entry.y+dy})).find(p=>walkable(p.x,p.y));
+          // Old previews allowed a few steps into the west corner post.
+          // Resume those feet on the adjacent open lane at the saved height.
+          if(!spot && layout.bendPost && inside(layout.bendPost,entry.x*100/width,entry.y*100/height)){
+            const laneX=Math.max(...layout.bendPost.map(([x])=>x))*width/100+1;
+            if(walkable(laneX,entry.y))spot={x:laneX,y:entry.y};
+          }
+        }
+        if(!spot&&restored&&!legacy&&layout.streetBases?.some(poly=>inside(poly,entry.x*100/width,entry.y*100/height))){
+          // Recover a checkpoint on a newly surveyed post to its nearest lane.
+          for(let r=1;r<=20&&!spot;r++){
+            for(let i=0;i<16;i++){
+              const angle=i*Math.PI/8,x=entry.x+r*Math.cos(angle),y=entry.y+r*Math.sin(angle);
+              if(walkable(x,y)){spot={x,y};break;}
+            }
+          }
+        }
         if(!spot||!Number.isFinite(spot.x)||!Number.isFinite(spot.y)||!walkable(spot.x,spot.y)){
           spot=version&&restored
             ? approach(legacy&&Number.isFinite(entry.x)&&Number.isFinite(entry.y)?chapter.guidance(id).target:null)||approach('exit')
@@ -277,7 +317,7 @@
     load(false);
   }
   function walkable(x,y){
-    return Number.isFinite(x)&&Number.isFinite(y)&&inside(floor,x,y)&&
+    return Number.isFinite(x)&&Number.isFinite(y)&&(inside(floor,x,y)||laneFloor.some(poly=>inside(poly,x,y)))&&
       (!actor||((x-actor.x)/12)**2+((y-actor.y)/6)**2>1)&&
       !(layout.obstacles||[]).some(poly=>inside(poly,x*100/width,y*100/height))&&
       !Object.entries(layout.woodObstacles||{}).some(([id,poly])=>
@@ -377,9 +417,10 @@
     else moveToRoom('street',room==='orenHome'?'well':room);
   }
   function use(id){
+    if(id==='outdoorLamp'&&room==='street'&&free()){streetLamps?.relight(hero);return;}
     if(!ready||!chapter.active()||!label(id))return;
     stop();persist();lastPlace=id;
-    if(id==='culvertLamp'){culvert.state='relit';culvert.since=performance.now();updateTargets();return;}
+    if(id==='culvertLamp'){if(!chapter.saveLamp('east-culvert','relit'))return;culvert.state='relit';culvert.since=performance.now();updateTargets();return;}
     if(id==='towpath'){location.assign('/country/?gate=east&from=east');return;}
     if(id==='exit'){leave();return;}
     if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id==='well'?'orenHome':id);return;}
@@ -442,7 +483,7 @@
     }
   }
   function step(dt){
-    culvert.walking=false;
+    streetStride=0;culvert.walking=false;
     if(!free()){if(!previousDialog){stop();persist();}previousDialog=true;return;}
     previousDialog=false;
     let dx=joystick.x,dy=joystick.y;
@@ -464,7 +505,7 @@
       hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
       const moved=dist(hero,old);
       if(moved>0){
-        dirty=true;followDog();
+        streetStride=moved;dirty=true;followDog();
         const wick=layout.receiverLights?.lamp;
         if(wick&&culvert.state==='lit'){
           culvert.walking=dist(hero,point(...wick.at))<135;
@@ -592,6 +633,8 @@
       }
     }
     near=closest;
+    if(!near&&room==='street'&&streetLamps?.cue)near={id:'outdoorLamp',label:'Relight lamp'};
+    interact.toggleAttribute('data-wick',near?.id==='outdoorLamp');
     interact.hidden=!visible||!near||(room==='well'&&near.id==='exit');
     if(near&&interact.textContent!==near.label)interact.textContent=near.label;
   }
@@ -754,13 +797,18 @@
     img.decoding='async';
     img.src=wick.shadeArt;
     culvert.shade=img;
-    img.decode().then(()=>{culvert.artStatus='ready';},()=>{culvert.artStatus='missing';});
+    culvert.decoded=img.decode().then(()=>{culvert.artStatus='ready';},()=>{culvert.artStatus='missing';});
   }
   function culvertPose(wick,progress){
     const path=wick.walk;
-    const t=(reduced.matches?.53:clamp(progress,0,.999))*(path.length-1);
+    const t=clamp(progress,0,.999)*(path.length-1);
     const i=Math.floor(t),a=point(...path[i]),b=point(...path[i+1]),u=t-i;
-    return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,
+    const wickAt=point(...wick.at),middle=point(...path[2]);
+    // Keep the authored canal approach and exit. At mid-pass the painted hand
+    // (14,73) in the 325×170 artwork reaches the glass on the mounted post.
+    const reach=Math.sin(Math.PI*clamp(progress,0,1))**2;
+    return {x:a.x+(b.x-a.x)*u+(wickAt.x+31-14*111/325-middle.x)*reach,
+      y:a.y+(b.y-a.y)*u+(wickAt.y+55-73*58/170-middle.y)*reach,
       alpha:clamp(Math.min(progress,1-progress)*8,.08,.72)};
   }
   function culvertVisible(p,margin){
@@ -777,9 +825,12 @@
     // never spend the beat. Count only frames the player can actually see.
     const clearView=culvert.artStatus==='ready'&&speech.hidden&&culvertVisible(source,12)&&
       culvertVisible({x:pose.x,y:pose.y-28},16);
-    if(culvert.state==='lit'&&clearView&&culvert.walking&&culvert.walk>22)culvert.state='passing';
+    if(culvert.state==='lit'&&!streetLamps?.passing&&clearView&&culvert.walking&&culvert.walk>22&&dist(hero,source)<70)culvert.state='passing';
     let visible=culvert.state==='passing'&&clearView;
-    if(visible&&culvert.shown>=2400){culvert.state='snuffed';visible=false;updateTargets();}
+    if(visible&&culvert.shown>=2400){
+      culvert.state=chapter.saveLamp('east-culvert','out')?'snuffed':'lit';
+      streetLamps?.rest();culvert.shown=0;culvert.walk=0;visible=false;updateTargets();
+    }
     const gain=culvert.state==='snuffed'?0:culvert.state==='passing'?1-clamp((culvert.shown-1250)/525,0,1):
       culvert.state==='relit'&&!reduced.matches?clamp((now-culvert.since)/370,0,1):1;
     if(gain>0){
@@ -934,13 +985,13 @@
     ctx.drawImage(art,prop.x-prop.width/2,prop.y-h-raise,prop.width,h);
     if(flash)ctx.filter='none';
   }
-  function drawDog(now){
+  function drawDog(now,g=ctx){
     if(!dog.art.naturalWidth)return;
     const h=heroHeight()*.33,w=h*224/172;
     const frame=!reduced.matches&&now-dog.walked<180?Math.floor(dog.pace/9)%2:0;
-    window.WillowmereAppearance.floorContact(ctx,dog.x,dog.y,w*.38,.15,.25);
-    ctx.save();ctx.translate(dog.x,dog.y);ctx.scale(dog.facing,1);
-    ctx.drawImage(dog.art,frame*224,0,224,172,-w/2,-h,w,h);ctx.restore();
+    window.WillowmereAppearance.floorContact(g,dog.x,dog.y,w*.38,.15,.25);
+    g.save();g.translate(dog.x,dog.y);g.scale(dog.facing,1);
+    g.drawImage(dog.art,frame*224,0,224,172,-w/2,-h,w,h);g.restore();
   }
   function captureCanalForeground(actors){
     if(!canalForeground.length)return [];
@@ -973,15 +1024,79 @@
     if(scene.dataset.foregroundReady!==String(loaded))scene.dataset.foregroundReady=String(loaded);
     return lit;
   }
+  // Resolve a sloping wall or fence at the traveler's horizontal position.
+  function contactHeight(piece,x){
+    const line=piece.contact;
+    for(let i=1;i<line.length;i++){
+      const [a,b]=line[i-1],[c,d]=line[i];
+      if(x<=c)return c===a?d:b+(d-b)*clamp((x-a)/(c-a),0,1);
+    }
+    return line[line.length-1][1];
+  }
+  // Composite on a small world-space sprite surface. Source-atop copies only
+  // genuine paint from the independent cutouts into covered actor pixels.
+  // Both the visible boots and the foreground then receive the street light.
+  const traveler=document.createElement('canvas'),ink=traveler.getContext('2d');
+  function laneTraveler(person,h,draw){
+    const scale=dpr*camera.scale;
+    const left=Math.floor((person.x-h)*scale),top=Math.floor((person.y-1.3*h)*scale);
+    const w=Math.ceil(2*h*scale)+2,tall=Math.ceil(1.4*h*scale)+2;
+    if(traveler.width<w)traveler.width=w;
+    if(traveler.height<tall)traveler.height=tall;
+    ink.setTransform(1,0,0,1,0,0);ink.clearRect(0,0,w,tall);
+    ink.setTransform(scale,0,0,scale,-left,-top);
+    draw(ink);
+    ink.globalCompositeOperation='source-atop';
+    for(const p of buildingPieces){
+      if(!p.art.naturalWidth || p.x>=person.x+h || p.x+p.w<=person.x-h ||
+         p.y>=person.y+h*.1 || p.y+p.h<=person.y-h*1.3)continue;
+      const depth=contactHeight(p,person.x)-person.y;
+      if(depth<0)continue;
+      if(p.transition){
+        // Remove covered actor pixels to reveal the original lit scene under
+        // the rake or between the leaves. Ease the last contact at the base.
+        const t=Math.min(1,depth/p.transition);
+        ink.globalAlpha=t*t*(3-2*t);
+        ink.globalCompositeOperation='destination-out';
+      }
+      ink.drawImage(p.art,p.x,p.y,p.w,p.h);
+      ink.globalAlpha=1;ink.globalCompositeOperation='source-atop';
+    }
+    districtDepth.erase(ink,districtDepth.overlap(person,h*1.3,h));
+    // The bridge lantern and chimney retain their original foot planes.
+    for(const f of canalForeground){
+      if(f.art.naturalWidth&&person.y<=f.y&&person.x+h>f.left&&person.x-h<f.left+f.w&&
+         person.y>=f.top&&person.y-h<=f.top+f.h)ink.drawImage(f.art,f.left,f.top,f.w,f.h);
+    }
+    ink.globalCompositeOperation='source-over';
+    ctx.drawImage(traveler,0,0,w,tall,left/scale,top/scale,w/scale,tall/scale);
+  }
   function paint(now,dt){
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#131918';ctx.fillRect(0,0,view.clientWidth,view.clientHeight);
     if(!ready)return;
     followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);
     ctx.drawImage(background,0,0,width,height);
+    let lampShade=null;
+    if(room==='street'&&streetLamps){
+      const bounds={left:camera.left,top:camera.top,right:camera.left+view.clientWidth/camera.scale,bottom:camera.top+view.clientHeight/camera.scale};
+      streetLamps.groundPass(ctx,bounds);
+      const authoredPass=culvert.state==='passing'||(culvert.state==='lit'&&culvert.walking&&culvert.walk>10&&dist(hero,point(...layout.receiverLights.lamp.at))<70);
+      lampShade=streetLamps.tick(hero,streetStride,dt,bounds,free()&&speech.hidden&&!authoredPass);
+    }
     // Flat traces, the shutters and wall fixtures take the room's existing light.
     for(const prop of paintedProps)if(!prop.solid)drawProp(prop);
     const h=heroHeight(),row=hero.face==='up'?2:hero.face==='down'?0:1;
     const side={left:-.22,right:.22,up:.18,down:-.16}[hero.face];
+    // The cottage lane ends at the public well. Farther east the culvert
+    // retains its own lantern, shade animation and light-receiver order.
+    const lane=buildingPieces.length && hero.x<width*layout.places.publicWell[0]/100;
+    if(lane&&lampShade&&lampShade.y<hero.y)streetLamps.drawShade(ctx,lampShade);
+    if(lane){
+      for(const person of [hero,dog].filter(Boolean).sort((a,b)=>a.y-b.y)){
+        if(person===dog)laneTraveler(dog,h*.45,g=>drawDog(now,g));
+        else laneTraveler(hero,h,g=>window.WillowmereAppearance.draw(g,{...hero,frame:window.WillowmereAppearance.walkFrame(hero,h),row,height:h,fallback,grounded:true,laneFooting:true}));
+      }
+    }
     if(room==='orenHome'){
       const fire=point(...layout.hearth);
       glow(fire.x,fire.y,38,'251,145,67',reduced.matches?.13:.13+.015*Math.sin(now*.006));
@@ -996,14 +1111,19 @@
     if(dog)bodies.push([dog,h*.3,h*.4]);
     if(passing)bodies.push([passing,82,55]);
     const front=captureCanalForeground(bodies);
-    const order=passing||front.length?[...figures,...front,...(passing?[passing]:[])]:figures;
+    const order=passing||front.length||lampShade?[...figures,...front,...(passing?[passing]:[]),...(lampShade&&(!lane||lampShade.y>=hero.y)?[lampShade]:[])]:figures;
     order.sort((a,b)=>a.y-b.y);
     for(const figure of order){
+      if(lane&&(figure===hero||figure===dog))continue;
+      if(figure===lampShade){streetLamps.drawShade(ctx,lampShade);continue;}
       if(figure===passing){drawCulvertShade(passing);continue;}
       if(figure.plate){
         ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(figure.plate,figure.screenX,figure.screenY);ctx.restore();continue;
       }
-      if(figure===actor)drawActor();
+      if(room==='street' && (figure===hero || figure===dog)){
+        if(figure===dog)laneTraveler(dog,h*.45,g=>drawDog(now,g));
+        else laneTraveler(hero,h,g=>window.WillowmereAppearance.draw(g,{...hero,frame:window.WillowmereAppearance.walkFrame(hero,h),row,height:h,fallback,grounded:true,laneFooting:true}));
+      }else if(figure===actor)drawActor();
       else if(figure===dog)drawDog(now);
       else if(figure===hero)window.WillowmereAppearance.draw(ctx,{...hero,frame:window.WillowmereAppearance.walkFrame(hero,h),row,height:h,fallback,grounded:true});
       else{
@@ -1011,6 +1131,7 @@
         drawProp(figure);
       }
     }
+    if(room==='street')streetLamps?.drawCue(ctx);
     scene.dataset.hero=[hero.x.toFixed(1),hero.y.toFixed(1)].join(',');
     updatePrompts();if(!speech.hidden)positionSpeech();
   }
@@ -1067,7 +1188,9 @@
     if(!pointer||pointer.id!==e.pointerId||!free())return;
     const start=pointer;pointer=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>14)return;
     const rect=scene.getBoundingClientRect();
-    go({x:camera.left+(e.clientX-rect.left)/camera.scale,y:camera.top+(e.clientY-rect.top)/camera.scale});
+    const at={x:camera.left+(e.clientX-rect.left)/camera.scale,y:camera.top+(e.clientY-rect.top)/camera.scale};
+    if(room==='street'&&streetLamps?.relight(hero,at))return;
+    go(at);
   });
   moveToRoom(saved.room,saved);requestAnimationFrame(loop);
 })();

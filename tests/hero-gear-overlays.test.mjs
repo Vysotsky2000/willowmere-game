@@ -60,7 +60,7 @@ test('Helmets, painted coats and held gear still draw; every shared page loads t
  assert.equal(bow.length,2);
  assert.match(bow[1][1],/field-shortbow-v1/);
  for(const page of inventoryPages){
-  const version=page==='combat'?'normalgear1':page==='village-2d'?'lazy-fallback1':'boot-contact1';
+  const version=page==='combat'?'normalgear1':page==='village-2d'?'banks-footing1':'boot-contact1';
   assert(read(page+'/index.html').includes('hero-appearance-v2.js?v='+version),page);
  }
 });

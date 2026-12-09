@@ -31,3 +31,5 @@ The artwork was visually categorized with a checkerboard review of the original 
 
 - `village-2d/west-garden-fence.svg` preserves the painted rails and posts as an independent cutout. The gaps stay transparent at source and phone scales.
 - The exterior post contacts are solid. The south rails continue through the old gap near the front post. Existing saves inside the enclosed plot use the normal nearest-valid-position recovery.
+
+- `village-2d/west-outdoor-pieces-1.svg`, `village-2d/west-outdoor-pieces-2.svg`, `village-2d/west-outdoor-pieces-3.svg`, `village-2d/west-outdoor-pieces-4.svg`, `village-2d/west-outdoor-pieces-5.svg`, `village-2d/west-outdoor-pieces-6.svg` · Packed transparent silhouettes from the original bank painting. Each group has individual bounds and ground contact. Rail gaps, open wells and pavilion openings retain alpha.

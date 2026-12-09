@@ -52,6 +52,15 @@
       try{root.localStorage.setItem(key,JSON.stringify(save));return true;}
       catch{reload();world.speak('Your progress could not be saved. Try again.');return false;}
     }
+    function lampStates(){reload();return save.story?.outdoorLamps;}
+    function saveLamp(id,value){
+      return write(s=>{
+        const ledger=s.story.outdoorLamps||{},old=ledger[id];
+        if(old===value)return true;
+        if(value==='out'?!!old:old!=='out')return false;
+        s.story.outdoorLamps={...ledger,[id]:value};
+      });
+    }
     function location(){
       if(!active())return null;
       const pos=save.eastVillagePosition;
@@ -583,7 +592,7 @@
       if(compass)all.push(compass);
       return all;
     };
-    return {houseSides,selectedSearch,selectSearch,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
+    return {lampStates,saveLamp,houseSides,selectedSearch,selectSearch,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);

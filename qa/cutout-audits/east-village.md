@@ -150,3 +150,37 @@ The cottage’s oak front door fits inside the existing stone arch in the street
 | --- | --- |
 | `east-village/art/bridge-front-lantern.svg` | Transparent silhouette of the bridge's foreground lantern and masonry support; no paving or adjacent shrubs. |
 | `east-village/art/bakery-lane-chimney.svg` | Transparent masonry chimney on the foreground cottage near Brina, without roof, shadows or smoke. |
+| `east-village/art/brina-lane-cottage-roof.svg` | Cottage roof traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-cottage-wall.svg` | Cottage wall traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-bakery-roof.svg` | Bakery roof traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-bakery-wall.svg` | Bakery wall traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-bakery-sign.svg` | Bakery sign traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-bakery-breadboard.svg` | Bakery breadboard traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-cottage-garden-rail.svg` | Cottage garden rail traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-cottage-door-rail.svg` | Cottage door rail traced from the unlit street painting. Transparent beyond the visible object. |
+| `east-village/art/brina-lane-bakery-garden-rail.svg` | Bakery garden rail traced from the unlit street painting. Transparent beyond the visible object. |
+
+The playable proof covers Brina’s oven-front bakery and the blue-roof cottage immediately uphill. The waterfront cottage beside the bridge keeps its existing chimney. The new pieces use source-image coordinates on the 1536 × 1024 unlit master. Each contact line describes the ground plane across the width of the structure. The collision polygons trace the wall bases and the breadboard and rails. The two rooflines remain walkable from the rear.
+
+| Remaining group | Next survey |
+| --- | --- |
+| West bridge cottage and southern waterfront sheds | Continue outward from the existing chimney. Separate eaves, porch, rail runs and jetties. Trace the shoreline and the accessible footpaths. |
+| Western shutters, Sella’s lane and upper cottages | Trace each cottage and its garden fence independently. Survey the uphill bends and preserve the shutter and workshop approaches. |
+| Public well, watch shelter and garden plots | Separate well canopy, posts, stone rim and fence rails. Keep open space between posts and the steps to Edra. |
+| Eastern homes and culvert approach | Work from the existing culvert rail and lamp, preserving their separate foot planes. Keep the paths to Oren, Nera and the Towpath open. |
+
+For each group, inspect the original-colored alpha on a checkerboard, probe the clear gaps and compare opaque pixels to the master. Add source bounds and a left-to-right contact line to `buildingPieces`, then add only demonstrably walkable ground and separate collision bases. Extend the local rendering scope when migrating the public well and culvert. Repeat the same touch walks in both phone sizes, including the real doors and older disposable saves.
+
+### West cottage at the uphill bend
+
+The reported boots stand at approximately (371, 466) on the unlit master. The earlier blue cottage begins at x=473. The western cottage has a separate eastern rake and timber gable. The exposed right wall base overlaps a small corner of the previous walk polygon. A five-point footprint closes that corner. The flowers immediately outside it keep their original walkable ground. Three small, independently sorted sprays retain the spaces between the leaves. Each uses the lower contact of its own stem cluster.
+
+The shared atlas keeps its frame centre on the horizontal axis. In the western street pass, each pose aligns the lowest substantial outsole with the ground. A narrow contact follows each actually planted boot and mirrors with side-facing art.
+
+- `east-village/art/brina-lane-west-rake.svg` — Eastern tile run, ridge cap and fascia.
+- `east-village/art/brina-lane-west-gable.svg` — Under-eave timber, gable and corner post.
+- `east-village/art/brina-lane-verge-upper.svg` — Separate high flowers and near leaves.
+- `east-village/art/brina-lane-verge-middle.svg` — Middle spray and low stalk tips.
+- `east-village/art/brina-lane-verge-lower.svg` — Short forward leaves along the outside edge.
+
+- `east-village/art/blackwater-outdoor-pieces-1.svg`, `east-village/art/blackwater-outdoor-pieces-2.svg`, `east-village/art/blackwater-outdoor-pieces-3.svg`, `east-village/art/blackwater-outdoor-pieces-4.svg`, `east-village/art/blackwater-outdoor-pieces-5.svg`, `east-village/art/blackwater-outdoor-pieces-6.svg` · Packed transparent silhouettes from the original bank painting. Each group has individual bounds and ground contact. Rail gaps, open wells and pavilion openings retain alpha.

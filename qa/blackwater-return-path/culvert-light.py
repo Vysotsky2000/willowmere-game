@@ -20,7 +20,7 @@ def play(browser,base,w,h):
         art_mode=os.getenv('WM_SHADE_TEST','normal')
         held=[]
         if art_mode in ('delay','missing'):
-            page.route('**/east-village/art/canal-shade.svg',lambda r:held.append(r))
+            page.route('**/east-village/art/canal-shade.svg',lambda r:held.append(r) if '/east-village/' in r.request.frame.url else r.continue_())
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         save=story['fresh']()
@@ -44,7 +44,12 @@ def play(browser,base,w,h):
             for tx,ty in points:
                 for _ in range(22):
                     if end():return True
-                    if page.locator('#east-combat:visible').is_visible():bell['battle'](page,'street',battles)
+                    if page.locator('#east-combat:visible').is_visible():
+                        retreat=page.get_by_role('button',name='Step back',exact=True)
+                        if retreat.is_visible():
+                            retreat.tap()
+                            expect(page.locator('#east-combat')).not_to_be_visible()
+                        else:bell['battle'](page,'street',battles)
                     hx,hy=route['show'](page,'street')
                     span=math.hypot(tx-hx,ty-hy)
                     if span<12:break
@@ -172,8 +177,16 @@ def play(browser,base,w,h):
         assert all(before[k]==after[k] for k in ('gold','xp','inventory'))
         # The few footsteps from the on-map button are real movement and
         # can increment pacing. The lamp must not alter any story progress.
-        progress=lambda s:{k:v for k,v in s['story'].items() if k!='memoryRoadPace'}
+        assert before['story']['outdoorLamps']['east-culvert']=='out'
+        assert after['story']['outdoorLamps']['east-culvert']=='relit'
+        prior={**before['story']['outdoorLamps'],'east-culvert':'relit'}
+        assert after['story']['outdoorLamps']==prior,(prior,after['story']['outdoorLamps'])
+        progress=lambda s:{k:v for k,v in s['story'].items() if k not in ('memoryRoadPace','outdoorLamps')}
         assert progress(before)==progress(after),(progress(before),progress(after))
+        page.reload(wait_until='networkidle')
+        route['show'](page,'street')
+        expect(scene).to_have_attribute('data-culvert-lamp','relit')
+        expect(scene).to_have_attribute('data-bakery-lights','2')
         print(f'PASS {w}×{h} {art_mode}: road, visible Shade, touch relight, rescued bakery unchanged',flush=True)
 
 if __name__=='__main__':

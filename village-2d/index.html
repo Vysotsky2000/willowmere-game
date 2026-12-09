@@ -207,7 +207,17 @@
 /assets/willowmere-inventory.js?v=oren-cottage1
 /assets/clarity-potion.js?v=1
 -->
-<script src="./boot-hero-8cc7e5ce7dca3203.js" data-village-boot="hero"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><script src="/assets/hero-appearance-v2.js?v=lazy-fallback1"></script>
+<script src="./boot-hero-8cc7e5ce7dca3203.js" data-village-boot="hero"></script><script src="/assets/willowmere-inventory-ui.js?v=cold-iron2" defer></script><script src="/assets/willowmere-loot.js?v=alden-letter1"></script><link rel="preload" as="image" href="./west-outdoor-pieces-1.svg">
+  <link rel="preload" as="image" href="./west-outdoor-pieces-2.svg">
+  <link rel="preload" as="image" href="./west-outdoor-pieces-3.svg">
+  <link rel="preload" as="image" href="./west-outdoor-pieces-4.svg">
+  <link rel="preload" as="image" href="./west-outdoor-pieces-5.svg">
+  <link rel="preload" as="image" href="./west-outdoor-pieces-6.svg">
+  <script src="/assets/outdoor-depth.js"></script>
+  <script src="./outdoor-pieces.js"></script>
+  <script src="/assets/outdoor-lamps.js"></script>
+  <script src="./outdoor-lamps.js"></script>
+  <script src="/assets/hero-appearance-v2.js?v=banks-footing1"></script>
   <!-- village-boot:skills
 /skill-challenge.js?v=witness-result1
 /sister-conversations.js?v=optional2
@@ -266,12 +276,12 @@
 ./west-garden-fence.js?v=1
 ./village-life.js?v=life1
 ./lane-woman.js?v=2
-./lamp-lighting.js?v=tiny2-garrick
+./lamp-lighting.js?v=tiny2-outdoor
 ./bridge-boundaries.js?v=2
 ./river-depth.js?v=visible-strokes1
 ./river-entry.js?v=dive-handoff1
 -->
-<script src="./boot-hauntings-51fc6bb865aece07.js" data-village-boot="hauntings"></script>
+<script src="./boot-hauntings-b89d952f4d9c49ac.js" data-village-boot="hauntings"></script>
   <link rel="stylesheet" href="./river-entry.css?v=arch2">
   <link rel="stylesheet" href="./surface-crossing.css?v=visible-strokes1"><!-- village-boot:crossings
 ./surface-crossing.js?v=2
@@ -2873,7 +2883,7 @@
     function followHealerMap(){if(readProgress().inventory.healerCottageMap)followVillageMap('healer');}
     function within(p,polygon){let c=false;for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){const a=polygon[i],b=polygon[j];if(((a[1]>p.y)!==(b[1]>p.y))&&p.x<(b[0]-a[0])*(p.y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
 
-    const roofOverlays=buildings.map(b=>b.shape);
+    const outdoorDepth=window.WillowmereOutdoorDepth.create(window.WillowmereBankAtlas,window.WillowmereBankPieces);
     // The illustrations have no separate prop layers. Identify petal pixels
     // inside surveyed tree crowns, so branches can cover the adventurer while
     // the path stays in place. Do not copy the grass or roadside flowers that
@@ -3403,22 +3413,28 @@
       return Math.abs(actor.x-t.x)<=t.rx+reach && actor.y>=t.y-t.ry && (t.id?actor.y<t.front:actor.y<=t.front);
     }
     function drawHero(g,now){
+      drawOutdoorFigure(g,hero,now,drawHeroBody);
+    }
+    function drawOutdoorFigure(g,actor,now,draw){
+      const rise=actor===hero?88:120;
+      const hits=outdoorDepth.overlap(actor,rise,44);
       let behind=false;
-      for(const t of crownLayers.keys())if(behindCrown(hero,t)){behind=true;break;}
-      if(!behind){drawHeroBody(g,now);return;}
+      for(const t of crownLayers.keys())if(actor===hero&&behindCrown(actor,t)){behind=true;break;}
+      if(!behind&&!hits.length){draw(g,now);return;}
       // Erase only leaf-covered pixels of the actor. This reveals the actual
       // road, leaves and moving torchlight already painted below the sprite.
       // Keep the destination's exact device-pixel transform for equipment and hair.
-      const m=g.getTransform(),x=Math.floor((hero.x-44)*m.a+m.e),y=Math.floor((hero.y-88)*m.d+m.f);
-      const w=Math.ceil(88*m.a)+2,h=Math.ceil(100*m.d)+2;
+      const m=g.getTransform(),x=Math.floor((actor.x-44)*m.a+m.e),y=Math.floor((actor.y-rise)*m.d+m.f);
+      const w=Math.ceil(88*m.a)+2,h=Math.ceil((rise+12)*m.d)+2;
       if(leafActor.width!==w||leafActor.height!==h){leafActor.width=w;leafActor.height=h;}
       leafInk.setTransform(1,0,0,1,0,0);leafInk.clearRect(0,0,w,h);
       leafInk.setTransform(m.a,0,0,m.d,m.e-x,m.f-y);
       leafInk.imageSmoothingEnabled=g.imageSmoothingEnabled;
-      drawHeroBody(leafInk,now);
+      draw(leafInk,now);
+      outdoorDepth.erase(leafInk,hits);
       leafInk.save();leafInk.globalCompositeOperation='destination-out';
       for(const [t,crown] of crownLayers){
-        if(!behindCrown(hero,t))continue;
+        if(actor!==hero||!behindCrown(actor,t))continue;
         leafInk.globalAlpha=t.id?1:t===healerBriar?.86:.89;
         leafInk.drawImage(crown,t.x-t.rx,t.y-t.ry);
       }
@@ -3439,7 +3455,7 @@
       const frame=window.WillowmereAppearance.stride(walkDistance,49.6,walkMotion);
       // Restore the original village scale; indoor characters remain larger.
       // Equipment variants still draw through the shared painted atlas system.
-      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,fallback:preparedHeroAtlas,grounded:!riverSwim.isActive()}))return;
+      if(window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame,height:49.6,fallback:preparedHeroAtlas,grounded:!riverSwim.isActive(),laneFooting:true}))return;
       // If the atlas genuinely fails, the existing drawn adventurer keeps
       // traversal playable. Never flash the old flat sprite during loading.
       if(heroWalkAtlas?.complete)drawLegacyHero(g,now);
@@ -3456,40 +3472,17 @@
       ['1135,716',679],['1346,642',628],['1345,714',691],
       ['449,797',755],['503,631',584]
     ]);
-    const lampLighting=window.WillowmereLampLighting.create(lampPosts,lampGlassY);
-    // Foreground lanterns use close prop-shaped cutouts. Glass, metal and
-    // narrow posts occlude; adjacent ground flowers never become part of the
-    // foreground asset.
-    const bridgeLamps=new Set(['1146,640','1135,716','1346,642','1345,714']);
-    function drawLampOcclusion(actor=hero){
-      for(const [x,y] of lampPosts){
-        if(Math.abs(actor.x-x)>29||actor.y>=y-3||actor.y<y-64)continue;
-        const onBridge=bridgeLamps.has(`${x},${y}`);
-        if(onBridge&&actor===hero&&riverSwim.isActive())continue;
-        const headY=lampGlassY.get(`${x},${y}`);
-        if(headY===undefined)continue;
-        ctx.save();ctx.beginPath();
-        // Pointed cap, chamfered glass body, thin post and base are separate
-        // polygons; the source painting supplies all their actual detail.
-        ctx.moveTo(x-2,headY-19);ctx.lineTo(x+2,headY-19);
-        ctx.lineTo(x+4,headY-11);ctx.lineTo(x+9,headY-8);
-        ctx.lineTo(x+9,headY-5);ctx.lineTo(x+7,headY-4);
-        ctx.lineTo(x+7,headY+10);ctx.lineTo(x+4,headY+16);
-        ctx.lineTo(x-4,headY+16);ctx.lineTo(x-7,headY+10);
-        ctx.lineTo(x-7,headY-4);ctx.lineTo(x-9,headY-5);
-        ctx.lineTo(x-9,headY-8);ctx.lineTo(x-4,headY-11);ctx.closePath();
-        if(!onBridge){
-          // The real iron post is only a few pixels wide; sampling more than
-          // this would inadvertently include nearby grass and flower stems.
-          ctx.rect(x-2,headY+15,4,Math.max(1,y-headY-20));
-          ctx.moveTo(x-4,y-7);ctx.lineTo(x+4,y-7);
-          ctx.lineTo(x+4,y-2);ctx.lineTo(x-4,y-2);ctx.closePath();
-        }
-        ctx.clip();
-        ctx.drawImage(litCanvas,x-11,headY-20,22,y-headY+22,x-11,headY-20,22,y-headY+22);
-        ctx.restore();
-      }
-    }
+    const westLamps=window.WillowmereOutdoorLamps.create({bank:'west',rows:window.WillowmereOutdoorLampRows,
+      node:canvas,depth:outdoorDepth,read:()=>readProgress().story.outdoorLamps,write:(id,value)=>{
+        if(changingCharacter||!profiles.selectedExplicitly()||!profiles.readSlot(profiles.activeSlot()))return false;
+        const s=readProgress(),ledger=s.story.outdoorLamps||{},old=ledger[id];
+        if(old===value)return true;
+        if(value==='out'?!!old:old!=='out')return false;
+        s.story.outdoorLamps={...ledger,[id]:value};return saveProgress(s);
+      }});
+    const westPostIds=window.WillowmereOutdoorLampRows.slice(0,lampPosts.length).map(row=>'west-'+row[0]);
+    const lampLighting=window.WillowmereLampLighting.create(lampPosts,lampGlassY,i=>!westLamps.isOut(westPostIds[i]));
+    addEventListener('storage',event=>{if(event.key===saveKey)westLamps.reload();});
     function drawTreeOcclusion(actor=hero){
       if(!treePixelsReady)return;
       // Depth is determined by the *feet*, not by the sprite's head. Walking
@@ -3530,27 +3523,10 @@
     }
     function drawBridgeParapetOcclusion(actor,now,frontFog=true){
       if(actor!==hero||!riverSwim.isActive())bridgeParapets.draw(ctx,actor,now,frontFog);
-      // Fence rails and posts are clipped separately to avoid copying ground
-      // through the gaps between rails over the player.
-      for(const line of fenceLines)for(let i=1;i<line.length;i++){
-        const a=line[i-1],b=line[i];if(actor.y>Math.max(a[1],b[1]))continue;
-        if(actor.x<Math.min(a[0],b[0])-24||actor.x>Math.max(a[0],b[0])+24)continue;
-        ctx.save();ctx.beginPath();
-        for(const offset of [8,20]){ctx.moveTo(a[0],a[1]-offset);ctx.lineTo(b[0],b[1]-offset);ctx.lineTo(b[0],b[1]-offset+4);ctx.lineTo(a[0],a[1]-offset+4);ctx.closePath();}
-        for(const p of [a,b])ctx.rect(p[0]-3,p[1]-30,6,30);
-        ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
-      }
     }
     const westGardenFence=window.WillowmereWestGardenFence.create(()=>litCanvas,(g,now)=>{
       drawMovingDarkness(g,now);drawFog(g,now);drawTorchLight(g,now);
     });
-    const raisedProps=[
-      {base:510,shape:poly([642,435],[648,413],[654,400],[705,400],[720,434],[708,438],[707,473],[716,482],[713,501],[694,512],[661,510],[645,495],[645,480],[650,473],[650,438])},
-      {base:331,shape:poly([426,305],[472,305],[472,323],[464,323],[464,333],[459,333],[459,323],[437,323],[437,333],[431,333],[431,322],[426,322])},
-      {base:344,shape:poly([495,310],[550,310],[550,334],[542,334],[542,345],[537,345],[537,334],[507,334],[507,345],[502,345],[502,334],[495,334])},
-      {base:347,shape:poly([813,326],[851,326],[851,339],[846,339],[846,348],[841,348],[841,340],[822,340],[822,348],[817,348],[817,339],[813,339])}
-    ];
-    function drawRaisedProps(actor=hero){for(const p of raisedProps){if(actor.y>=p.base)continue;ctx.save();trace(ctx,p.shape);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();}}
     function drawShopSign(g){
       // The plaque hangs from the smithy's lintel, above the door and steps.
       // Its grain comes from the middle of the painted door under this lintel.
@@ -3602,12 +3578,6 @@
         // Keep mist and moving light over the rest of the building intact.
         ctx.save();ctx.beginPath();ctx.rect(box.minx,box.miny,box.maxx-box.minx,box.maxy-box.miny);ctx.clip();
         ctx.drawImage(millLayer,millPaint.x,millPaint.y);ctx.restore();
-      }
-      for(const roof of roofOverlays){
-        const xs=roof.map(p=>p[0]),ys=roof.map(p=>p[1]),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
-        if(box.maxx<minx||box.minx>maxx||box.maxy<miny||box.miny>maxy)continue;
-        if(actor.y>maxy-7)continue;
-        ctx.save();trace(ctx,roof);ctx.clip();ctx.drawImage(litCanvas,0,0);ctx.restore();
       }
       ctx.restore();
     }
@@ -3931,6 +3901,9 @@
       const inspectName=streetDoorAction||(cottageDoor?(cottageOpen?'Enter the Bellkeeper’s Cottage':'Inspect the Bellkeeper’s cottage door'):
         candidate?.id==='eastVillage'?'Enter East Village':candidate?.id==='mill'?'Inspect the Old Mill':'Inspect a nearby place');
       if(interact.getAttribute('aria-label')!==inspectName)interact.setAttribute('aria-label',inspectName);
+      if(!candidate&&westLamps.cue){
+        nearby={id:'outdoorLamp'};interact.hidden=false;interact.textContent='Relight lamp';interact.setAttribute('aria-label','Relight lamp');return;
+      }
       nearby=candidate;interact.hidden=!candidate;
       if(candidate){
         interact.textContent=candidate.id==='forestHollow'?'Explore the stones':candidate.id==='forestCamp'?'Search the campsite':candidate.id==='forestNest'?'Inspect the crow’s nest':candidate.skill?'Try '+candidate.skill:
@@ -3943,6 +3916,7 @@
     interact.onclick=()=>{
       // This frame can still have the old nearby action when a road fight commits.
       if(encounter.pending||!nearby||searchCheck)return;
+      if(nearby.id==='outdoorLamp'){westLamps.relight(hero);return;}
       if(nearby.country){
         saveVillagePosition();
         location.assign('/country/?gate='+nearby.country);return;
@@ -3987,7 +3961,7 @@
       canvas.setPointerCapture(e.pointerId);
     });
     canvas.addEventListener('pointermove',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;if(gesture.length===2){const other=gesture.find(x=>x.id!==e.pointerId);if(other){const old=Math.hypot(g.x-other.x,g.y-other.y),next=Math.hypot(e.clientX-other.x,e.clientY-other.y);if(old>15)zoom=Math.max(.42,Math.min(2.6,zoom*next/old));}}g.x=e.clientX;g.y=e.clientY;});
-    canvas.addEventListener('pointerup',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;const wasSingle=gesture.length===1;gesture=gesture.filter(x=>x.id!==e.pointerId);if(wasSingle&&!g.pinched&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<13)walkTo(worldPoint(e.clientX,e.clientY));});
+    canvas.addEventListener('pointerup',e=>{const g=gesture.find(x=>x.id===e.pointerId);if(!g)return;const wasSingle=gesture.length===1;gesture=gesture.filter(x=>x.id!==e.pointerId);if(wasSingle&&!g.pinched&&Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<13){const p=worldPoint(e.clientX,e.clientY);if(!westLamps.relight(hero,p))walkTo(p);}});
     canvas.addEventListener('pointercancel',e=>{gesture=gesture.filter(x=>x.id!==e.pointerId);});
     canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.42,Math.min(2.6,zoom*(e.deltaY<0?1.09:.92)));},{passive:false});
     // Along these shallow, surveyed edges a cardinal stick can meet a new
@@ -4184,7 +4158,7 @@
     function drawLaneWoman(){
       const actor=laneWoman?.actor();if(!actor)return;
       ctx.save();ctx.beginPath();ctx.rect(actor.x-21,actor.y-58,42,60);ctx.clip();
-      laneWoman.draw(ctx);drawRoofOcclusion(actor);drawTreeOcclusion(actor);drawShrubOcclusion(actor);
+      drawOutdoorFigure(ctx,actor,0,g=>laneWoman.draw(g));drawRoofOcclusion(actor);drawTreeOcclusion(actor);drawShrubOcclusion(actor);
       ctx.restore();
     }
     const horrorDirector=window.WillowmereHorrorDirector.create({events:[watchingWindows,pilgrim,ambientHorror,bridgeHorror,scarecrow],
@@ -4239,10 +4213,11 @@
       horrorFrameState.moved=horrorPreview?0:moved;
       horrorFrameState.preview=!!horrorPreview;
       const bounds=horrorFrameState.view;bounds.x=camera.x;bounds.y=camera.y;bounds.halfX=view.w/(2*zoom);bounds.halfY=view.h/(2*zoom);
-      horrorFrameState.blocked=!!searchCheck||!!healerLockCheck||document.hidden||!ready||encounter.pending||witnessTransition||
+      horrorFrameState.controlBlocked=!!searchCheck||!!healerLockCheck||document.hidden||!ready||encounter.pending||witnessTransition||
         !horrorVeil.hidden||!witnessVeil.hidden||!sheetShade.hidden||changingCharacter||
-        roadFollower.isActive()||roadFollower.isChecking()||riverSwim.isActive()||(horrorQuiet&&!horrorPreview)||
+        roadFollower.isActive()||roadFollower.isChecking()||riverSwim.isActive()||
         !!document.querySelector('.wm-scare')||(!pilgrimHide.checking()&&!!document.querySelector('.wm-check-overlay'));
+      horrorFrameState.blocked=horrorFrameState.controlBlocked||(horrorQuiet&&!horrorPreview);
       horrorFrameState.suspended=pilgrimHide.checking();
       horrorFrameState.recentEscape=performance.now()-lastPilgrimEscape<120000;
       return horrorFrameState;
@@ -4250,8 +4225,8 @@
     function drawPilgrim(now,frontFog){
       const actor=pilgrim.actor();if(!actor)return;
       ctx.save();ctx.beginPath();ctx.rect(actor.x-40,actor.y-120,80,122);ctx.clip();
-      pilgrim.draw(ctx);drawRoofOcclusion(actor);drawRaisedProps(actor);drawTreeOcclusion(actor);
-      drawShrubOcclusion(actor);drawBridgeParapetOcclusion(actor,now,frontFog);drawLampOcclusion(actor);ctx.restore();
+      drawOutdoorFigure(ctx,actor,now,g=>pilgrim.draw(g));drawRoofOcclusion(actor);drawTreeOcclusion(actor);
+      drawShrubOcclusion(actor);drawBridgeParapetOcclusion(actor,now,frontFog);ctx.restore();
     }
     document.addEventListener('visibilitychange',()=>{horrorDirector.cancel();last=performance.now();});
     window.addEventListener('pagehide',()=>horrorDirector.cancel());
@@ -4387,7 +4362,9 @@
       }
       const horrorFrame=horrorState(moved);
       villageLife.tick(dt,{hero,story:livedStory,blocked:horrorFrame.blocked||!!horrorPreview||riverSwim.isActive()});
-      const unreadyForHorror=!horrorPreview&&!pacing.witnessUnlocked(livedState);
+      const lampTravelClear=!horrorFrame.controlBlocked&&!horrorFrame.suspended&&!horrorPreview&&!bridgeHorror.isActive()&&!pilgrim.actor();
+      const witnessUnlocked=pacing.witnessUnlocked(livedState);
+      const unreadyForHorror=!horrorPreview&&!witnessUnlocked;
       horrorFrame.blocked=horrorFrame.blocked||unreadyForHorror;
       horrorDirector.tick(dt,horrorFrame);
       laneWoman?.tick(dt,{hero,enabled:!reduceFogMotion&&!horrorQuiet&&!unreadyForHorror,
@@ -4463,6 +4440,8 @@
           cropX,cropY,cropRight-cropX,cropBottom-cropY);
       }
       const visibleWorld={left:cropX,top:cropY,right:cropRight,bottom:cropBottom};
+      westLamps.groundPass(ctx,visibleWorld);
+      const lampShade=westLamps.tick(hero,moved,dt,visibleWorld,lampTravelClear,witnessUnlocked&&!horrorQuiet);
       drawDaylightRoot(now,visibleWorld);
       lampLighting.glimmer(ctx,now,hero,'back',visibleWorld);
       bridgeHorror.draw(ctx);
@@ -4477,15 +4456,17 @@
       if(!heroBehindHouse)drawTorchLight(ctx,now);
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
-      if(!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
+      if(mounted&&!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
+      if(lampShade&&lampShade.y<hero.y)westLamps.drawShade(ctx,lampShade);
       if(hero.y>=bridlePost.y)drawBridlePost();
       if(laneWoman?.actor()?.y<hero.y)drawLaneWoman();
       if(pilgrim.actor()?.y<hero.y)drawPilgrim(now,false);
       if(riverSwim.isActive()){
         window.WillowmereRiverDepth.draw(ctx,hero,now,drawHero,riverSwim);
-      }else if(!heroBehindHouse){
+      }else{
         drawHero(ctx,now);
       }
+      if(lampShade&&lampShade.y>=hero.y)westLamps.drawShade(ctx,lampShade);
       if(hero.y<bridlePost.y)drawBridlePost();
       if(laneWoman?.actor()?.y>=hero.y)drawLaneWoman();
       roadFollower.draw(ctx,now,litCanvas);
@@ -4493,10 +4474,11 @@
       // A second, travelling mist layer passes in front of the walker. Props
       // are drawn last, so lamps, roofs and trees retain correct occlusion.
       drawFog(ctx,now,true);
-      drawRoofOcclusion();drawRaisedProps();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion(hero,now);drawLampOcclusion();
+      drawRoofOcclusion();drawTreeOcclusion();drawShrubOcclusion();drawBridgeParapetOcclusion(hero,now);
       lampLighting.glimmer(ctx,now,hero,'front',visibleWorld);
       if(pilgrim.actor()?.y>=hero.y)drawPilgrim(now,true);
       watchingWindows.draw(ctx,litCanvas);
+      westLamps.drawCue(ctx);
       if(forestLight!=='daylight' && woodlandBlend>.005){
         woodlandTravel.shade(ctx,woodlandTravel.flame(hero,mounted),cropX,cropY,cropRight-cropX,cropBottom-cropY,woodlandBlend);
       }
