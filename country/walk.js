@@ -3,6 +3,7 @@ import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './ro
 
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const area=document.querySelector('#area'), enter=document.querySelector('#enter');
+const returnCue=document.querySelector('#country-return-cue');
 const map=document.querySelector('dialog'), figure=map.querySelector('figure');
 const params=new URLSearchParams(location.search);
 const owner=WillowmereProfiles.saveKey();
@@ -98,11 +99,16 @@ canvas.addEventListener('pointerdown',e=>{
   const hit=nearestRoad(target);
   goal=hit.distance<15?hit.point:null;
 });
+function gateDestination(gate){
+  const source=sessionStorage.getItem(storageKey+'-origin');
+  if(source==='east'&&gate==='east')return {name:'East Village',path:'/east-village/'};
+  if(source==='forest'&&gate==='west')return {name:'West Forest',path:'/west-forest/'};
+  return {name:'Willowmere',path:'/village-2d/'};
+}
 enter.onclick=()=>{
   if(!currentGate||WillowmereProfiles.saveKey()!==owner)return;
-  const source=sessionStorage.getItem(storageKey+'-origin');
-  if(source==='east'&&currentGate==='east'){location.assign('/east-village/');return;}
-  if(source==='forest'&&currentGate==='west'){location.assign('/west-forest/');return;}
+  const destination=gateDestination(currentGate);
+  if(destination.name!=='Willowmere'){location.assign(destination.path);return;}
   const gate=WillowmereCountryGates[currentGate];
   const state=JSON.parse(localStorage.getItem(owner)||'null');
   if(state && WillowmereProfiles.selectedExplicitly()){
@@ -152,8 +158,15 @@ function frame(now){
   currentGate=Object.keys(gates).find(key=>Math.hypot(gates[key].x-position.x,gates[key].y-position.y)<13);
   enter.hidden=!currentGate;
   if(currentGate){
-    const origin=sessionStorage.getItem(storageKey+'-origin');
-    enter.textContent=currentGate==='east'&&origin==='east'?'Enter East Village':currentGate==='west'&&origin==='forest'?'Enter West Forest':'Enter Willowmere';
+    const title='Enter '+gateDestination(currentGate).name;
+    if(enter.textContent!==title)enter.textContent=title;
+  }
+  const cueVisible=!currentGate&&closest.name==='Millstream Towpath';
+  returnCue.hidden=!cueVisible;
+  if(cueVisible){
+    const name=gateDestination('east').name;
+    const sign=(position.x>gates.east.x?'← ':'→ ')+name+' gate';
+    if(returnCue.textContent!==sign)returnCue.textContent=sign;
   }
   if(dx||dy)roadside(closest);
   requestAnimationFrame(frame);
