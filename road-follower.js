@@ -1,5 +1,6 @@
 (()=>{'use strict';
 window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=>{},hideBonus=()=>0,stopPlayer=()=>{},quiet,notify,attack,available=()=>true,intro=()=>false,introDistance=0,onStart=()=>1}){
+ const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  let active=false,walked=0,firstWalk=Number.isFinite(introDistance)?Math.max(0,Math.min(240,introDistance)):0,pace=1,cooldown=12+Math.random()*10,time=0,score=0,target=null,search=0,blocked=false,catching=false;
  let hiddenPlayer=false,checking=false,hiddenFor=0,hideCooldown=0,hiddenAt=null;
  let hide=null,hideWait=15+Math.random()*20,hideTime=0;
@@ -41,7 +42,11 @@ window.WillowmereRoadFollower={create({hero,buildings=[],bushes=[],coverBush=()=
  if(!target&&!hide&&hideWait<=0){hideWait=25+Math.random()*30;const candidates=[...buildings.map(b=>({x:Math.max(...b.shape.map(p=>p[0]))-12,y:Math.max(...b.shape.map(p=>p[1]))-32})),...bushes.map(b=>({x:b.x,y:b.front-4,bush:b}))].filter(p=>Math.hypot(p.x-ghost.x,p.y-ghost.y)<230);if(candidates.length){hide=candidates[Math.floor(Math.random()*candidates.length)];hideTime=5+Math.random()*4;}}
  if(hide&&Math.hypot(hide.x-ghost.x,hide.y-ghost.y)<10){hideTime-=dt;if(hideTime<=0)hide=null;}
 
- for(let i=0;i<buttons.length;i++)buttons[i].style.transform='translateY('+Math.sin(time*.7*pace+i)*9+'px)';
+ // Keep the arithmetic targets stationary for players who request less motion.
+ for(let i=0;i<buttons.length;i++){
+   const lift=reducedMotion?.matches?'':'translateY('+Math.sin(time*.7*pace+i)*9+'px)';
+   if(buttons[i].style.transform!==lift)buttons[i].style.transform=lift;
+ }
  listen-=dt;roamTime-=dt;nextReveal-=dt;reveal=Math.max(0,reveal-dt);
  if(nextReveal<=0){reveal=1.1;nextReveal=4+Math.random()*5;}
  if(hearing>0&&moved>.1&&listen<=0&&Math.hypot(hero.x-ghost.x,hero.y-ghost.y)<360){const error=100*(1-hearing);target={x:hero.x+(Math.random()-.5)*error,y:hero.y+(Math.random()-.5)*error};searchMemory={...target,until:time+14};search=0;listen=2.5+Math.random()*2;}
