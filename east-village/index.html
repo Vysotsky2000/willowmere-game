@@ -6,11 +6,13 @@
   <meta name="theme-color" content="#101616">
   <title>The Bell Beneath the Well · Willowmere</title>
   <link rel="stylesheet" href="./world.css?v=wellwater1">
+  <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
+  <link rel="stylesheet" href="./hud-controls.css?v=1">
   <link rel="stylesheet" href="./dialogue.css?v=pip-memories1">
   <link rel="stylesheet" href="./house-stories.css?v=pip-drain-reveal1">
   <link rel="stylesheet" href="./combat.css?v=pip-shadow1">
   <link rel="stylesheet" href="./oven-trap.css?v=1">
-  <link rel="stylesheet" href="./lane-trap.css?v=chase1">
+  <link rel="stylesheet" href="./lane-trap.css?v=flee2">
   <link rel="stylesheet" href="./cistern-trap.css?v=1">
   <link rel="stylesheet" href="./counterweight.css">
   <script defer src="/profile-saves.js"></script>
@@ -22,9 +24,9 @@
   <script defer src="/badges/six-win.js"></script>
   <script defer src="/combat/legacy-encounters.js?v=gentle-defense1"></script>
   <script defer src="./oven-trap.js?v=2"></script>
-  <script defer src="./lane-trap.js?v=chase1"></script>
+  <script defer src="./lane-trap.js?v=flee2"></script>
   <script defer src="./cistern-trap.js?v=1"></script>
-  <script defer src="./combat.js?v=pip-shadow1"></script>
+  <script defer src="./combat.js?v=flee2"></script>
   <script defer src="./counterweight.js"></script>
   <script defer src="/memory-trail.js?v=blackwater1"></script>
   <script defer src="./house-stories.js?v=pip-shadow1"></script>
@@ -33,15 +35,23 @@
   <script defer src="./building-puzzle-music.js?v=1"></script>
   <script defer src="./rootwood.js?v=oren-cottage1"></script>
   <script defer src="/memory-surprise.js?v=once1"></script>
-  <script defer src="/skill-challenge.js?v=grain1"></script><script defer src="/sister-conversations.js?v=optional2"></script><script defer src="./chapter.js?v=pip-shadow1"></script>
+  <script defer src="/skill-challenge.js?v=grain1"></script><script defer src="/sister-conversations.js?v=optional2"></script><script defer src="./chapter.js?v=east-controls1"></script>
   <script defer src="./layout.js?v=clear-trails1"></script>
-  <script defer src="./blackwater-layout.js?v=rail1"></script>
-  <script defer src="./world.js?v=pip-shadow1"></script>
+  <script defer src="./blackwater-layout.js?v=depth2"></script>
+  <script defer src="/assets/willowmere-inventory-ui.js?v=east-pack1" data-defer-pack-preview></script>
+  <script defer src="./hud-controls.js?v=1"></script>
+  <script defer src="./world.js?v=depth-controls2"></script>
 </head>
 <body>
   <main id="east-world">
     <header class="east-heading">
-      <h1 id="east-name">East Village</h1>
+      <div class="east-heading-row">
+        <h1 id="east-name">East Village</h1>
+        <div class="east-hud-tools" aria-label="Hero tools">
+          <button type="button" id="east-saves" aria-label="Choose saved character" aria-haspopup="dialog">Saves</button>
+          <button type="button" id="east-pack" data-wmi-open aria-haspopup="dialog">Pack</button>
+        </div>
+      </div>
       <p id="east-purpose"></p>
       <p id="east-objective" role="status" aria-label="Current objective"></p>
       <p id="east-side" aria-label="Optional objective" hidden></p>
@@ -72,6 +82,13 @@
       <div id="east-closeup-panel">
         <img id="east-closeup-face" alt="Oren, the well keeper, by his cottage hearth" width="660" height="880" decoding="async">
       </div>
+    </dialog>
+    <dialog id="east-save-picker" aria-labelledby="east-save-title">
+      <header><h2 id="east-save-title">Your characters</h2><button type="button" id="east-saves-close" aria-label="Close saves">×</button></header>
+      <p>Choose a hero to continue.</p>
+      <ul id="east-save-list"></ul>
+      <p id="east-save-error" role="status"></p>
+      <button type="button" id="east-manage-saves">Manage saves in the village</button>
     </dialog>
     <footer class="east-hands">
       <div id="east-stick" class="wm-joystick" tabindex="0" role="group" aria-label="Drag joystick to walk">

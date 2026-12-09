@@ -2560,6 +2560,9 @@ if(!M.memoryReplay&&(roadMemory||villageEncounter==='memory-thief')&&
  location.replace('/village-2d/');return;
 }
 if(M.memoryReplay){
+ // Both replays and armed roadside surprises return before the ordinary
+ // battle bootstrap. Start the shared painter before revealing either.
+ M.BattleArt?.init();
  const battle=M.$('battle');
  if(!M.memorySurprise){
   battle.dataset.memoryReplay='true';

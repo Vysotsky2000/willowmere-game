@@ -38,6 +38,25 @@ def play(browser, base, w, h):
             for(const [k,v] of Object.entries({json.dumps(keys)}))localStorage.setItem(k,v);
         }}""")
         bell['instrument_battles'](page)
+        # Pause the thief atlas long enough to expose bootstrap-vs-image races.
+        page.route('**/combat/memory-thief-v1.svg',lambda route: (page.wait_for_timeout(650),route.continue_()))
+        page.add_init_script("""if(location.pathname==='/combat/'){
+          window.thiefPaint={opening:{},fight:{},block:{}};
+          const original=CanvasRenderingContext2D.prototype.drawImage;
+          CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+            const result=original.call(this,image,...args);
+            if(this.canvas.id!=='battle-canvas')return result;
+            const source=image.currentSrc||image.src||'';
+            const role=/memory-thief-v1/.test(source)?'thief':
+                /hero-combat-unshielded-v1|asset-7e8e866e56555c1b/.test(source)?'hero':null;
+            if(!role)return result;
+            const phase=window.MQ?.s?.story?.memoryThief?.phase;
+            if(thiefPaint[phase])thiefPaint[phase][role]=true;
+            if(window.MQ?.battle?.anim==='hero-block')thiefPaint.block[role]=true;
+            return result;
+          };
+          addEventListener('pagehide',()=>sessionStorage.setItem('thiefPaint',JSON.stringify(thiefPaint)));
+        }""")
         raw=lambda key:page.evaluate('key=>localStorage.getItem(key)',key)
         current=lambda: raw('willowmere-selected-character-v1')
         action=page.get_by_role('button',name='Arm the road surprise',exact=True)
@@ -78,15 +97,27 @@ def play(browser, base, w, h):
             s=json.loads(raw(HERO))
             assert all(s[k]==before[k] for k in ('gold','xp','inventory','story','hp','maxHp')),s
         same_progress()
-        suite['finish_thief'](page,replay=True,on_beat=lambda *_:same_progress())
+        def during_fight(p,beat):
+            same_progress()
+            if beat=='attack':
+                p.wait_for_function("""()=>{
+                  const phase=window.MQ.s.story.memoryThief.phase;
+                  const seen=window.thiefPaint[phase],c=document.querySelector('#battle-canvas');
+                  return seen?.hero&&seen?.thief&&c.width>1&&c.height>1&&
+                    getComputedStyle(c).visibility==='visible';
+                }""",timeout=12000)
+        suite['finish_thief'](page,replay=True,on_beat=during_fight)
         expect(page).to_have_url(base+start)
+        paint=page.evaluate("JSON.parse(sessionStorage.getItem('thiefPaint'))")
+        assert paint['opening']==paint['fight']=={'hero':True,'thief':True},paint
+        if w==320:assert paint['block']=={'hero':True,'thief':True},paint
         assert raw(PENDING) is None and raw(OTHER)==keys[OTHER] and current()=='2'
         same_progress()
         page.goto(pause_url,wait_until='domcontentloaded')
         expect(page).to_have_url(base+'/village-2d/')
         same_progress()
         assert not errors,errors
-        print(f'PASS {w}: armed only selected setup hero without switching; stationary none; road surprise, no duplicate, original progress intact.',flush=True)
+        print(f'PASS {w}: armed only selected setup hero without switching; stationary none; road surprise, both actors before/after theft, shield art, no duplicate, original progress intact.',flush=True)
 
 if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),partial(bell['Quiet'],directory=str(ROOT))) as host,sync_playwright() as pw:

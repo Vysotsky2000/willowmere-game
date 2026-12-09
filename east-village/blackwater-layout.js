@@ -58,6 +58,8 @@
   };
   // Cutout bounds and foot planes share the painted image’s 1536×1024 frame.
   const canalForeground=[
+    ["bridge-front-lantern",270,643,58,87,718],
+    ["bakery-lane-chimney",387,627,50,68,701],
     ["culvert-rail-west",1215,520,78,54,563],
     ["culvert-rail-center",1276,506,99,67,555],
     ["culvert-rail-bend",1357,530,77,83,582],
@@ -67,6 +69,7 @@
   Object.assign(window.WillowmereEastLayout.rooms.street,{
     title:'Blackwater Row',
     art:'blackwater-row',
+    heroScale:.88,
     checkpointVersion:'blackwater-row-v1',
     spawn:pc([152,351]),
     floor,

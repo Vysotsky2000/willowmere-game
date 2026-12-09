@@ -168,7 +168,14 @@
       });
     }
     function letGo() {
-      ctx.win('escaped');
+      stage.dataset.stalkerEscapes = 'true';
+      stage.dataset.trapBeat = 'flee';
+      ctx.scene({
+        foe:'stalker',windup:'retreat',move:'ready',
+        message:'The Stalker slips into the drain.'
+      });
+      // Save before the visual beat so refreshing during it cannot lose the win.
+      ctx.win('escaped',ctx.quiet ? 320 : 680);
     }
 
     function intercept(q = ctx.defenseQuestion()) {

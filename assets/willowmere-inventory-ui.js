@@ -5,9 +5,10 @@
   'use strict';
   const I=window.WillowmereInventory,profiles=window.WillowmereProfiles;
   if(!I||!profiles||!document.body)return;
+  const hostButton=document.querySelector('[data-wmi-open]');
   const anchor=document.querySelector('#character')||document.querySelector('#trade')||document.querySelector('.top-actions [data-action="sheet"]');
   const workshop = document.querySelector('#brew-potion');
-  if ((!anchor && !workshop) || (workshop && new URLSearchParams(location.search).get('replay')==='1')) return;
+  if ((!hostButton && !anchor && !workshop) || (workshop && new URLSearchParams(location.search).get('replay')==='1')) return;
   let tab='hero',previousFocus=null,notice='',faceIndex=0,previewFrame=0,previewRaf=0,lastPreviewPaint=0;
   let cabinet, loading, openKey='', afterClose=null, selected=null, returnScroll=0, returnFocus=null;
   let dressingRoom, dressingLoad, dressingRetry='', dressingFrom='hero';
@@ -49,8 +50,8 @@
     return fallback;
   }
   if(!inVillage&&!document.currentScript?.hasAttribute('data-defer-pack-preview'))previewFallback();
-  const button=document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='Pack';button.setAttribute('aria-label','Open hero collection and equipment');
-  (anchor || document.querySelector('#leave')).after(button);
+  const button=hostButton||document.createElement('button');button.type='button';button.className='wmi-open';button.textContent='Pack';button.setAttribute('aria-label','Open hero collection and equipment');
+  if(!hostButton)(anchor || document.querySelector('#leave')).after(button);
   const veil=document.createElement('div');veil.className='wmi-veil';veil.hidden=true;
   veil.innerHTML='<section class="wmi-panel" role="dialog" aria-modal="true" aria-label="Hero collection and equipment"><header class="wmi-header"><div><small>WILLOWMERE</small><h2>Hero collection</h2></div><button class="wmi-close" type="button" data-wmi-action="close" aria-label="Close inventory">✕</button></header><p class="wmi-summary" id="wmi-summary"></p><nav class="wmi-tabs" aria-label="Inventory sections"><button type="button" data-wmi-tab="hero">Hero</button><button type="button" data-wmi-tab="bag">Gear</button><button type="button" data-wmi-tab="potions">Potions</button><button type="button" data-wmi-tab="keepsakes">Finds</button><button type="button" data-wmi-tab="badges">Badges</button></nav><div class="wmi-scroll" id="wmi-content"></div><p class="wmi-notice" role="status" aria-live="polite" id="wmi-notice"></p></section>';
   document.body.append(veil);
@@ -339,5 +340,5 @@
     if(openKey!==profiles.saveKey()){openKey=profiles.saveKey();navigate('hero');}
     else if(event.key===openKey||event.key===null)render();
   });
-  window.WillowmereInventoryUI={open,close,render,drinkAntidote};
+  window.WillowmereInventoryUI={open,close,render,drinkAntidote,isOpen:()=>!veil.hidden};
 })();

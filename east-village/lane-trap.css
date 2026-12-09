@@ -82,3 +82,21 @@
   opacity:.68;
   transition:transform .35s ease-out, opacity .35s ease-out;
 }
+
+/* Let the existing painted silhouette run up the alley before the tally. */
+#east-combat[data-trap-beat=flee] .east-foe[data-foe=stalker] :is(.east-foe-label,.east-impact) { visibility:hidden; }
+#east-combat[data-trap-beat=flee] .east-foe[data-foe=stalker] .east-foe-paint {
+  animation:lane-stalker-depart .58s cubic-bezier(.44,.14,.67,.95) both;
+}
+#east-combat[data-trap-beat=escaped] .east-foe[data-foe=stalker],
+#east-combat[data-trap-beat=flee] .east-foe[data-foe=briar] { visibility:hidden; }
+@keyframes lane-stalker-depart {
+  0% { transform:translate(12%,-5%) rotate(9deg) scale(.8); opacity:.85; }
+  24% { transform:translate(26%,-1%) rotate(-7deg) scale(.73); opacity:.88; }
+  54% { transform:translate(42%,-14%) rotate(11deg) scale(.60); opacity:.80; }
+  78% { transform:translate(65%,-19%) rotate(-5deg) scale(.46); opacity:.52; }
+  100% { transform:translate(89%,-24%) rotate(7deg) scale(.30); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #east-combat[data-trap-beat=flee] .east-foe[data-foe=stalker] { visibility:hidden; }
+}

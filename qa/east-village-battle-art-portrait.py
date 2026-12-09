@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 walk = runpy.run_path(str(ROOT / 'qa/bell-beneath-well-portrait.py'))
 state, viewport = walk['state'], walk['viewport']
 ARENAS = {'oven': 'bakery', 'street': 'lane', 'guardian': 'cistern'}
+LANE = dict(room='street',x=281,y=420,streetVersion='blackwater-row-v1')
 ART = {'oven': ['oven-briar'], 'street': ['oven-briar', 'wellroot'], 'guardian': ['bellbound']}
 
 
@@ -262,7 +263,7 @@ def scenario(browser, base, width, height, kind):
         page.on('pageerror',lambda e:crashes.append(str(e)))
         seed=walk['old_save']()
         serial=int(width == 320)
-        seed.update(silver=11, weapon=2, eastVillagePosition=dict(room=room,x=x,y=y))
+        seed.update(silver=11, weapon=2, eastVillagePosition=LANE if kind=='street' else dict(room=room,x=x,y=y))
         seed['story'].update(eastVisited=True,eastStreetWins=serial,compassMemoryTaken=True)
         if kind in ('oven','guardian'):
             seed['story']['eastBrinaHeard']=True
@@ -327,14 +328,14 @@ def scenario(browser, base, width, height, kind):
         print(f'PASS {width}×{height} {kind}, +{expected} silver, {history[0]}',flush=True)
 
 
-def chase_scenario(browser, base, width, height, decision):
+def chase_scenario(browser, base, width, height, decision, motion='reduce'):
     with browser.new_context(viewport=dict(width=width,height=height),is_mobile=True,has_touch=True,
-                             user_agent=walk['AGENT'],reduced_motion='reduce') as ctx:
+                             user_agent=walk['AGENT'],reduced_motion=motion) as ctx:
         page=ctx.new_page()
         crashes=[]
         page.on('pageerror',lambda e:crashes.append(str(e)))
         seed=walk['old_save']()
-        seed.update(silver=11, eastVillagePosition=dict(room='street',x=546,y=462))
+        seed.update(silver=11, eastVillagePosition=LANE)
         seed['story'].update(eastVisited=True,eastStreetWins=0,compassMemoryTaken=True)
         walk['seed'](page,seed)
         page.goto(base+'/east-village/',wait_until='domcontentloaded')
@@ -349,7 +350,26 @@ def chase_scenario(browser, base, width, height, decision):
         screenshot(page,'lane-chase-choice')
         assert state(page)['silver']==11
         if decision=='leave':
+            # Capture the state at dispatch, before Playwright waits for actionability again.
+            stage.evaluate("""stage=>stage.addEventListener('click', e=>{
+              if(e.target.textContent!=='Let it go') return;
+              const stalker=stage.querySelector('[data-foe=stalker] .east-foe-paint');
+              window.fleeProof={
+                beat:stage.dataset.trapBeat,
+                reward:!!stage.querySelector('.east-payout'),
+                name:getComputedStyle(stalker).animationName,
+                visibility:getComputedStyle(stalker).visibility
+              };
+            },{once:true})""")
             tap('Let it go')
+            proof=page.evaluate('window.fleeProof')
+            assert proof['beat']=='flee' and not proof['reward'],proof
+            if motion=='reduce':
+                assert proof['name']=='none' and proof['visibility']=='hidden',proof
+            else:
+                assert proof['name']=='lane-stalker-depart' and proof['visibility']=='visible',proof
+                screenshot(page,'lane-stalker-flee')
+            expect(stage).to_have_attribute('data-trap-beat','escaped')
         else:
             tap('Chase the Stalker')
             panel=stage.locator('.regular-shield')
@@ -403,4 +423,5 @@ if __name__=='__main__':
                     scenario(browser,base,width,height,kind)
             for decision in ('leave','catch','miss'):
                 chase_scenario(browser,base,width,height,decision)
+            chase_scenario(browser,base,width,height,'leave',motion='no-preference')
         browser.close()

@@ -36,7 +36,7 @@ def play(browser,base,w,h):
         scene=page.locator('#east-scene')
         route['show'](page,'street')
         expect(scene).to_have_attribute('data-bakery-lights','2')
-        if os.getenv('WM_RAIL')=='1':expect(scene).to_have_attribute('data-foreground-ready','5')
+        if os.getenv('WM_RAIL')=='1':expect(scene).to_have_attribute('data-foreground-ready','7')
         expect(scene).to_have_attribute('data-culvert-lamp','lit')
         touch=ctx.new_cdp_session(page)
         battles=[]

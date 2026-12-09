@@ -1,0 +1,23 @@
+.east-heading-row{display:flex;align-items:flex-start;justify-content:space-between;gap:7px}
+.east-heading-row h1{align-self:center;min-width:0}
+.east-hud-tools{display:flex;gap:4px;flex-shrink:0;margin:-4px 0 2px}
+.east-hud-tools button,#east-save-picker button{
+  min-height:44px;min-width:44px;padding:5px 9px;border:1px solid #aa8c60;
+  border-radius:7px;color:#ffedc9;background:linear-gradient(160deg,#394a48,#1d2b2c);
+  font:650 13px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+#east-save-picker{
+  width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 26px);padding:14px;
+  overflow:auto;overscroll-behavior:contain;color:#f5ead2;border:1px solid #b69660;
+  border-radius:13px;background:linear-gradient(150deg,#263634,#131e22);
+  box-shadow:0 12px 50px #000b
+}
+#east-save-picker::backdrop{background:#000c}
+#east-save-picker header{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#east-save-title{margin:0;font:500 24px/1.1 Georgia,serif}
+#east-save-picker p{margin:7px 0;font:14px/1.35 system-ui,sans-serif}
+#east-save-list{list-style:none;padding:0;display:grid;gap:6px;margin:12px 0}
+#east-save-list button{display:grid;gap:3px;width:100%;text-align:left}
+#east-save-list button[aria-current="true"]{border-color:#e4bb6f;background:#55452f}
+#east-save-list small{color:#e0d1b5}
+#east-save-error:empty{display:none}

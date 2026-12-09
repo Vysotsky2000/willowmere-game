@@ -548,6 +548,7 @@
       if(!active()){root.location.replace('/village-2d/');return;}
       world.refresh();
     }
+    root.addEventListener('willowmere:inventory-change',refresh);
     root.addEventListener('storage',e=>{
       if(surprise&&e.key===surprise.namespace(key))surprised=surprise.read(root.localStorage,key);
       if(!e.key||e.key===key||e.key==='willowmere-selected-character-v1'||!active())refresh();

@@ -425,9 +425,9 @@
     camera.top=clamp(hero.y-visibleH*.70,0,Math.max(0,height-visibleH));
     scene.dataset.camera=[camera.left.toFixed(1),camera.top.toFixed(1),camera.scale.toFixed(4)].join(',');
   }
-  function controlsAvailable(){return !paused&&!document.querySelector('dialog[open]')&&!document.hidden;}
+  function controlsAvailable(){return !paused&&!document.querySelector('dialog[open]')&&!window.WillowmereInventoryUI?.isOpen()&&!document.hidden;}
   function free(){return ready&&controlsAvailable();}
-  function heroHeight(){return layout.size*(room==='street'?.60+.68*hero.y/height:.74+.35*hero.y/height);}
+  function heroHeight(){return layout.size*(layout.heroScale||1)*(room==='street'?.60+.68*hero.y/height:.74+.35*hero.y/height);}
   function step(dt){
     culvert.walking=false;
     if(!free()){if(!previousDialog){stop();persist();}previousDialog=true;return;}
@@ -1010,6 +1010,14 @@
   chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend,showFurniture});
   const saved=chapter.location();
   if(!saved||!chapter.active()){location.replace('/village-2d/');return;}
+  window.WillowmereEastHUD.bind({beforeOpen(){
+    if(!controlsAvailable()||!chapter.active())return false;
+    stop();hush();
+    // Never switch slot while this room still has uncommitted position.
+    if(dirty&&ready&&!chapter.remember(room,hero.x,hero.y,layout?.checkpointVersion))return false;
+    dirty=false;
+    return true;
+  }});
   joystick=window.WillowmereIndoorJoystick.attach(byId('east-stick'),(x,y)=>{if(x||y){route=[];destination=null;}});
   track.addEventListener('click',()=>{
     const target=targets.find(t=>t.id===errands[errandIndex]?.target);

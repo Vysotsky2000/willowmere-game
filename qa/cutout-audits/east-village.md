@@ -143,3 +143,10 @@ The cottage’s oak front door fits inside the existing stone arch in the street
 - `shop/compass-girl-memory-v1.svg`: Opaque painted memory, not a foreground asset. Distinct short hair, green cape, compass, fox button; no facial features.
 - `east-village/art/homes/well-jugs-empty.svg`: Opaque dialogue scene, not drawn in the world. The neighbors wait at a dry spout.
 - `east-village/art/homes/well-jugs-full.svg`: Opaque dialogue scene, not drawn in the world. The same people fill their jugs; only torchlight.
+
+### Blackwater bridge and bakery approach
+
+| File | Isolated paint |
+| --- | --- |
+| `east-village/art/bridge-front-lantern.svg` | Transparent silhouette of the bridge's foreground lantern and masonry support; no paving or adjacent shrubs. |
+| `east-village/art/bakery-lane-chimney.svg` | Transparent masonry chimney on the foreground cottage near Brina, without roof, shadows or smoke. |

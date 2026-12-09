@@ -233,7 +233,7 @@
       actions.append(recover);
       return footing;
     }
-    function win(streetResult) {
+    function win(streetResult,revealDelay=0) {
       if (won || !stage.open) return;
       beat++;
       clearActions();
@@ -245,6 +245,12 @@
         return;
       }
       won = true;
+      if (revealDelay) root.setTimeout(()=>showPayout(streetResult,receipt),revealDelay);
+      else showPayout(streetResult,receipt);
+    }
+    function showPayout(streetResult,receipt) {
+      if (!stage.open) return;
+      if (streetResult==='escaped') stage.dataset.trapBeat = 'escaped';
       title.textContent = kind==='guardian' ? 'The bell breaks the roots' : kind==='oven' ? 'The oven burns bright' : 'The street clears';
       tell.textContent = kind==='guardian' ? 'Gold light runs through the cistern.' :
         kind==='oven' ? 'Warm light spills back over the bread.' : streetResult==='escaped' ? 'The Stalker is gone. The lane is clear.' :
