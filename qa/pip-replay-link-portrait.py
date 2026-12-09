@@ -10,23 +10,16 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-suite = runpy.run_path(str(ROOT / 'qa/east-house-stories-portrait.py'))
-walk = suite['walk']
+suite = runpy.run_path(str(ROOT / 'qa/pip-grate-portrait.py'))
+walk = suite['basewalk']
 KEY = walk['KEY']
 COPY = KEY+'-slot-3'
 OTHER = KEY+'-slot-2'
 
 
-class ReplayWalk(suite['HouseWalk']):
+class ReplayWalk(suite['GrateWalk']):
     def state(self):
         return self.page.evaluate('(key)=>JSON.parse(localStorage.getItem(key))', COPY)
-
-    def illustrated(self):
-        wheel = self.page.get_by_role('img', name='High water covers the stepping stones.')
-        if wheel.is_visible():
-            expect(wheel).to_be_in_viewport()
-            return None
-        return super().illustrated()
 
 
 def play(browser, base, size):
@@ -46,7 +39,7 @@ def play(browser, base, size):
         original = walk['old_save']()
         original.update(silver=30, eastVillagePosition={'room':'depth'})
         original['story'].update(eastNera={'met':True,'heard':7},eastSunriseFreed=True,
-            eastHouses={'dog':'home','pipShadow':'won','pipShadowAttempts':2,'bread':'fed',
+            eastHouses={'dog':'home','pipShadow':'won','pipShadowAttempts':2,'pipGrateSeen':True,'bread':'fed',
                         'woodwork':{'platform':True}},eastSearchFocus='compass')
         page.evaluate('([one,two,hero])=>{localStorage.setItem(one,JSON.stringify(hero));localStorage.setItem(two,JSON.stringify({started:true,story:{eastHouses:{dog:"crossing"}}}));localStorage.setItem("willowmere-selected-character-v1","2");}', [KEY, OTHER, original])
         page.reload()
@@ -99,8 +92,14 @@ def play(browser, base, size):
         t.reload('orenHome')
         t.go('dogBed')
         assert t.state()['silver']==silver+4
+        assert 'pipGrateSeen' not in t.houses()
+        t.from_cottage()
+        t.inspect()
+        assert t.houses()['pipGrateSeen'] and t.state()['silver']==silver+4
+        t.reload('street')
+        expect(t.speech).to_be_hidden()
         assert read_original() == saved and not t.errors,t.errors
-        print(f'PASS {w}×{h}: no-save state, completed-only copy, original byte equality, all Pip stages and reward after reload',flush=True)
+        print(f'PASS {w}×{h}: no-save state, completed-only copy, original byte equality, all Pip stages, one reunion reward and independent grate clue after reload',flush=True)
 
 
 if __name__ == '__main__':

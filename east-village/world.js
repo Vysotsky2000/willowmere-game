@@ -23,7 +23,7 @@
   let story={},focus=null,sideFocus=null,near=null,actor=null,speaker=null,last=0,dirty=false;
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
   let errands=[],errandIndex=0,lastSearch,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
-  let streetLamps=null,streetStride=0;
+  let streetLamps=null,streetStride=0,pipInspection=null;
   let laneFloor=[],buildingPieces=[],districtDepth=null;
   let bakeryReveal=false,bakeryLightsAt=-Infinity,canalForeground=[];
   // A harmless street moment, distinct from the Night Witness and fights.
@@ -57,6 +57,7 @@
     }
   }
   function hush(){
+    pipInspection=null;
     closeOrenCloseup();
     speech.hidden=true;
     trailDots.hidden=true;
@@ -172,8 +173,15 @@
       ...point(p.x,p.y),width:width*p.w/100,solid:p.solid,art:image(p.art),when:p.when,
       platform:p.art.startsWith('house-bed')&&house.woodwork?.platform?image('oren-platform'):null
     }));
-    if(house.dog!=='return'&&!(house.dog==='crossing'&&room==='street'))dog=null;
-    else if(!dog||dog.room!==room){
+    if(house.dog==='home'&&layout.pipGrate){
+      if(!dog?.watch){
+        const paws=point(...layout.pipGrate.paws);
+        dog={x:paws.x+(reduced.matches?0:6),y:paws.y,paws,room,watch:true,facing:-1,
+          art:image('house-pip'),iron:image('well-grate'),pace:0,walked:-Infinity,
+          growledAt:-Infinity,nearby:false};
+      }
+    }else if(house.dog!=='return'&&!(house.dog==='crossing'&&room==='street'))dog=null;
+    else if(!dog||dog.watch||dog.room!==room){
       const gap=room==='street'?24:41;
       const start=[[gap*.8,gap*.3],[-gap*.8,gap*.3],[0,-gap*.6]].map(([dx,dy])=>({x:hero.x+dx,y:hero.y+dy}))
         .find(p=>clear(hero,p))||{x:hero.x,y:hero.y};
@@ -184,6 +192,13 @@
   // Follow the player's recent footsteps around the same corners and furniture.
   function followDog(){
     if(!dog)return;
+    if(dog.watch){
+      const distance=dist(dog,hero);
+      if(distance<59&&!dog.nearby){
+        attendGrate();
+      }else if(distance>89)dog.nearby=false;
+      return;
+    }
     const steps=dog.path;
     if(dist(steps[steps.length-1],hero)<2)return;
     steps.push({x:hero.x,y:hero.y});
@@ -198,6 +213,16 @@
       dog.x=x;dog.y=y;
       steps.splice(0,i-1);return;
     }
+  }
+  function attendGrate(){
+    dog.nearby=true;
+    if(dog.x>dog.paws.x&&!reduced.matches)dog.stepAt=performance.now();
+    else plantPaws();
+  }
+  function plantPaws(){
+    dog.x=dog.paws.x;dog.walked=-Infinity;dog.stepAt=null;
+    dog.growledAt=performance.now();
+    window.WillowmerePipGrate.growl();
   }
   function suspend(value){
     paused=Boolean(value);
@@ -377,7 +402,12 @@
     for(const t of targets){
       const b=document.createElement('button'),text=document.createElement('span');
       b.type='button';b.dataset.place=t.id;b.append(text);places.append(b);buttons.set(t.id,b);
-      b.addEventListener('click',()=>{if(free()&&label(t.id))go(t,t.id);});
+      b.addEventListener('click',()=>{
+        if(!free()||!label(t.id))return;
+        if(t.id==='drain'&&dog?.watch){
+          if(dist(hero,t)<=62)use(t.id);
+        }else go(t,t.id);
+      });
     }
   }
   function updateTargets(){
@@ -395,6 +425,7 @@
       if(t.id==='gate'&&layout.edraWatch)caption='Watch shelter';
       if(t.id==='culvertLamp')caption='Relight lamp';
       if(t.id==='towpath'&&layout.receiverLights?.lamp)caption='Towpath';
+      if(t.id==='drain'&&dog?.watch)caption=t.label;
       b.firstChild.textContent=caption;
       b.toggleAttribute('data-current',t.id===focus);
       b.toggleAttribute('data-side',t.id===sideFocus||t.id===errands[errandIndex]?.target);
@@ -530,6 +561,11 @@
       if(typeof reached==='function')reached();else use(reached);
       return;
     }
+    if(dog?.watch&&dog.stepAt!=null){
+      const t=Math.min(1,(performance.now()-dog.stepAt)/360);
+      dog.x=dog.paws.x+6*(1-t);dog.pace=t*20;dog.walked=performance.now();
+      if(t>=1)plantPaws();
+    }
     if(!amount)persist();
     if(actor){
       const remaining=dist(actor,actor.goal),pace=Math.min(remaining,dt*42);
@@ -561,7 +597,8 @@
       if(edge){if(b.dataset.edge!==edge)b.dataset.edge=edge;}
       else if(b.hasAttribute('data-edge'))b.removeAttribute('data-edge');
       const speakingHere=!speech.hidden&&((actor&&speaker===actor&&t.id===layout.npc.id)||speaker===t.anchor);
-      const canShow=visible&&t.label&&!speakingHere&&neraClose&&(inFrame||bakeryEdge);
+      const grateClose=t.id!=='drain'||!dog?.watch||d<=62;
+      const canShow=visible&&t.label&&!speakingHere&&neraClose&&grateClose&&(inFrame||bakeryEdge);
       b.hidden=!canShow;
       if(pin)b.toggleAttribute('data-distant',distant);
       if(canShow){
@@ -635,7 +672,8 @@
     near=closest;
     if(!near&&room==='street'&&streetLamps?.cue)near={id:'outdoorLamp',label:'Relight lamp'};
     interact.toggleAttribute('data-wick',near?.id==='outdoorLamp');
-    interact.hidden=!visible||!near||(room==='well'&&near.id==='exit');
+    const grateOnMap=dog?.watch&&near?.id==='drain'&&(!buttons.get('drain')?.hidden||pipInspection);
+    interact.hidden=!visible||!near||grateOnMap||(room==='well'&&near.id==='exit');
     if(near&&interact.textContent!==near.label)interact.textContent=near.label;
   }
   function glow(x,y,r,colour,power){
@@ -985,13 +1023,27 @@
     ctx.drawImage(art,prop.x-prop.width/2,prop.y-h-raise,prop.width,h);
     if(flash)ctx.filter='none';
   }
+  function showPipGrate(){
+    if(room!=='street'||!layout.pipGrate||!dog?.watch)return;
+    if(!dog.nearby)attendGrate();
+    const inspection=window.WillowmerePipGrate.open(background,dog.iron,reduced.matches);
+    const guide=chapter.guidance('street');
+    const text=guide.target==='publicWell'&&!story.eastWaterRestored&&errands[errandIndex]?.quest!=='compass'?
+      'Pip noses the root. Check the Well workroom.':
+      'Pip watches the daylight slip beneath his paws.';
+    speak(text,null,[],null,{controls:inspection.canvas,speaker:'drain'});
+    pipInspection=inspection;
+  }
   function drawDog(now,g=ctx){
     if(!dog.art.naturalWidth)return;
-    const h=heroHeight()*.33,w=h*224/172;
+    const h=heroHeight()*(dog.watch ? .45 : .33),w=h*224/172;
     const frame=!reduced.matches&&now-dog.walked<180?Math.floor(dog.pace/9)%2:0;
     window.WillowmereAppearance.floorContact(g,dog.x,dog.y,w*.38,.15,.25);
     g.save();g.translate(dog.x,dog.y);g.scale(dog.facing,1);
+    const growling=dog.watch&&now-dog.growledAt<1750;
+    if(dog.watch)g.transform(1,0,growling&&!reduced.matches?-.14:-.08,1,0,0);
     g.drawImage(dog.art,frame*224,0,224,172,-w/2,-h,w,h);g.restore();
+
   }
   function captureCanalForeground(actors){
     if(!canalForeground.length)return [];
@@ -1132,7 +1184,18 @@
       }
     }
     if(room==='street')streetLamps?.drawCue(ctx);
+    if(dog?.watch&&speech.hidden&&now-dog.growledAt<1750){
+      const x=dog.x-h*.37,y=dog.y-h*.51;
+      ctx.save();ctx.font='bold 13px Georgia,serif';ctx.lineWidth=3;
+      ctx.strokeStyle='#20231f';ctx.fillStyle='#f0dfbc';
+      ctx.strokeText('Rrr…',x,y);ctx.fillText('Rrr…',x,y);ctx.restore();
+    }
     scene.dataset.hero=[hero.x.toFixed(1),hero.y.toFixed(1)].join(',');
+    if(pipInspection){
+      if(!pipInspection.canvas.isConnected)pipInspection=null;
+      else if(streetStride>0)hush();
+      else pipInspection.draw(now);
+    }
     updatePrompts();if(!speech.hidden)positionSpeech();
   }
   function loop(now){
@@ -1142,7 +1205,7 @@
     }
     requestAnimationFrame(loop);
   }
-  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend,showFurniture});
+  chapter=window.WillowmereEastChapter.bind({moveToRoom,speak,hush,refresh,suspend,showFurniture,showPipGrate});
   const saved=chapter.location();
   if(!saved||!chapter.active()){location.replace('/village-2d/');return;}
   window.WillowmereEastHUD.bind({beforeOpen(){
@@ -1189,6 +1252,7 @@
     const start=pointer;pointer=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>14)return;
     const rect=scene.getBoundingClientRect();
     const at={x:camera.left+(e.clientX-rect.left)/camera.scale,y:camera.top+(e.clientY-rect.top)/camera.scale};
+    if(pipInspection){hush();return;}
     if(room==='street'&&streetLamps?.relight(hero,at))return;
     go(at);
   });

@@ -14,6 +14,7 @@ function hero(story,checkpoint={}){
   const controls={slot:key};
   const world={
     refresh(){},hush(){controls.line=null;},suspend(value){controls.paused=value;},
+    showPipGrate(){controls.grate=(controls.grate||0)+1;},
     speak(text,picture,choices,title){controls.line={text,picture,choices,title};}
   };
   const ctx=vm.createContext({
@@ -465,4 +466,43 @@ test('raising the grate reveals a lead to Oren next door without collecting the 
   Object.fromEntries(h.controls.line.choices)['Ask about the girl']();
   Object.fromEntries(h.controls.line.choices)['Keep the clue']();
   assert(memory.evidenceFound(h.read(),'oren'));
+});
+
+test('Pip’s grate is optional after reunion in either well order and keeps the current investigation',()=>{
+  for(const wellDone of [false,true]){
+    const facts={sluiceWardenDefeated:true,eastBakeryLit:true,eastHouses:{dog:'return',bread:'fed'},
+      eastSearchFocus:'compass',eastNera:{met:true},outdoorLamps:{'east-bridge-ne':'relit'}};
+    if(wellDone)Object.assign(facts,{eastSunriseFreed:true,eastWaterRestored:true,eastWellThanksSeen:true});
+    const h=hero(facts,{inventory:{eastSoundingPlate:wellDone}});
+    const c=h.enter();
+    assert.equal(c.label('drain'),null);
+    c.action('dogBed');
+    assert.equal(h.controls.grate,undefined);
+    assert.match(h.controls.line.text,/Pip leaps/);
+    assert.equal(h.read().silver,11);
+    const before=h.read(),guide=c.guidance('street');
+    assert.equal(c.label('drain'),'Look through the grate');
+    assert.equal(h.controls.grate,undefined);
+    c.action('drain');c.action('drain');
+    assert.equal(h.controls.grate,2);
+    assert.deepEqual(h.read(),{...before,story:{...before.story,eastHouses:{...before.story.eastHouses,pipGrateSeen:true}}});
+    assert.deepEqual(c.guidance('street'),guide);
+    const again=h.enter();
+    assert.equal(h.controls.grate,2);
+    again.action('dogBed');h.pick('What did Pip find?');
+    assert.match(h.controls.line.text,/daylight run down a root/);
+    assert.deepEqual(again.guidance('street'),guide);
+  }
+});
+test('the grate clue cannot be taken during the lost branch or from an inactive slot',()=>{
+  for(const dog of [undefined,'trail','lost','crossing','return']){
+    const h=hero({sluiceWardenDefeated:true,eastHouses:{dog}});
+    const c=h.enter(),before=h.read();
+    assert.equal(c.action('drain'),false);
+    assert.deepEqual(h.read(),before);
+  }
+  const h=hero({sluiceWardenDefeated:true,eastHouses:{dog:'home'}});
+  const c=h.enter(),before=h.read();h.controls.slot='slot-2';
+  assert.equal(c.action('drain'),false);
+  assert.deepEqual(h.read(),before);
 });

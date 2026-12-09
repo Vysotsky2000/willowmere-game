@@ -62,3 +62,11 @@
 [data-search-icon]::before{display:inline-block;margin-inline-end:.42em;font-size:.95em}
 [data-search-icon="dog"]::before{content:"🐾" / ""}
 [data-search-icon="compass"]::before{content:"🧭" / ""}
+
+/* Close inspection of the existing painted culvert, anchored over the lane. */
+#east-view #east-speech:has(.pip-grate-view):not([hidden]){
+  width:min(244px,calc(100% - 16px));padding:5px 5px 8px;
+}
+#east-speech:has(.pip-grate-view)>div{display:flex;flex-direction:column-reverse;gap:6px}
+.pip-grate-view{display:block;width:100%;height:auto;border-radius:6px}
+#east-speech:has(.pip-grate-view) #east-line{display:block;padding:0 6px;font-size:14px}

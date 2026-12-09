@@ -139,7 +139,11 @@
       drain:anchor(703,270,690,309),
       pipPlank:anchor(750,291,749,299)
     },
+    // The rescue approach above the rooted canal arch. The same drain cover and
+    // Pip sprite already appear in the chapter artwork.
+    pipGrate:{paws:pc([706,271])},
     props:[
+      {art:'house-drain',x:pc([693,0])[0],y:pc([0,272])[1],w:2.4,when:'home'},
       {art:'house-prints',x:pc([601,0])[0],y:pc([0,275])[1],w:2.4,when:'trail'},
       {art:'house-prints',x:pc([632,0])[0],y:pc([0,269])[1],w:2.4,when:'trail'},
       {art:'house-prints',x:pc([650,0])[0],y:pc([0,264])[1],w:2.4,when:'trail'}

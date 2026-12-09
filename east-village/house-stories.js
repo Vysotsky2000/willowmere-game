@@ -92,10 +92,13 @@
         success:()=>say('Pip steps onto the planks, then trots to your side. Take him to his bed.','pip-follows','Pip trusts the bridge')});
     }
     function dogHome(reward = false) {
+      const choices=[['How is Pip?', () => say('“He stole my blanket again.” Oren tucks it around him.',
+        'pip-asleep', 'Pip’s blanket', [], {speaker:'oren'})]];
+      if(house().pipGrateSeen)choices.push(['What did Pip find?',()=>say(
+        'At the lane drain, Pip watched a thread of daylight run down a root.','pip-asleep','Pip’s clue',[],{speaker:'oren'})]);
       say('Pip leaps into Oren’s arms. Two wet prints on his coat!',
         'dog-reunion', reward ? 'Pip is home · +4 silver' : 'Pip is home',
-        [['How is Pip?', () => say('“He stole my blanket again.” Oren tucks it around him.',
-          'pip-asleep', 'Pip’s blanket', [], {speaker:'oren'})]]);
+        choices);
     }
     function bringDogHome() {
       if (stage('dog', 'return', 'home', true)) dogHome(true);
@@ -319,7 +322,7 @@
         case 'pipTracks': return h.dog==='trail'?'Check Pip’s pawprints':h.dog==='lost'?'Follow Pip’s fresh pawprints':null;
         case 'pipWheel': return h.dog==='sluice'?'Turn the drain wheel':null;
         case 'pipPlank': return h.dog==='crossing'?'Lay the last plank':null;
-        case 'drain': return h.dog==='cast'?(h.pipShadow==='won'?'Throw Pip’s lead from the dry stones':'Look for Pip at the drain'):null;
+        case 'drain': return h.dog==='home'?'Look through the grate':h.dog==='cast'?(h.pipShadow==='won'?'Throw Pip’s lead from the dry stones':'Look for Pip at the drain'):null;
         case 'shutters': return h.bread === 'deliver' ? 'Knock at the shutters' : h.bread === 'fed' ? 'Visit the neighbors' : null;
         default: return null;
       }
@@ -357,7 +360,15 @@
         case 'pipTracks': h.dog==='lost'?followLostPip():followTracks(); break;
         case 'pipWheel': lowerWater(); break;
         case 'pipPlank': bridgeDitch(); break;
-        case 'drain': rescueDog(); break;
+        case 'drain':
+          if(h.dog!=='home'){rescueDog();break;}
+          if(!h.pipGrateSeen&&!write(save=>{
+            const current=states(save);
+            if(current.dog!=='home')return false;
+            current.pipGrateSeen=true;
+          }))break;
+          world.showPipGrate();
+          break;
         case 'shutters': deliverBread(); break;
         default: return false;
       }
