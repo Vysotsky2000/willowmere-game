@@ -71,6 +71,7 @@
     art:'blackwater-row',
     heroScale:.88,
     cameraZoom:1.08,
+    streetSteering:true,
     checkpointVersion:'blackwater-row-v1',
     spawn:pc([152,351]),
     floor,

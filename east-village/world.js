@@ -428,6 +428,19 @@
   function controlsAvailable(){return !paused&&!document.querySelector('dialog[open]')&&!window.WillowmereInventoryUI?.isOpen()&&!document.hidden;}
   function free(){return ready&&controlsAvailable();}
   function heroHeight(){return layout.size*(layout.heroScale||1)*(room==='street'?.60+.68*hero.y/height:.74+.35*hero.y/height);}
+  // The thumbstick should follow slanted lane edges instead of freezing
+  // whenever neither axis alone fits. Only try forward headings on real floor.
+  const streetTurns=[18,-18,32,-32,46,-46,58,-58].map(deg=>{
+    const a=deg*Math.PI/180;
+    return [.85*Math.cos(a),.85*Math.sin(a)];
+  });
+  function slideAlongStreet(old,next){
+    const dx=next.x-old.x,dy=next.y-old.y;
+    for(const [cos,sin] of streetTurns){
+      const step={x:old.x+dx*cos-dy*sin,y:old.y+dx*sin+dy*cos};
+      if(clear(old,step)){Object.assign(hero,step);return;}
+    }
+  }
   function step(dt){
     culvert.walking=false;
     if(!free()){if(!previousDialog){stop();persist();}previousDialog=true;return;}
@@ -445,6 +458,7 @@
       const old={x:hero.x,y:hero.y};
       const next={x:old.x+dx*amount/length,y:old.y+dy*amount/length};
       if(clear(hero,next))Object.assign(hero,next);
+      else if(!route.length&&layout.streetSteering)slideAlongStreet(old,next);
       else if(clear(hero,{x:next.x,y:old.y}))hero.x=next.x;
       else if(clear(hero,{x:old.x,y:next.y}))hero.y=next.y;
       hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
