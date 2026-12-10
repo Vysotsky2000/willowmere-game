@@ -1035,7 +1035,8 @@
         q.roll+' (d20) '+(q.skillBonus<0?'− ':'+ ')+Math.abs(q.skillBonus)+
         ' (skill) + '+q.mathBonus+' (math) = '+q.total+' against difficulty '+site.dc+'.</p>'+
         '<p>Math: accuracy +'+q.accuracyBonus+' · speed +'+q.speedBonus+'.</p>';
-      html+='<p>'+(passed?site.success:'You may try again later after improving your skill rank.')+'</p>';
+      html+='<p>'+(passed?site.success:site.id==='climb'?'Try again, or improve your Climb skill first.':
+        'You may try again later after improving your skill rank.')+'</p>';
       if(earnedXP||earnedGold)html+='<p><b>+'+earnedXP+' XP'+(earnedGold?' · +'+earnedGold+' gold':'')+'</b></p>';
       if(levelReady(s))html+='<button class="primary" data-sheet-action="level">🎲 Level up now</button>';
       html+='<div class="skill-actions"><button data-sheet-action="close">Continue exploring</button></div>';
