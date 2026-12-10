@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="./paid-repairs.css">
 <link rel="stylesheet" href="./torren-first-night.css">
 <link rel="stylesheet" href="./forge-room.css">
+<link rel="stylesheet" href="./forge-workbench.css?v=1">
 <link rel="preload" href="./village-outfitter-v1.webp" as="image">
 <style>
   *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101519;color:#f3dcb7;font-family:Georgia,serif;overscroll-behavior:none}
@@ -73,6 +74,7 @@
 <script src="/tavern/counter-ledger.js"></script>
 <script src="./paid-orders.js"></script>
 <script src="./paid-repairs.js"></script>
+<script src="./forge-workbench.js?v=1"></script>
 <script src="./forge-raid.js"></script><script src="./raid-room.js"></script>
 <script>
 (()=>{'use strict';
@@ -150,7 +152,7 @@
   if(typing)clearInterval(typing);typing=null;veil.hidden=false;
   document.querySelector('#speaker').textContent=title;document.querySelector('#speaker').focus({preventScroll:true});document.querySelector('#speaker-label').textContent=detail||'The Worn Shield';
   speech.textContent='';choices.replaceChildren();extra.replaceChildren();typingFull=text;
-  for(const action of actions){const b=document.createElement('button');b.textContent=action.text;b.disabled=!!action.disabled;if(action.primary)b.className='primary';b.onclick=action.do;choices.append(b);}
+  for(const action of actions){const b=document.createElement('button');b.textContent=action.text;b.disabled=!!action.disabled;if(action.primary)b.className='primary';if(action.do===forgeOrders)b.dataset.forgeEntry='';b.onclick=action.do;choices.append(b);}
   const end=document.createElement('button');end.textContent='Close';end.onclick=close;choices.append(end);
   const finishLine=()=>{clearInterval(typing);typing=null;speech.textContent=text;};
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)finishLine();
@@ -241,6 +243,7 @@
   if(campaign.compassAvailable(save)&&!f.compassMemoryTaken)actions.push({text:'Look at the broken compass · Optional',do:()=>showSisterCompass()});
   if(!f.outfitterQuestComplete)actions.push({text:f.outfitterQuest?'About the missing buckles…':'Can I help repair something?',primary:true,do:f.outfitterQuest?questHint:acceptQuest});
   if(window.WillowmereInventory?.COLD_IRON_ID&&!owned(save,window.WillowmereInventory.COLD_IRON_ID))actions.push({text:'Ask about cold iron',do:discussColdIron});
+  if(f.outfitterQuestComplete&&!save.testKit)actions.push({text:'Help at the forge · Optional',do:forgeOrders});
   if(f.outfitterQuestComplete)actions.push({text:'Paid repairs · Optional',do:paidRepairs});
   actions.push({text:'Show me what you have salvaged',primary:!!f.outfitterQuestComplete&&!campaign.compassAvailable(save),do:trade},{text:'What happened to the shelves?',do:brokenShelves},...ledgerOptions());
   const level=Number(save.level);
@@ -259,6 +262,21 @@
   }
   say('Torren Ash',trail.route.torren,[{text:'Back to village',primary:true,do:()=>leave()},{text:'Back',do:torrenChoices}],'The girl in the memory');
   compassPicture(true);
+ }
+ function forgeOrders(){
+  const initial=read();
+  if(!initial.story?.outfitterQuestComplete||initial.testKit)return;
+  const returnFocus=document.activeElement;
+  keys.clear();joystick?.reset();
+  window.TorrenForge.open({read,back:()=>returnFocus?.focus(),commit:(id,variant,proof,isCurrent)=>{
+   function saveOrder(){
+    if(!isCurrent()||window.WillowmereProfiles.saveKey()!==saveKey)return false;
+    const result=window.TorrenForge.settle(read(),id,variant,proof,window.MaraLedger);
+    if(!result||result.paid&&!write(result.save))return false;
+    return result;
+   }
+   return navigator.locks?navigator.locks.request('mara-'+saveKey,saveOrder):saveOrder();
+  }});
  }
  function paidRepairs(){
   const returnFocus=document.activeElement;
@@ -427,7 +445,7 @@
  inspect.onclick=()=>{const p=nearest();if(p)interactAt(p);};
  joystick=window.WillowmereIndoorJoystick.attach(document.querySelector('#joystick'),(x,y)=>{if(x||y)route=null;});
  const mapping={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down'};
- addEventListener('keydown',e=>{if(bench.isOpen()||window.TorrenPaidRepairs.isOpen())return;if(e.key==='Escape'&&!veil.hidden){close();return;}const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir){keys.add(dir);route=null;e.preventDefault();}});
+ addEventListener('keydown',e=>{if(bench.isOpen()||window.TorrenPaidRepairs.isOpen()||window.TorrenForge.isOpen())return;if(e.key==='Escape'&&!veil.hidden){close();return;}const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir){keys.add(dir);route=null;e.preventDefault();}});
  addEventListener('keyup',e=>{const dir=mapping[e.key]||mapping[e.key.toLowerCase()];if(dir)keys.delete(dir);});
  addEventListener('blur',()=>{keys.clear();joystick.reset();});
  function move(dx,dy){return room.move(hero,dx,dy);}
@@ -443,7 +461,7 @@
  function drawHero(){
    const row=hero.face==='up'?2:hero.face==='down'?0:1;
    window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:window.WillowmereAppearance.walkFrame(hero,205),height:205,fallback:atlas,grounded:true});}
- function frame(now){sceneTime=now;requestAnimationFrame(frame);if(document.hidden||bench.isOpen()||window.TorrenPaidRepairs.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
+ function frame(now){sceneTime=now;requestAnimationFrame(frame);if(document.hidden||bench.isOpen()||window.TorrenPaidRepairs.isOpen()||window.TorrenForge.isOpen()){last=now;return;}const dt=Math.min(.06,(now-last)/1000||0);last=now;
   if(veil.hidden){let dx=joystick.x,dy=joystick.y;if(keys.has('left'))dx--;if(keys.has('right'))dx++;if(keys.has('up'))dy--;if(keys.has('down'))dy++;
    if(dx||dy){const m=Math.hypot(dx,dy);dx=dx/m*185*dt*Math.min(1,m);dy=dy/m*185*dt*Math.min(1,m);move(dx,dy);}
    else if(route?.length){const next=route[0],dx=next.x-hero.x,dy=next.y-hero.y,d=Math.hypot(dx,dy);if(d<.001){route.shift();if(!route.length){

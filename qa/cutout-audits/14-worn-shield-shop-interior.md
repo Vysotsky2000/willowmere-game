@@ -76,3 +76,10 @@ The close views appear in the repair dialog. The moving hero and room furniture 
 - `shop/sister-compass-back-v1.svg` is the same prop from the reverse, shown only in the compass dialogue.
 - `shop/sister-memory-v1.svg` is a full opaque painted memory, shown only inside the thought bubble.
 None of these three scenes is used as a foreground mask, obstacle or map layer.
+
+## Optional forge orders
+
+- Scene: `shop/forge-workbench-art.svg` is an opaque three-panel close-up used
+  behind the tool controls. It includes the complete anvil, brick hearth and
+  balance workbench; it never enters the room's foreground or collision passes.
+  Each panel was rendered and checked as the original portrait-phone UI background.

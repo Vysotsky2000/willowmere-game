@@ -1,0 +1,75 @@
+/* Painted close-ups; all numbers and moving controls are real HTML. */
+#torren-forge-orders {
+  box-sizing:border-box;width:min(100%,520px);max-width:100%;max-height:100dvh;
+  color:#fff0d4;background:#121b20;border:1px solid #92714d;border-radius:12px;
+  padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+  font:500 15px/1.32 system-ui,sans-serif;overscroll-behavior:contain;
+}
+#torren-forge-orders::backdrop{background:#070d12eb}
+#torren-forge-orders header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+#torren-forge-orders h2{margin:2px 0 0;font:700 clamp(24px,6.8vw,32px)/1.07 Georgia,serif;color:#ffe8b6}
+.fw-overline{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#e6c594}
+.fw-content{display:grid;gap:8px}
+#torren-forge-orders button{font:700 14px/1.15 system-ui,sans-serif;color:#fff4d9;border:1px solid #a87d4c;
+  background:#293238;border-radius:8px;min-height:44px;padding:6px 9px;cursor:pointer;touch-action:manipulation}
+#torren-forge-orders button:focus-visible{outline:2px solid #ffdf97;outline-offset:2px}
+#torren-forge-orders button:disabled{opacity:.55;cursor:default}
+#torren-forge-orders [data-tone=good]{color:#ffe49e}
+#torren-forge-orders [data-tone=wrong]{color:#ffc49e}
+#torren-forge-orders .fw-hint,#torren-forge-orders .fw-feedback,#torren-forge-orders .fw-result{
+  margin:0;padding:1px 2px;color:#fff0d4
+}
+#torren-forge-orders .fw-feedback{min-height:2.5em}
+#torren-forge-orders .fw-result{font:700 24px/1.13 Georgia,serif}
+#torren-forge-orders .fw-art{background-image:url('./forge-workbench-art.svg');background-size:300% auto;background-repeat:no-repeat;}
+#torren-forge-orders .fw-art-0{background-position:0 49%}
+#torren-forge-orders .fw-art-1{background-position:50% 63%}
+#torren-forge-orders .fw-art-2{background-position:100% 52%}
+#torren-forge-orders .fw-job{
+  min-height:clamp(83px,15dvh,130px);display:flex;align-items:flex-end;text-align:left;padding:9px;
+  background-image:linear-gradient(90deg,#0b151dea,#0b151dd9 43%,#0b151d0a 85%),url('./forge-workbench-art.svg');
+  background-size:100% 100%,300% auto;
+}
+#torren-forge-orders .fw-job.fw-art-0{background-position:0 0,0 45%}
+#torren-forge-orders .fw-job.fw-art-1{background-position:0 0,50% 60%}
+#torren-forge-orders .fw-job.fw-art-2{background-position:0 0,100% 56%}
+.fw-job-label{display:grid;gap:3px}
+.fw-job-label small{color:#ffd69c;text-transform:uppercase;letter-spacing:.12em;font-size:10px}
+.fw-job-label strong{font:700 24px/1 Georgia,serif}
+.fw-job-label span{font-size:12px}
+.fw-bench{position:relative;min-height:clamp(218px,40dvh,362px);isolation:isolate;border:1px solid #977358;border-radius:8px;
+  background-color:#21170f;box-shadow:inset 0 0 22px 4px #0a0909a9;}
+.fw-finished{min-height:clamp(230px,48dvh,380px)}
+.fw-readout{position:absolute;top:8px;left:8px;min-width:44px;border-radius:6px;border:1px solid #a87d4c;
+  background:#111b23e8;color:#ffe6aa;font:700 15px/1.14 system-ui,sans-serif;padding:7px 9px;z-index:3}
+.fw-rivets{position:absolute;left:7%;right:7%;bottom:8%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  touch-action:none;padding:9px;background:linear-gradient(150deg,#1d1c20ee,#402417da);border:1px solid #b2744b;
+  border-radius:12px 19px 13px 10px;box-shadow:0 4px 12px #100807d9}
+#torren-forge-orders .fw-rivets button{position:relative;min-width:0;padding:0;touch-action:none;font-size:19px;
+  border-radius:50%;background:radial-gradient(ellipse at 38% 30%,#5f4436,#301f1f 68%);box-shadow:inset 0 -3px 4px #170e15a0,0 3px 2px #190706bb}
+#torren-forge-orders .fw-rivets button[data-set=true]{background:radial-gradient(ellipse,#ffe2a1,#ac4b20 39%,#281b1e 76%);color:#fff7d4;text-shadow:0 1px 3px #24100a;}
+.fw-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch}
+.fw-actions>button{flex:1 1 124px}
+#torren-forge-orders .fw-primary{background:linear-gradient(#704524,#48301b);border-color:#d39753}
+#torren-forge-orders .fw-other{justify-self:start;margin-top:3px}
+.fw-heat{position:absolute;left:9%;bottom:11%;width:82%;height:22px;accent-color:#eeb873;z-index:2}
+.fw-ember{position:absolute;left:0;bottom:2%;width:79%;height:82%;pointer-events:none;opacity:var(--heat,0);
+  background:radial-gradient(ellipse at 38% 60%,#ffb05fb0 0%,#d0521640 37%,transparent 73%);mix-blend-mode:screen;transition:opacity 180ms}
+.fw-fan{position:absolute;right:26%;bottom:40%;font-size:1px;color:#ffd9ad;width:65px;height:8px;border:1px solid #a36940;border-radius:4px;background:linear-gradient(#c17f48,#452b20);transform-origin:5% center;box-shadow:0 2px 6px #200f08;filter:drop-shadow(0 0 4px #ff5f2160)}
+.fw-ingots,.fw-pan{display:flex;justify-content:center;align-content:center;align-items:center;gap:5px}
+.fw-ingots{touch-action:none;flex:1 1 100%;min-height:50px;padding:3px;background:#1a2225;border:1px solid #73573d;border-radius:6px}
+.fw-pan{position:absolute;right:5%;top:43%;width:60%;min-height:80px;padding:7px;box-sizing:border-box;flex-wrap:wrap;
+  border:1px dashed #e6b778;background:#191720c8;border-radius:35% 35% 14px 14px;touch-action:none;}
+.fw-pan:empty::after{content:"Drop iron here";font-size:14px;color:#ffdead;pointer-events:none}
+#torren-forge-orders .fw-ingot{touch-action:none;min-width:44px;padding:4px 5px;background:linear-gradient(150deg,#615a55,#302b2f 68%,#1d2027);font-size:19px;border-radius:7px 10px 5px 5px}
+.fw-beam{position:absolute;left:14%;right:12%;top:39%;height:8px;border:1px solid #ebb574;border-radius:4px;
+  background:linear-gradient(#b68145,#583820);transform:rotate(var(--tilt,0deg));transition:transform .24s;box-shadow:0 2px 6px #160d0a}
+.fw-trace{position:absolute;display:block;left:50%;top:50%;width:1px;height:1px;z-index:4;pointer-events:none}
+.fw-trace i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffdf91;box-shadow:0 0 4px #ffa356;animation:fw-sparks .40s ease-out both}
+[data-flash=wrong] .fw-trace i{background:#d85c37;box-shadow:0 0 3px #b93510}
+@keyframes fw-sparks{from{transform:translate(0);opacity:1}to{transform:translate(var(--dx),var(--dy));opacity:0}}
+@media(prefers-reduced-motion:reduce){.fw-trace{display:none!important}.fw-ember,.fw-beam{transition:none}}
+#choices button[data-forge-entry], #torren-forge-orders button{-webkit-tap-highlight-color:transparent}
+.fw-heat::-webkit-meter-bar{background:#242025;border:1px solid #b68b65;border-radius:20px;box-shadow:none}
+.fw-heat::-webkit-meter-optimum-value,.fw-heat::-webkit-meter-suboptimum-value{background:linear-gradient(90deg,#803522,#ecc479);border-radius:20px}
+.fw-heat::-webkit-meter-even-less-good-value{background:#d85e39;border-radius:20px}
