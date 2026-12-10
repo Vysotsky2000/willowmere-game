@@ -2386,6 +2386,7 @@
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
     const fishingArrivalCue='Riverbank: tap Fish.';
+    const healerDoorArrivalCue='Tap Inspect the Healer’s Cottage door.';
     const clapperArrivalCue='Tap Return clapper.';
     const clapperDiveCue='Tap Dive to find the brass clapper.';
     function cueStoryDoor(door){
@@ -2635,6 +2636,7 @@
           const ambush=campaign.healerLockProgress(state).ambush;
           if(ambush==='pending')return 'Tap Inspect the Healer’s Cottage door to face the Forest Rat.';
           if(ambush==='spent')return 'Tap Inspect the Healer’s Cottage door to try the lock again.';
+          return healerDoorArrivalCue;
         }
         return 'Tap Village Map. Follow the road to the healer’s door.';
       }
@@ -4602,6 +4604,7 @@
         const nextHouse=guide.houses.find(h=>h.current&&h.id!=='healer'&&(h.ready||h.enter));
         const door=nextHouse&&campaignBuilding(nextHouse.id);
         if(door&&Math.hypot(hero.x-door.entry[0],hero.y-door.entry[1])<18)cueStoryDoor(door);
+        else if(message.textContent===healerDoorArrivalCue)cueStoryDoor(campaignBuilding('healer'));
         toast(encounterResult==='witness-altar'?'You wake at the old altar. The night took a fragment of your experience.':
         encounterResult==='victory'&&guide.next==='healer'&&arrivalState.story.healerRescueLetter&&!arrivalState.inventory.lockpickTools?'Alden needs help. Win one more battle for lockpicks.':
         encounterResult==='victory'&&guide.next==='healer'&&arrivalState.inventory.healerCottageMap&&!arrivalState.story.healerDoorOpen?'Use Village Map to find the healer’s front door.':
