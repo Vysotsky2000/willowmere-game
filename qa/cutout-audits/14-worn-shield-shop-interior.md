@@ -83,3 +83,7 @@ None of these three scenes is used as a foreground mask, obstacle or map layer.
   behind the tool controls. It includes the complete anvil, brick hearth and
   balance workbench; it never enters the room's foreground or collision passes.
   Each panel was rendered and checked as the original portrait-phone UI background.
+
+- Scene: `shop/forge-workbench-finishes.svg` is the concept board prepared as
+  three opaque finish backgrounds. The draggable controls are independent
+  HTML UI elements. None of the art overlaps the world avatar or adds collision.

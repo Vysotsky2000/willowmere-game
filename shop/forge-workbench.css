@@ -103,3 +103,46 @@
 .fw-fan{transform:rotate(min(20deg,var(--squeeze,0deg)))}
 .fw-ember{opacity:min(1,calc(var(--heat,0) + var(--air,0)*.62))}
 @media(prefers-reduced-motion:reduce){.fw-bellows-grip{transition:none}}
+
+/* The finished objects are separate paintings, revealed through one real tool motion. */
+.fw-bench.fw-outcome{background-image:url('./forge-workbench-finishes.svg');background-size:300% auto;background-repeat:no-repeat;overflow:hidden}
+.fw-outcome-hinge{background-position:0 40%}
+.fw-outcome-shoe{background-position:50% 59%}
+.fw-outcome-hook{background-position:100% 46%}
+.fw-finishing{min-height:clamp(215px,39dvh,350px)}
+.fw-finishing::before{content:"";position:absolute;inset:0;background:#0b141a62;transition:opacity .42s;pointer-events:none}
+.fw-finishing[data-finished]::before{opacity:0}
+.fw-finish-track{position:absolute;inset:8px;--dx:0px;--dy:0px;opacity:1;transition:opacity .3s}
+.fw-outcome-hinge .fw-finish-track{--dx:var(--travel,0px)}
+.fw-outcome-shoe .fw-finish-track{--dy:var(--travel,0px)}
+.fw-outcome-hook .fw-finish-track{--dy:calc(-1 * var(--travel,0px))}
+#torren-forge-orders .fw-finish-prop{
+  position:absolute;z-index:3;left:var(--tool-x,40%);top:var(--tool-y,40%);min-width:55px;min-height:54px;
+  color:#fff1b1;font:700 29px/1 Georgia,serif;border:2px solid #e8ba72;border-radius:12px;
+  background:linear-gradient(145deg,#8a5e3b,#32221e);box-shadow:0 3px 8px #110c0a;touch-action:none;user-select:none;cursor:grab;
+  transform:translate(var(--dx),var(--dy));transition:transform .28s ease-out;
+}
+.fw-outcome-hinge{--tool-x:20%;--tool-y:36%}
+.fw-outcome-shoe{--tool-x:40%;--tool-y:25%}
+.fw-outcome-hook{--tool-x:53%;--tool-y:49%}
+.fw-finishing[data-dragging] .fw-finish-prop{transition:none!important;cursor:grabbing!important}
+.fw-finishing[data-finished] .fw-finish-track{--travel:89px;opacity:0;pointer-events:none}
+.fw-motion-tip{position:absolute;right:9px;bottom:9px;padding:4px 7px;border-radius:5px;border:1px solid #aa7b51;background:#111b23ec;color:#ffe4a3;font-size:12px}
+.fw-payout{display:flex;gap:8px;color:#ffe2a0}
+.fw-payout strong{position:relative;flex:1;background:#32271d;border:1px solid #a47744;border-radius:7px;padding:7px 9px;overflow:hidden}
+.fw-payout .fw-xp{background:#242d38;border-color:#6f7a94;color:#ddedff}
+.fw-pay-coin{font-style:normal;position:absolute;right:calc(10px + var(--coin)*22px);top:6px;animation:fw-drop .45s ease-out both;animation-delay:calc(var(--coin)*100ms)}
+@keyframes fw-drop{from{transform:translateY(-21px) rotate(-35deg);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.fw-finishing::before,.fw-finish-track,.fw-finish-prop{transition:none!important}.fw-pay-coin{animation:none}}
+.fw-finishing::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0}
+.fw-finishing[data-finished].fw-outcome-shoe::after{
+  inset:33% 16% 12%;
+  background:radial-gradient(ellipse at 33% 68%,#ffecd65c,transparent 58%),radial-gradient(ellipse at 58% 76%,#e0eafd82,transparent 62%),radial-gradient(ellipse at 64% 38%,#e2edfb63,transparent 55%);
+  filter:blur(7px);animation:fw-steam .6s ease-out both;
+}
+.fw-finishing[data-finished].fw-outcome-hook::after{
+  mix-blend-mode:screen;background:radial-gradient(ellipse at 55% 56%,#ffb45fa0,transparent 63%);animation:fw-lantern .46s ease-out both;
+}
+@keyframes fw-steam{0%{opacity:0;transform:translateY(17px) scale(.8)}40%{opacity:.9}100%{opacity:0;transform:translateY(-46px) scale(1.08)}}
+@keyframes fw-lantern{0%{opacity:.8}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.fw-finishing::after{animation:none!important}}

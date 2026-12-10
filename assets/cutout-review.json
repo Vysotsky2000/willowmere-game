@@ -1,6 +1,7 @@
 {
   "version": 1,
   "assets": [
+    {"path":"shop/forge-workbench-finishes.svg","role":"scene","usage":"Three full painted scenes as the finishing move is revealed at Torren’s bench.","reason":"These full-panel gate, trough and lantern paintings are only CSS background behind the gesture; never foreground or collision."},
     {"path":"shop/forge-workbench-art.svg","role":"scene","usage":"Three painted close-ups beneath the blacksmith workbench UI.","reason":"These full-panel paintings include complete work surfaces, tools and background. They are never used as cutouts or foreground."},
     {"path":"combat/briar-toad-lane-v1.svg","role":"scene","usage":"Complete ordinary Briar Toad village combat backdrop, beneath all sprites and UI.","reason":"Painted village lane with well, lamps, ditch reeds and walkable cobbles; the ground is intentionally background only."},
     {"path":"combat/briar-toad-v1.svg","role":"cutout","kind":"character","usage":"Grounded Briar Toad silhouette drawn independently by the ordinary combat painter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Transparent gaps between limbs, toes and spines. No reeds outside the body, background glow, terrain, or ground shadow."}},

@@ -14,7 +14,7 @@ def scenario(browser,base,w,h):
  with browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,reduced_motion='reduce' if w==320 else 'no-preference') as c:
   p=c.new_page();err=[]
   p.on('pageerror',lambda e:err.append(str(e)))
-  state=dict(started=True,horrorQuiet=True,gold=14,xp=12,villagePosition={'x':602,'y':803,'face':'up'},
+  state=dict(started=True,horrorQuiet=True,gold=14,xp=96,torrenForgeOrders={'shoe':True},villagePosition={'x':602,'y':803,'face':'up'},
     inventory={'libraryRootMap':True},story=dict(healerRescued=True,tavernQuestComplete=True,libraryQuestComplete=True,
     shopDoorOpen=True,forgeRescue='free',torrenNightSeen=True,outfitterQuest='done',outfitterStage=2,outfitterQuestComplete=True))
   p.add_init_script(f"""if(!sessionStorage.forgeSeed){{
@@ -49,11 +49,16 @@ def scenario(browser,base,w,h):
   before=read()
   # On a single stroke, pass through 20 then 32 across the top row.
   swipe([center(b('20')),center(b('32'))]);expect(dlg.locator('.fw-readout')).to_have_text('Rivets 2 / 4')
-  b('24').tap();b('28').tap();expect(b('Finish gate hinge')).to_be_visible()
+  b('24').tap();b('28').tap();expect(b('Swing the gate')).to_be_visible()
   shot('hinge');assert read()==before
-  b('Finish gate hinge').tap()
+  dx,dy=center(b('Drag to swing the gate'))
+  swipe([(dx,dy),(dx+24,dy)])
+  assert read()==before
+  swipe([(dx,dy),(dx+35,dy),(dx+76,dy)])
   expect(dlg.get_by_role('heading')).to_have_text('Gate hinge ready')
-  assert read()['silver']==1
+  assert read()['silver']==2 and read()['xp']==102
+  expect(dlg.get_by_role('status')).to_have_attribute('aria-label','+2 silver · +6 XP')
+  expect(dlg.locator('.fw-xp')).to_have_text('+6 XP')
   b('Other jobs').tap()
   b(re.compile('Horseshoe')).tap()
   grip=dlg.locator('.fw-bellows-grip')
@@ -69,7 +74,9 @@ def scenario(browser,base,w,h):
    expect(heat).to_have_text(f'Heat {expected} / 23')
    if expected==7 and pulse==4:shot('bellows-pull')
    cdp.send('Input.dispatchTouchEvent',{'type':'touchCancel' if cancel else 'touchEnd','touchPoints':[]})
-   expect(heat).to_have_text(f'Heat {expected+(0 if cancel else pulse)} / 23')
+   after=expected+(0 if cancel else pulse)
+   if after==23:expect(b('Quench the shoe')).to_be_visible()
+   else:expect(heat).to_have_text(f'Heat {after} / 23')
   pull(20,0,0)
   pull(78,0,7,cancel=True)
   pull(78,0,7)
@@ -84,26 +91,34 @@ def scenario(browser,base,w,h):
   b('Small squeeze +4').tap()
   pull(43,15,4)
   pull(43,19,4)
-  shot('shoe');b('Finish horseshoe').tap()
-  assert read()['silver']==2
+  shot('shoe')
+  expect(b('Quench the shoe')).to_be_visible()
+  dx,dy=center(b('Drag to quench the shoe'))
+  swipe([(dx,dy),(dx,dy+35),(dx,dy+76)])
+  expect(dlg.get_by_role('heading')).to_have_text('Horseshoe ready')
+  assert read()['silver']==3 and read()['xp']==108
   b('Other jobs').tap()
   b(re.compile('Lantern hook')).tap()
   b('Add 4-mark ingot').tap();b('Add 6-mark ingot').tap()
   expect(dlg.locator('.fw-readout')).to_have_text('Iron 10 / 15')
   b('Remove 6-mark ingot').tap()
   swipe([center(b('Add 11-mark ingot')),center(dlg.locator('.fw-pan'))])
-  expect(dlg.locator('.fw-readout')).to_have_text('Iron 15 / 15')
-  shot('hook');b('Finish lantern hook').tap()
+  expect(b('Hang the lantern')).to_be_visible()
+  shot('hook')
+  if w==320:b('Hang the lantern').tap()
+  else:
+   dx,dy=center(b('Drag to hang the lantern'))
+   swipe([(dx,dy),(dx,dy-35),(dx,dy-76)])
   expect(dlg.get_by_role('heading')).to_have_text('Lantern hook ready')
-  reward=read();assert reward['silver']==3 and len(reward['torrenForgeOrders'])==3
-  assert reward['story']==before['story'] and reward['xp']==before['xp']
+  reward=read();assert reward['silver']==5 and len(reward['torrenForgeFinishes'])==3
+  assert reward['story']==before['story'] and reward['xp']==before['xp']+18
   p.reload(wait_until='domcontentloaded');enter()
   expect(b(re.compile('Gate hinge'))).to_contain_text('Made')
   b(re.compile('Gate hinge')).tap()
   for n in ('20','24','28','32'):b(n).tap()
-  b('Finish gate hinge').tap()
+  b('Swing the gate').tap()
   expect(dlg.get_by_role('status').or_(dlg.locator('.fw-feedback'))).to_contain_text('already paid')
-  assert read()['silver']==3
+  assert read()['silver']==5 and read()['xp']==114
   b('Close').tap();expect(dlg).to_have_count(0)
   assert not err,err
   print(f'PASS {w}: all three tool actions, retry, shop return and once-only payout',flush=True)

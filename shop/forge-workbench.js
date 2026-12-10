@@ -1,10 +1,11 @@
 /* Small optional workbench jobs. Their tools are the arithmetic inputs. */
 (function(root){
   'use strict';
+  const wages=Object.freeze({silver:2,xp:6});
   const jobs = [
-    {id:'hinge',name:'Gate hinge',tool:'Hammer',brief:'Hammer four matching rivets.',done:'The gate hinge swings without sticking.',types:[4,6,7,8]},
-    {id:'shoe',name:'Horseshoe',tool:'Bellows',brief:'Heat the iron with the bellows.',done:'The iron bends neatly around the anvil.',types:[23,25,29,30]},
-    {id:'hook',name:'Lantern hook',tool:'Balance',brief:'Weigh the iron for a lantern hook.',done:'Torren bends the hook and hangs a lantern from it.',types:[[15,4,6,9,11],[19,3,7,10,12],[23,5,8,11,15],[19,5,8,11,14]]}
+    {id:'hinge',name:'Gate hinge',tool:'Hammer',brief:'Hammer four matching rivets.',gesture:'Swing the gate',glyph:'↪',axis:'x',way:1,physical:'Drag the gate handle right. Test the hinge you just made.',done:'The gate swings open smoothly.',types:[4,6,7,8]},
+    {id:'shoe',name:'Horseshoe',tool:'Bellows',brief:'Heat the iron with the bellows.',gesture:'Quench the shoe',glyph:'∩',axis:'y',way:1,physical:'Pull the hot horseshoe down into the water.',done:'Hiss! The horseshoe cools in the trough.',types:[23,25,29,30]},
+    {id:'hook',name:'Lantern hook',tool:'Balance',brief:'Weigh the iron for a lantern hook.',gesture:'Hang the lantern',glyph:'↑',axis:'y',way:-1,physical:'Lift the lantern onto the hook. See what it lights.',done:'The hook holds. Warm light spills onto the wall.',types:[[15,4,6,9,11],[19,3,7,10,12],[23,5,8,11,15],[19,5,8,11,14]]}
   ];
   const byId=id=>jobs.find(j=>j.id===id);
   function ticket(id,variant){
@@ -29,10 +30,16 @@
   const done=(s,id)=>s?.torrenForgeOrders?.[id]===true;
   function settle(s,id,variant,proof,ledger){
     if(!s?.story?.outfitterQuestComplete||s.testKit||!solved(id,variant,proof))return null;
-    if(done(s,id))return {paid:0,save:s};
-    const save={...s,...ledger.coins(ledger.wealth(s)+10),torrenForgeOrders:{...s.torrenForgeOrders,[id]:true},
+    if(s.torrenForgeFinishes?.[id]===true)return {paid:0,xp:0,save:s};
+    // A returning smith already received one silver, but can earn the new
+    // finish bonus once by actually doing the new finish, not by opening the menu.
+    const paid=wages.silver-Number(done(s,id));
+    const oldXp=Number(s.xp),xp=Number.isSafeInteger(oldXp)&&oldXp>=0?oldXp:0;
+    const save={...s,...ledger.coins(ledger.wealth(s)+paid*10),xp:xp+wages.xp,
+      torrenForgeOrders:{...s.torrenForgeOrders,[id]:true},
+      torrenForgeFinishes:{...s.torrenForgeFinishes,[id]:true},
       maraCounter:{...s.maraCounter,decimalPurse:true,revision:ledger.revision(s)+1}};
-    return {paid:1,save};
+    return {paid,xp:wages.xp,save};
   }
 
   let active=null;
@@ -54,11 +61,11 @@
     function heading(t){title.textContent=t;d.scrollTop=0;title.focus({preventScroll:true});}
     function menu(){
       run=null;clear();heading('Help at the forge');
-      body.append(node('p','fw-hint','Pick a small job. Torren pays once for each kind.'));
+      body.append(node('p','fw-hint','Make something useful. Each new job pays 2 silver and 6 XP.'));
       for(const [i,job] of jobs.entries()){
         const b=btn('',()=>start(job),'fw-job fw-art fw-art-'+i);
         const label=node('span','fw-job-label');
-        label.append(node('small','',job.tool),node('strong','',job.name),node('span','',done(read(),job.id)?'Made · practise again':job.brief));
+        label.append(node('small','',job.tool),node('strong','',job.name),node('span','',read().torrenForgeFinishes?.[job.id]?'Made · practise again':done(read(),job.id)?'New finish · 1 silver + 6 XP':job.brief));
         b.append(label);body.append(b);
       }
     }
@@ -92,8 +99,25 @@
       const other=btn('Other jobs',menu,'fw-other');
       body.append(tip,bench,feel,action,other);
       const activeNow=()=>d.open&&run===token;
+      function rewards({paid,xp}){
+        if(!paid)return node('p','fw-feedback','Practice complete · already paid');
+        const rack=node('div','fw-payout');
+        rack.setAttribute('role','status');
+        rack.setAttribute('aria-label','+'+paid+' silver · +'+xp+' XP');
+        const coins=node('strong','fw-coins','+'+paid+' silver');
+        const points=node('strong','fw-xp','+'+xp+' XP');
+        coins.setAttribute('aria-hidden','true');points.setAttribute('aria-hidden','true');
+        rack.append(coins,points);
+        if(!root.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          for(let i=0;i<paid;i++){const coin=node('i','fw-pay-coin','◈');coin.setAttribute('aria-hidden','true');coin.style.setProperty('--coin',i);coins.append(coin);}
+          let n=0;
+          const tick=()=>{if(!points.isConnected)return;points.textContent='+'+(++n)+' XP';if(n<xp)root.setTimeout(tick,58);};
+          points.textContent='+0 XP';root.setTimeout(tick,120);
+        }
+        return rack;
+      }
       async function finish(){
-        if(!activeNow()||token.finishing||!solved(job.id,variant,token.proof))return;
+        if(!activeNow()||token.finishing||!token.finishedMove||!solved(job.id,variant,token.proof))return;
         token.finishing=true;
         const proof=[...token.proof];
         let result;
@@ -105,31 +129,66 @@
           action.firstChild.focus();return;
         }
         run=null;clear();heading(job.name+' ready');
-        const resultArt=node('div','fw-bench fw-finished fw-art fw-art-'+jobs.indexOf(job));
+        const resultArt=node('div','fw-bench fw-finished fw-outcome fw-outcome-'+job.id);
         resultArt.setAttribute('aria-hidden','true');
-        body.append(resultArt,node('p','fw-result',job.done),
-          node('p','fw-feedback',result.paid?'+1 silver · First job complete':'Practice complete · already paid'),
+        body.append(resultArt,node('p','fw-result',job.done),rewards(result),
           btn('Make another '+job.name.toLowerCase(),()=>start(job)),btn('Other jobs',menu,'fw-other'));
       }
-      function finishButton(label){
-        const button=btn(label,finish,'fw-primary');
-        // A quick tap after a forge drag can arrive without a synthetic click.
-        // Confirm only a stationary release; the same finish guard deduplicates.
-        let touch=null;
-        button.addEventListener('pointerdown',e=>{
-          if(e.pointerType==='touch')touch={id:e.pointerId,x:e.clientX,y:e.clientY};
-        });
-        button.addEventListener('pointercancel',()=>{touch=null;});
-        button.addEventListener('pointerup',e=>{
-          if(touch?.id===e.pointerId&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<10)void finish();
-          touch=null;
-        });
-        return button;
-      }
       function tryDone(){
-        if(!solved(job.id,variant,token.proof))return;
-        feedback(feel,'Ready for Torren. Finish the job.','good');
-        action.replaceChildren(finishButton('Finish '+job.name.toLowerCase()));
+        if(!solved(job.id,variant,token.proof)||token.finishStage)return;
+        token.finishStage=true;
+        pointer=null;
+        tip.textContent=job.physical;
+        bench.replaceChildren();bench.className='fw-bench fw-finishing fw-outcome fw-outcome-'+job.id;
+        bench.dataset.job=job.id;
+        const track=node('div','fw-finish-track'),
+          prop=btn(job.glyph,e=>{if(e.detail===0)gesture();},'fw-finish-prop'),
+          tipMotion=node('span','fw-motion-tip',job.id==='hinge'?'Slide right →':job.id==='shoe'?'Pull down ↓':'Lift up ↑');
+        prop.setAttribute('aria-label','Drag to '+job.gesture.toLowerCase());
+        track.append(prop,tipMotion);bench.append(track);
+        const confirm=btn(job.gesture,gesture,'fw-primary');
+        action.replaceChildren(confirm);
+        feedback(feel,'','good');
+        let hold=null;
+        function gesture(){
+          if(!activeNow()||token.finishedMove)return;
+          token.finishedMove=true;
+          prop.disabled=confirm.disabled=true;
+          bench.dataset.finished='true';
+          root.WornShieldRaid?.clang(job.id==='shoe'?'water':'rack');
+          feedback(feel,job.done,'good');
+          const quiet=root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          root.setTimeout(finish,quiet?30:470);
+        }
+        const amount=e=>Math.max(0,Math.min(89,job.way*((job.axis==='x'?e.clientX:e.clientY)-hold.origin)));
+        prop.addEventListener('pointerdown',e=>{
+          if(hold||e.button!==0||token.finishedMove)return;
+          hold={id:e.pointerId,origin:job.axis==='x'?e.clientX:e.clientY};
+          prop.setPointerCapture(e.pointerId);
+          bench.dataset.dragging='true';
+        });
+        prop.addEventListener('pointermove',e=>{
+          if(hold?.id!==e.pointerId)return;
+          track.style.setProperty('--travel',amount(e)+'px');
+        });
+        function release(e,apply){
+          if(hold?.id!==e.pointerId)return;
+          const completed=apply&&amount(e)>=54;
+          hold=null;delete bench.dataset.dragging;
+          track.style.removeProperty('--travel');
+          if(completed)gesture();
+        }
+        prop.addEventListener('pointerup',e=>release(e,true));
+        prop.addEventListener('pointercancel',e=>release(e,false));
+        prop.addEventListener('lostpointercapture',e=>release(e,false));
+        // Real Android gestures can suppress the click immediately after a swipe.
+        let tap=null;
+        confirm.addEventListener('pointerdown',e=>{tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
+        confirm.addEventListener('pointercancel',()=>{tap=null;});
+        confirm.addEventListener('pointerup',e=>{
+          if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<10)gesture();
+          tap=null;
+        });
       }
       const post=(type,current,target)=>node('span','fw-readout',type+' '+current+' / '+target);
       if(job.id==='hinge'){
@@ -144,7 +203,8 @@
             token.proof.push(n);b.dataset.set='true';b.setAttribute('aria-pressed','true');
             counter.textContent='Rivets '+token.proof.length+' / 4';
             feedback(feel,'Clang! '+n+' fits.','good');spark(b);
-            root.WornShieldRaid?.clang('rack');tryDone();
+            root.WornShieldRaid?.clang('rack');
+            if(!pointer)tryDone();
           }else{
             feedback(feel,n+' isn’t in the '+order.base+' times table. Keep the good rivets.','wrong');spark(b,false);
           }
@@ -169,7 +229,7 @@
           for(let i=1;i<=steps;i++)sample(x+dx*i/steps,y+dy*i/steps);
           pointer.x=e.clientX;pointer.y=e.clientY;
         });
-        for(const name of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(name,e=>{if(pointer?.id===e.pointerId)pointer=null;});
+        for(const name of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(name,e=>{if(pointer?.id===e.pointerId){pointer=null;tryDone();}});
       }
       if(job.id==='shoe'){
         const {target}=order;
@@ -247,10 +307,7 @@
             b.setAttribute('aria-label',(set?'Remove ':'Add ')+n+'-mark ingot');
           }
           feedback(feel,sum>target?'Too heavy by '+(sum-target)+'. Take an ingot off.':sum<target?(target-sum)+' marks lighter than Torren’s weight.':'The pans are level.',sum>target?'wrong':'');
-          if(sum===target){
-            // Keep the weights removable even when the finish button appears.
-            if(!action.querySelector('.fw-primary'))action.append(finishButton('Finish lantern hook'));
-          }else action.querySelector('.fw-primary')?.remove();
+          if(sum===target)tryDone();
         };
         const toggle=(n,b)=>{
           if(!activeNow()||token.finishing)return;
