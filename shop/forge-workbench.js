@@ -24,6 +24,8 @@
     if(id==='shoe')return proof.length<=8&&proof.reduce((a,b)=>a+b,0)===order.target;
     return new Set(proof).size===proof.length&&proof.reduce((a,b)=>a+b,0)===order.target;
   }
+  const bellowsStops = Object.freeze({small:34,big:72,max:86});
+  const bellowsPulse = dy => dy>=bellowsStops.big?7:dy>=bellowsStops.small?4:0;
   const done=(s,id)=>s?.torrenForgeOrders?.[id]===true;
   function settle(s,id,variant,proof,ledger){
     if(!s?.story?.outfitterQuestComplete||s.testKit||!solved(id,variant,proof))return null;
@@ -109,10 +111,25 @@
           node('p','fw-feedback',result.paid?'+1 silver · First job complete':'Practice complete · already paid'),
           btn('Make another '+job.name.toLowerCase(),()=>start(job)),btn('Other jobs',menu,'fw-other'));
       }
+      function finishButton(label){
+        const button=btn(label,finish,'fw-primary');
+        // A quick tap after a forge drag can arrive without a synthetic click.
+        // Confirm only a stationary release; the same finish guard deduplicates.
+        let touch=null;
+        button.addEventListener('pointerdown',e=>{
+          if(e.pointerType==='touch')touch={id:e.pointerId,x:e.clientX,y:e.clientY};
+        });
+        button.addEventListener('pointercancel',()=>{touch=null;});
+        button.addEventListener('pointerup',e=>{
+          if(touch?.id===e.pointerId&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<10)void finish();
+          touch=null;
+        });
+        return button;
+      }
       function tryDone(){
         if(!solved(job.id,variant,token.proof))return;
         feedback(feel,'Ready for Torren. Finish the job.','good');
-        action.replaceChildren(btn('Finish '+job.name.toLowerCase(),finish,'fw-primary'));
+        action.replaceChildren(finishButton('Finish '+job.name.toLowerCase()));
       }
       const post=(type,current,target)=>node('span','fw-readout',type+' '+current+' / '+target);
       if(job.id==='hinge'){
@@ -156,11 +173,15 @@
       }
       if(job.id==='shoe'){
         const {target}=order;
-        tip.textContent='Pump the bellows until the heat reaches exactly '+target+'.';
+        tip.textContent='Pull the bellows handle down to a notch and let go. Reach exactly '+target+' heat.';
         const meter=node('meter','fw-heat');meter.min=0;meter.max=target+7;meter.optimum=target;meter.low=target-1;meter.high=target+1;
         meter.setAttribute('aria-label','Forge heat');
-        const counter=post('Heat',0,target), ember=node('i','fw-ember'), fan=node('span','fw-fan','◈');
-        bench.append(ember,fan,counter,meter);
+        const counter=post('Heat',0,target), ember=node('i','fw-ember'), fan=node('span','fw-fan');
+        const bellows=node('div','fw-bellows'), grip=node('span','fw-bellows-grip','↓ Pull');
+        bellows.setAttribute('role','group');bellows.setAttribute('aria-label','Bellows handle');
+        const preview=node('span','fw-bellows-preview');preview.setAttribute('aria-hidden','true');
+        bellows.append(node('span','fw-bellows-notch fw-notch-small','+4'),node('span','fw-bellows-notch fw-notch-big','+7'),grip,preview);
+        bench.append(ember,fan,bellows,counter,meter);
         const total=()=>token.proof.reduce((a,b)=>a+b,0);
         const big=btn('Big squeeze +7',()=>pump(7)), small=btn('Small squeeze +4',()=>pump(4));
         const undo=btn('Let the last heat out',()=>{token.proof.pop();renderHeat();});
@@ -170,6 +191,7 @@
           meter.value=n;counter.textContent='Heat '+n+' / '+target;undo.disabled=n===0;
           bench.style.setProperty('--heat',Math.min(n/target,1.15));
           small.disabled=big.disabled=n>=target;
+          bellows.dataset.locked=String(n>=target);
           feedback(feel,n>target?'Too hot by '+(n-target)+'. Let the last heat out.':n===target?'The iron is ready.':(target-n)+' heat to go.',n>target?'wrong':'');
           tryDone();
         }
@@ -180,6 +202,32 @@
             fan.animate([{transform:'rotate(0)'},{transform:'rotate(15deg)'},{transform:'rotate(0)'}],{duration:280});
           spark(fan);renderHeat();
         }
+        function showStroke(dy) {
+          const stroke=Math.max(0,Math.min(bellowsStops.max,dy)), pulse=bellowsPulse(stroke);
+          bellows.style.setProperty('--stroke',stroke+'px');
+          fan.style.setProperty('--squeeze',stroke/4+'deg');
+          bench.style.setProperty('--air',stroke/bellowsStops.max);
+          bellows.dataset.pulse=String(pulse);
+          preview.textContent=pulse?'Release for +'+pulse:'';
+        }
+        let pull=null;
+        grip.addEventListener('pointerdown',e=>{
+          if(pull||e.button!==0||token.finishing||total()>=target)return;
+          pull={id:e.pointerId,start:e.clientY};
+          bellows.dataset.pulling='true';grip.setPointerCapture(e.pointerId);
+          showStroke(0);
+        });
+        grip.addEventListener('pointermove',e=>{if(pull?.id===e.pointerId)showStroke(e.clientY-pull.start);});
+        function release(e,apply){
+          if(pull?.id!==e.pointerId)return;
+          const heat=apply?bellowsPulse(e.clientY-pull.start):0;
+          pull=null;
+          delete bellows.dataset.pulling;showStroke(0);
+          if(heat)pump(heat);
+        }
+        grip.addEventListener('pointerup',e=>release(e,true));
+        grip.addEventListener('pointercancel',e=>release(e,false));
+        grip.addEventListener('lostpointercapture',e=>release(e,false));
         renderHeat();
       }
       if(job.id==='hook'){
@@ -201,22 +249,7 @@
           feedback(feel,sum>target?'Too heavy by '+(sum-target)+'. Take an ingot off.':sum<target?(target-sum)+' marks lighter than Torren’s weight.':'The pans are level.',sum>target?'wrong':'');
           if(sum===target){
             // Keep the weights removable even when the finish button appears.
-            if(!action.querySelector('.fw-primary')){
-              const finishHook=btn('Finish lantern hook',finish,'fw-primary');
-              // A touch just after a scale drag can be delivered without a
-              // synthetic click. Accept a stationary release; keep click/key
-              // as well, and let the shared finishing guard deduplicate it.
-              let touch=null;
-              finishHook.addEventListener('pointerdown',e=>{
-                if(e.pointerType==='touch')touch={id:e.pointerId,x:e.clientX,y:e.clientY};
-              });
-              finishHook.addEventListener('pointercancel',()=>{touch=null;});
-              finishHook.addEventListener('pointerup',e=>{
-                if(touch?.id===e.pointerId&&Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<10)void finish();
-                touch=null;
-              });
-              action.append(finishHook);
-            }
+            if(!action.querySelector('.fw-primary'))action.append(finishButton('Finish lantern hook'));
           }else action.querySelector('.fw-primary')?.remove();
         };
         const toggle=(n,b)=>{
@@ -256,7 +289,7 @@
     d.querySelector('.fw-close').onclick=()=>d.close();
     active=d;document.body.append(d);d.showModal();menu();return true;
   }
-  const api=Object.freeze({jobs,ticket,solved,settle,open,isOpen:()=>!!active?.open});
+  const api=Object.freeze({jobs,ticket,solved,settle,bellowsPulse,open,isOpen:()=>!!active?.open});
   if(typeof module==='object')module.exports=api;
   else root.TorrenForge=api;
 })(typeof globalThis==='undefined'?this:globalThis);

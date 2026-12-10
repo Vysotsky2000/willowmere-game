@@ -73,3 +73,33 @@
 .fw-heat::-webkit-meter-bar{background:#242025;border:1px solid #b68b65;border-radius:20px;box-shadow:none}
 .fw-heat::-webkit-meter-optimum-value,.fw-heat::-webkit-meter-suboptimum-value{background:linear-gradient(90deg,#803522,#ecc479);border-radius:20px}
 .fw-heat::-webkit-meter-even-less-good-value{background:#d85e39;border-radius:20px}
+
+/* The grip follows the finger. The two brass stops are heat increments. */
+.fw-bellows{
+  position:absolute;z-index:2;right:5%;top:16%;height:151px;width:116px;
+  border:1px solid #aa7450;border-radius:9px;background:linear-gradient(98deg,#1d1313e5,#30211beb);
+  box-shadow:inset 0 2px 6px #100a0adb,0 2px 7px #160e0ca9;
+}
+.fw-bellows::before{
+  content:"";position:absolute;left:34px;top:15px;height:110px;width:9px;border-radius:6px;
+  background:linear-gradient(90deg,#4b3426,#110c0a 40%,#5a3b26);border:1px solid #ba8056;
+}
+.fw-bellows-grip{
+  display:grid;place-items:center;position:absolute;z-index:1;left:4px;top:calc(6px + var(--stroke,0px));
+  min-width:64px;min-height:44px;border:1px solid #cd9460;border-radius:9px;
+  touch-action:none;user-select:none;cursor:grab;color:#fff4d1;font:700 13px/1 system-ui,sans-serif;
+  background:linear-gradient(150deg,#895536,#40271d 72%);box-shadow:0 3px 4px #120c0bd9;
+  transition:top .17s ease-out;
+}
+.fw-bellows[data-pulling=true] .fw-bellows-grip{transition:none;cursor:grabbing}
+.fw-bellows[data-locked=true] .fw-bellows-grip{cursor:default;filter:saturate(.6)}
+.fw-bellows-notch{
+  position:absolute;left:73px;padding:2px 5px;border-radius:3px;color:#ffe0a6;
+  font:700 15px/1.12 Georgia,serif;background:#120d0b;box-shadow:-7px 0 0 -3px #dca35d;
+}
+.fw-notch-small{top:52px}.fw-notch-big{top:90px}
+.fw-bellows[data-pulse="4"] .fw-notch-small,.fw-bellows[data-pulse="7"] .fw-notch-big{background:#98501f;color:#fff5cb;box-shadow:0 0 10px #ef9b45aa}
+.fw-bellows-preview{position:absolute;left:7px;right:6px;bottom:3px;color:#ffe6b4;text-align:center;font-size:12px;min-height:1em}
+.fw-fan{transform:rotate(min(20deg,var(--squeeze,0deg)))}
+.fw-ember{opacity:min(1,calc(var(--heat,0) + var(--air,0)*.62))}
+@media(prefers-reduced-motion:reduce){.fw-bellows-grip{transition:none}}

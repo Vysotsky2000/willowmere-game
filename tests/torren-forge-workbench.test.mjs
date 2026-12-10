@@ -31,3 +31,6 @@ test('settling a forge job once preserves progression and cannot double-pay or c
  assert.equal(forge.settle({...s,testKit:true},'hinge',0,[20,24,28,32],ledger),null);
  assert.equal(forge.settle({...s,story:{}},'hinge',0,[20,24,28,32],ledger),null);
 });
+test('a bellows pull releases one pulse at the reached notch, and short tugs do not heat',()=>{
+ assert.deepEqual([-10,0,33,34,71,72,86,400].map(forge.bellowsPulse),[0,0,0,4,4,7,7,7]);
+});
