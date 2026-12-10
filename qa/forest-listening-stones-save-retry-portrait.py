@@ -28,7 +28,14 @@ with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(Path(__file
    entry=p.locator('#interact')
    expect(entry).to_have_text('Explore the stones',timeout=35000)
    entry.tap()
-  def offer():bt('Read the stones · Spot check').tap()
+  def offer():
+   bt('Read the stones · Spot check').tap()
+   art=p.get_by_role('img',name='Pale moths above mossy stones and a silver charm in the forest.')
+   expect(art).to_be_in_viewport()
+   assert art.evaluate('async el=>{await el.decode();return el.naturalWidth}')>0
+   assert art.get_attribute('src')=='/assets/forest-listening-stones-v1.svg'
+   if shots:=os.getenv('WM_HOLLOW_SHOTS'):
+    p.screenshot(path=f'{shots}-{w}.png')
   def solve():
    panel=p.locator('.wm-check-panel')
    expect(panel.locator('.wm-match-prompt')).to_have_count(3)

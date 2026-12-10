@@ -308,6 +308,12 @@ function prepare(){styleOnce(); WillowmereDie.preload();}
 function present(host,result,config,complete){styleOnce(); WillowmereDie.present(host,result,config,complete);}
 function open(config){if(active && !active.close())return;prepare();if(config.witnessResult){const art=new Image();art.src='/assets/carved-d20-still.webp';}const pairs=questions(),answers=shuffle(pairs.map(p=>p.value));const answerIdx=answers.map(v=>pairs.findIndex(p=>p.value===v));const mask=document.createElement('div');mask.className='wm-check-overlay';mask.setAttribute('role','presentation');
  mask.innerHTML='<section class="wm-check-panel" role="dialog" aria-modal="true" aria-label="'+esc(config.title||'Skill check')+'"><button class="wm-check-close" aria-label="Cancel check">×</button><h2>✦ '+esc(config.title||config.skillName+' check')+'</h2><p>'+esc(config.description||'Match the three problems.')+'</p><div class="wm-check-meta"><span>Skill '+(config.skillBonus>=0?'+':'')+(config.skillBonus||0)+' · DC '+config.dc+'</span><span class="wm-check-timer">Ready?</span></div>'+tabletop+'<div class="wm-match-step"><div class="wm-match-guidance">Connect each question to its answer. Drag or tap.</div><div class="wm-match-board"><svg class="wm-match-lines" aria-hidden="true"></svg><div class="wm-match-col wm-questions">'+pairs.map((p,i)=>'<button class="wm-match-prompt" data-q="'+i+'" aria-label="Question '+(i+1)+': '+esc(p.text)+'">'+esc(p.text)+'</button>').join('')+'</div><div class="wm-match-col wm-answers">'+answers.map((n,i)=>'<button class="wm-match-answer" data-a="'+i+'" aria-label="Answer '+n+'">'+n+'</button>').join('')+'</div></div><div class="wm-match-bar"><span></span></div><div class="wm-match-guidance wm-match-status" role="status">3 pairs remaining</div></div></section>';
+ if(config.sceneArt){
+   const host=mask.querySelector('.wm-check-table'), art=document.createElement('img');
+   art.src=config.sceneArt.src;art.alt=config.sceneArt.alt||'';
+   art.style.cssText='display:block;width:100%;height:100%;object-fit:cover';
+   host.removeAttribute('aria-hidden');host.append(art);
+ }
  document.body.append(mask);const qs=[...mask.querySelectorAll('[data-q]')],as=[...mask.querySelectorAll('[data-a]')],svg=mask.querySelector('svg'),board=mask.querySelector('.wm-match-board'),timer=mask.querySelector('.wm-check-timer'),status=mask.querySelector('.wm-match-status');let matched=new Set(),mistakes=0,selected=-1,dragging=null,started=performance.now(),done=false,closed=false;
  const cleanup=[];function on(node,event,fn){node.addEventListener(event,fn);cleanup.push(()=>node.removeEventListener(event,fn));}
  function close(){if(done||closed)return false;closed=true;clearInterval(tick);cleanup.forEach(f=>f());mask.remove();if(active?.close===close)active=null;return true;}
@@ -337,7 +343,9 @@ function open(config){if(active && !active.close())return;prepare();if(config.wi
       mistakes,elapsedSeconds:seconds,total,success:total>=Number(config.dc)};
    mask.querySelector('.wm-check-close').disabled=true;
    config.onRolled?.(result);
-   present(mask.querySelector('.wm-check-table'),result,config,()=>{
+   const host=mask.querySelector('.wm-check-table');
+   if(config.sceneArt){host.replaceChildren();host.setAttribute('aria-hidden','true');}
+   present(host,result,config,()=>{
      if(config.witnessResult){
        const panel=mask.firstElementChild;
        mask.classList.add('wm-witness-outcome');panel.classList.add('wm-witness-panel');
