@@ -148,7 +148,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             assert read()['inventory']['riverClam'] == 2
             page.get_by_role('button', name='Keep exploring').tap()
             expect(turn_in).to_be_hidden(timeout=4000)
-            expect(hint).to_have_text('Riverbank: tap Fish.')
+            expect(hint).to_have_text('Riverbank: Fish, Swim or Dive.')
             expect(page.locator('#dive-button')).to_be_visible()
             assert not errors, errors
             print(f'PASS {w}: unfinished dive discards finds; reload on surfacing keeps the clapper and exactly one clam.', flush=True)

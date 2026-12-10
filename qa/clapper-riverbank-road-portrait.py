@@ -179,7 +179,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
             assert read()['inventory']['riverClam'] == 2
             page.get_by_role('button', name='Keep exploring').tap()
             expect(turn_in).to_be_hidden(timeout=4000)
-            expect(hint).to_have_text('Riverbank: tap Fish.')
+            expect(hint).to_have_text('Riverbank: Fish, Swim or Dive.')
             expect(page.locator('#dive-button')).to_be_visible()
             page.locator('#village-map').tap()
             expect(page.get_by_role('region',name='The Third Step',exact=True)).to_have_count(0)

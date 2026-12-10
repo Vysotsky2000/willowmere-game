@@ -63,8 +63,11 @@ with sync_playwright() as pw:
             expect(resume).not_to_be_visible()
             expect(fish).to_be_visible(timeout=55000)
             expect(world).to_have_attribute('data-route', '0')
-            expect(msg).to_have_text('Riverbank: tap Fish.')
+            expect(msg).to_have_text('Riverbank: Fish, Swim or Dive.')
+            for label in ('Swim under bridge','Dive at the quiet riverbank'):
+                expect(page.get_by_role('button',name=label,exact=True)).to_be_visible()
             reload()
+            expect(msg).to_have_text('Riverbank: Fish, Swim or Dive.')
             expect(fish).to_be_visible()
             expect(resume).not_to_be_visible()
             fish.tap()

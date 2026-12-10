@@ -104,16 +104,16 @@ test('Starter approach reaches the normal first roll while cottage steps and pav
 test('The arrival note names the actual map button before the first win and the door afterward',()=>{
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
  const scope={pacing,campaign,thirdStep,diveHere:p=>dive.at(p,()=>true),healerDoorCheck:{entry:[438,563]},
-  clapperArrivalCue:'Tap Return clapper.',clapperDiveCue:'Tap Dive to find the brass clapper.',fishingArrivalCue:'Riverbank: tap Fish.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
+  clapperArrivalCue:'Tap Return clapper.',clapperDiveCue:'Tap Dive to find the brass clapper.',fishingArrivalCue:'Riverbank: Fish, Swim or Dive.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
  vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
  assert.equal(scope.hint({story:{},inventory:{}}),'Take a few steps to start your first battle.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({testKit:true}),'Tap the path or drag the thumbstick to walk.');
- assert.equal(scope.hint({story:{}},{x:1301,y:574}),'Riverbank: tap Fish.');
+ assert.equal(scope.hint({story:{}},{x:1301,y:574}),'Riverbank: Fish, Swim or Dive.');
  const riverSave={story:{gardenRootsComplete:true,healerRescued:true,thirdStepRecovery:'found'}};
  assert.equal(scope.hint(riverSave,dive.spot),'Tap Return clapper.');
  assert.notEqual(scope.hint(riverSave,{x:1200,y:574}),'Tap Return clapper.');
- assert.equal(scope.hint({story:{...riverSave.story,thirdStepRecovery:'returned'}},dive.spot),'Riverbank: tap Fish.');
+ assert.equal(scope.hint({story:{...riverSave.story,thirdStepRecovery:'returned'}},dive.spot),'Riverbank: Fish, Swim or Dive.');
  assert.equal(scope.hint({story:{healerDoorOpen:true}}),'Healer’s door is open. Use Village Map.');
  assert.equal(scope.hint({story:{healerRescued:true}}),'Next: Lantern Tavern. Open Village Map.');
  const back={inventory:{lockpickTools:true},story:{healerLockAmbush:'spent'}};
@@ -126,7 +126,7 @@ test('The arrival note names the actual map button before the first win and the 
  assert.equal(scope.hint(postMill,{x:1301,y:574}),'Village Map → East Village.');
  const nearbyClapper={story:{...postMill.story,gardenRootsComplete:true,thirdStepRecovery:'looking'}};
  assert.equal(scope.hint(nearbyClapper,dive.spot),'Tap Dive to find the brass clapper.');
- assert.equal(scope.hint(nearbyClapper,dive.spot,true),'Riverbank: tap Fish.');
+ assert.equal(scope.hint(nearbyClapper,dive.spot,true),'Riverbank: Fish, Swim or Dive.');
  assert.equal(scope.hint(nearbyClapper,{x:1200,y:574}),'Village Map → East Village.');
  const foundClapper={story:{...nearbyClapper.story,thirdStepRecovery:'found'}};
  assert.equal(scope.hint(foundClapper,dive.spot),'Tap Return clapper.');

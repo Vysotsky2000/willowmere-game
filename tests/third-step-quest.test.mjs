@@ -50,7 +50,7 @@ test('Real marker, practice, failed dive, recovered dive and return work without
  assert.equal(step.stage(x.state),'found');assert.equal(x.state.gold,12);
  assert.equal(x.scope.message.textContent,'Tap Return clapper.');
  x.scope.actThirdStep('return');assert.match(x.html,/The Third Step · Complete/);assert.equal(x.state.gold,16);
- assert.equal(x.scope.message.textContent,'Riverbank: tap Fish.');
+ assert.equal(x.scope.message.textContent,'Riverbank: Fish, Swim or Dive.');
  x.scope.actThirdStep('return');assert.equal(x.state.gold,16);assert.equal(x.writes,4);
  assert.equal(x.state.xp,3);assert.equal(x.scope.wraithRun,null);
 });

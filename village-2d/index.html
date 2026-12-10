@@ -2384,7 +2384,7 @@
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
-    const fishingArrivalCue='Riverbank: tap Fish.';
+    const fishingArrivalCue='Riverbank: Fish, Swim or Dive.';
     const healerDoorArrivalCue='Tap Inspect the Healer’s Cottage door.';
     const clapperArrivalCue='Tap Return clapper.';
     const clapperDiveCue='Tap Dive to find the brass clapper.';
@@ -2803,7 +2803,7 @@
         '<p>'+ (clapperStage==='found'?'Take it to the ferryman’s marker by the river.':'At the riverbank, tap Dive.')+'</p>'+
         '<button type="button" data-sheet-action="village-map-fishing">Follow road to the riverbank</button></section>';
       const fishingGuide=!fishingSpot||guide.testKit?'':'<div class="campaign-fishing-guide"><strong>Fishing spot</strong>'+
-        '<p>Catch a fish or swim under the stone bridge.</p>'+
+        '<p>Fish, swim under the bridge or dive by the bank.</p>'+
         '<button type="button" data-sheet-action="village-map-fishing">Find fishing spot</button></div>';
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
