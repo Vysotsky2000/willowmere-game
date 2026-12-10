@@ -1103,7 +1103,8 @@
       }
       if(action==='woodland-light'){
         setVillageForestLight(forestLight==='daylight'?'moonlit':'daylight');
-        woodlandTravel.saveLight(saveKey,forestLight);closeSheet();return;
+        woodlandTravel.saveLight(saveKey,forestLight);
+        button.focus({preventScroll:true});return;
       }
       if(action.startsWith('step-')){actThirdStep(action.slice(5));return;}
       if(action.startsWith('wraith-')){actWraith(action.slice(7));return;}
@@ -2723,7 +2724,12 @@
       const stage=window.WillowmereThirdStep?.stage(state);
       return stage==='looking'||stage==='found'?stage:null;
     }
+    function woodlandLightLabels(mode){
+      const name={torchlit:'Torchlight',moonlit:'Moonlight',daylight:'Daylight'}[mode];
+      return {current:'Woods lighting: '+name,action:mode==='daylight'?'Switch to moonlight':'Switch to daylight'};
+    }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
+      const light=woodlandLightLabels(forestLight);
       const state=readProgress(),guide=villageGuide(state),hunt=!developerMode&&guide.next==='healer'&&pacing.isEarly(state);
       const tracks=!developerMode&&pacing.canTrackRatPacks(state);
       const huntPin=tracks?ratTrackGoal():westernHunt;
@@ -2802,9 +2808,10 @@
           '<div class="skill-actions"><button data-sheet-action="show-daily-hunt">Today’s Hunt</button></div>':'')+
         (revisitShutters?'<div class="skill-actions"><button data-sheet-action="village-map-optional-mill">Visit the Old Mill shutters · Optional</button></div>':'')+
         (active?'<div class="skill-actions">'+stableButton+'</div>':'')+
-        '<details class="woodland-options"><summary>Woodland travel</summary><div class="skill-actions">'+
-        (canRide?'<button data-sheet-action="woodland-mount">'+(mounted?'Dismount':'Mount Bracken')+'</button>':'')+
-        '<button data-sheet-action="woodland-light">'+(forestLight==='daylight'?'Explore woods at night':'Explore woods by daylight')+'</button></div></details>'+
+        '<details class="woodland-options"><summary>Woodland travel</summary>'+
+        (canRide?'<div class="skill-actions"><button data-sheet-action="woodland-mount">'+(mounted?'Dismount':'Mount Bracken')+'</button></div>':'')+
+        '<p><strong id="woodland-light-status" role="status">'+light.current+'</strong><br><span id="woodland-light-scope">Only the woods change.</span></p>'+
+        '<div class="skill-actions"><button type="button" data-sheet-action="woodland-light" aria-describedby="woodland-light-scope">'+light.action+'</button></div></details>'+
         '<ol class="campaign-rows">'+rows+'</ol>'+(hiddenCount?'<p class="campaign-unknown">'+hiddenCount+' more '+(hiddenCount===1?'location unlocks':'locations unlock')+' as the story continues.</p>':'')+
         '<div class="skill-actions"><button data-sheet-action="close">Back to the village</button></div>');
       if(sheetContent.parentElement)sheetContent.parentElement.scrollTop=scroll||0;
@@ -3015,6 +3022,12 @@
     function setVillageForestLight(mode){
       if(mode===forestLight)return;
       forestLight=mode;
+      const button=sheetContent.querySelector('[data-sheet-action="woodland-light"]');
+      if(button){
+        const light=woodlandLightLabels(mode);
+        sheetContent.querySelector('#woodland-light-status').textContent=light.current;
+        button.textContent=light.action;
+      }
       if(ready)prepareVillagePaint();
     }
     function prepareVillagePaint(){
