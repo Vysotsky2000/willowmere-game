@@ -33,12 +33,12 @@ test('only established ordinary encounters offer one guided equation',()=>{
   assert.equal(undo.offer({id:'slime',source:'roam'},{roamWins:2}),false);
   assert.equal(undo.offer({id:'slime',source:'roam'},{roamWins:4,testKit:true}),false);
 });
-test('combat loads the practice and routes only its attack questions to the two-step panel',()=>{
+test('ordinary monsters keep their own arithmetic; practice remains separate',()=>{
   const html=readFileSync(new URL('../combat/index.html',import.meta.url),'utf8');
-  assert.match(html,/src="\/combat\/undo-equations\.js\?v=2"/);
-  assert.match(html,/undo\?\.offer\(M\.battle,M\.s\)/);
-  assert.match(html,/undo\.mount\(M,panel,exercise\)/);
-  assert.match(html,/pack\?\.chargeId&&!pack\.practice\?window\.WillowmereLegacyEncounters\.defenseQuestion\(\)/);
+  assert.doesNotMatch(html,/WillowmereUndoMath|undo-equations\.js|Undo equation/);
+  assert.match(html,/pack\?\.chargeId&&!pack\.practice\?window\.WillowmereLegacyEncounters\.defenseQuestion\(\):\s*M\.creatureQuestion\(M\.battle\.id\)/);
+  const practice=readFileSync(new URL('../combat/undo-practice.html',import.meta.url),'utf8');
+  assert.match(practice,/undo-equations\.js/);
 });
 
 test('battle seals require the arithmetic and inverse operations separately',()=>{
@@ -60,9 +60,15 @@ test('battle seals require the arithmetic and inverse operations separately',()=
     }
   }
 });
-test('Village Map exposes a deliberate Rune Battle with the existing practice-fight entry',()=>{
+test('Village Map opens dedicated Rune Creatures without changing Battle now',()=>{
   const html=readFileSync(new URL('../village-2d/index.html',import.meta.url),'utf8');
-  assert.match(html,/data-sheet-action="rune-battle"/);
-  assert.match(html,/launchEncounter\(rune\?'slime':undefined,1\)/);
+  assert.equal((html.match(/data-sheet-action="rune-creatures"/g)||[]).length,2);
   assert.match(html,/data-sheet-action="rune-locks"/);
+  assert.match(html,/action==='rune-creatures'[\s\S]*?closeSheet\(\);[\s\S]*?searchAvailable\(\)[\s\S]*?assign\('\/combat\/rune-creatures\.html'\)/);
+  assert.match(html,/function startPracticeBattle\(\)[\s\S]*?launchEncounter\(undefined,1\)/);
+  const arena=readFileSync(new URL('../combat/rune-creatures.html',import.meta.url),'utf8');
+  assert.match(arena,/Lockback/);assert.match(arena,/Glass Wraith/);
+  assert.match(arena,/if\(result==='finish'\)\{a\.unlocked=true/);
+  assert.match(arena,/if\(!a\.unlocked\|\|a\.won\)return/);
+  assert.doesNotMatch(arena,/localStorage|sessionStorage|fetch\(/);
 });
