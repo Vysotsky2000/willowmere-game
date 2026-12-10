@@ -2,14 +2,14 @@
 (function () {
   'use strict';
   const beats = {
-    still: {ms: 2100, sound: 'still', description: 'The Memory Thief pauses. Its fingers slip past your guard.'},
-    reach: {ms: 3100, sound: 'reach', description: 'It slowly opens a hand. Its long fingers reach for your temple.'},
-    strands: {ms: 3400, sound: 'draw', description: 'You pull back. Pale threads unwind from your head and slip between its fingers.'},
+    still: {ms: 1500, sound: 'still', description: 'The Memory Thief pauses. Its fingers slip past your guard.'},
+    reach: {ms: 2400, sound: 'reach', description: 'It slowly opens a hand. Its long fingers reach for your temple.'},
+    strands: {ms: 2700, sound: 'draw', description: 'You pull back. Pale threads unwind from your head and slip between its fingers.'},
     sister: {ms: 4300, sound: 'portrait', description: 'Your sister smiles at you. Her short sunlit hair, freckles, and eyes are clear. A brass compass rests in her hand.'},
     dissolve: {ms: 4100, sound: 'dissolve', description: 'Her features break into glints of light. They travel into the Shade’s chest.'},
     face: {ms: 1700, sound: 'loss', text: "The Shade has stolen the memory of your sister's face."},
     purpose: {ms: 1700, sound: 'loss', text: 'It has also stolen the memory of why you came to Willowmere.'},
-    empowered: {ms: 3000, sound: 'empowered', description: 'The stolen light settles in the Shade. Its body darkens around it and it rises to its full height.'},
+    empowered: {ms: 2400, sound: 'empowered', description: 'The stolen light settles in the Shade. Its body darkens around it and it rises to its full height.'},
     compass: {ms: 1800, text: "“My sister gave me this. I remember that much. But her face… Why can't I remember her face?”"},
     reason: {ms: 1500, text: '“I came here for something important. What was it?”'}
   };
