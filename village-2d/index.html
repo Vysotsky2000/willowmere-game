@@ -264,9 +264,9 @@
 /west-forest/woodland-travel.js
 ./woodland-foliage.js?v=south-home1
 ./forest-exploration.js?v=forest2.1
-/village-2d/encounter-pacing.js?v=starter-rat1
+/village-2d/encounter-pacing.js?v=briar-river1
 -->
-<script src="./boot-forest-5eea2d3a43aa839e.js" data-village-boot="forest"></script>
+<script src="./boot-forest-f632459fa768aa8e.js" data-village-boot="forest"></script>
   <button id="ambient-toggle" aria-label="Toggle environmental sounds" aria-pressed="true">Sounds on</button>
   <button id="hauntings" aria-label="Preview the new horror encounters">☾ Hauntings</button>
   <button id="horror-preview-stop" hidden>✕ End horror preview</button>
@@ -530,10 +530,9 @@
       try{
         const save=JSON.parse(localStorage.getItem(window.WillowmereProfiles.saveKey())||'null');
         if(pacing.starterRat(save))return 'rat';
-        const pool=['slime','rat','beetle','crow','crow'];
-        if((Number(save?.level)||1)>=2)pool.push('hound');
-        // Moon Shades remain scripted indoor foes, not random outdoor fights.
-        foe=pool[Math.floor(Math.random()*pool.length)];
+        // The toad favours wet approaches. This only changes the ordinary
+        // species roll; the map's safe areas and distance checks still apply.
+        foe=pacing.ordinaryFoe(save,hero);
         // Once awakened at the mill, the masked visitor may follow you once
         // or twice before being driven away. It is never a common grind foe.
         if(save?.story?.candlegrinSeen&&!save?.story?.candlegrinDefeated&&Math.random()<.07)foe='candlegrin';

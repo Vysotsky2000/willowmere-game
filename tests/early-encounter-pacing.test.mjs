@@ -310,3 +310,20 @@ test('The starter corridor is bounded to surveyed pavement and ends at six',()=>
  assert.equal(pacing.openingPractice({winCount:2,story:{healerRescued:true}}),false);
  assert.equal(pacing.openingPractice({testKit:true,story:{}}),false);
 });
+
+test('Briar Toads favour three wet approaches without replacing the dry-road mix',()=>{
+ const samples=(level,point)=>Array.from({length:360},(_,i)=>pacing.ordinaryFoe({level},point,()=>(i+.5)/360));
+ for(const point of [{x:1003,y:570},{x:1186,y:593},{x:1425,y:675}]){
+  assert.equal(pacing.briarToadGround(point.x,point.y),true);
+  assert.equal(samples(1,point).filter(foe=>foe==='slime').length,180);
+  assert.equal(samples(2,point).filter(foe=>foe==='slime').length,160);
+  assert.equal(new Set(samples(2,point)).size,5,'other ordinary species remain available');
+ }
+ for(const point of [{x:787,y:544},{x:303,y:578},{x:1249,y:661},{x:1200,y:408}]){
+  assert.equal(pacing.briarToadGround(point.x,point.y),false);
+  assert.equal(samples(1,point).filter(foe=>foe==='slime').length,72);
+  assert.equal(samples(2,point).filter(foe=>foe==='slime').length,60);
+ }
+ assert.match(village,/if\(pacing\.starterRat\(save\)\)return 'rat'[\s\S]+pacing\.ordinaryFoe\(save,hero\)[\s\S]+if\(target\)foe=target[\s\S]+if\(woods\)foe=/);
+ assert.match(village,/if\(x>1060&&x<1400&&y>610&&y<754\)return false;[\s\S]+if\(riverSwim\.entryAt\(\{x,y\},82\)\)return false;/);
+});

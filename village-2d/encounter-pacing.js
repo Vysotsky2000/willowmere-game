@@ -45,6 +45,20 @@
   function jobTarget(s){
     return Number.isInteger(s?.activeJob)&&s.activeJob===s.questStage?jobTargets[s.activeJob]:undefined;
   }
+  // The river approaches favour toads, not extra battles. The map still
+  // decides where an encounter is allowed (the bridge deck and swim entries
+  // are safe). Weights keep the other ordinary foes in their usual ratios.
+  function briarToadGround(x,y){
+    return (x>=966&&x<=1080&&y>=542&&y<=746)||
+      (x>=1120&&x<=1340&&y>=466&&y<=610)||
+      (x>=1400&&x<=1540&&y>=610&&y<=726);
+  }
+  function ordinaryFoe(s,point,random=Math.random){
+    const pool=['slime','rat','beetle','crow','crow'];
+    if((Number(s?.level)||1)>=2)pool.push('hound');
+    if(point&&briarToadGround(point.x,point.y))pool.push('slime','slime','slime');
+    return pool[Math.floor(random()*pool.length)];
+  }
   function canTrackRatPacks(s){
     return !s?.testKit&&!!(s?.story?.firstBattleLootClaimed||s?.story?.healerRescued||
       Number(s?.roamWins)>0||(s?.inventory?.healerCottageMap&&s.inventory.lockpickTools));
@@ -121,7 +135,7 @@
     }
     return peak;
   }
-  const api={isEarly,starterRat,battleWins,witnessVisits,witnessUnlocked,openingPractice,witnessPace,noteWitness,nextDistance,openingGrace,starterVictoryBonus,jobTarget,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
+  const api={isEarly,starterRat,battleWins,witnessVisits,witnessUnlocked,openingPractice,witnessPace,noteWitness,nextDistance,openingGrace,starterVictoryBonus,jobTarget,briarToadGround,ordinaryFoe,canTrackRatPacks,firstWesternPack,workshopRoadPack,lateRatGround,trackedPackSize,ratPackSize,takeRatPack,advanceDistance,patrolReach};
   if(typeof module==='object'&&module.exports)module.exports=api;
   root.WillowmereEncounterPacing=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
