@@ -61,6 +61,8 @@ html.encounter-route #world,html.village-level-route #world{display:none!importa
  }
 }
 .battle-math-hint{margin:0 0 8px;color:#e0c592;font:600 13px/1.4 system-ui,sans-serif;text-align:center}
+.battle .combat-question .question.undo-equation{font-size:clamp(23px,6.6vw,32px)!important;white-space:normal;line-height:1.2}
+.battle .combat-question .undo-picks button{font-size:clamp(20px,5.9vw,28px)!important}
 html.encounter-route .top-actions,html.village-level-route .top-actions{display:none!important}
 html.encounter-route .bottom-controls,html.village-level-route .bottom-controls{display:none!important}
 html.encounter-route:not(.encounter-ready) body:after{
@@ -821,7 +823,7 @@ body:has(#battle.is-rat-pack) #battle-music-button{left:auto!important;right:cal
 <script src="/assets/hero-appearance-v2.js?v=normalgear1-combat-lazy-walk2" data-defer-walking-art></script>
 <script src="/garden-roots/battle-art.js"></script>
 <script src="/combat/memory-thief-art.js"></script>
-<script src="/assets/hearty-meal.js?v=1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=venom-treatment1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=venom-treatment1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
+<script src="/assets/hearty-meal.js?v=1"></script><script src="/assets/clarity-potion.js?v=1"></script><script src="/assets/alchemy.js?v=venom-treatment1"></script><script src="/combat/legacy-encounters.js?v=gentle-defense1"></script><script src="/combat/undo-equations.js?v=1"></script><script src="/combat/regular-shields.js?v=garden1"></script><script src="/combat/rat-review.js?v=1"></script><script src="/combat/rat-pack.js?v=venom-treatment1"></script><script src="/combat/rat-pack-view.js?v=rat-packs-antidote1"></script><script src="/badges/progress.js?v=daily-hunt1"></script>
 <link rel="stylesheet" href="/badges/six-win.css?v=daily-hunt1"><script src="/badges/six-win.js?v=rat-packs-antidote1"></script><script src="/badges/todays-hunt.js?v=daily-hunt1"></script>
 
 
@@ -1486,7 +1488,9 @@ const pack=M.battle.pack;
 if(pack)ratPack.beginRound(pack,performance.now(),document.hidden);
 // A rush can be intercepted as soon as the player aims at its attacker.
 // Choose once per round so aiming or changing pace never rerolls the math.
-var exercise=pack?.chargeId&&!pack.practice?window.WillowmereLegacyEncounters.defenseQuestion():M.creatureQuestion(M.battle.id);
+const undo=window.WillowmereUndoMath;
+var exercise=pack?.chargeId&&!pack.practice?window.WillowmereLegacyEncounters.defenseQuestion():
+  undo?.offer(M.battle,M.s)?undo.question(n=>M.dice(n)):M.creatureQuestion(M.battle.id);
 var answer=exercise.answer;
 M.battle.carryQuestion=exercise.carrying===true;
 M.battle.answer=answer;M.battle.badgeFact=exercise.fact||null;M.battle.ratReviewQuestion=exercise.ratReview===true;M.battle.busy=false;M.animateBattle("idle");
@@ -1496,7 +1500,9 @@ M.$("combat-question").innerHTML='<div class="question-label">'+M.esc(M.equipped
 (exercise.hint?'<p class="battle-math-hint">'+M.esc(exercise.hint)+'</p>':'');
 
 if(M.battle.id==='seedglass-spider')window.WillowmereGardenBattleArt?.pods(M.$("battle"),...exercise.fact);
-if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
+if(exercise.kind==="Undo equation"){
+  undo.mount(M,panel,exercise);
+}else if(M.battle.id==="crow" && M.battle.clarity && window.WillowmereCrowNest){
  window.WillowmereCrowNest(M, panel, exercise);
 }else if(window.WillowmereLegacyEncounters?.applies(M.battle.id,M.battle.source,M.s.testKit)==='mice'){
  window.WillowmereLegacyEncounters.mountRats(M,panel,exercise);
