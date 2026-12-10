@@ -1089,7 +1089,9 @@
     }
     document.addEventListener('willowmere-new-day',e=>{
       if(!sheetContent.contains(e.detail.row))return;
-      e.detail.row.outerHTML=dailyPanel(readProgress());e.detail.handled=true;
+      const row=e.detail.row,save=readProgress();
+      row.outerHTML=row.hasAttribute('data-map-hunt')?mapHuntShortcut(save):dailyPanel(save);
+      e.detail.handled=true;
     });
     heroButton.onclick=()=>{stopHorrorPreview(false);showCharacter();};
     savesButton.onclick=()=>{stopHorrorPreview(false);saveVillagePosition();openCharacters();};
@@ -1123,7 +1125,11 @@
         return;
       }
       if(action==='west-stable'){followStableLane();return;}
-      if(action==='show-daily-hunt'){showCharacter();return;}
+      if(action==='show-daily-hunt'){
+        showCharacter();
+        sheetContent.querySelector('.hunt-stamp')?.closest('.six-win').scrollIntoView({block:'nearest'});
+        return;
+      }
       if(action==='daily-hunt'){followDailyHunt();return;}
       if(action==='find-battles'){followHuntingLane();return;}
       if(action==='battle-now'){startPracticeBattle();return;}
@@ -2508,14 +2514,17 @@
     function ratTrackGoal(){
       return Math.hypot(hero.x-westernHunt.x,hero.y-westernHunt.y)<85?westernPatrolEnds[1]:westernHunt;
     }
-    function huntRoute(save,state){
-      if(!ready||!window.WillowmereSixWin.gameMode(location.search)||encounter.pending||
+    function huntPath(save){
+      if(!ready||save.testKit||!window.WillowmereSixWin.gameMode(location.search)||encounter.pending||
         roadFollower.isActive()||pilgrim.actor()||witnessTransition||bridgeHorror.isActive())return null;
-      const hunt=window.WillowmereHunt.offer(save,state);
-      if(!hunt)return null;
       const goal=ratTrackGoal();
       const path=planMapWalk(goal);
-      return path&&canEncounterAt(goal.x,goal.y,save)?{hunt,goal,path}:null;
+      return path&&canEncounterAt(goal.x,goal.y,save)?{goal,path}:null;
+    }
+    function huntRoute(save,state){
+      const hunt=window.WillowmereHunt.offer(save,state);
+      const trip=hunt&&huntPath(save);
+      return trip?{...trip,hunt}:null;
     }
     function dailyPanel(save){
       const state=window.WillowmereSixWin.status(save),trip=huntRoute(save,state);
@@ -2728,6 +2737,14 @@
       const name={torchlit:'Torchlight',moonlit:'Moonlight',daylight:'Daylight'}[mode];
       return {current:'Woods lighting: '+name,action:mode==='daylight'?'Switch to moonlight':'Switch to daylight'};
     }
+    function mapHuntShortcut(save){
+      if(!window.WillowmereHunt)return '';
+      const today=window.WillowmereSixWin.status(save);
+      const stamped=today.hunt?.stamped;
+      if(!(stamped?huntPath(save):huntRoute(save,today)))return '';
+      return '<div class="skill-actions" data-map-hunt data-six-win-day="'+today.day+'">'+
+        '<button data-sheet-action="show-daily-hunt">'+(stamped?'Hunt stamped':'Today’s Hunt')+'</button></div>';
+    }
     function showVillageMap(focusId,keepScroll=false,fromPin=false){
       const light=woodlandLightLabels(forestLight);
       const state=readProgress(),guide=villageGuide(state),hunt=!developerMode&&guide.next==='healer'&&pacing.isEarly(state);
@@ -2804,8 +2821,7 @@
         (deliverNell?'<div class="skill-actions"><button type="button" data-sheet-action="garden-follow-nell">Take flower to Nell · Optional</button></div>':'')+
         (routeAction?'<div class="skill-actions">'+routeAction+'</div>':'')+
         (hunt?'<div class="skill-actions">'+battleButton+'</div>':'')+
-        (window.WillowmereHunt&&huntRoute(state,window.WillowmereSixWin.status(state))?
-          '<div class="skill-actions"><button data-sheet-action="show-daily-hunt">Today’s Hunt</button></div>':'')+
+        mapHuntShortcut(state)+
         (revisitShutters?'<div class="skill-actions"><button data-sheet-action="village-map-optional-mill">Visit the Old Mill shutters · Optional</button></div>':'')+
         (active?'<div class="skill-actions">'+stableButton+'</div>':'')+
         '<details class="woodland-options"><summary>Woodland travel</summary>'+
