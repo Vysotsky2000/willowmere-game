@@ -810,6 +810,7 @@
         '<h3 id="hero-next-title">What to do next</h3>'+
         storyGuidance(s,guide,nextHouse)+
         '<button type="button" data-sheet-action="show-village-map">⌖ Open Village Map</button></section>'+
+        '<div class="skill-actions">'+(!developerMode&&!s.testKit&&Number(s.roamWins)>=3?'<button class="primary" type="button" data-sheet-action="rune-battle">Rune Battle · Algebra</button>':'')+'<button type="button" data-sheet-action="rune-locks">Rune Locks · Practice</button></div>'+
         memoryRecap(guide)+dailyPanel(s);
       html+='<div class="hero-collections"><button type="button" data-sheet-action="show-badge-book">Badge Book'+(window.WillowmereBadgeProgress?.describe(s).nextReveal?' · New':'')+'</button>';
       html+='<button type="button" data-sheet-action="show-letters">Willowmere Letters</button></div>';
@@ -1133,6 +1134,12 @@
       if(action==='daily-hunt'){followDailyHunt();return;}
       if(action==='find-battles'){followHuntingLane();return;}
       if(action==='battle-now'){startPracticeBattle();return;}
+      if(action==='rune-battle'){startPracticeBattle(true);return;}
+      if(action==='rune-locks'){
+        if(encounter.pending||changingCharacter||!profiles.selectedExplicitly())return;
+        if(!searchAvailable()){toast('Finish this encounter first.');return;}
+        saveVillagePosition();location.assign('/combat/undo-practice.html?v=2');return;
+      }
       if(action==='track-rat-packs'){followRatTracks();return;}
       if(action==='track-hushwood-rats'){followRatTracks(true);return;}
       if(action.startsWith('country-road-')){
@@ -2572,14 +2579,15 @@
       const south=hero.y>=westernHunt.y+70&&hero.y>priorY;
       return (west||south)&&onWesternLane();
     }
-    function startPracticeBattle(){
+    function startPracticeBattle(rune=false){
       const state=readProgress();
       if(developerMode||state.testKit||encounter.pending)return;
+      if(rune&&Number(state.roamWins)<3)return;
       closeSheet();
       if(!searchAvailable()){toast('Finish this encounter first.');return;}
       // The actual village fight entry awards normal rewards and first loot.
       // A deliberate practice fight never depends on an eligible stretch of road.
-      launchEncounter(undefined,1);
+      launchEncounter(rune?'slime':undefined,1);
     }
     function followHuntingLane(){
       const state=readProgress();
@@ -2804,6 +2812,7 @@
           '<button type="button" data-sheet-action="village-map-follow-eastVillage">Visit East Village</button>':'')+'</section>'+
         clapperGuide+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
           (fishingSpot?fishingButton:'')+stableButton+'</div>':'')+
+        '<div class="skill-actions">'+(canBattleNow&&Number(state.roamWins)>=3?'<button class="primary" type="button" data-sheet-action="rune-battle">Rune Battle · Algebra</button>':'')+'<button type="button" data-sheet-action="rune-locks">Rune Locks · Practice</button></div>'+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
         (tracks?'<div class="skill-actions"><button type="button" data-sheet-action="track-rat-packs">Track rat packs · Western lane</button>'+
           (pacing.lateRatGround(state,'southern-hushwood')?'<button type="button" data-sheet-action="track-hushwood-rats">Track a large pack · Hushwood</button>':'')+'</div><p id="rat-tracks-status" class="campaign-walk-hint" role="status"></p>':'')+
