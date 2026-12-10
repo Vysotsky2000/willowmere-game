@@ -1137,6 +1137,7 @@
       if(action==='rune-battle'){startPracticeBattle(true);return;}
       if(action==='rune-locks'){
         if(encounter.pending||changingCharacter||!profiles.selectedExplicitly())return;
+        closeSheet(); // The village interaction guard requires the menu to be closed.
         if(!searchAvailable()){toast('Finish this encounter first.');return;}
         saveVillagePosition();location.assign('/combat/undo-practice.html?v=2');return;
       }
