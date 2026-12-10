@@ -172,4 +172,12 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 if(pendingCard)showRoadCard();
+// A blocked gate navigation never gets here. Complete only the road the village handed over.
+if(params.get('roadFor')===owner&&Object.hasOwn(gates,params.get('gate'))){
+  const key='willowmere-paused-campaign-road';
+  try{
+    const paused=JSON.parse(sessionStorage.getItem(key));
+    if(paused?.save===owner&&paused.id==='country-road-'+side)sessionStorage.removeItem(key);
+  }catch{}
+}
 requestAnimationFrame(frame);

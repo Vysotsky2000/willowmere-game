@@ -3920,7 +3920,9 @@
       if(nearby.id==='outdoorLamp'){westLamps.relight(hero);return;}
       if(nearby.country){
         saveVillagePosition();
-        location.assign('/country/?gate='+nearby.country);return;
+        const id=countryRoadPrefix+nearby.country;
+        const finishing=pausedCampaignRoad===id||destination?.campaignId===id;
+        location.assign('/country/?gate='+nearby.country+(finishing?'&roadFor='+encodeURIComponent(saveKey):''));return;
       }
       if(nearby.id==='westStable'){
         if(!searchAvailable())return;

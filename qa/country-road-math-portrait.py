@@ -17,17 +17,23 @@ def play(browser,base,w,h):
         page=context.new_page();errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
         go='Old Orchard' if w==393 else 'Hay Meadow'
         x,y=(729,169) if w==393 else (519,932)
+        side='north' if w==393 else 'south'
         job='orchard' if w==393 else 'meadow'
         seed={'started':True,'hp':20,'maxHp':20,'level':4,'xp':7,'gold':14,'weapon':2,'horrorQuiet':True,
               'inventory':{'riverPerch':True},'story':{'healerRescued':True,'firstNightWarningSeen':True},
               'villagePosition':{'x':x,'y':y,'face':'up'}}
         page.add_init_script(f"""if(!sessionStorage.countryRoadQA){{
             sessionStorage.countryRoadQA=1;localStorage.setItem('willowmere-selected-character-v1','1');
+            sessionStorage.setItem('willowmere-paused-campaign-road',JSON.stringify({{
+                save:'{KEY}',id:'country-road-{side}',at:Date.now()
+            }}));
             localStorage.setItem('{KEY}',{json.dumps(json.dumps(seed))});}}""")
         page.goto(base+'/village-2d/',wait_until='domcontentloaded',timeout=45000)
+        expect(page.get_by_role('button',name='Resume to '+go,exact=True)).to_be_visible(timeout=25000)
         page.get_by_role('button',name='Walk to '+go,exact=True).tap(timeout=25000)
         expect(page).to_have_url(re.compile('/country/'))
         expect(page.locator('#area')).to_have_text(go)
+        assert page.evaluate("sessionStorage.getItem('willowmere-paused-campaign-road')") is None
         read=lambda:page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
         before=read()
         stick=page.locator('#stick').bounding_box()
