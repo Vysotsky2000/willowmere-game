@@ -106,7 +106,8 @@
     ground.append(water, wash, coals, steam);
     props.append(ground);
 
-    let crossings = 0;
+    let crossings = 0, chasing = false;
+    delete stage.dataset.pursuing;
     function flood(q = ctx.defenseQuestion()) {
       stage.dataset.trapBeat = 'flood';
       paintWater(water, false);
@@ -172,37 +173,56 @@
       stage.dataset.trapBeat = 'flee';
       ctx.scene({
         foe:'stalker',windup:'retreat',move:'ready',
-        message:'The Stalker slips into the drain.'
+        message:'The Stalker runs up the lane and slips into the drain.'
       });
       // Save before the visual beat so refreshing during it cannot lose the win.
-      ctx.win('escaped',ctx.quiet ? 320 : 680);
+      ctx.win('escaped',ctx.quiet ? 320 : 1020);
     }
 
     function intercept(q = ctx.defenseQuestion()) {
+      const firstStep = !chasing;
+      chasing = true;
+      stage.dataset.pursuing = 'true';
       stage.dataset.stalkerEscapes = 'false';
       stage.dataset.trapBeat = 'intercept';
       paintWater(water,false);
       ctx.scene({
-        foe:'stalker', windup:'flood', move:'ready',
+        foe:'stalker', windup:'flood', move:firstStep ? 'chase' : 'ready',
         message:'Cut it off! '+q.a+' stones. '+q.b+' under water. How many are dry?',
         labels:{stalker:'Running for the drain'}
       });
       ctx.defense(q,'Reach the drain first',()=>{
-        stage.dataset.trapBeat = 'caught';
+        stage.dataset.trapBeat = 'closing';
         paintWater(water,true);
         ctx.scene({
-          foe:'stalker',windup:'steam',move:'strike',
-          message:'You reach the drain first and strike!',
-          labels:{stalker:'Cornered'}
+          foe:'stalker',windup:'steam',move:'chase',
+          message:'You sprint over the dry stones!',
+          labels:{stalker:'Cut off at the drain'}
         });
-        // After the first collision, at most 2 HP remain.
-        ctx.wound('stalker',2);
-        // From here on a save retry (or escape key) must preserve both defeats.
+        // The answer has already secured both defeats. Escape during this
+        // short visual must settle the same result, not undo the catch.
         const finishChase = () => ctx.win('caught');
         ctx.allowRetreat(finishChase);
-        const next = ctx.button('Cross the open lane',finishChase);
-        actions.append(next);
-        next.focus({preventScroll:true});
+        const strike = () => {
+          if (!stage.open || stage.dataset.trapBeat !== 'closing' || actions.childElementCount) return;
+          stage.dataset.trapBeat = 'caught';
+          ctx.scene({
+            foe:'stalker',windup:'steam',move:ctx.bow ? 'shoot' : 'strike',
+            message:ctx.bow ? 'You catch up and land a close shot!' : 'You catch up and strike at the drain!',
+            labels:{stalker:'Cornered'}
+          });
+          ctx.wound('stalker',2);
+          const onward = () => {
+            if (!stage.open || stage.dataset.trapBeat !== 'caught' || actions.childElementCount) return;
+            const next = ctx.button('Cross the open lane',finishChase);
+            actions.append(next);
+            next.focus({preventScroll:true});
+          };
+          if (ctx.quiet) onward();
+          else root.setTimeout(onward, 390);
+        };
+        if (ctx.quiet) strike();
+        else root.setTimeout(strike, 540);
       },result=>{
         stage.dataset.trapBeat = 'chase-miss';
         const footing = ctx.miss(result==='expired'?'The Stalker slips ahead.':'That stone sinks under your boot.',

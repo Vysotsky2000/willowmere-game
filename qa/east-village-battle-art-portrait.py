@@ -349,6 +349,12 @@ def chase_scenario(browser, base, width, height, decision, motion='reduce'):
         battle(page,'street',[],stop_at_chase=True)
         screenshot(page,'lane-chase-choice')
         assert state(page)['silver']==11
+        def gap():
+            return stage.evaluate("""s=>{
+              const x=sel=>{const b=s.querySelector(sel).getBoundingClientRect();return b.x+b.width/2;};
+              return x('[data-foe=stalker] .east-foe-paint')-x('.east-fighter');
+            }""")
+        original_gap=gap()
         if decision=='leave':
             # Capture the state at dispatch, before Playwright waits for actionability again.
             stage.evaluate("""stage=>stage.addEventListener('click', e=>{
@@ -369,6 +375,13 @@ def chase_scenario(browser, base, width, height, decision, motion='reduce'):
             else:
                 assert proof['name']=='lane-stalker-depart' and proof['visibility']=='visible',proof
                 screenshot(page,'lane-stalker-flee')
+                # The creature moves away; the hero does not give chase.
+                expect(stage).to_have_attribute('data-trap-beat','flee')
+                page.wait_for_function("""base=>{
+                  const f=document.querySelector('[data-foe=stalker] .east-foe-paint').getBoundingClientRect();
+                  const h=document.querySelector('.east-fighter').getBoundingClientRect();
+                  return f.x+f.width/2-h.x-h.width/2>base+20;
+                }""",arg=original_gap)
             expect(stage).to_have_attribute('data-trap-beat','escaped')
         else:
             tap('Chase the Stalker')
@@ -391,8 +404,13 @@ def chase_scenario(browser, base, width, height, decision, motion='reduce'):
                     expect(panel.locator('.legacy-shield-frame p')).to_have_text(question)
             if decision=='catch':
                 panel.locator(f'[data-shield-value="{correct}"]').tap()
+                if motion!='reduce':
+                    expect(stage).to_have_attribute('data-trap-beat','closing')
+                    expect(stage).to_have_attribute('data-move','chase')
                 expect(stage).to_have_attribute('data-trap-beat','caught')
+                assert abs(gap())<original_gap*.65,(gap(),original_gap)
                 assert state(page)['silver']==11
+                screenshot(page,'lane-chase-at-striking-distance')
                 tap('Cross the open lane')
         win=2 if decision=='catch' else 1
         expect(stage.locator('.east-payout')).to_have_text(f'+{2*win} silver')
@@ -423,5 +441,6 @@ if __name__=='__main__':
                     scenario(browser,base,width,height,kind)
             for decision in ('leave','catch','miss'):
                 chase_scenario(browser,base,width,height,decision)
-            chase_scenario(browser,base,width,height,'leave',motion='no-preference')
+            for decision in ('leave','catch'):
+                chase_scenario(browser,base,width,height,decision,motion='no-preference')
         browser.close()

@@ -35,7 +35,7 @@
     const bow = gear.itemById(gear.wornId(save,'weapon'))?.attackMode === 'ranged';
     const quiet = root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const force = Math.min(3, 1 + gear.weaponDamage(save));
-    let footing = 3, won = false, beat = 0, pipOutcome=null, cards = [], onRetreat = null;
+    let footing = 3, won = false, beat = 0, pipOutcome=null, cards = [], onRetreat = null, strideFrame=0;
     const stage = document.createElement('dialog');
     stage.id = 'east-combat'; stage.className = 'east-combat'; stage.dataset.kind = kind;
     stage.setAttribute('aria-labelledby','east-foe-title');
@@ -66,12 +66,15 @@
     if (shieldArt && (!wooden || bow)) { shieldArt.onload = paintHero; shieldArt.src = shield.picture; }
     heroArt.onload = paintHero;
     heroArt.src = '/assets/hero-walk-cloth-v2.webp';
-    function paintHero() {
+    function paintHero(stride) {
       if (!stage.isConnected || !heroArt.naturalWidth&&!battleArt.naturalWidth) return;
       const ctx=heroCanvas.getContext('2d'),move=stage.dataset.move;
       ctx.clearRect(0,0,heroCanvas.width,heroCanvas.height);
       const defending = stage.dataset.windup==='lunge' || stage.dataset.windup==='flood';
       const ready = move==='block' || (defending && move==='ready');
+      if(Number.isInteger(stride)&&heroArt.naturalWidth&&root.WillowmereAppearance?.draw(ctx,{
+        x:115,y:246,row:1,frame:stride,face:'right',height:222,fallback:heroArt,grounded:true
+      })) return;
       if(!bow&&battleArt.naturalWidth){
         // Reuse Willowmere's battle-painted stances, planting all frames on one floor line.
         const pose=footing===0?3:move==='strike'||move==='advance'?1:ready||move==='dodge'||move==='miss'?2:0;
@@ -98,6 +101,7 @@
     }
     function finish() {
       beat++;
+      root.cancelAnimationFrame(strideFrame);
       host.battleDone = true;
       stage.close();
     }
@@ -158,7 +162,20 @@
         node.querySelector('small').textContent = labels[type] || '';
       }
       tell.textContent = message;
+      root.cancelAnimationFrame(strideFrame);
       paintHero();
+      if(move==='chase'&&!quiet){
+        const id=beat, start=root.performance.now();
+        let painted=-1;
+        const run=now=>{
+          if(!stage.open||beat!==id) return;
+          const time=now-start, pose=Math.floor(time/92)%4;
+          if(time>=520){paintHero();return;}
+          if(pose!==painted){painted=pose;paintHero(pose);}
+          strideFrame=root.requestAnimationFrame(run);
+        };
+        strideFrame=root.requestAnimationFrame(run);
+      }
     }
     function product() {
       if (!cards.length) {
@@ -216,7 +233,7 @@
           if (node.dataset.hit!==sequence) return;
           node.classList.remove('east-foe-hit','east-foe-falling');
           node.hidden = meter.value===0;
-        },quiet?120:455);
+        },quiet?120:stage.dataset.trapBeat==='caught'&&type==='stalker'?750:455);
       }
       return meter.value;
     }

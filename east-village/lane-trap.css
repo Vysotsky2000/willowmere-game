@@ -86,17 +86,54 @@
 /* Let the existing painted silhouette run up the alley before the tally. */
 #east-combat[data-trap-beat=flee] .east-foe[data-foe=stalker] :is(.east-foe-label,.east-impact) { visibility:hidden; }
 #east-combat[data-trap-beat=flee] .east-foe[data-foe=stalker] .east-foe-paint {
-  animation:lane-stalker-depart .58s cubic-bezier(.44,.14,.67,.95) both;
+  animation:lane-stalker-depart .92s cubic-bezier(.30,.16,.63,1) both;
 }
 #east-combat[data-trap-beat=escaped] .east-foe[data-foe=stalker],
 #east-combat[data-trap-beat=flee] .east-foe[data-foe=briar] { visibility:hidden; }
 @keyframes lane-stalker-depart {
-  0% { transform:translate(12%,-5%) rotate(9deg) scale(.8); opacity:.85; }
+  0% { transform:translate(12%,-5%) rotate(9deg) scale(.8); opacity:.95; }
   24% { transform:translate(26%,-1%) rotate(-7deg) scale(.73); opacity:.88; }
-  54% { transform:translate(42%,-14%) rotate(11deg) scale(.60); opacity:.80; }
-  78% { transform:translate(65%,-19%) rotate(-5deg) scale(.46); opacity:.52; }
-  100% { transform:translate(89%,-24%) rotate(7deg) scale(.30); opacity:0; }
+  54% { transform:translate(48%,-14%) rotate(11deg) scale(.60); opacity:.93; }
+  78% { transform:translate(79%,-19%) rotate(-5deg) scale(.46); opacity:.75; }
+  100% { transform:translate(122%,-28%) rotate(7deg) scale(.30); opacity:0; }
 }
 @media (prefers-reduced-motion:reduce) {
   #east-combat[data-trap-beat=flee] .east-foe[data-foe=stalker] { visibility:hidden; }
+}
+
+/* Move across the existing ground plane, without scrolling the battlefield. */
+#east-combat[data-pursuing=true] .east-fighter {
+  left:20%; bottom:26%; transform:scale(.88);
+  transition:left .50s cubic-bezier(.30,.05,.38,1),bottom .50s ease-out,transform .50s ease-out;
+}
+#east-combat:is([data-trap-beat=closing],[data-trap-beat=caught]) .east-fighter {
+  left:43%; bottom:39%; transform:scale(.81);
+}
+#east-combat[data-trap-beat=caught][data-move=strike] .east-fighter {
+  animation:lane-close-strike .44s ease both;
+}
+#east-combat[data-trap-beat=caught][data-move=shoot] .east-fighter { animation:none; }
+#east-combat[data-trap-beat=caught] .east-strike-flare {
+  left:57%; bottom:49%; width:32%; height:12%;
+}
+#east-combat:is([data-trap-beat=intercept],[data-trap-beat=chase-miss])
+  .east-foe[data-foe=stalker] .east-foe-paint {
+  transform:translate(18%,-6%) rotate(5deg) scale(.83); transition:transform .42s ease-out;
+}
+#east-combat:is([data-trap-beat=closing],[data-trap-beat=caught]) .east-foe[data-foe=stalker] .east-foe-paint {
+  transform:translate(3%,8%) rotate(3deg) scale(.91); transition:transform .42s ease-out;
+}
+#east-combat[data-trap-beat=caught] .east-foe[data-foe=stalker].east-foe-falling img {
+  animation:lane-close-fall .74s ease-out both;
+}
+@keyframes lane-close-fall {
+  0%,20% { opacity:1; }
+  42% { opacity:.93; translate:6px 6px; rotate:6deg; }
+  100% { opacity:0; translate:22px 22px; rotate:18deg; }
+}
+#east-combat[data-trap-beat=closing] .lane-wave,
+#east-combat[data-trap-beat=caught] .lane-wave { opacity:.23; }
+@keyframes lane-close-strike {
+  0%,100% { transform:scale(.81); }
+  46% { transform:translateX(10%) scale(.81) rotate(4deg); }
 }
