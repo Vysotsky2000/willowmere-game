@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": [
+    {"path":"combat/briar-toad-lane-v1.svg","role":"scene","usage":"Complete ordinary Briar Toad village combat backdrop, beneath all sprites and UI.","reason":"Painted village lane with well, lamps, ditch reeds and walkable cobbles; the ground is intentionally background only."},
+    {"path":"combat/briar-toad-v1.svg","role":"cutout","kind":"character","usage":"Grounded Briar Toad silhouette drawn independently by the ordinary combat painter.","review":{"checkerboard":true,"noTerrain":true,"notes":"Transparent gaps between limbs, toes and spines. No reeds outside the body, background glow, terrain, or ground shadow."}},
     {"path":"village-2d/lamp-receivers.svg","role":"cutout","kind":"prop","usage":"Registered local glass and spill receiver texture for existing outdoor fixtures.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only alpha and lighting coefficients are stored. Glass and small receiving surfaces retain the original painting underneath."}},
     {"path":"east-village/lamp-receivers.svg","role":"cutout","kind":"prop","usage":"Registered local glass and spill receiver texture for existing outdoor fixtures.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only alpha and lighting coefficients are stored. Glass and small receiving surfaces retain the original painting underneath."}},
     {"path":"east-village/art/blackwater-outdoor-pieces-1.svg","role":"cutout","kind":"prop","usage":"Outdoor foreground depth.","review":{"checkerboard":true,"noTerrain":true,"notes":"Packed transparent silhouettes from the original bank painting. Each group has individual bounds and ground contact. Rail gaps, open wells and pavilion openings retain alpha."}},

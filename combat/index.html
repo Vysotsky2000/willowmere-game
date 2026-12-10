@@ -527,6 +527,7 @@ html.encounter-ready .combat-entry-help{display:none!important}
 .battle .combat-question .question-label{background:rgba(7,19,26,.51)!important;}
 /* Moonlit edition: all actors are independent raster animation layers. */
 .battle:not(.hidden),.battle[data-foe="beetle"]:not(.hidden){background-image:url("/assets/asset-142e3e8a69ca36dc.webp")!important;background-position:center!important}
+html:not(.forest-encounter):not(.indoor-encounter):not(.tavern-encounter):not(.garden-encounter):not(.library-encounter):not(.cottage-encounter) .battle[data-foe="slime"]:not(.hidden){background-image:url("/combat/briar-toad-lane-v1.svg")!important;background-size:cover!important;background-position:center!important;}
 html.indoor-encounter .battle:not(.hidden){background-image:url('/healer/healer-battle-room-v1.webp')!important;background-size:cover!important;background-position:center 58%!important}
 html.tavern-encounter .battle:not(.hidden){background-image:url('/tavern/tavern-battle-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
 html.library-encounter .battle:not(.hidden){background-image:linear-gradient(180deg,#09101db8,#0b1016b5),url('/house-books/library-interior-v1.webp')!important;background-size:cover!important;background-position:center 50%!important}
@@ -1221,7 +1222,7 @@ if(spot==="stable")M.stable();
 (function(M){
 "use strict";
 M.FOES={
-slime:{name:"Wandering slime",icon:"🟢",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"The slime bounces away into the grass."},
+slime:{name:"Briar Toad",icon:"",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"The Briar Toad scrambles back into the grass."},
 beetle:{name:"Moss beetle",icon:"🪲",hp:4,attack:1,armor:0,xp:9,gold:7,taunt:"The little beetle disappears under a stone."},
 rat:{name:"Forest rat",icon:"🐀",hp:4,attack:1,armor:0,xp:9,gold:8,taunt:"Squeak! You will have to be faster than that."},
 crow:{name:"Dusk Crow",icon:"🐦‍⬛",hp:3,attack:1,armor:0,xp:8,gold:3,taunt:"The crow shrieks toward the shuttered mill."},
@@ -2097,7 +2098,7 @@ M.maybeLevel();
 (function(M){
 "use strict";
 var JOBS=[
-{name:"Pests in the Orchard",target:"slime",count:1,gold:0,xp:10,story:"The orchard keeper needs a wandering slime driven off the road."},
+{name:"Pests in the Orchard",target:"slime",count:1,gold:0,xp:10,story:"The orchard keeper needs a Briar Toad driven off the road."},
 {name:"Rats on the Road",target:"rat",count:1,gold:0,xp:12,story:"A large rat is scattering the grain carts near the village gates."},
 {name:"Bridge Trouble",target:"beetle",count:1,gold:0,xp:16,story:"The bridge guard needs help driving off a moss beetle blocking the crossing."}
 ];
@@ -2227,7 +2228,7 @@ M.toast("A new village notice is available whenever you're ready.");
 var B=M.BattleArt={canvas:null,ctx:null,w:0,h:0,images:{},lastDraw:0};
 var heroRects=[[0,0,350,490],[390,0,445,490],[835,0,290,490],[1180,0,356,490]];
 var beetleRects=[[0,550,385,420],[390,550,430,420],[825,550,330,420],[1160,550,376,420]];
-var foes={slime:[0,190,420,370],rat:[385,250,465,310],goblin:[855,40,399,520],bandit:[0,610,420,590],knight:[385,590,475,610],guardian:[865,590,389,610]};
+var foes={rat:[385,250,465,310],goblin:[855,40,399,520],bandit:[0,610,420,590],knight:[385,590,475,610],guardian:[865,590,389,610]};
 function artUnavailable(){M.toast('Battle art unavailable. You can keep answering.',3000);}
 function image(name,path,onerror=artUnavailable){
  var im=new Image();B.images[name]=im;im.onerror=onerror;im.src=path;
@@ -2275,6 +2276,7 @@ B.loadEnemy=function(battle){
  if(roam==='listener')image('listener','/assets/creature-listener-v1.webp');
  if(roam==='crow')image('crow','/assets/creature-dusk-crow-v1.webp');
  if(roam==='hound')image('hound','/assets/creature-shadow-hound-v1.webp');
+ if(roam==='slime')image('slime','/combat/briar-toad-v1.svg');
  if(battle.source==='garden')image(roam,'/garden-roots/art/'+roam+'.svg');
  if(roam==='veilmoth')image('veilmoth','/assets/forest-veilmoth-v1.svg');
  if(roam==='briar-revenant')image('briar-revenant','/assets/forest-briar-revenant-v1.svg');
@@ -2449,6 +2451,11 @@ B.frame=function(t){requestAnimationFrame(B.frame);if(!B.ctx||!M.battle||documen
    b.id==='shadecat'?ew*.84:b.shelfShade?ew*1.08:ew,dead?.20:b.shelfShade?.88:1,false,dead?-.22:0);
  }else if(b.id==='rat-duke'){
   var duke=B.images['rat-duke'];if(duke?.naturalWidth)draw(duke,[0,0,duke.naturalWidth,duke.naturalHeight],0,0,ew*1.47,dead?.2:1,false,dead?-.18:0);
+ }else if(b.id==='slime'){
+  const toad=B.images.slime;
+  const quiet=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const hop=!quiet&&!dead&&anim==='enemy-attack' ? -ew*.30*Math.sin(Math.PI*Math.min(1,age/230)) : 0;
+  if(toad?.naturalWidth)draw(toad,[0,0,toad.naturalWidth,toad.naturalHeight],0,hop,ew*.94,dead?.35:1,false,dead?-.09:0);
  }else if(b.id==='rat'&&b.source==='roam'){
   window.WillowmereRatPackView.drawRoadRat(B,ew,dead);
  }else if(b.id==='cellar-rats'){

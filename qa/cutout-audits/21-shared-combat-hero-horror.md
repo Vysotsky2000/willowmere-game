@@ -101,3 +101,8 @@ Each weapon is painted at its angle of wear. The belt fittings sit in front of t
 - `combat/memory-thief-v1.svg` holds the painted body, forearm, five fingers and patches of window light on transparent WebP. The painted feet sit above a separate battle shadow. At 393×852 and 320×680 the night road shows through the open folds, including between the hands and the torso. Checkerboard frames show each digit opening as the wrist stretches. The absorbed compass and its reflected gold stay within the ribs and veil.
 - `combat/memory-sister-before.svg` is the intact riverbank memory. The girl, green cloak, copper fox clasp and compass occupy the same scene as the later, faded painting. Only the portrait in the story sequence displays the riverbank.
 - `combat/memory-compass-in-hand.svg` shows the glove, old brass compass and wet lane as one first-person story painting. The portrait crop holds the dial above the two lines of dialogue at both phone sizes.
+
+## Briar Toad on the village roads
+
+- `combat/briar-toad-v1.svg` wraps a genuine transparent raster. Checkerboard showed the complete grounded toes, open leg spaces, and antialiased thorns. It has no ground, ambient glow or surrounding plants. The canvas supplies contact shadow and the short forward hop; reduced movement mode removes the hop. Original foe ID and its old save credit stay intact.
+- `combat/briar-toad-lane-v1.svg` is a full painted scenery layer: a modest Willowmere lane with its wells, close cottages, reeds and torchlit ground replacing the grand imported-looking river scene for this foe. It never advances in front of a sprite or changes the live map. Any explicitly indoor or woodland encounter keeps its designated backdrop.
