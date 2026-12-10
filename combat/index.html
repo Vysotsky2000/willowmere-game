@@ -1263,8 +1263,10 @@ if(window.WillowmereSixWin?.gameMode(location.search)){
    if(source==='roam'){
      try{
        const ticket=JSON.parse(sessionStorage.getItem('willowmere-first-battle-origin')||'null');
-       if(ticket?.[0]===M.KEY&&ticket[1]===id&&ticket[2]===params.get('adventure'))
+       if(ticket?.[0]===M.KEY&&ticket[1]===id&&ticket[2]===params.get('adventure')){
          M.battle.sixWinId='road:'+ticket[2];
+         M.battle.ordinaryVillageRoad=ticket[3]===true&&!params.has('dailyHunt');
+       }
      }catch{}
    }else if(['healer','tavern','library','cottage','garden','healer-ambush'].includes(source)){
      const prior=history.state?.sixWinFight;
@@ -2051,7 +2053,11 @@ if(witness){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><figure class="duke-retreat"><img class="reward-art reward-portrait" src="/tavern/duke-gnaw-v1.webp" alt="" width="76" height="76"><figcaption><strong>Duke Gnaw</strong>“Back to my pantry, if you dare!”</figcaption></figure><p>When you’re ready: Search the tavern’s pantry sacks.</p><div class="warning">−'+loss+' gold · XP safe · Health restored</div></div>'+M.options([{text:'Wake at the healer’s house',action:'end-battle'}]),false);
 }else if(healerSafe){
  M.open('<div class="intro"><span class="badge">DEFEAT · RESCUED</span><h2>Alden finds you</h2><img class="reward-art reward-portrait" src="/healer/healer-portrait-v1.webp" alt="Alden the healer" width="126" height="112"><p>He carries you back to his cottage.</p><div class="warning">You lost '+loss+' gold. You keep your XP. Your health is full.</div></div>'+M.options([{text:"Wake at the healer’s house",action:"end-battle"}]),false);
-}else M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":b.source==='healer-ambush'?"You stumble back from the step. The rat disappears into the weeds.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options([{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}]),false);
+}else{
+ const choices=b.ordinaryVillageRoad?[{text:"Return to the village",action:"end-battle"}]:
+  [{text:"I'll come back stronger.",action:"end-battle"},{text:"Run away to the village.",action:"end-battle",muted:true}];
+ M.open('<div class="intro"><div class="mark">🛡️</div><span class="badge">DEFEAT · SAFE RETREAT</span><h2>Outmatched—for now.</h2><p><i>"'+M.esc(b.enemy.taunt)+'"</i></p><p>'+(underpowered?"Your sword cannot penetrate the enemy's armor. You'll need a stronger weapon.":b.source==='healer-ambush'?"You stumble back from the step. The rat disappears into the weeds.":"You retreat to the village bruised, but alive.")+'</p><div class="warning">You lost only '+loss+' gold. Your learning XP is safe.</div></div>'+M.options(choices),false);
+}
 if(b.sixWinId)M.$('dialog').querySelector('[data-action="end-battle"]')?.parentElement?.insertAdjacentHTML('beforebegin',window.WillowmereSixWin.panel(window.WillowmereSixWin.status(M.s),'',true));
 }
 };
