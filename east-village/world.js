@@ -353,7 +353,10 @@
         story.eastHouses?.woodwork?.[id]&&inside(poly,x*100/width,y*100/height));
   }
   function clear(a,b){
-    const steps=Math.max(1,Math.ceil(dist(a,b)/5));
+    // Short cuts across Blackwater’s thin obstacle edges can pass a coarser
+    // route check, then stall as the hero tries to take the next step.
+    const spacing=layout.streetSteering?2:5;
+    const steps=Math.max(1,Math.ceil(dist(a,b)/spacing));
     for(let i=1;i<=steps;i++)if(!walkable(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps))return false;
     return true;
   }
