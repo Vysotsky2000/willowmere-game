@@ -51,7 +51,7 @@
     bed: topic('Why keep a bed ready?', 'Someone once carried me home. Now I keep a bed warm for the next person.', 'bed', 'moth'),
     moth: topic('Who keeps watch?', 'Moth sits on my patients’ feet. He purrs when it’s time for me to sleep.', 'moth'),
     doors: topic('Why bar the doors?', 'We thought the boards would keep us safe. Then I heard a scratch under my bed.', 'door', 'cracks'),
-    iron: topic('What are the fae afraid of?', 'The fae fear cold iron. Ask Torren at the Worn Shield for a cold iron sword.', 'torren'),
+    iron: topic('What are the fae afraid of?', 'The fae fear cold iron. Help Torren at the Worn Shield. Earn his trust at the forge and ask about his cold iron sword.', 'torren'),
     cracks: topic('What made that sound?', 'A Moon Shade. It slid under my door like a letter.', 'shade'),
     neighbours: topic('Who kept a light on?', 'Mara did. I could see her tavern window from my sickbed.', 'mara', 'candle'),
     candle: topic('Just one candle?', 'One was enough. When I saw it, I knew someone else was awake.', 'tavern'),

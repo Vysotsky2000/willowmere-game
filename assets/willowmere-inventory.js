@@ -129,9 +129,18 @@
   // Possession alone never enables a block. Read both historical equipment
   // fields through the same ownership-checked rule used by Pack and Torren.
   function canFightNightWitness(s){return wornId(s,'weapon')===COLD_IRON_ID;}
+  const torrenForgeJobIds=Object.freeze(['hinge','shoe','hook']);
+  function torrenForgeRapport(s){
+    // Both old paid orders and their newer finish animations record real work.
+    // Count each recognizable job once, never a repeat or the stock repair.
+    return torrenForgeJobIds.filter(id=>s?.torrenForgeOrders?.[id]===true||s?.torrenForgeFinishes?.[id]===true).length;
+  }
+  function coldIronOfferReady(s){
+    return !!s?.story?.outfitterQuestComplete&&!s.testKit&&torrenForgeRapport(s)===torrenForgeJobIds.length&&!owns(s,COLD_IRON_ID);
+  }
   function buyColdIron(s){
     const blade=itemById(COLD_IRON_ID),gold=Number(s?.gold);
-    if(!s?.story?.torrenColdIronAgreed||owns(s,COLD_IRON_ID)||!Number.isFinite(gold)||gold<blade.cost)return false;
+    if(!coldIronOfferReady(s)||!Number.isFinite(gold)||gold<blade.cost)return false;
     s.gold=gold-blade.cost;
     s.shopOwned={...s.shopOwned,[COLD_IRON_ID]:true};
     return equip(s,COLD_IRON_ID);
@@ -221,5 +230,5 @@
       (wornId(s,'helm')==='leather-cap'?.03:0);
     return Math.min(.14,bonus);
   }
-  return {STOCK,HEIRLOOMS,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,canFightNightWitness,buyColdIron,COLD_IRON_ID,hasEquippedShield,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
+  return {STOCK,HEIRLOOMS,FOUND_GEAR,WEAPONS,ARMOUR,SLOTS,KEEPSAKES,itemById,owns,wornId,weaponDamage,canFightNightWitness,buyColdIron,torrenForgeRapport,coldIronOfferReady,COLD_IRON_ID,hasEquippedShield,ownedGear,keepsakes,ingredientCount,changeIngredient,perchCount,changePerch,equip,unequip,weaponMax,armourMax,skillBonus,evasionBonus};
 });

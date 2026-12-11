@@ -39,7 +39,7 @@ def play(browser,base,w,h):
         touch.tap()
         button('What are the fae afraid of?').tap()
         expect(page.locator('#alden-line')).to_contain_text('The fae fear cold iron.')
-        expect(page.locator('#alden-line')).to_contain_text('Ask Torren at the Worn Shield for a cold iron sword.')
+        expect(page.locator('#alden-line')).to_contain_text('Help Torren at the Worn Shield.')
         saved=page.evaluate('k=>JSON.parse(localStorage.getItem(k))',KEY)
         assert saved['weapon']==2 and saved['story']['healerRescued']
         shots=os.getenv('WM_WITNESS_SHOTS')
@@ -52,38 +52,44 @@ def play(browser,base,w,h):
         expect(button('Draw your sword')).not_to_be_in_viewport()
         expect(page).to_have_url(re.compile('/healer/'))
         page.goto(base+'/shop/',wait_until='domcontentloaded')
-        def ask():
+        def ask(label):
             page.locator('#trade').tap()
-            button('Ask about cold iron').tap()
-        ask()
-        expect(page.locator('#speech')).to_contain_text('Grandfather gave it to me.')
-        expect(button('Buy and equip · 340 silver')).to_have_count(0)
-        def negotiate(name,roll):
-            page.evaluate("""r=>{window.qaOriginalRandom??=Math.random;
-                Math.random=()=>new Error().stack.includes('completeMatching')?r:qaOriginalRandom();}""",roll)
-            button(name).tap()
-            panel=page.locator('.wm-check-panel')
-            expect(panel).to_be_visible(timeout=22000)
-            for prompt in panel.locator('.wm-match-prompt').all():
-                a,b=map(int,re.findall(r'\d+',prompt.inner_text()))
-                prompt.tap()
-                panel.get_by_role('button',name=f'Answer {a*b}',exact=True).tap()
-            expect(panel).to_have_count(0,timeout=17000)
-        negotiate('Tell him about the Witness · Diplomacy',0)
-        expect(button('Try Diplomacy again')).to_be_visible()
-        assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).gold',KEY)==390
-        negotiate('Try Diplomacy again',.95)
-        expect(button('Buy and equip · 340 silver')).to_be_visible()
-        if shots:page.screenshot(path=Path(shots)/f'cold-iron-offer-{w}.png')
+            button(label).tap()
+        ask('Ask about cold iron')
+        expect(page.locator('#speech')).to_contain_text('Help me make a hinge, a horseshoe and a lantern hook')
+        expect(button('Buy and equip · 340 gold')).to_have_count(0)
+        page.evaluate("""k=>{const s=JSON.parse(localStorage.getItem(k));
+            s.story.torrenColdIronAgreed=true;s.torrenForgeOrders={hinge:true,shoe:true};localStorage.setItem(k,JSON.stringify(s));}""",KEY)
         page.reload(wait_until='domcontentloaded')
-        ask()
-        expect(button('Buy and equip · 340 silver')).to_be_visible()
-        button('Buy and equip · 340 silver').tap()
+        ask('Ask about cold iron')
+        expect(page.locator('#speaker-label')).to_contain_text('2 / 3')
+        expect(button('Buy and equip · 340 gold')).to_have_count(0)
+        page.evaluate("""k=>{const s=JSON.parse(localStorage.getItem(k));
+            delete s.story.torrenColdIronAgreed;s.torrenForgeOrders.hook=true;localStorage.setItem(k,JSON.stringify(s));}""",KEY)
+        page.reload(wait_until='domcontentloaded')
+        ask('Hear Torren’s offer')
+        expect(page.locator('#speech')).to_contain_text('I trust you with Grandfather’s blade.')
+        if shots:page.screenshot(path=Path(shots)/f'cold-iron-offer-{w}.png')
+        page.evaluate("""k=>{
+          const original=Storage.prototype.setItem;let fail=true;
+          Storage.prototype.setItem=function(key,value){
+            if(fail&&key===k&&JSON.parse(value)?.shopOwned?.['cold-iron-sword']){
+              fail=false;throw new Error('test: purchase write refused');
+            }
+            return original.apply(this,arguments);
+          };
+        }""",KEY)
+        button('Buy and equip · 340 gold').tap()
+        expect(button('Retry purchase')).to_be_visible()
+        assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).gold',KEY)==390
+        button('Retry purchase').tap()
+        expect(button('Keep exploring')).to_be_visible()
         assert page.evaluate("""k=>{const s=JSON.parse(localStorage.getItem(k));
             return s.gold===50&&s.shopOwned['cold-iron-sword']===true&&s.shopEquip.weapon==='cold-iron-sword';}""",KEY)
         page.reload(wait_until='domcontentloaded')
         page.locator('#trade').tap()
         expect(button('Ask about cold iron')).to_have_count(0)
+        expect(button('Hear Torren’s offer')).to_have_count(0)
         expect(page.get_by_text('Cold iron sword',exact=True)).to_be_visible()
         assert page.evaluate('k=>JSON.parse(localStorage.getItem(k)).gold',KEY)==50
         page.goto(base+'/village-2d/',wait_until='domcontentloaded')
@@ -103,7 +109,7 @@ def play(browser,base,w,h):
             document.querySelector('#battle-canvas')?.width>100""")
         if shots:page.screenshot(path=Path(shots)/f'cold-iron-fight-{w}.png')
         assert not failures,failures
-        print(f'PASS {w}×{h}: Alden’s clue with ordinary iron, ordinary iron blocked, Diplomacy fail/retry, offer and sale survive reload, cold iron opens battle and loads the softened portrait',flush=True)
+        print(f'PASS {w}×{h}: Alden’s clue with ordinary iron, ordinary iron blocked, legacy forge credit, locked at two jobs, refused write and single sale survive reload, cold iron opens battle and loads the softened portrait',flush=True)
 
 if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=str(ROOT))) as host,sync_playwright() as pw:

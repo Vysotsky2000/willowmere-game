@@ -133,6 +133,7 @@
         resultArt.setAttribute('aria-hidden','true');
         body.append(resultArt,node('p','fw-result',job.done),rewards(result),
           btn('Make another '+job.name.toLowerCase(),()=>start(job)),btn('Other jobs',menu,'fw-other'));
+        if(result.heirloomOffer)body.append(btn('Hear Torren’s offer',()=>d.close(),'fw-primary'));
       }
       function tryDone(){
         if(!solved(job.id,variant,token.proof)||token.finishStage)return;

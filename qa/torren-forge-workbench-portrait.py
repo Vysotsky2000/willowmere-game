@@ -59,6 +59,7 @@ def scenario(browser,base,w,h):
   assert read()['silver']==2 and read()['xp']==102
   expect(dlg.get_by_role('status')).to_have_attribute('aria-label','+2 silver · +6 XP')
   expect(dlg.locator('.fw-xp')).to_have_text('+6 XP')
+  expect(b('Hear Torren’s offer')).to_have_count(0)
   b('Other jobs').tap()
   b(re.compile('Horseshoe')).tap()
   grip=dlg.locator('.fw-bellows-grip')
@@ -97,6 +98,7 @@ def scenario(browser,base,w,h):
   swipe([(dx,dy),(dx,dy+35),(dx,dy+76)])
   expect(dlg.get_by_role('heading')).to_have_text('Horseshoe ready')
   assert read()['silver']==3 and read()['xp']==108
+  expect(b('Hear Torren’s offer')).to_have_count(0)
   b('Other jobs').tap()
   b(re.compile('Lantern hook')).tap()
   b('Add 4-mark ingot').tap();b('Add 6-mark ingot').tap()
@@ -112,6 +114,10 @@ def scenario(browser,base,w,h):
   expect(dlg.get_by_role('heading')).to_have_text('Lantern hook ready')
   reward=read();assert reward['silver']==5 and len(reward['torrenForgeFinishes'])==3
   assert reward['story']==before['story'] and reward['xp']==before['xp']+18
+  b('Hear Torren’s offer').tap();expect(dlg).to_have_count(0)
+  expect(p.locator('#speech')).to_contain_text('You’ve stood beside me for three jobs.')
+  expect(p.get_by_role('button',name='Come back with 340 gold',exact=True)).to_be_visible()
+  shot('earned-heirloom-offer')
   p.reload(wait_until='domcontentloaded');enter()
   expect(b(re.compile('Gate hinge'))).to_contain_text('Made')
   b(re.compile('Gate hinge')).tap()
