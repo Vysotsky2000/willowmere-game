@@ -122,7 +122,6 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         receipt.get_by_text('Roll details', exact=True).tap()
         expect(receipt.locator('details[open]')).to_be_visible()
         assert receipt.bounding_box()['y'] >= clue['y'] + clue['height'] + 4
-        receipt.get_by_text('Roll details', exact=True).tap()
         if shots := os.getenv('WM_TAVERN_OBJECTIVE_SHOTS'):
             page.screenshot(path=f'{shots}-{width}.png')
 
@@ -131,7 +130,11 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         interact.tap()
         expect(button('Defend the last candle')).to_be_visible()
         expect(marker).not_to_be_visible()
+        expect(receipt.locator('details[open]')).to_be_attached()
+        expect(receipt).to_be_hidden()
         button('Not yet').tap()
+        expect(receipt.locator('details[open]')).to_be_visible()
+        receipt.get_by_text('Roll details', exact=True).tap()
 
         interact.tap()
         expect(page.locator('#dialog-text')).to_contain_text('The Shade reaches for the flame.')
@@ -140,6 +143,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Quiet, directory=str(ROOT))) 
         page.wait_for_function("document.querySelector('.candle-scene #portrait')?.naturalWidth===760")
         assert art.bounding_box()['width'] >= width - 64
         expect(button('Defend the last candle')).to_be_in_viewport()
+        expect(page.locator('.wm-die-receipt:not(.wm-die-inset)')).to_be_hidden()
         expect(button('Not yet')).to_be_in_viewport()
         if shots := os.getenv('WM_TAVERN_CANDLE_SHOTS'):
             page.screenshot(path=f'{shots}-{width}.png')

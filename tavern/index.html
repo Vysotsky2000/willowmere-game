@@ -26,6 +26,8 @@ button:focus-visible{outline:3px solid #ddc58f;outline-offset:2px}button:active{
 body:has(#hint.tavern-next) .note{top:calc(116px + env(safe-area-inset-top))}
 /* Keep the persistent destination above the optional roll receipt. */
 body:has(#hint.tavern-next) .wm-die-receipt:not(.wm-die-inset){top:calc(120px + env(safe-area-inset-top))}
+/* A lingering cellar roll must not cover the illustrated candle scene. */
+body:has(#dialog-shade:not([hidden]) .candle-scene) .wm-die-receipt:not(.wm-die-inset){visibility:hidden}
 body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset)) .note{top:calc(214px + env(safe-area-inset-top))}
 body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset) details[open]) .note{top:calc(268px + env(safe-area-inset-top))}
 #tavern-marker{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:34px;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
