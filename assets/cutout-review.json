@@ -1,6 +1,12 @@
 {
   "version": 1,
   "assets": [
+    {"path":"village-2d/well-painted-night-v1.svg","role":"scene","usage":"Registered owner-painted dark plate below the village well gameplay.","reason":"Feathered packed street scene with fixed native map coordinates. Never foreground."},
+    {"path":"village-2d/well-painted-torch-v1.svg","role":"scene","usage":"Registered owner-painted lit plate sampled only within the moving torch.","reason":"Textured stone and roof remain on the ground-render pass; no gameplay geometry."},
+    {"path":"village-2d/well-masonry-depth-v1.svg","role":"cutout","kind":"prop","usage":"Erase only the well silhouette from the hero’s projected shadow buffer.","review":{"checkerboard":true,"noTerrain":true,"notes":"Well masonry, roof, posts and flowers attached to the well. Transparent openings; no pavement or baked ground shadow."}},
+    {"path":"village-2d/well-hero-silhouette-v1.svg","role":"cutout","kind":"character","usage":"Torch-suppressed twelve-stance atlas for the hero’s ground shadow only.","review":{"checkerboard":true,"noTerrain":true,"notes":"Only the original traveling actor silhouette including equipment. Transparent space, no torch glow or terrain."}},
+    {"path":"village-2d/healer-painted-sill-v1.svg","role":"scene","usage":"Owner-painted local warm stone spill after the Healer’s rescue.","reason":"Ground and threshold only, gated by the existing quest flag, rendered before player and props."},
+    {"path":"village-2d/plaza-painted-spill-v1.svg","role":"scene","usage":"Owner-painted plaza light on stones under an already-lit public lamp.","reason":"Feathered local warm spill; independently disabled when the plaza lamp is snuffed."},
     {"path":"shop/forge-workbench-finishes.svg","role":"scene","usage":"Three full painted scenes as the finishing move is revealed at Torren’s bench.","reason":"These full-panel gate, trough and lantern paintings are only CSS background behind the gesture; never foreground or collision."},
     {"path":"shop/forge-workbench-art.svg","role":"scene","usage":"Three painted close-ups beneath the blacksmith workbench UI.","reason":"These full-panel paintings include complete work surfaces, tools and background. They are never used as cutouts or foreground."},
     {"path":"combat/briar-toad-lane-v1.svg","role":"scene","usage":"Complete ordinary Briar Toad village combat backdrop, beneath all sprites and UI.","reason":"Painted village lane with well, lamps, ditch reeds and walkable cobbles; the ground is intentionally background only."},
