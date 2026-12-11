@@ -71,11 +71,13 @@ const WillowmereDie = (() => {
     return tile;
   }
   let lastRelease;
-  function guardRepeatTap() {
+  function guardRepeatTap(freshDialogSelector) {
     const point=lastRelease;
     if(!point || performance.now()-point.at>320)return;
     const guard=new AbortController();
     function filter(event){
+      // A route-specific native modal can have a clearly distinct, new touch.
+      if(freshDialogSelector && (event.type==='touchstart'||(event.type==='pointerdown'&&event.pointerType==='touch')) && event.target?.closest?.(freshDialogSelector)){guard.abort();return;}
       if(event.type==='click' && !event.detail)return;
       const finger=event.changedTouches?.[0] || event;
       if(Math.hypot(finger.clientX-point.x,finger.clientY-point.y)>22){
@@ -221,7 +223,7 @@ const WillowmereDie = (() => {
       if(settled)return;
       settled=true; clearTimeout(deadline); cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange',background); window.removeEventListener('pagehide',land);
-      guardRepeatTap();
+      guardRepeatTap(config.freshDialogSelector);
       try { paint(ctx,pose,1); clack(); }
       finally {
         previousChildren.forEach(child=>{child.inert=false;});

@@ -66,7 +66,7 @@
       if(!current())return;
       root.WillowmereSkillChallenge.openQuick({
         title:heading(id),description:'Solve one math question, then roll.',skillName:'Charisma',
-        skillBonus:bonus(read()),dc:10,labels:['They answer','They hesitate'],
+        skillBonus:bonus(read()),freshDialogSelector:'.sister-talk button',dc:10,labels:['They answer','They hesitate'],
         onComplete:result=>{
           if(!current())return;
           if(result.success&&lead){lead();return;}
