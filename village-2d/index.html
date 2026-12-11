@@ -217,6 +217,7 @@
   <script src="./outdoor-pieces.js"></script>
   <script src="/assets/outdoor-lamps.js"></script>
   <script src="./outdoor-lamps.js"></script>
+  <script src="./well-torchlight.js?v=paint1"></script>
   <script src="/assets/hero-appearance-v2.js?v=banks-footing1"></script>
   <!-- village-boot:skills
 /skill-challenge.js?v=witness-result1
@@ -3239,7 +3240,8 @@
     // The torch glow is drawn onto the painted ground, not as a hard spotlight
     // or opaque circle. A smooth screen blend retains cobblestone and dirt
     // texture; two slow, unsynchronised oscillations give it candle-like life.
-    function drawTorchLight(g,now){
+    function drawTorchLight(g,now,mix=1){
+      if(mix<.015)return;
       const flicker=Math.sin(now*.0063)*.047+Math.sin(now*.0137+1.4)*.025;
       const gust=torchGust(now);
       const radius=101+7*Math.sin(now*.0034)+3*Math.sin(now*.012)-15*gust.dip+5*gust.rebound;
@@ -3252,7 +3254,7 @@
       light.addColorStop(.18,`rgba(252,144,61,${.38+flicker*.7-.19*gust.dip+.05*gust.rebound})`);
       light.addColorStop(.5,`rgba(220,111,48,${.17+flicker*.35-.08*gust.dip+.025*gust.rebound})`);
       light.addColorStop(1,'rgba(169,68,27,0)');
-      g.save();g.globalAlpha=bridgeHorror.torch()*window.WillowmereRiverDepth.torchVisibility(x,y,hero,riverSwim);g.globalCompositeOperation='screen';g.fillStyle=light;
+      g.save();g.globalAlpha=mix*bridgeHorror.torch()*window.WillowmereRiverDepth.torchVisibility(x,y,hero,riverSwim);g.globalCompositeOperation='screen';g.fillStyle=light;
       g.fillRect(x-radius,y-radius,radius*2,radius*2);g.restore();
     }
     // Every lamp owns a continuously fading shadow; changing nearest lamps
@@ -3527,6 +3529,8 @@
         s.story.outdoorLamps={...ledger,[id]:value};return saveProgress(s);
       }});
     const westPostIds=window.WillowmereOutdoorLampRows.slice(0,lampPosts.length).map(row=>'west-'+row[0]);
+    const wellLighting=window.WillowmereWellTorchlight.create(window);
+    const reduceWellMotion=matchMedia('(prefers-reduced-motion: reduce)');
     const lampLighting=window.WillowmereLampLighting.create(lampPosts,lampGlassY,i=>!westLamps.isOut(westPostIds[i]));
     addEventListener('storage',event=>{if(event.key===saveKey)westLamps.reload();});
     function drawTreeOcclusion(actor=hero){
@@ -4488,6 +4492,7 @@
           cropX,cropY,cropRight-cropX,cropBottom-cropY);
       }
       const visibleWorld={left:cropX,top:cropY,right:cropRight,bottom:cropBottom};
+      wellLighting.prepaint(ctx,visibleWorld,{rescued:!!livedStory.healerRescued,plazaLit:!westLamps.isOut('west-plaza')});
       westLamps.groundPass(ctx,visibleWorld);
       const lampShade=westLamps.tick(hero,moved,dt,visibleWorld,lampTravelClear,witnessUnlocked&&!horrorQuiet);
       drawDaylightRoot(now,visibleWorld);
@@ -4501,7 +4506,16 @@
       drawMovingDarkness(ctx,now);
       drawFog(ctx,now);
       const heroBehindHouse=!riverSwim.isActive()&&entirelyBehindHouse(hero);
-      if(!heroBehindHouse)drawTorchLight(ctx,now);
+      if(!heroBehindHouse){
+        let painted=0;
+        if(!mounted&&!riverSwim.isActive()){
+          const flame=woodlandTravel.flame(hero,false);
+          const power=bridgeHorror.torch()*window.WillowmereRiverDepth.torchVisibility(flame.x,flame.y,hero,riverSwim);
+          const pose=window.WillowmereAppearance.stride(walkDistance,49.6,walkMotion);
+          painted=wellLighting.paint(ctx,hero,flame,pose,now,power,reduceWellMotion.matches);
+        }
+        drawTorchLight(ctx,now,1-painted);
+      }
       // Tap-to-walk still follows the exact road centre, but the route and
       // destination marker remain invisible for an immersive world view.
       if(mounted&&!riverSwim.isActive()&&!heroBehindHouse)drawWalkerShadows(ctx,now,dt);
