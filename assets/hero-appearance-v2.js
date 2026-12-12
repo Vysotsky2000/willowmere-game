@@ -5,8 +5,18 @@
  const images={}, atlasKind=new WeakMap(), walkHistory=new WeakMap();
  function loadOutfit(id){
   if(!Object.prototype.hasOwnProperty.call(outfits,id))return;
-  if(!images[id]){const img=new Image();img.decoding='async';img.src=outfits[id];images[id]=img;atlasKind.set(img,id);}
-  return images[id];
+  let entry=images[id];
+  // Recover once from a failed request, only when this outfit is wanted.
+  // Leave the fallback playable and never retry repeatedly every frame.
+  if(!entry||(!entry.retried&&performance.now()>=entry.retryAt)){
+   const img=new Image(), retried=Boolean(entry);
+   entry={img,retried,retryAt:Infinity};
+   const attempt=entry;
+   images[id]=entry;atlasKind.set(img,id);img.decoding='async';
+   if(!retried)img.onerror=()=>{attempt.retryAt=performance.now()+1200;};
+   img.src=outfits[id]+(retried?'?retry=1':'');
+  }
+  return entry.img;
  }
  let cached={},cacheTime=-Infinity,cacheKey='';
  function state(){const key=window.WillowmereProfiles?.saveKey?.()||'willowmere-rpg-save';const now=performance.now();if(key===cacheKey&&now-cacheTime<320)return cached;
