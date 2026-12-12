@@ -75,3 +75,32 @@ test('the cottage keeps short next actions visible in the HUD without changing q
    'Take Ilya’s bell to the Workshop.'])assert(html.includes(hint),hint);
  assert.match(html,/if\(hint.textContent!==nextHint\)hint.textContent=nextHint/);
 });
+
+test('Ilya only unlocks the Workshop and awards the bell after a successful save',()=>{
+ let allowed=false,screen,attempts=0;
+ let stored={story:{cottageShadeDefeated:true},inventory:{},xp:57,gold:19,level:6};
+ const openDialog=(title,text,choices)=>{screen={title,text,choices};};
+ const context={window:{WillowmereLoot:{FIXED:{bellkeeper:'whisper-ring'},award(s,id){s.inventory.ring=id;return true;}}},
+  read:()=>structuredClone(stored),save(s){attempts++;if(!allowed)return false;stored=structuredClone(s);return true;},
+  openDialog,art:{},showForestMemory(){},leave(){throw Error('test must not navigate');}};
+ const start=html.indexOf('function keeperTalk()'),end=html.indexOf('function battle()',start);
+ assert(start>=0&&end>start);
+ vm.createContext(context);
+ vm.runInContext(html.slice(start,end),context);
+ assert.equal(campaign.canEnter(stored,'alchemistWorkshop'),false);
+ context.keeperTalk();
+ assert.equal(screen.title,'Could not save your reward');
+ assert.deepEqual(Array.from(screen.choices,c=>c.label),['Try saving again','Step away']);
+ assert.doesNotMatch(screen.text,/\+12 XP|Listening Bell/);
+ screen.choices[0].act();
+ assert.equal(attempts,2);assert.equal(stored.xp,57);assert.equal(stored.gold,19);
+ assert.equal(stored.inventory.bellkeeperCharm,undefined);
+ allowed=true;screen.choices[0].act();
+ assert.match(screen.text,/\+12 XP/);
+ assert.equal(stored.xp,69);assert.equal(stored.gold,27);
+ assert.equal(stored.inventory.bellkeeperCharm,true);
+ assert.equal(campaign.canEnter(stored,'alchemistWorkshop'),true);
+ context.keeperTalk();
+ assert.equal(attempts,3);
+ assert.equal(stored.xp,69);assert.equal(stored.gold,27);
+});

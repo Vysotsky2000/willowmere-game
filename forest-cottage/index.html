@@ -369,7 +369,13 @@ function keeperTalk(){const s=read();if(!s.story.cottageShadeDefeated){mirror();
    [{label:'Find the Workshop',primary:true,act:()=>leave(true)},{label:'Step away'}],art.keeper,true)
  }]:[];
  if(!s.story.cottageComplete){s.story.cottageComplete=true;s.inventory.bellkeeperCharm=true;s.xp=(Number(s.xp)||0)+12;s.gold=(Number(s.gold)||0)+8;
- const ring=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.bellkeeper);save(s);
+ const ring=window.WillowmereLoot.award(s,window.WillowmereLoot.FIXED.bellkeeper);
+ if(!save(s)){
+  openDialog('Could not save your reward','Ilya is free. Try saving again before leaving for the Workshop.',[
+   {label:'Try saving again',primary:true,act:keeperTalk},{label:'Step away'}
+  ],art.keeper,true);
+  return;
+ }
  openDialog('Ilya Thorn · The Bell That Stole a Name','I’m Ilya Thorn again! The alchemist traced roots under a dark lamp. Take my bell. He knows its sound.'
    +'\n\n+12 XP · +8 gold · Listening Bell'+(ring?' · Whisper Ring in your Bag (+1 Spot when worn)':''),
  [{label:'Find the Workshop',primary:true,act:()=>leave(true)},...compassQuestion,{label:'Ask about the forest',immediate:true,act:showForestMemory}],art.keeper,true);return;}
