@@ -62,6 +62,18 @@
         "strange1-loop/part-01.b64",
         "strange1-loop/part-02.b64"
       ]
+    },
+    {
+      "id": "three-cries-above-strings",
+      "sourceSha256": "d000eef1a6f24696cfb9dd8f253526633a9aaf5115cbe8d986d5c0c819275169",
+      "sha256": "f7afa90cf1a1380df61577f91be95f040a847bc8190a338171fd596dd2d9805c",
+      "bytes": 578479,
+      "durationSeconds": 44.866333,
+      "parts": [
+        "three-cries-above-strings-loop/part-01.b64",
+        "three-cries-above-strings-loop/part-02.b64"
+      ],
+      "seamCrossfadeMs": 0
     }
   ]
 }

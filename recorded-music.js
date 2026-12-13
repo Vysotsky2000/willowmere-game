@@ -8,9 +8,9 @@
   const paths = (id, count) => Object.freeze(Array.from({ length: count }, (_, i) =>
     '/assets/music/' + id + '/part-' + String(i + 1).padStart(2, '0') + '.b64'));
   const tracks = Object.freeze(Object.fromEntries(Object.entries({
-    village1: 8, birds: 4, puzzle1: 3, alchemist1: 6, strange1: 3
+    village1: 8, birds: 4, puzzle1: 3, alchemist1: 6, strange1: 3, 'three-cries-above-strings': 4
   }).map(([id, count]) => [id, paths(id, count)])));
-  const loopTracks = Object.freeze(Object.fromEntries(Object.entries({ village1: 6, birds: 2, puzzle1: 2, alchemist1: 4, strange1: 2 })
+  const loopTracks = Object.freeze(Object.fromEntries(Object.entries({ village1: 6, birds: 2, puzzle1: 2, alchemist1: 4, strange1: 2, 'three-cries-above-strings': 2 })
     .map(([id, count]) => [id, paths(id + '-loop', count)])));
   function supportsLoop() {
     return Boolean(window.document?.createElement('audio')?.canPlayType?.('audio/ogg; codecs="opus"'));

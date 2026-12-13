@@ -62,5 +62,17 @@
       "strange1/part-02.b64",
       "strange1/part-03.b64"
     ]
+  },
+  {
+    "source": "Three-Cries-Above-strings2.mp3",
+    "bytes": 1197112,
+    "duration": 44.90449,
+    "sha256": "d000eef1a6f24696cfb9dd8f253526633a9aaf5115cbe8d986d5c0c819275169",
+    "chunks": [
+      "three-cries-above-strings/part-01.b64",
+      "three-cries-above-strings/part-02.b64",
+      "three-cries-above-strings/part-03.b64",
+      "three-cries-above-strings/part-04.b64"
+    ]
   }
 ]

@@ -205,5 +205,8 @@ test('saved mute delays uploads and recordings support browsers without a media 
   f.api.scene('puzzle');await flush();f.resolve(1);await flush();
   assert.equal(f.audios[1].volume,.4);f.api.duck(.5);assert.equal(f.audios[1].volume,.2);
   f.api.start('rat');await flush();f.drainFades();assert.equal(f.audios[1].paused,true);
+  assert.equal(f.requests[2].track,'three-cries-above-strings');
+  f.resolve(2);await flush();assert.equal(f.audios[2].volume,.52);
+  f.api.start('slime');await flush();f.drainFades();assert.equal(f.audios[2].paused,true);
   assert.ok(f.oscillators()>0);assert.ok(f.clock(),'unaffected enemies retain their procedural scores');
 });

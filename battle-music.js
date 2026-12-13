@@ -9,8 +9,8 @@
   let battle='',step=0,nextTime=0,clock=null,button=null,unlocked=false;
   let kind='battle',embedded=false,mix=1;
   let gestureSeen=false,pageActive=true,playbackVersion=0,resumeRequest=null,recordedPlayer=null;
-  const recordedTracks={'alchemist-workshop':'alchemist1',crow:'birds',puzzle:'puzzle1',mystery:'strange1'};
-  const recordedLevels={'alchemist-workshop':.68,crow:.76,puzzle:.4,mystery:.62};
+  const recordedTracks={'alchemist-workshop':'alchemist1',crow:'birds',rat:'three-cries-above-strings',puzzle:'puzzle1',mystery:'strange1'};
+  const recordedLevels={'alchemist-workshop':.68,crow:.76,rat:.52,puzzle:.4,mystery:.62};
   const recordedPositions=new Map();
   const MediaAudio=root.Audio||(typeof Audio==='function'?Audio:null);
   const recordedTrack=()=>MediaAudio&&root.WillowmereRecordedMusic?recordedTracks[battle]:null;
