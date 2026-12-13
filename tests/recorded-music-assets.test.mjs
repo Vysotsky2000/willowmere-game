@@ -6,9 +6,9 @@ import {createHash} from 'node:crypto';
 const directory=new URL('../assets/music/',import.meta.url);
 const sources=JSON.parse(readFileSync(new URL('sources.json',directory),'utf8'));
 
-test('all five recorded assets reproduce the uploaded MP3 bytes exactly',()=>{
-  assert.equal(sources.length,5);
-  assert.equal(new Set(sources.map(source=>source.source)).size,5);
+test('all six recorded assets reproduce the uploaded MP3 bytes exactly',()=>{
+  assert.equal(sources.length,6);
+  assert.equal(new Set(sources.map(source=>source.source)).size,6);
   for(const source of sources){
     const encoded=source.chunks.map(chunk=>readFileSync(new URL(chunk,directory),'utf8').trim()).join('');
     assert.match(encoded,/^[A-Za-z0-9+/]+={0,2}$/);

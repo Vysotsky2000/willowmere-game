@@ -10,6 +10,7 @@ durations, and SHA-256 digests; the asset test verifies each decoded payload.
 | `village1/` | Village overworld |
 | `alchemist1/` | Alchemist workshop and its connected rooms |
 | `birds/` | Crow battles |
+| `three-cries-above-strings/` | Rat battles, including the healer-cottage ambush |
 | `puzzle1/` | Reedglass mechanisms and optional workshop repair puzzles |
 | `strange1/` | Reedglass discovery, rest, and completion |
 
