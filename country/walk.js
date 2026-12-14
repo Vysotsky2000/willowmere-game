@@ -133,6 +133,24 @@ function advance(dx,dy,dt){
   position=next;stride+=distance;walked+=distance;
   face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
 }
+// The north/south paths run vertically. Hang their signs beside the road;
+// on the horizontal paths leave the full lane and the sprite above it clear.
+const roadSigns=Object.entries(gates).map(([id,gate])=>({id,gate,vertical:id==='north'||id==='south'}));
+function drawGateSigns(ctx,position,left,top,width,height){
+  for(const {id,gate,vertical} of roadSigns){
+    if(Math.hypot(position.x-gate.x,position.y-gate.y)>80)continue;
+    if(gate.x<left||gate.x>left+width||gate.y<top||gate.y>top+height)continue;
+    const x=Math.max(left+1,Math.min(left+width-32,gate.x+(vertical?20:-15.5)));
+    const y=Math.max(top+1,Math.min(top+height-9,gate.y-(vertical?9:35)));
+    ctx.save();ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(x,y,31,8,1.7);else ctx.rect(x,y,31,8);
+    ctx.fillStyle='#19241cf2';ctx.fill();
+    ctx.strokeStyle='#c8a562';ctx.lineWidth=.35;ctx.stroke();
+    ctx.font='bold 4.5px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#ffedbe';ctx.fillText(gateDestination(id).name,x+15.5,y+4.4,28);
+    ctx.restore();
+  }
+}
 function frame(now){
   const dt=Math.min(.045,(now-previous)/1000);previous=now;
   let dx=stick.x,dy=stick.y;
@@ -146,12 +164,7 @@ function frame(now){
   top=Math.max(0,Math.min(1024-h/scale,position.y-h/(2*scale)));
   ctx.setTransform(scale*dpr,0,0,scale*dpr,-left*scale*dpr,-top*scale*dpr);
   if(terrain.complete&&terrain.naturalWidth)ctx.drawImage(terrain,0,0,1024,1024);
-  ctx.font='bold 4px Georgia';ctx.textAlign='center';
-  for(const g of Object.values(gates)){
-    if(Math.hypot(position.x-g.x,position.y-g.y)>80)continue;
-    ctx.fillStyle='#322b21';ctx.fillRect(g.x-12,g.y-10,24,6);
-    ctx.fillStyle='#efe1b7';ctx.fillText('Village',g.x,g.y-5.5);
-  }
+  drawGateSigns(ctx,position,left,top,w/scale,h/scale);
   WillowmereAppearance.draw(ctx,{...position,row:face==='up'?2:face==='down'?0:1,face,frame:dx||dy?Math.floor(stride/3)%4:0,height:49.6/4,grounded:true,fallback});
   const closest=regions.reduce((a,b)=>Math.hypot(b.x-position.x,b.y-position.y)<Math.hypot(a.x-position.x,a.y-position.y)?b:a);
   if(area.textContent!==closest.name)area.textContent=closest.name;

@@ -15,7 +15,7 @@ function hero(story,checkpoint={}){
   const world={
     refresh(){},hush(){controls.line=null;},suspend(value){controls.paused=value;},
     showPipGrate(){controls.grate=(controls.grate||0)+1;},
-    speak(text,picture,choices,title){controls.line={text,picture,choices,title};}
+    speak(text,picture,choices,title,options){controls.line={text,picture,choices,title,speaker:options?.speaker};}
   };
   const ctx=vm.createContext({
     localStorage:{getItem:k=>slots.get(k),setItem:(k,v)=>slots.set(k,v)},
@@ -66,6 +66,7 @@ test('clues, checkpoints and rewards survive room reloads and spent callbacks',(
   oven.onLeave();
   assert.equal(h.read().silver,12);
   assert.match(h.controls.line.text,/village well/);
+  assert.equal(h.controls.line.speaker,'brina','the baker speaks after victory, not the oven');
   assert(c.setRoom('well'));
   assert.equal(c.action('weights'),false);
   assert(c.action('bucket'));
@@ -136,6 +137,7 @@ test('a sparse dawn save can inspect and keep the three new clues in any witness
     chapter=h.enter();inspect();
     const keep=choices()['Keep the clue'];
     keep();keep();
+    assert.equal(h.controls.line.speaker,null,'the new finding is a note, not another line from the witness');
     assert(memory.evidenceFound(h.read(),id));
     chapter=h.enter();inspect();
     assert.equal(choices()['Keep the clue'],undefined);
@@ -289,6 +291,16 @@ test('house inspections and declined favors preserve the missing-girl and Nera c
     assert.deepEqual(h.read(),before);
     assert.equal(h.enter().houseSides(room).filter(x=>x.quest!=='compass').length,0);
   }
+});
+
+test('the picture of a delivered basket is narrated even when reached through Brina',()=>{
+  const h=hero({sluiceWardenDefeated:true,eastHouses:{bread:'fed'}});
+  const page=h.enter();
+  assert(page.action('brina'));
+  h.pick('Ask about the bread');
+  assert.equal(h.controls.line.speaker,null);
+  h.pick('Look inside');
+  assert.equal(h.controls.line.speaker,null);
 });
 
 test('either way of hearing Oren starts one pawprint trail and counts one witness in any order',()=>{

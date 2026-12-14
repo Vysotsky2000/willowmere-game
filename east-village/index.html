@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101616">
   <title>The Bell Beneath the Well · Willowmere</title>
-  <link rel="stylesheet" href="./world.css?v=wellwater1">
+  <link rel="stylesheet" href="./world.css?v=lane-labels1">
   <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
   <link rel="stylesheet" href="./hud-controls.css?v=1">
-  <link rel="stylesheet" href="./dialogue.css?v=pip-memories1">
+  <link rel="stylesheet" href="./dialogue.css?v=speaking-lips1">
   <link rel="stylesheet" href="./house-stories.css?v=pip-grate1">
   <link rel="stylesheet" href="./combat.css?v=pip-shadow1">
   <link rel="stylesheet" href="./oven-trap.css?v=1">
@@ -29,13 +29,13 @@
   <script defer src="./combat.js?v=pursuit1"></script>
   <script defer src="./counterweight.js"></script>
   <script defer src="/memory-trail.js?v=blackwater1"></script>
-  <script defer src="./house-stories.js?v=oren-sill1"></script>
+  <script defer src="./house-stories.js?v=speaking-lips1"></script>
   <script defer src="/recorded-music.js?v=uploaded2"></script>
   <script defer src="/battle-music.js?v=uploaded1"></script>
   <script defer src="./building-puzzle-music.js?v=1"></script>
   <script defer src="./rootwood.js?v=oren-cottage1"></script>
   <script defer src="/memory-surprise.js?v=once1"></script>
-  <script defer src="/skill-challenge.js?v=grain1"></script><script defer src="/sister-conversations.js?v=optional2"></script><script defer src="./chapter.js?v=east-controls1"></script>
+  <script defer src="/skill-challenge.js?v=grain1"></script><script defer src="/sister-conversations.js?v=optional2"></script><script defer src="./chapter.js?v=speaking-lips1"></script>
   <script defer src="./layout.js?v=clear-trails1"></script>
   <link rel="preload" as="image" href="./art/blackwater-outdoor-pieces-1.svg">
   <link rel="preload" as="image" href="./art/blackwater-outdoor-pieces-2.svg">
@@ -53,7 +53,7 @@
   <script defer src="./pip-grate.js?v=1"></script>
   <script defer src="./bakery-door.js?v=brina-sill1"></script>
   <script defer src="./oren-door.js?v=oren-sill1"></script>
-  <script defer src="./world.js?v=blackwater-lane1"></script>
+  <script defer src="./world.js?v=astra-audit-20261214b"></script>
 </head>
 <body>
   <main id="east-world">
@@ -89,6 +89,7 @@
         <button id="east-hush" type="button" aria-label="Close speech">×</button>
       </aside>
       <i id="east-thought-tail" aria-hidden="true" hidden></i>
+      <svg id="east-voice" aria-hidden="true"><path/></svg>
       <button id="east-retry" type="button" hidden>Retry painting</button>
     </div>
     <dialog id="east-closeup" aria-label="Speaking with Oren">

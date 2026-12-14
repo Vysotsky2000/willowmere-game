@@ -195,7 +195,7 @@
       say('The shutters swing wide. Six families share the rolls.',
         'bread-neighbors', reward ? 'Supper at the shutters · +4 silver' : 'Supper at the shutters',
         [['Look inside', () => say('One boy gives his sister the bigger half of his roll.',
-          'bread-siblings', 'At the table')]]);
+          'bread-siblings', 'At the table', [], {speaker:null})]], {speaker:null});
     }
     function takeOrder() {
       say('“Six families wait behind the shutters. Take their bread?”', 'bread-order', 'The bread order', [
