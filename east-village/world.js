@@ -49,7 +49,9 @@
     if(ready&&dirty&&chapter.active()){chapter.remember(room,hero.x,hero.y,layout?.checkpointVersion);dirty=false;}
   }
   const choiceList=byId('east-choices'), controls=byId('east-story-controls');
-  const trailDots=byId('east-thought-tail');
+  const trailDots=byId('east-thought-tail'), voice=byId('east-voice').firstElementChild;
+  // Pixel coordinates on the original standing portraits, just outside the lips.
+  const lips={brina:[140,51],nera:[83,47]};
   const closeup=byId('east-closeup'), closeupPanel=byId('east-closeup-panel'), closeupFace=byId('east-closeup-face');
   function closeOrenCloseup(){
     if(closeup.open){
@@ -57,11 +59,24 @@
       view.insertBefore(speech,trailDots);
     }
   }
+  // A label peeking out of a speech card looks like part of the text.
+  // Leave the other, reachable destinations alone. Visibility keeps its
+  // dimensions stable so the label cannot alternate between hidden and shown.
+  function coverPins(card){
+    for(const pin of buttons.values()){
+      const box=card&&!pin.hidden&&pin.getBoundingClientRect();
+      const covered=box&&box.right>card.left-3&&box.left<card.right+3&&
+        box.bottom>card.top-3&&box.top<card.bottom+3;
+      pin.toggleAttribute('data-covered',!!covered);
+    }
+  }
   function hush(){
+    coverPins(null);
     pipInspection=null;
     closeOrenCloseup();
     speech.hidden=true;
     trailDots.hidden=true;
+    voice.removeAttribute('d');
     speaker=null;
     controls.replaceChildren();
   }
@@ -103,8 +118,13 @@
       memory.alt=options.alt||evidenceName||(portrait?'Nera, with long pitch-black hair':'Painted story illustration');
     }
     else memory.removeAttribute('src');
-    const origin=options.speaker||lastPlace;
-    const atActor=actor&&(origin===layout.npc.id||['oven','bucket','weights'].includes(origin));
+    // Explicit null is a narrator's note, not another line by the last actor.
+    const origin=options.speaker===undefined?lastPlace:options.speaker;
+    const atActor=actor&&origin===layout.npc.id;
+    voice.removeAttribute('d');
+    speech.toggleAttribute('data-voice',!!(atActor&&lips[layout.npc.id]));
+    if(!speech.hasAttribute('data-voice'))coverPins(null);
+    speech.style.removeProperty('max-height');
     speaker=atActor?actor:targets.find(t=>t.id===origin)?.anchor||null;
     if(atActor&&options.reaction==='recoil')actor.startledAt=performance.now();
     speech.hidden=false;
@@ -324,6 +344,7 @@
         if(version&&spawn.id)scene.dataset.arrivalAnchor=spawn.id==='exit'?'west-bridge':spawn.id;
         Object.assign(hero,{x:spawn.x,y:spawn.y,face:'up'});
         syncActor();
+        if(version&&restored)resolveStreetOverlap();
         // Loading a versioned street must not commit an automatic migration.
         // Walking sets dirty; real transitions may still save their door return.
         ready=true;dirty=!(version&&restored);entryClock=performance.now();lastPlace=null;
@@ -352,9 +373,35 @@
       !Object.entries(layout.woodObstacles||{}).some(([id,poly])=>
         story.eastHouses?.woodwork?.[id]&&inside(poly,x*100/width,y*100/height));
   }
+  function resolveStreetOverlap(){
+    // The street floor was validated before the actor loaded. Rounding a
+    // checkpoint next to Nera can now place the boots just inside her.
+    // Use the nearest clear whole-unit spot locally, never a distant door.
+    if(!actor||walkable(hero.x,hero.y))return;
+    let best=null,distance=13*13+1;
+    for(let dx=-13;dx<=13;dx++)for(let dy=-13;dy<=13;dy++){
+      const x=hero.x+dx,y=hero.y+dy,d=dx*dx+dy*dy;
+      if(d<distance&&walkable(x,y)){best={x,y};distance=d;}
+    }
+    if(best)Object.assign(hero,best);
+  }
   function clear(a,b){
     // Short cuts across Blackwater’s thin obstacle edges can pass a coarser
     // route check, then stall as the hero tries to take the next step.
+    // The painted well steps have a pointed notch. A long shortcut here
+    // can cut across both sides of it between two otherwise valid samples.
+    // Reject true floor-edge crossings, leaving edge touches and the normal
+    // planner's route around the corner alone.
+    if(room==='depth'){
+      const dx=b.x-a.x,dy=b.y-a.y;
+      for(let i=0,j=floor.length-1;i<floor.length;j=i++){
+        const [x,y]=floor[j],[u,v]=floor[i];
+        const from=dx*(y-a.y)-dy*(x-a.x),to=dx*(v-a.y)-dy*(u-a.x);
+        if(from*to>=0)continue;
+        const before=(u-x)*(a.y-y)-(v-y)*(a.x-x),after=(u-x)*(b.y-y)-(v-y)*(b.x-x);
+        if(before*after<0)return false;
+      }
+    }
     const spacing=layout.streetSteering?2:5;
     const steps=Math.max(1,Math.ceil(dist(a,b)/spacing));
     for(let i=1;i<=steps;i++)if(!walkable(a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps))return false;
@@ -470,10 +517,35 @@
     chapter.action(id);refresh();
   }
   const screen=p=>({x:(p.x-camera.left)*camera.scale,y:(p.y-camera.top)*camera.scale});
+  function positionVoice(){
+    trailDots.hidden=true;
+    const sw=view.clientWidth,sh=view.clientHeight;
+    // The footer can wrap between drawing this frame and placing its UI.
+    const x=actor.lip?.x*sw/scene.width,y=actor.lip?.y*sh/scene.height;
+    const w=speech.offsetWidth,full=Math.max(speech.offsetHeight,speech.scrollHeight+2);
+    // Keep the text steady during a stride. Leave the entire hairline clear
+    // above, not just the chin. If neither side fits, scroll inside the card.
+    const head=(screen(actor).y-layout.npc.height*camera.scale)*sh*dpr/scene.height;
+    const high=Math.floor(head-8),low=Math.ceil(head+layout.npc.height*camera.scale*.14+17);
+    const above=high>=full+6||(low+full>sh-6&&high>sh-low);
+    const limit=Math.max(100,Math.min(sh-15,(above?high:sh-low)-6))+'px';
+    if(speech.style.maxHeight!==limit)speech.style.maxHeight=limit;
+    const h=speech.offsetHeight,left=Math.round((sw-w)/2);
+    const top=clamp(above?high-h:low,6,sh-h-6);
+    speech.style.left=left+'px';speech.style.top=top+'px';
+    coverPins(speech.getBoundingClientRect());
+    if(!actor.lip||x<1||x>=sw-1||y<1||y>=sh-1||(above?y<=top+h:y>=top)){
+      voice.removeAttribute('d');return;
+    }
+    const base=clamp(x+20,left+18,left+w-18),edge=above?top+h-2:top+2;
+    const path='M '+(base-7)+' '+edge+' L '+x+' '+y+' L '+(base+7)+' '+edge;
+    if(voice.getAttribute('d')!==path)voice.setAttribute('d',path);
+  }
   function positionSpeech(){
     if(speech.hidden||!ready||closeup.open)return;
+    if(actor&&actor===speaker&&lips[layout.npc.id])return positionVoice();
     const pos=screen(speaker||hero);
-    const head=(speaker===actor&&actor?layout.npc.height:speaker?0:heroHeight())*camera.scale;
+    const head=speaker?0:heroHeight()*camera.scale;
     const w=speech.offsetWidth,h=speech.offsetHeight;
     const x=clamp(pos.x-w*.36,6,view.clientWidth-w-6);
     const mouth=pos.y-head*.85;
@@ -481,7 +553,7 @@
     const y=clamp(above?mouth-12-h:mouth+16,6,view.clientHeight-h-6);
     speech.style.left=Math.round(x)+'px';speech.style.top=Math.round(y)+'px';
     const tailX=clamp(pos.x,x+12,x+w-15);
-    trailDots.hidden=pos.x<0||pos.x>view.clientWidth;
+    trailDots.hidden=!speaker||pos.x<0||pos.x>view.clientWidth||pos.y<0||pos.y>view.clientHeight;
     trailDots.toggleAttribute('data-above',!above);
     trailDots.style.left=Math.round(tailX)+'px';
     trailDots.style.top=Math.round(above?y+h:y-11)+'px';
@@ -589,12 +661,14 @@
     for(const t of targets){
       if(actor && t.id===layout.npc.id){
         // Keep both the conversation and the touch target with the speaker.
-        t.anchor={x:actor.x,y:actor.y-(room==='street'?35:5)};
+        t.anchor={x:actor.x,y:actor.y-(room==='street'?layout.npc.height:5)};
         if(room!=='street'){t.x=actor.x;t.y=actor.y+29;}
       }
       const b=buttons.get(t.id),d=dist(t,hero),pin=layout.inspectionPins?.[t.id];
       const distant=pin&&d>126;
       const p=screen(distant?point(...pin):t.anchor);
+      if(t.id==='culvertLamp'&&actor&&layout.npc.id==='nera')
+        p.y=Math.min(p.y,screen(actor).y-layout.npc.height*camera.scale);
       if(t.label&&d<best){best=d;closest=t;}
       // Hidden places still remain discoverable by approaching their true door.
       const neraClose=t.id!=='nera'||(d<(layout.edraWatch?105:155)&&(speech.hidden||speaker!==actor));
@@ -612,12 +686,7 @@
         const half=b.offsetWidth/2;
         const laneDoor=room==='street'&&['well','publicWell','towpath'].includes(t.id);
         const overFace=!bakeryEdge&&!laneDoor&&!fixtures.has(t.id)&&Math.abs(p.x-feet.x)<half+12 && p.y>head-3 && p.y-29<feet.y;
-        // When the westward workroom arrow occupies the left edge, keep
-        // Oren's caption beside it. Its diamond still points to his door.
-        const workroom=room==='street'&&t.id==='well'&&buttons.get('publicWell');
-        const besideArrow=workroom&&!workroom.hidden&&workroom.dataset.edge==='left'&&
-          Math.abs(workroom.offsetTop-p.y)<b.offsetHeight+6;
-        const minCenter=besideArrow?workroom.offsetLeft+workroom.offsetWidth/2+half+6:half+(bakeryEdge?8:2);
+        const minCenter=half+(bakeryEdge?8:2);
         const center=Math.round(clamp(p.x,minCenter,sw-half-(bakeryEdge?8:2)));
         const left=center+'px',top=Math.round(bakeryEdge?clamp(p.y,52,sh-8):overFace?Math.max(28,head-5):p.y)+'px';
         if(b.style.left!==left)b.style.left=left;
@@ -629,6 +698,19 @@
       }
     }
     if(room==='street'){
+      // At the rail, Nera stands one step from the wick. Give her and
+      // the unlit lamp two separate taps, keeping her face in view.
+      const woman=buttons.get('nera'),wick=buttons.get('culvertLamp');
+      const pair=woman&&wick&&!woman.hidden&&!wick.hidden&&
+        Math.abs(woman.offsetLeft-wick.offsetLeft)<(woman.offsetWidth+wick.offsetWidth)/2+6;
+      const split=pair?clamp(Math.round((woman.offsetLeft+wick.offsetLeft)/2),
+        woman.offsetWidth+5,sw-wick.offsetWidth-5):0;
+      for(const pin of [woman,wick]){
+        if(!pin||pin.hidden)continue;
+        const center=split+(pin===woman?-1:1)*(pin.offsetWidth/2+3);
+        const offset=(pair?pin.offsetLeft-center:0)+'px';
+        if(pin.style.getPropertyValue('--pin-offset')!==offset)pin.style.setProperty('--pin-offset',offset);
+      }
       // The well door and towpath are only a few paces apart. Give their
       // complete touch rectangles separate rows when the camera brings them together.
       const well=buttons.get('well'),path=buttons.get('towpath');
@@ -640,7 +722,9 @@
       }
       const publicWell=buttons.get('publicWell');
       const doors=Boolean(well&&publicWell)&&!well.hidden&&!publicWell.hidden&&Math.abs(well.offsetLeft-publicWell.offsetLeft)<(well.offsetWidth+publicWell.offsetWidth)/2+6;
-      publicWell?.toggleAttribute('data-paired',doors&&!publicWell.hasAttribute('data-edge'));
+      // Stack an offscreen direction too: moving Oren sideways instead
+      // would hide Nera or the lamp at the narrow end of the lane.
+      publicWell?.toggleAttribute('data-paired',doors);
       const wellLift=doors?Math.max(0,publicWell.offsetTop-well.offsetTop+well.offsetHeight+12):0;
       if(doors)publicWell.style.setProperty('--pin-lift',wellLift+'px');
       // Keep the bakery pin on its painted sign. If the touch areas meet,
@@ -648,11 +732,14 @@
       const bakery=buttons.get('bakery');
       if(bakery){
         let lift=0;
-        if(publicWell&&!bakery.hidden&&!publicWell.hidden&&
-           Math.abs(bakery.offsetLeft-publicWell.offsetLeft)<(bakery.offsetWidth+publicWell.offsetWidth)/2+6){
-          const bottom=publicWell.offsetTop-(publicWell.hasAttribute('data-paired')?wellLift:0);
-          if(bakery.offsetTop-bakery.offsetHeight<bottom+6)
-            lift=Math.max(0,bakery.offsetTop-bottom+publicWell.offsetHeight+6);
+        // Beyond the workroom its pin disappears, but Oren's remains.
+        for(const pin of [well,publicWell]){
+          if(bakery.hidden||!pin||pin.hidden||
+             Math.abs(bakery.offsetLeft-pin.offsetLeft)>=(bakery.offsetWidth+pin.offsetWidth)/2+6)continue;
+          const bottom=pin.offsetTop-(pin===publicWell?wellLift:0);
+          const y=bakery.offsetTop-lift;
+          if(y-bakery.offsetHeight<bottom+6&&y>bottom-pin.offsetHeight-6)
+            lift=bakery.offsetTop-bottom+pin.offsetHeight+6;
         }
         bakery.toggleAttribute('data-paired',lift>0);
         if(lift&&bakery.style.getPropertyValue('--pin-lift')!==lift+'px')bakery.style.setProperty('--pin-lift',lift+'px');
@@ -668,9 +755,9 @@
         task.toggleAttribute('data-pip-lowered',overlaps);
         if(overlaps&&task.style.getPropertyValue('--pip-drop')!==drop+'px')task.style.setProperty('--pip-drop',drop+'px');
       }
-      // The final plank is next to the country exit, with an optional wick
-      // action just above them. Space the whole touch areas, not just text.
-      const plank=buttons.get('pipPlank');
+      // The drain and the last plank share a row with the exit. A wick
+      // may sit above them. Account for the whole tap area, not just text.
+      const plank=buttons.get('pipPlank')?.hidden?buttons.get('drain'):buttons.get('pipPlank');
       if(plank&&!plank.hidden){
         const neighbors=[path,buttons.get('culvertLamp'),well,publicWell]
           .filter(b=>b&&!b.hidden&&Math.abs(b.offsetLeft-plank.offsetLeft)<(b.offsetWidth+plank.offsetWidth)/2+6);
@@ -1012,6 +1099,7 @@
     }
   }
   function drawActor(){
+    if(actor)actor.lip=null;
     if(!actor?.art?.naturalWidth)return;
     const art=actor.art,h=layout.npc.height,w=h*art.naturalWidth/art.naturalHeight;
     const walking=dist(actor,actor.goal)>1;
@@ -1019,16 +1107,22 @@
     const shadowed=layout.npc.id==='nera'&&!story.eastNera?.met;
     if(shadowed&&dist(actor,hero)>160)return;
     window.WillowmereAppearance.floorContact(ctx,actor.x,actor.y,w*.36,.16,.28);
-    if(shadowed){
-      ctx.save();ctx.filter='brightness(.27)';
-      ctx.drawImage(art,actor.x-w/2,actor.y-h-rise,w,h);ctx.restore();
-    }else{
+    ctx.save();ctx.translate(actor.x,actor.y);
+    if(shadowed)ctx.filter='brightness(.27)';
+    else{
       // The speaker pulls back from the remembered doorway, keeping both feet planted.
       const since=performance.now()-(actor.startledAt??-Infinity);
-      const flinch=since<800&&!reduced.matches?Math.sin(since/800*Math.PI)*.07:0;
-      ctx.save();ctx.translate(actor.x,actor.y);ctx.rotate(flinch);
-      ctx.drawImage(art,-w/2,-h-rise,w,h);ctx.restore();
+      if(since<800&&!reduced.matches)ctx.rotate(Math.sin(since/800*Math.PI)*.07);
     }
+    ctx.drawImage(art,-w/2,-h-rise,w,h);
+    const lip=lips[layout.npc.id];
+    if(lip&&actor===speaker){
+      // Project through the very same camera, scale, bob and recoil as the paint.
+      actor.lip=ctx.getTransform().transformPoint({
+        x:w*(lip[0]/art.naturalWidth-.5),y:h*(lip[1]/art.naturalHeight-1)-rise
+      });
+    }
+    ctx.restore();
   }
   function showFurniture(id){
     hush();
@@ -1162,6 +1256,9 @@
     ctx.drawImage(traveler,0,0,w,tall,left/scale,top/scale,w/scale,tall/scale);
   }
   function paint(now,dt){
+    // Objectives, errands and footer actions can wrap independently of a
+    // window resize. Don't stretch the paint away from its DOM hit targets.
+    dpr=resizing();
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#131918';ctx.fillRect(0,0,view.clientWidth,view.clientHeight);
     if(!ready)return;
     followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);

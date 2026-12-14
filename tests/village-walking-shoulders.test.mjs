@@ -17,7 +17,7 @@ vm.runInNewContext(`
   ${section('const buildings=[','// Skill checks use')}
   ${section('const foundations=[','    const dist=')}
   ${section('function contactEdges(','    let lastRendered=')}
-  Object.assign(globalThis,{hero,free,move});
+  Object.assign(globalThis,{hero,free,move,lineFree});
 `,world);
 
 function walk(start,dx,dy,step,distance) {
@@ -56,4 +56,18 @@ test('head-on stone, rail and foundation contact stays put until the stick turns
     const retreat=walk(end,-dx,-dy,3,12);
     assert.ok(Math.hypot(retreat[0]-end[0],retreat[1]-end[1])>=11.9);
   }
+});
+
+test('Mosswood to Alchemist cannot choose the direct shortcut through the tavern lamp',()=>{
+  const {free,lineFree}=world,west={x:156,y:453},workshop={x:1215,y:354};
+  const at=t=>({x:west.x+(workshop.x-west.x)*t,y:west.y+(workshop.y-west.y)*t});
+  const edge=at((525-west.x)/(workshop.x-west.x));
+  assert.equal(free(edge.x,edge.y),false,'the original five-point foot probe catches the lamp');
+  for(const [a,b] of [[west,workshop],[workshop,west]]){
+    assert.equal(lineFree(a,b),false,'frame timing must not decide whether the route crosses a solid');
+  }
+  assert.ok(lineFree(at(.28),at(.34)),'clear paving before the post stays open');
+  assert.ok(lineFree(at(.36),at(.42)),'clear paving after the post stays open');
+  assert.ok(lineFree(west,west),'standing still on the road is valid');
+  assert.equal(lineFree(west,{x:NaN,y:453}),false,'invalid targets do not produce a route');
 });

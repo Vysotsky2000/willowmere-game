@@ -33,6 +33,33 @@ body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset) details[open]
 #tavern-marker{position:fixed;z-index:1;pointer-events:none;transform:translate(-50%,-50%);width:34px;height:34px;display:grid;place-items:center;border:2px solid #ffd67c;border-radius:50%;background:#182127;color:#ffe093;box-shadow:0 0 0 3px #1b130ba6,0 0 16px #ffd67c6e;font:800 21px system-ui,sans-serif}
 #tavern-marker[hidden],#retry-painting[hidden]{display:none}
 #retry-painting{position:fixed;z-index:3;top:42%;left:50%;transform:translateX(-50%);white-space:nowrap}
+/* Only direct speech gets a tail. This portrait is also used for neutral
+   tavern narration and status panels. Reserve the full typewriter layout. */
+.speech-tail{display:none;pointer-events:none}
+.dialog-top[data-speaker]{--paper:#33251f;--rim:#c59e69;--reach:62px;--tail-y:16.6px}
+.dialog-top[data-speaker] .line-card{position:relative;min-width:0;flex:1;background:var(--paper);border:1px solid var(--rim);border-radius:11px;padding:8px 10px;overflow-wrap:anywhere}
+.dialog-top[data-speaker] h2{text-wrap:balance;font-size:17px;color:#f7d8a4;margin:0 0 5px}
+.dialog-top[data-speaker] p{display:grid;color:#fff1d7}
+.dialog-top[data-speaker] p::after{content:attr(data-line);visibility:hidden;pointer-events:none;user-select:none}
+.dialog-top[data-speaker] #dialog-text,.dialog-top[data-speaker] p::after{grid-area:1 / 1}
+.dialog-top[data-speaker] .painted+.line-card .speech-tail{display:block;position:absolute;right:100%;top:var(--tail-y);width:var(--reach);height:14px;fill:var(--paper);stroke:var(--rim);overflow:visible}
+.speech-tail path{vector-effect:non-scaling-stroke;stroke-linejoin:round}
+/* Mouths at Mara (237,96) and Duke (111,212) after the two cover crops.
+   Duke faces left, so his portrait belongs on the right, not mirrored. */
+.dialog-top[data-speaker=duke]{flex-direction:row-reverse;--reach:28px;--tail-y:41.9px}
+.dialog-top[data-speaker=duke] .speech-tail{left:100%;transform:scaleX(-1)}
+@media(max-width:410px){
+ .dialog-top[data-speaker]{--reach:53px;--tail-y:12.2px}
+ .dialog-top[data-speaker=duke]{--reach:25.5px;--tail-y:32.75px}
+}
+/* The roll can outlive Mara's answer. A modal already covers the objective,
+   so the receipt can use its space rather than covering her portrait. */
+body:has(#dialog-shade:not([hidden])) .wm-die-receipt:not(.wm-die-inset){top:max(10px,env(safe-area-inset-top))}
+@media(max-height:650px){
+ body:has(.wm-die-receipt:not(.wm-die-inset)) #dialog-shade:not(:has(.candle-scene)){--space:100px;padding-top:calc(var(--space) + env(safe-area-inset-top))}
+ body:has(.wm-die-receipt:not(.wm-die-inset) details[open]) #dialog-shade:not(:has(.candle-scene)){--space:166px}
+ body:has(.wm-die-receipt:not(.wm-die-inset)) #dialog-shade:not(:has(.candle-scene)) .dialog{max-height:calc(100dvh - var(--space) - 14px - env(safe-area-inset-top))}
+}
 </style>
   <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" defer></script>
@@ -45,7 +72,9 @@ body:has(#hint.tavern-next):has(.wm-die-receipt:not(.wm-die-inset) details[open]
 <div id="tavern-marker" aria-hidden="true" hidden>!</div>
 <div class="note" id="note" role="status"></div>
 <div class="bottom"><div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div><div class="actions"><button id="interact" hidden>Investigate</button><button id="character">✦ Hero</button></div></div>
-<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Story illustration" hidden><div><h2 id="dialog-title"></h2><p id="dialog-text"></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
+<div id="dialog-shade" hidden><section class="dialog" role="dialog" aria-modal="true" aria-label="Story conversation"><div class="dialog-top"><img id="portrait" class="portrait" alt="Story illustration" hidden><div class="line-card">
+ <svg class="speech-tail" viewBox="0 0 53 14" preserveAspectRatio="none" aria-hidden="true"><path d="M53 1 Q37 7 0 7 Q38 9 53 13"/></svg>
+ <h2 id="dialog-title"></h2><p><span id="dialog-text"></span></p></div></div><div class="dialog-actions" id="dialog-actions"></div></section></div>
 <dialog id="mara-counter" aria-label="Mara’s counter"></dialog>
 <link rel="stylesheet" href="./counter.css?v=hearty-soups1">
 <link rel="stylesheet" href="/assets/willowmere-inventory.css?v=alchemy1">
@@ -124,19 +153,47 @@ const atmosphere=window.WillowmereIndoorAtmosphere.create({width:W,height:H,dark
   {x:752,y:730,r:235,strength:.89},{x:67,y:799,r:184,strength:.74},{x:947,y:803,r:191,strength:.77},
   {x:363,y:1423,r:185,strength:.75},{x:662,y:1423,r:184,strength:.72}],
  fog:[{x:494,y:630,rx:370,ry:106,alpha:.075,drift:105},{x:740,y:1150,rx:310,ry:100,alpha:.095,drift:77},{x:360,y:1050,rx:285,ry:85,alpha:.065,drift:69}]});
+const calmTorch=matchMedia('(prefers-reduced-motion: reduce)');
+// Flame centres in the four 290-unit grounded poses. Cast onto the boards
+// before the foreground cutouts so solid furniture still masks the glow.
+function paintTorchBounce(g,hero,now,calm){
+ const dx=hero.face==='left'?-57:hero.face==='right'?57:hero.face==='down'?-41:53;
+ const x=hero.x+dx,y=hero.y-(hero.face==='up'?252:hero.face==='down'?246:240);
+ const swing=calm?0:Math.sin(now*.0075)*.026+Math.sin(now*.016)*.012;
+ g.save();g.globalCompositeOperation='screen';
+ const bx=hero.x+dx*.92,by=hero.y-82,r=180;
+ const boards=g.createRadialGradient(bx,by,0,bx,by,r);
+ boards.addColorStop(0,'rgba(223,123,53,'+(.32+swing)+')');
+ boards.addColorStop(.34,'rgba(197,94,38,'+(.17+swing*.6)+')');
+ boards.addColorStop(.74,'rgba(155,68,27,.042)');
+ boards.addColorStop(1,'rgba(133,57,23,0)');
+ g.fillStyle=boards;g.fillRect(bx-r,by-r,r*2,r*2);
+ const halo=g.createRadialGradient(x,y,0,x,y,76);
+ halo.addColorStop(0,'rgba(255,201,109,'+(.72+swing)+')');
+ halo.addColorStop(.26,'rgba(247,141,54,'+(.27+swing*.5)+')');
+ halo.addColorStop(1,'rgba(199,89,29,0)');
+ g.fillStyle=halo;g.fillRect(x-76,y-76,152,152);g.restore();
+}
 function toast(t){note.textContent=t;note.classList.add('show');clearTimeout(noteTimer);noteTimer=setTimeout(()=>note.classList.remove('show'),2700);}
 function persistPosition(){const s=read();s.tavernPosition={x:Math.round(hero.x),y:Math.round(hero.y),face:hero.face};save(s);}
-function openDialog(heading,line,choices,art){
+portrait.onload=()=>portrait.classList.add('painted');
+portrait.onerror=()=>{portrait.classList.remove('painted');if(portrait.parentElement.dataset.speaker)portrait.hidden=true;};
+function openDialog(heading,line,choices,art,speaker){
+ const row=portrait.parentElement;
+ if(speaker)row.dataset.speaker=speaker;else delete row.dataset.speaker;
+ speech.parentElement.dataset.line=speaker?line:'';
+ portrait.classList.remove('painted');
  route=[];joystick?.reset();keys.clear();shade.hidden=false;portrait.hidden=!art;
  const candleScene=art===lastCandleArt;
- portrait.parentElement.classList.toggle('candle-scene',candleScene);
- if(art){portrait.src=art;portrait.alt=candleScene?'The Moon Shade reaches over the table to snuff the last candle.':heading+' · illustrated portrait';portrait.style.objectPosition=art.includes('duke-gnaw')?'17% 25%':'50% 25%';}
+ row.classList.toggle('candle-scene',candleScene);
+ if(art){portrait.src=art;if(portrait.complete&&portrait.naturalWidth)portrait.classList.add('painted');portrait.alt=candleScene?'The Moon Shade reaches over the table to snuff the last candle.':heading+' · illustrated portrait';portrait.style.objectPosition=art.includes('duke-gnaw')?'17% 25%':'50% 25%';}
  title.textContent=heading;speech.textContent='';actions.innerHTML='';clearInterval(dialogTimer);fullLine=line;typing=true;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){speech.textContent=line;typing=false;}
  else{let i=0;dialogTimer=setInterval(()=>{i=Math.min(line.length,i+1);speech.textContent=line.slice(0,i);if(i===line.length){clearInterval(dialogTimer);typing=false;}},25);}
  for(const c of choices){const b=document.createElement('button');b.textContent=c.label;if(c.primary)b.className='primary';
   b.onclick=()=>{if(typing&&!c.immediate){clearInterval(dialogTimer);speech.textContent=fullLine;typing=false;return;}
    closeDialog();if(!c.direct&&c.label.trim().endsWith('?'))askMaraQuestion(c);else c.act?.();};actions.append(b);}
+ row.parentElement.scrollTop=0;
 }
 function closeDialog(){clearInterval(dialogTimer);shade.hidden=true;typing=false;actions.innerHTML='';}
 function askMaraQuestion(choice){const s=read(),charisma=Math.floor(((Number(s.stats?.CHA)||10)-10)/2),diplomacy=Number(s.skills?.Diplomacy)||0;
@@ -161,7 +218,7 @@ function mara(){const s=read();
      [{label:'Retry save',primary:true,act:mara},{label:'Come back later',act:()=>{}}],maraPortrait);return;
   }
   openDialog('Mara Vell · The Last Candle','Our candle is steady. I saw that silver trail in the open book at the House of Books.',
-    [{label:'Got it',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')},...kitchen],maraPortrait);return;
+    [{label:'Got it',primary:true,act:()=>toast('Quest complete · +14 XP · +12 gold · House of Books clue')},...kitchen],maraPortrait,'mara');return;
  }
  if(s.story.tavernQuestComplete){
   const level=Number(s.level);
@@ -169,11 +226,11 @@ function mara(){const s=read();
     !(level>=3)?'Come in. We can see our supper by candlelight again.':
     level>=5?'I heard claws at the shutters. The rats are bigger now.':'The rats used to run alone. Now I hear whole packs outside.';
   openDialog('Mara Vell',line,
-  [{label:'Thank you',primary:true,act:()=>{}},...kitchen],maraPortrait);return;}
+  [{label:'Thank you',primary:true,act:()=>{}},...kitchen],maraPortrait,'mara');return;}
  openDialog('Mara Vell · The Last Candle','My last candle is burning, but the room keeps getting darker. Look at the cellar door.',
   [{label:'I’ll search the tavern',primary:true,act:()=>toast('Quest: The Last Candle')},
-   {label:'What happened to the sun?',act:()=>openDialog('Mara Vell','The sun set. It never came back. Alden knew more.',[{label:'I understand',primary:true,act:()=>{}}],maraPortrait)},
-   ...kitchen,{label:'Not yet',act:()=>{}}],maraPortrait);
+   {label:'What happened to the sun?',act:()=>openDialog('Mara Vell','The sun set. It never came back. Alden knew more.',[{label:'I understand',primary:true,act:()=>{}}],maraPortrait,'mara')},
+   ...kitchen,{label:'Not yet',act:()=>{}}],maraPortrait,'mara');
 }
 function maraKitchen(){
  window.MaraCounter.open({read,save,key,getKey:profiles.saveKey,back:mara});
@@ -196,7 +253,7 @@ function pantry(){const s=read();
   tavernPropShortcut('The pantry sacks',s.story,'The sacks are quiet.');return;
  }
  openDialog('Duke Gnaw · Rat King','“My pantry. My rules!”',
-  [{label:'Challenge Duke Gnaw',primary:true,act:()=>battle('rat-duke','tavern-rat-duke')},{label:'Retreat for now',act:()=>{}}],'./duke-gnaw-v1.webp');
+  [{label:'Challenge Duke Gnaw',primary:true,act:()=>battle('rat-duke','tavern-rat-duke')},{label:'Retreat for now',act:()=>{}}],'./duke-gnaw-v1.webp','duke');
 }
 function cellar(){const s=read();
  if(!s.story.tavernRatsCleared&&!s.story.tavernRatScoutsDefeated){battle('cellar-rats','tavern-rat-scouts');return;}
@@ -282,7 +339,8 @@ function render(now){requestAnimationFrame(render);if(document.hidden||!ready||d
  // The tavernkeeper is a real illustrated sprite, grounded immediately in front of the bar.
  if(maraArt.complete&&maraArt.naturalWidth){g.fillStyle='#0009';g.beginPath();g.ellipse(704,464,30,10,0,0,Math.PI*2);g.fill();g.drawImage(maraArt,613,210,183,254);}
  const row=hero.face==='up'?2:hero.face==='down'?0:1;
- window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:window.WillowmereAppearance.walkFrame(hero,290),height:290,fallback:heroAtlas,grounded:true});
+ const carried=window.WillowmereAppearance.draw(g,{x:hero.x,y:hero.y,face:hero.face,row,frame:window.WillowmereAppearance.walkFrame(hero,290),height:290,fallback:heroAtlas,grounded:true});
+ if(carried)paintTorchBounce(g,hero,now,calmTorch.matches);
  if(ratFlight){
   // A brief, camera-followed trail of rats points visibly to the boss's pantry.
   for(let i=0;i<3;i++){

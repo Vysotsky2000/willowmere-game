@@ -50,7 +50,7 @@
       if(!active())return false;
       if(change(save)===false)return false;
       try{root.localStorage.setItem(key,JSON.stringify(save));return true;}
-      catch{reload();world.speak('Your progress could not be saved. Try again.');return false;}
+      catch{reload();world.speak('Your progress could not be saved. Try again.',null,null,null,{speaker:null});return false;}
     }
     function lampStates(){reload();return save.story?.outdoorLamps;}
     function saveLamp(id,value){
@@ -211,8 +211,8 @@
           pause(false);
           if(!receipt)return;
           if(kind==='oven'){
-            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.','/investigation-art/brina.svg',sisterChoice('brina'));
-            else world.speak('My light’s back! That root runs to the village well.',homeArt('oven-relit'));
+            if(awaitingClue('brina'))world.speak('Now I can see what she left in the flour.','/investigation-art/brina.svg',sisterChoice('brina'),null,{speaker:'brina'});
+            else world.speak('My light’s back! That root runs to the village well.',homeArt('oven-relit'),null,null,{speaker:'brina'});
           }
           if(kind==='guardian')world.speak('The lever is clear. Set the sluice to send water back to the well.',art('underwell'));
         }
@@ -304,7 +304,7 @@
       function keep(){
         if(!write(f=>memory.recordEvidence(f,id)))return;
         world.refresh();
-        world.speak(clue.finding,picture,null,clue.name);
+        world.speak(clue.finding,picture,null,clue.name,{speaker:null});
       }
       world.speak(clue.line,picture,memory.evidenceFound(save,id)?null:[['Keep the clue',keep]],clue.name);
     }

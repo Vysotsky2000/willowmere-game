@@ -63,9 +63,13 @@ button:focus-visible,#east-scene:focus-visible{outline:2px solid #ffe6a5;outline
 
 /* Keep the lower lane's adjacent destinations individually tappable at the camera edge. */
 #east-places button:is([data-place="well"],[data-place="publicWell"],[data-place="towpath"]){width:max-content}
-#east-places button:is([data-place="well"],[data-place="publicWell"],[data-place="towpath"])::after{left:calc(50% + var(--pin-offset,0px) - 2px);pointer-events:none}
+#east-places button:is([data-place="well"],[data-place="publicWell"],[data-place="towpath"],[data-place="nera"],[data-place="culvertLamp"])::after{left:calc(50% + var(--pin-offset,0px) - 2px);pointer-events:none}
 #east-places button[data-paired]{transform:translate(-50%,calc(-100% - var(--pin-lift)))}
-#east-places button[data-paired]::before{content:"";position:absolute;pointer-events:none;top:calc(100% - 4px);left:calc(50% + var(--pin-offset,0px));width:1px;height:var(--pin-lift);background:#d6bb84}
+#east-places button:is([data-place="nera"],[data-place="culvertLamp"]){width:max-content;transform:translate(calc(-50% - var(--pin-offset,0px)),-100%)}
+#east-places button[data-place="nera"] span{max-width:76px}
+#east-places button[data-place="culvertLamp"] span{max-width:70px}
+#east-places button[data-covered]{visibility:hidden}
+#east-places button[data-paired]:not([data-edge])::before{content:"";position:absolute;pointer-events:none;top:calc(100% - 4px);left:calc(50% + var(--pin-offset,0px));width:1px;height:var(--pin-lift);background:#d6bb84}
 #east-places button[data-paired]::after{bottom:calc(2px - var(--pin-lift))}
 
 /* Across the cottage, use a small inspection pin to leave the bed and table visible.
