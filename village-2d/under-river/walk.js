@@ -1,5 +1,5 @@
-import {path,clear,distance,points,spawn} from './paths.js';
-import {lead} from './journal.js';
+import {path,clear,distance,points,spawn} from './paths.js?v=toma1';
+import {lead} from './journal.js?v=toma1';
 
 // A tap, the thumbstick and the keyboard all move the same pair of feet.
 // Keep the child's trail on steps the hero really made, including turns at

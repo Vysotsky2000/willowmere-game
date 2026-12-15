@@ -1,11 +1,13 @@
-import {drips,freed,knows,lead,still} from './journal.js';
+import {drips,freed,knows,lead,still} from './journal.js?v=toma1';
+import {lane} from './shore.js?v=toma1';
 
 // Source art is loaded a room at a time, after an actual visit. The bank
 // and swimmer are the ones already used by Fishing and the Current Dive.
-const stock={bank:'../fishing-willow-bank.svg',swimmer:'../dive-hero-v1.svg'};
+const stock={bank:'../fishing-willow-bank.svg',swimmer:'../dive-hero-v1.svg',
+  lean:'../../combat/lean-road-rat.svg',pale:'../../combat/sickly-road-rat.svg'};
 export const source=id=>new URL(stock[id]||'./art/'+id+'.svg',import.meta.url).href;
 const cast={
-  bank:['toma','ned','hug'],throat:['swimmer'],ledge:[],
+  bank:['toma','lean','pale','run','float'],cottage:['toma','ned','hug','stride-a','stride-b'],throat:['swimmer'],ledge:[],
   market:['rill','crowned','mallow'],cut:['fenn'],court:['king','charge'],
   nest:['seated','ned','boat'],well:['bowl','thief','reach','boat']
 };
@@ -65,16 +67,67 @@ export function painter(canvas,atlas){
     light(x,y,36+u*60,'#ffd696',.6*(1-u));
     halo(x,y,14+u*72,12+u*60,'rgba(255,226,155,'+(1-u)+')',4);
   }
-  function bank(art,q,tap) {
+  function family(art,q,tap) {
     if(q.boy==='home'){
       actor(art.hug,516,1448,960);
       knock(490,951,tap);return;
     }
     actor(art.toma,280,1422,810);
-    if(q.boy==='bank'){
+    if(q.boy==='inside'){
       actor(art.ned,715,1412,594,true);
       knock(679,1024,tap);
     }else walker({x:747,y:1434,face:'left'},812);
+  }
+  function rats(scene,now){
+    const {art,q,reduced,hitAt,missAt}=scene;
+    const beat=q.fight?.beat||0;
+    const flee=reduced?1:Math.min(1,(now-hitAt)/420);
+    const lunge=reduced?0:Math.sin(now*.012);
+    const hurt=Math.max(0,1-(now-missAt)/350);
+    const x=beat<2?783:512;
+    actor(art.toma,237,1422,766);
+    walker({x,y:1447,face:beat<2?'left':'right'},733);
+    if(hurt)light(x,1265,192,'#ed6e3f',hurt*.64);
+    if(!beat||beat===1&&flee<1){
+      const u=beat?flee:0;
+      actor(art.lean,495+u*719+7*lunge,1417-Math.sin(u*Math.PI)*62,112,!!beat);
+    }
+    actor(art.pale,(beat<2?548:813)+lunge*13,1509,129);
+    if(beat===2)light(552,1245,151,'#f8d083',.39);
+  }
+  // The actual village painting and the clear lane around the garden.
+  // The travelling shot never moves the hero or changes the village camera.
+  function journey(scene,now){
+    const {art,land,reduced}=scene;
+    const elapsed=now-scene.runAt;
+    const u=reduced?(elapsed<390?0:1):Math.min(1,Math.max(0,(elapsed-120)/2200));
+    const x=lane[2].x+(lane.at(-1).x-lane[2].x)*u;
+    const i=lane.findIndex(p=>p.x<=x);
+    const from=lane[i-1],to=lane[i];
+    const y=from.y+(to.y-from.y)*(from.x-x)/(from.x-to.x);
+    const frame=[0,1,2,1][Math.floor(u*22)%4],step=art.run.naturalHeight;
+    ctx.scale(1024/510,1024/510);ctx.translate(-862,-194);
+    ctx.drawImage(land,0,0,1536,1024);
+    if(!scene.q.rescue)actor(art.float,1353,509,21);
+    walker({...scene.player,face:'left'},49.6);
+    const fade=reduced?1-u:Math.max(0,Math.min(1,(2570-elapsed)/250));
+    function label(text,x,y){
+      ctx.font='bold 19px Georgia,serif';ctx.textAlign='center';ctx.lineJoin='round';
+      ctx.lineWidth=5;ctx.strokeStyle='#24190e';ctx.fillStyle='#fff1c4';
+      ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
+    }
+    label('Garden Cottage',961,376);
+    if(fade){
+      ctx.save();ctx.globalAlpha=fade;
+      light(x,y-26,51,'#fdb445',.49);
+      label('Toma',x,y-67);
+      heroArt.floorContact(ctx,x,y,32,.2,.68);
+      ctx.drawImage(art.run,step*frame,0,step,step,x-30,y-58,60,60);
+      ctx.restore();
+    }
+    const a=.33+.44*u;
+    light(956,511,54,'#ffb337',a);
+    halo(957,508,23,30,'rgba(255,226,146,'+a+')',2);
   }
   function swim(art,depth,t){
     // Follow the same hanging rope through the silt to the air pocket.
@@ -147,11 +200,19 @@ export function painter(canvas,atlas){
     const tap=now-tapAt;
     ctx.setTransform(canvas.width/1024,0,0,canvas.height/1536,0,0);
     ctx.save();ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
+    if(scene.runAt!=null){journey(scene,now);ctx.restore();return;}
     ctx.drawImage(art[id],0,0,1024,1536);
-    if(id==='bank')bank(art,q,tap);
+    if(id==='bank'&&q.rescue==='rats')rats(scene,now);
+    else if(id==='bank'||id==='cottage'&&focus){
+      family(art,q,tap);
+      if(id==='bank'&&!reduced&&now-hitAt<400){
+        const u=(now-hitAt)/400;
+        actor(art.pale,796+420*u,1483-45*Math.sin(u*Math.PI),135,true);
+      }
+    }
     else if(id==='throat')swim(art,depth,t);
     else {
-      const bodies=[],f=q.fight;
+      const bodies=[],f=id==='cottage'?null:q.fight;
       const body=(y,paint)=>bodies.push({y,paint});
       const struck=Math.max(0,1-(now-hitAt)/400);
       const hurt=Math.max(0,1-(now-missAt)/330);
@@ -159,6 +220,10 @@ export function painter(canvas,atlas){
       if(id==='ledge'){
         light(164,936,124,'#ed8a19',.19+Math.sin(t*.004)*.035);
         light(640,265,79,'#ffaa4d',.13);
+      }
+      if(id==='cottage'){
+        body(914,()=>actor(q.boy==='home'?art.hug:art.toma,307,914,q.boy==='home'?268:300));
+        if(q.boy==='inside')body(914,()=>actor(art.ned,451,914,184,true));
       }
       if(id==='market'){
         body(930,()=>actor(knows(q)?art.crowned:art.rill,710,930,209));
@@ -215,7 +280,7 @@ export function painter(canvas,atlas){
         }
         if(hurt)light(hero.x,hero.y-103,156,'#f45631',.55*hurt);
       });
-      if(lead(q)&&ned)body(ned.y,()=>{
+      if(ned)body(ned.y,()=>{
         const sprite=ned.moving?art[Math.floor(ned.steps/55)%2?'stride-a':'stride-b']:art.ned;
         actor(sprite,ned.x,ned.y,188,ned.face==='left');
       });

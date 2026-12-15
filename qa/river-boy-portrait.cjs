@@ -12,7 +12,7 @@ const SEED={started:true,level:7,horrorQuiet:true,winCount:22,roamWins:18,
   hp:5,maxHp:8,xp:26,gold:31,silver:13,skills:{Swim:4},
   villagePosition:{x:1253,y:611,face:'up'},inventory:{riverPerch:true,riverClam:1},
   story:{firstNightWarningSeen:true,healerRescued:true,gardenRootsComplete:true,
-    tavernVisited:true,sluiceWardenDefeated:true,eastSunriseFreed:true,riverDiveLearned:true,
+    tavernVisited:true,sluiceWardenDefeated:true,eastSunriseFreed:true,riverDiveLearned:true,compassMemoryTaken:true,
     eastHouses:{dog:'home',pipShadow:'won',pipGrateSeen:true,bread:'fed'},
     pipNight:{stage:'finished',hearth:{blanket:true}}}};
 const sibling=JSON.stringify({started:true,level:2,story:{eastHouses:{dog:'crossing'}}});
@@ -46,6 +46,7 @@ async function play(browser,base,width,height){
   const p=await context.newPage(),faults=[];
   p.setDefaultTimeout(26000);
   p.on('pageerror',err=>faults.push(err.stack));
+  p.on('console',msg=>{if(msg.type()==='error'&&msg.text().includes('River chapter unavailable'))faults.push(msg.text());});
   p.on('response',res=>{if(res.status()>=400&&/\/(under-river|assets\/music)\//.test(res.url()))faults.push(res.url());});
   await p.addInitScript(({seed,key,other,sibling})=>{
     // The current village score is a blob assembled from recorded parts.
@@ -103,10 +104,11 @@ async function play(browser,base,width,height){
     await press(wrong?choices.find(s=>s!==value):value);
   }
   async function defeat(){
+    const beforeFight=await state();
     for(let i=0;i<(full?4:3);i++)await answer(true);
     await action('Try again').waitFor();
     assert.equal((await journal()).fight.guard,0);
-    assert.equal((await state()).hp,SEED.hp);
+    assert.equal((await state()).hp,beforeFight.hp);
     await press('Try again');assert.equal((await journal()).fight.guard,full?4:3);
   }
   async function win(name){
@@ -123,6 +125,50 @@ async function play(browser,base,width,height){
     await answer();await snap(name+'-last');await answer();
     await room(live.room);assert(!(await journal()).fight);
   }
+  // Keep real outdoor battles enabled. A paused walk should remember which
+  // of the three destinations the player actually asked for.
+  async function road(target,caption){
+    const deadline=Date.now()+120000;
+    while(Date.now()<deadline){
+      const resume=get('#resume-stable-road:visible');
+      if(!await resume.isVisible()&&await button(target).isVisible()&&await get('#world[data-route="0"]').isVisible())return;
+      if(await resume.isVisible()){
+        assert.equal(await resume.innerText(),'Resume to '+caption);
+        console.log(width,'Resume to '+caption);
+        await resume.tap();
+      }else if(p.url().includes('/combat/')){
+        const end=get('[data-action="end-battle"]:visible'),train=get('[data-training-choice]:visible');
+        if(await get('#memory-thief-scene:visible').count()){
+          const next=get('.memory-scene-next:visible');
+          if(await next.isVisible())await next.tap();
+        }else if(await get('[data-con-continue]:visible').count())await get('[data-con-continue]:visible').tap();
+        else if(await end.isVisible()){
+          await end.tap();await p.waitForURL('**/village-2d/**');
+        }else if(await train.count())await train.first().tap();
+        else{
+          const field=(await get('[data-shield-value]:enabled:visible').count())?'data-shield-value':
+            (await get('[data-rat-value]:enabled:visible').count())?'data-rat-value':'data-combat-answer';
+          const prompt=get(field==='data-shield-value'?'.legacy-shield-frame p:visible':'#combat-question .question:visible');
+          if(await prompt.isVisible()&&await get('['+field+']:enabled:visible').count()){
+            const eq=await prompt.innerText(),[a,b]=eq.match(/\d+/g).map(Number);
+            const n=eq.includes('×')?eq.includes('? ×')||eq.includes('× ?')?b/a:a*b:
+              eq.includes('÷')?a/b:eq.includes('+')?a+b:a-b;
+            await get('['+field+'="'+n+'"]:enabled:visible').first().tap({timeout:2500});
+            await p.waitForTimeout(520);
+          }
+        }
+      }
+      await p.waitForTimeout(210);
+    }
+    throw Error('Road did not reach '+target);
+  }
+  async function cottage(){
+    await road('Garden Cottage','Garden Cottage');
+    await get('#world[data-route="0"]').waitFor();
+    const [x,y]=(await get('#world').getAttribute('data-hero')).split(',').map(Number);
+    assert(Math.hypot(x-978,y-554)<39,'must walk to the real doorstep');
+    await tap('Garden Cottage');await tap('Enter Toma’s home');await room('cottage');
+  }
   async function surface(){
     await site('up');await room('ledge','exit');await press('Swim up');
     await get('#river-visit').waitFor({state:'detached'});
@@ -132,13 +178,13 @@ async function play(browser,base,width,height){
     await p.goto(base+'/village-2d/',{waitUntil:'domcontentloaded'});
     await ready();await get('#river-request').waitFor({state:'attached'});
     await get('#village-map').tap();
-    const start=button('Find Toma by the river');await start.scrollIntoViewIfNeeded();
+    const start=button('Save Toma from the rats');await start.scrollIntoViewIfNeeded();
     await snap('00-map');await start.tap();
-    await button('Talk to Toma').waitFor({timeout:55000});
+    await road('Save Toma','Toma');
     await get('#world[data-route="0"]').waitFor();
     await snap('01-toma');
     await p.waitForFunction(()=>window.riverTestTheme?.readyState>=2&&!window.riverTestTheme.paused);
-    await tap('Talk to Toma');await room('bank','talk');
+    await tap('Save Toma');await room('bank','talk');
     await snap('02-bank');
     await music('mystery');
     await p.waitForFunction(()=>window.riverTestTheme?.paused&&window.riverTestTheme.volume<.01);
@@ -146,12 +192,36 @@ async function play(browser,base,width,height){
     await p.waitForFunction(()=>window.WillowmereBattleMusic.status().unlocked);
     await mute.tap();await p.waitForFunction(()=>!window.WillowmereBattleMusic.status().enabled);
     await mute.tap();await p.waitForFunction(()=>window.WillowmereBattleMusic.status().unlocked);
-    await next(5);await press('Not now');assert.equal(await journal(),undefined);
+    await press('Step back');assert.equal(await journal(),undefined);
     assert.equal(await get('.hud-view-controls #music-toggle').count(),1);
     await p.waitForFunction(()=>!window.riverTestTheme.paused&&window.riverTestTheme.volume>.2);
-    await tap('Talk to Toma');await next(1);await snap('03-boat');await next(4);
-    await press('I’ll find Ned');await tap('Walk to red float');
-    await button('Dive at red float').waitFor();await snap('04-float',540);
+    await tap('Save Toma');await press('Drive off the rats');await music('rat');
+    await snap('02-fight');await press('Retreat');assert(!(await journal()).fight);
+    await press('Drive off the rats');
+    const before=await state();
+    for(let i=0;i<3;i++)await answer(true);
+    assert.equal((await journal()).fight.guard,0);
+    await snap('02-retry');await press('Try again');await answer();
+    const mid=await journal();assert.equal(mid.fight.beat,1);
+    await reload();await tap('Save Toma');await room('bank','fight');
+    assert.deepEqual(await journal(),mid);
+    await snap('02-guard');await answer();await snap('02-last');await answer();
+    await room('bank','talk');assert.equal((await journal()).rescue,'safe');
+    for(const k of ['hp','xp','silver','gold'])assert.equal((await state())[k],before[k]);
+    await snap('03-saved',550);await next(1);await snap('03-boat');await next(5);
+    await press(full?'I’ll find Ned':'Not now');
+    await room('bank','run');await snap('03-run',full?1070:220);
+    await room('bank','safe');await snap('03-door');
+    if(full){
+      await press('Walk to the red float');
+    }else{
+      assert.equal((await journal()).rescue,'safe');
+      await press('Go to Garden Cottage');await cottage();
+      await reload();await cottage();await talk('toma','cottage');
+      await snap('03-again');await next(6);await press('I’ll find Ned');
+    }
+    assert.equal((await journal()).rescue,undefined);
+    await road('Dive at red float','red float');await snap('04-float',540);
     if(full){
       await tap('Dive at red float');await button('Skip').waitFor();await p.keyboard.press('Escape');
       await button('Dive at red float').waitFor();assert(!(await journal()).rope);
@@ -249,10 +319,13 @@ async function play(browser,base,width,height){
     await snap('26-walk');await go('cut');await snap('27-together');
     await reload();await room('cut');assert.equal((await journal()).boy,'walking');
     await go('market');await go('ledge');await snap('28-rope');await surface();
-    await tap('Walk to Toma');await button('Talk to Toma').waitFor();await snap('29-homeward');
-    await tap('Talk to Toma');await press('Tap the boat');await snap('30-first');
-    await reload();await tap('Talk to Toma');await press('Tap again');await snap('31-answer');
-    await press('Leave');await tap('Talk to Toma');assert.equal((await journal()).knocks,2);
+    await snap('29-homeward');
+    assert.equal(await button('Talk to Toma').count(),0);
+    await get('#village-map').tap();await snap('29-map');await get('[data-sheet-action="village-map-toma-home"]').tap();
+    await road('Garden Cottage','Garden Cottage');await snap('29-door');await cottage();await snap('29-hearth');
+    await talk('toma','cottage');await press('Tap the boat');await snap('30-first');
+    await reload();await cottage();await talk('toma','cottage');await press('Tap again');await snap('31-answer');
+    await press('Leave');await cottage();await talk('toma','cottage');assert.equal((await journal()).knocks,2);
     const prior=await state();
     if(full){
       await p.evaluate(key=>{
@@ -265,29 +338,34 @@ async function play(browser,base,width,height){
         };
       },KEY);
       await press('Tap once');await action('Try saving again').waitFor();
-      assert.equal((await state()).xp,prior.xp);assert.equal((await journal()).boy,'bank');
+      assert.equal((await state()).xp,prior.xp);assert.equal((await journal()).boy,'inside');
       await press('Try saving again');
     }else await press('Tap once');
     await snap('32-embrace',820);await press('Listen');await snap('33-home');
-    await press('Back to the village');await reload();await tap('Toma & Ned');
-    await press('Listen');await press('Visit the rats');
+    const paid=await state();
+    assert.equal(paid.xp,prior.xp+8);assert.equal(paid.silver,prior.silver+3);
+    assert.equal(paid.hp,prior.hp);assert.equal(paid.gold,prior.gold);
+    assert.deepEqual(paid.inventory,prior.inventory);
+    await press('Back to the village');await reload();await cottage();await talk('toma','cottage');
+    await press('Listen');
+    assert.deepEqual(await journal(),paid.story.riverBoy);
+    assert.equal((await state()).xp,paid.xp);assert.equal((await state()).silver,paid.silver);
+    await press('Visit the rats');await road('Swim the rope','red float');
     await tap('Swim the rope');await tap('Skip');await press('Follow the rope');await room('ledge');
     await go('market');await talk('rill','market');await press('Next');
     assert.match(await text('.ur-speech'),/bowl for Ned/);
     await snap('34-visit');await get('.ur-back').tap();await go('ledge');await surface();
     const s=await state();
     assert.equal(s.story.riverBoy.boy,'home');
-    assert.equal(s.xp,prior.xp+8);assert.equal(s.silver,prior.silver+3);
     assert.deepEqual(s.story.eastHouses,SEED.story.eastHouses);
     assert.deepEqual(s.story.pipNight,SEED.story.pipNight);
-    assert.deepEqual(s.inventory,prior.inventory);
-    assert.equal(s.hp,SEED.hp);assert.equal(s.gold,SEED.gold);
+    assert.equal(s.story.compassMemoryTaken,SEED.story.compassMemoryTaken);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),OTHER),sibling);
     assert.deepEqual(faults,[]);
     console.log('PASS',width,height,JSON.stringify(s.story.riverBoy));
   }catch(error){
     if(shots)await p.screenshot({path:path.join(shots,width+'-error.png')}).catch(()=>{});
-    console.error(width,p.url(),faults,await journal(),(await text('body')).slice(-1100));
+    console.error(width,p.url(),faults,await journal().catch(()=>null),await text('body').then(s=>s.slice(-1100)).catch(()=>''));
     throw error;
   }finally{await context.close();}
 }

@@ -98,6 +98,7 @@
 .ur-load{position:absolute;inset:0;z-index:4;display:grid;place-content:center;text-align:center;background:#071419f5;padding:28px;gap:12px}
 #river-visit[data-mode="fight"] .ur-note{color:#bfe2dc}
 #river-visit[data-mode="fight"] .ur-status{color:#c0ebdb}
+#river-visit[data-room="bank"][data-mode="fight"] .ur-status{top:8px;bottom:auto}
 #river-visit[data-mode="talk"] .ur-stage canvas{cursor:default}
 @media(max-width:355px){
   .ur-foot{padding:7px 9px;gap:10px;min-height:100px}

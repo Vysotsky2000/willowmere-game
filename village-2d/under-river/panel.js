@@ -1,7 +1,7 @@
-import {project,source,cupSpot} from './paint.js';
+import {project,source,cupSpot} from './paint.js?v=toma1';
 
 const speakers={
-  toma:['Toma',295,611],son:['Ned',699,813],answer:['Toma',397,498],hug:['Ned',609,502],
+  help:['Toma',253,657],toma:['Toma',295,611],son:['Ned',699,813],answer:['Toma',397,498],hug:['Ned',609,502],
   rill:['Rill',678,686],mallow:['Mallow',268,619],fenn:['Fenn',686,583],
   king:['King Rusk',473,201],ned:['Ned',688,488]
 };

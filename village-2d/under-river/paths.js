@@ -1,7 +1,13 @@
 // Coordinates are feet on the 1024 × 1536 paintings. Only the open playing
 // surface belongs here. No piece of a background is redrawn over the actors.
-import {rooms,freed,knows,lead,still} from './journal.js';
+import {rooms,freed,knows,lead,still} from './journal.js?v=toma1';
+// Project the visit onto the cottage floor without changing a cave save.
+export const inCottage=q=>({room:'cottage',boy:q.boy==='bank'?'walking':q.boy==='walking'?'lost':q.boy});
 export const plan={
+  cottage:{
+    floor:[[83,749],[244,704],[448,702],[474,645],[678,645],[714,698],[916,712],[955,791],[953,1425],[74,1425]],
+    exits:{outside:[507,1386,507,1290]},sites:{toma:[307,914,547,995]},bases:[[307,914,104,49]]
+  },
   ledge:{
     floor:[[128,571],[238,540],[251,488],[453,459],[541,431],[572,402],[714,402],[743,455],[840,494],[882,554],[867,590],[928,600],[904,750],[954,794],[887,867],[890,948],[778,1040],[592,1051],[465,1013],[440,1080],[254,1122],[242,961],[103,883],[83,770],[46,638]],
     exits:{market:[638,426,628,523],up:[330,1115,347,1004]}
@@ -30,7 +36,7 @@ export const plan={
     exits:{cut:[506,1382,508,1260]},sites:{pool:[498,700,490,884],thief:[506,368,497,909]}
   }
 };
-const names={up:'Up the rope',rill:'Rill',mallow:'Mallow',king:'King Rusk',ned:'Ned',fenn:'Fenn',pool:'Pool',thief:'Memory Thief'};
+const names={toma:'Toma',outside:'Outside',up:'Up the rope',rill:'Rill',mallow:'Mallow',king:'King Rusk',ned:'Ned',fenn:'Fenn',pool:'Pool',thief:'Memory Thief'};
 export function points(q) {
   const {exits,sites}=plan[q.room];
   return Object.entries({...exits,...sites}).flatMap(([id,[x,y,tx,ty]])=>{
@@ -57,6 +63,7 @@ export function inside(poly,x,y){
 export function walkable(q,x,y) {
   const {floor,bases}=plan[q.room];
   if(!inside(floor,x,y))return false;
+  if(q.room==='cottage'&&q.boy==='inside'&&((x-451)/53)**2+((y-914)/31)**2<1)return false;
   if(!bases||q.room==='nest'&&(lead(q)||q.boy==='home')||q.room==='court'&&q.crown==='won')return true;
   return bases.every(([cx,cy,rx,ry])=>((x-cx)/rx)**2+((y-cy)/ry)**2>=1);
 }

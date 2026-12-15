@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ways,lead} from '../village-2d/under-river/journal.js';
-import {clear,distance,path,points,plan,spawn,walkable} from '../village-2d/under-river/paths.js';
+import {clear,distance,inCottage,path,points,plan,spawn,walkable} from '../village-2d/under-river/paths.js';
 import {walkers} from '../village-2d/under-river/walk.js';
+import {lane,laneWalk,followNed} from '../village-2d/under-river/shore.js';
 
 function locations(q){
   return points(q).map(p=>({x:p.tx,y:p.ty,name:p.id}));
@@ -67,4 +68,48 @@ test('Manual movement stops a pending interaction before contact',()=>{
   pair.tick(.04,0,0);pair.tick(.06,-1,0);
   for(let i=0;i<80;i++)pair.tick(.04,0,0);
   assert.equal(visits,0);assert(!pair.hero.moving);
+});
+
+test('Toma’s lane rejoins after a paused walk in either direction and Ned follows each bend',()=>{
+  for(const [start,goal,end] of [[0,'Garden Cottage',lane.length-1],[lane.length-1,'the red float',0],[5,'Toma',1]]){
+    const hero={...lane[start]},free=()=>true,follow=followNed(hero,free);
+    const route=laneWalk(hero,goal,free);
+    assert.deepEqual(route.at(-1),lane[end]);
+    let previous={...follow()};
+    for(const point of route){
+      const from={...hero},steps=Math.ceil(distance(from,point)/4);
+      for(let i=1;i<=steps;i++){
+        hero.x=from.x+(point.x-from.x)*i/steps;
+        hero.y=from.y+(point.y-from.y)*i/steps;
+        const resumed=laneWalk({x:Math.round(hero.x),y:Math.round(hero.y)},goal,free);
+        assert.deepEqual(resumed.at(-1),lane[end]);
+        const child=follow();
+        assert(distance(child,previous)<=4.01);
+        assert(distance(child,hero)<=22.01);
+        previous={...child};
+      }
+    }
+    assert(!follow().moving);
+  }
+  assert.equal(laneWalk(lane[3],'Garden Cottage',()=>false),null);
+  assert.equal(laneWalk({x:400,y:853},'the red float',()=>true),null);
+});
+
+test('The cottage floor admits both walkers and keeps unfinished cave visits separate',()=>{
+  for(const boy of ['lost','walking','bank','inside','home']){
+    const saved=Object.freeze({room:boy==='lost'?'court':boy==='walking'?'cut':'bank',boy,
+      ...(boy==='lost'?{fight:{kind:'king',beat:1}}:{})});
+    const q=inCottage(saved),pair=walkers(q),stops=locations(q);
+    assert.equal(!!pair.child,boy==='bank');
+    assert.deepEqual(stops.map(p=>p.name),['outside','toma']);
+    assert(!walkable(q,307,914));
+    for(const stop of stops.slice().reverse()){
+      let visits=0;assert(pair.walk(stop,()=>visits++));
+      for(let i=0;i<56;i++){
+        pair.tick(.05,0,0);
+        for(const actor of [pair.hero,pair.child].filter(Boolean))assert(walkable(q,actor.x,actor.y));
+      }
+      assert.equal(visits,1);assert(distance(pair.hero,stop)<.1);
+    }
+  }
 });

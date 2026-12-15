@@ -117,10 +117,16 @@
     function talk(choices){
       if(!trail.forgotten(read())&&!trail.reached(read(),'sella'))return false;
       const restored=trail.reached(read(),'sella');
+      const byFire=restored?[['Sit with Pip',hearth]]:[];
+      if(restored&&root.WillowmerePipFetch){
+        byFire.push(['Play fetch',()=>root.WillowmerePipFetch.open({
+          active:()=>active()&&trail.reached(read(),'sella'),pause
+        })]);
+      }
       const about=restored?'He still steals my blanket. I’ll let him keep it.':'He keeps resting his chin on my boot. I wish I knew why.';
       const rest=choices.filter(c=>c[2]!=='dog'&&(restored||!c[0].includes('black-haired')));
       world.speak(restored?'Pip! Come sit by the fire.':'He can stay. It’s cold outside.',null,[
-        [restored?'How is Pip?':'Will he be all right?',()=>world.speak(about,art(restored?'homes/pip-asleep':'pip-forgotten'),null,'Oren')],...(restored?[['Sit with Pip',hearth]]:[]),...rest
+        [restored?'How is Pip?':'Will he be all right?',()=>world.speak(about,art(restored?'homes/pip-asleep':'pip-forgotten'),null,'Oren')],...byFire,...rest
       ],'Oren, the well keeper',{speaker:'oren'});
       return true;
     }
