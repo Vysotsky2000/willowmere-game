@@ -9,7 +9,8 @@
     <link rel="stylesheet" href="/combat/victory-rewards.css">
     <link rel="stylesheet" href="west-watch.css?v=root-arithmetic1" />
     <link rel="stylesheet" href="bale-fight.css?v=tapcue1" />
-    <link rel="stylesheet" href="stable-boy.css?v=1" />
+    <link rel="stylesheet" href="stable-boy.css?v=loft1" />
+    <link rel="stylesheet" href="farrier.css?v=shoe1" />
     <link rel="stylesheet" href="/room-fullscreen.css?v=room1">
   <script src="/room-fullscreen.js?v=room1" data-anchor="#music-toggle" defer></script>
 </head>
@@ -27,6 +28,7 @@
         </div>
         <button id="music-toggle" aria-label="Toggle music">♫ Music</button>
       </header>
+      <button id="rowan-cue" type="button" hidden>Rustling hay →</button>
       <div class="controls">
         <div class="wm-joystick" id="stick" tabindex="0" role="group" aria-label="Walk">
           <span class="wm-joystick-knob">✥</span><span class="wm-joystick-label">WALK</span>
@@ -40,6 +42,7 @@
           </div>
         </div>
       </div>
+      <p id="hoof-note" hidden role="status"></p>
       <p id="notice" role="status"></p>
       <dialog id="sheet">
         <div id="panel"></div>
@@ -57,6 +60,6 @@
     <script src="/battle-music.js"></script>
     <script src="/skill-challenge.js?v=grain1"></script><script src="/memory-surprise.js?v=once1"></script><script src="/sister-conversations.js?v=optional2"></script>
     <script src="woodland-travel.js?v=ride-pace1"></script>
-    <script type="module" src="trail.mjs?v=ride-pace1"></script>
+    <script type="module" src="trail.mjs?v=shoe1"></script>
   </body>
 </html>

@@ -8,6 +8,8 @@ The lane sign opens a separate stable yard. The western gate opens the forest. E
 | `west-forest/stable-art/scene-raster.json` | Fixed scene. Three stalls face the open yard. |
 | `west-forest/bridle-sign.svg` | Raised cutout. Only the plank, horseshoe, post and lamp are visible. The village blocks the post’s foot. |
 | `west-forest/stable-boy.svg` | Painterly Rowan actor with separate contact shadow and light. Clear space surrounds the tines, lantern handle and boots; no ground. The stable draws him at his feet only after a successful Search. |
+| `west-forest/rowan-moves-v1.svg` | Twelve full-body transparent poses, registered at Rowan’s boots. Check alternating hands against the rungs, the gap between the running legs and the release in front of his sleeve. The contact shadow follows him separately. |
+| `west-forest/rowan-timber-v1.svg` | Five isolated props on the aisle side of the east stall. Air shows between ladder rungs, under both braces, through the hanging loop and between loose straw tips. The sheaf and dry clump travel separately from their floor shadow. No floor, wall, glow or scenery in the alpha. |
 | `west-forest/pony.svg` | Actor cutout. Air shows through the legs and around the mane and tail. Physical contact uses a shallow ellipse at the hooves. |
 | `west-forest/west-rail.svg` | Raised cutout from the west paddock rail. The two boards and four posts retain the paint from the yard. The space below and between the boards is transparent. |
 | `west-forest/east-rail.svg` | Raised cutout from the east paddock rail. Its foot line follows the rise towards the eastern post. |
@@ -45,3 +47,15 @@ The focused tests in `tests/west-forest-woodland.test.mjs` check route connectiv
 The dark violet limb at (844,310), (852,319), and (855,327) had been cleared by the previous matte. Both enclosing limbs and the hanging leaves at (855,269) and (862,282) now sample opaque or mostly opaque pixels in both paintings. The sunlit grass at (845,295), (852,301), (856,312), and (859,320) remains fully transparent. The oak alpha planes are disjoint; stationary plants use the painting's native RGB and cover only occupied sprite alpha. White-birch stems by the hut retain their two independent foot planes and transparent windows at (542,112) and (571,145).
 
 The Split Oak windfall in `west-forest/woodland/hawthorn.svg` contains painted hawthorn stems, thorns, leaves and haws. The spaces between stems and the outer margin have transparent alpha. The encounter close-up uses the same prop against the same patch of forest.
+
+## The farrier under the west eave
+
+The original forester’s peg and the feed drop remain at (418,239). The empty western bay has a separate approach at (345,269), just below its worn step at (326,248). Its closed plank door sits in front of the woodpile, below the roof, behind every moving actor. The existing woodland masks, collision contours, road and other doors are unchanged.
+
+| Image | Purpose and depth |
+| --- | --- |
+| `west-forest/farrier-hearth-v1.svg` | Empty rear plate. It includes the flagged floor, straw, blanket, fire, wall tools and view through the open back door. The rear opening is the sight line to the tracks. The game never redraws any of this plate as foreground. |
+| `west-forest/farrier-company-v1.svg` | Clear alpha around each of the three silver mare poses and each of the three farrier poses. Check the foreleg lift, four separate hooves, apron, brass bow and pointing finger. Floor contact is separate. |
+| `west-forest/farrier-kit-v1.svg` | Nine separate alpha pieces including the workshop door, shoes, hoof, gauge bar, sliding jaw, work board and worn anvil on its stump. The anvil’s narrow collision base is independent of the horn. Shoe imprints are behind the hero. |
+
+In the room, the stump touches the west wall. Test the north, east and south edges around it. Test all four sides of both actors. Watch the equipped hero move behind, beside and in front of the anvil without erasing the stone between the horn and the base. The measured tool and the actual fitted shoe travel above the work board. Check the lowered head and pointing hand after the fit, both forest lighting modes and the unchanged front step.
