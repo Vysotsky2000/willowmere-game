@@ -65,6 +65,17 @@
       if(step()==='thread')options.push(['The window',()=>world.hush()]);
       world.speak(line,name?art('homes/'+name):null,options,title,{speaker:id});
     }
+    function hearth(){
+      if(!active()||!trail.reached(read(),'sella'))return;
+      world.hush();
+      const allowed=id=>id==='blanket'||id==='hand';
+      const last=read().story.pipNight?.hearth;
+      view.hearth(allowed(last)?last:null,pick=>write(s=>{
+        if(!allowed(pick)||!trail.reached(s,'sella')||allowed(s.story.pipNight.hearth))return false;
+        s.story.pipNight.hearth=pick;
+        return true;
+      }));
+    }
     function action(id){
       if(!label(id))return false;
       world.hush();
@@ -74,7 +85,7 @@
           if(progress('bakery'))view.scene('homecoming');
           break;
         case 'oren':
-          if(progress(phase))view.scene(phase==='return'?'remembered':'forgotten');
+          if(progress(phase))view.scene(phase==='return'?'remembered':'forgotten',false,false,phase==='return'?{onHearth:hearth}:undefined);
           break;
         case 'thread':
           if(progress(phase))view.scene('glimpse',read().story.compassMemoryTaken);
@@ -96,8 +107,8 @@
           if(progress(phase))world.speak('The third cut rings. Her compass points down, below the Third Arch.',art('homes/sounding-plate'),null,'The First Sounding');
           break;
         case 'sella':
-          if(progress(phase))world.speak('She left this fork for you. Listen.',art('homes/still-bells'),[
-            ['Listen',()=>world.speak('Three notes from the well. Look for three cuts on the plate below.',art('homes/sounding-plate'),null,'Sella')]],'Sella');
+          if(progress(phase))world.speak('The girl with the brass compass left this fork. She said the stone under the well was humming.',art('homes/still-bells'),[
+            ['Listen',()=>world.speak('Three notes from the well. Look for three cuts on the plate below.',art('homes/sounding-plate'),null,'Sella',{speaker:'sella'})]],'Sella',{speaker:'sella',discovery:true});
           break;
         default:inspect(id);
       }
@@ -109,7 +120,7 @@
       const about=restored?'He still steals my blanket. I’ll let him keep it.':'He keeps resting his chin on my boot. I wish I knew why.';
       const rest=choices.filter(c=>c[2]!=='dog'&&(restored||!c[0].includes('black-haired')));
       world.speak(restored?'Pip! Come sit by the fire.':'He can stay. It’s cold outside.',null,[
-        [restored?'How is Pip?':'Will he be all right?',()=>world.speak(about,art(restored?'homes/pip-asleep':'pip-forgotten'),null,'Oren')],...rest
+        [restored?'How is Pip?':'Will he be all right?',()=>world.speak(about,art(restored?'homes/pip-asleep':'pip-forgotten'),null,'Oren')],...(restored?[['Sit with Pip',hearth]]:[]),...rest
       ],'Oren, the well keeper',{speaker:'oren'});
       return true;
     }

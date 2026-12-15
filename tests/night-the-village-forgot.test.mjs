@@ -26,7 +26,8 @@ function setup(story={}){
     WillowmereCampaign:campaign,WillowmereMemoryTrail:memory,
     WillowmereProfiles:{saveKey:()=>events.slot},
     WillowmereNightView:{
-      scene(id,stolen){events.scene={id,stolen};},
+      scene(id,stolen,replay,options){events.scene={id,stolen,replay,options};},
+      hearth(pick,keep){events.hearth={pick,keep};},
       ledger(){events.ledger=true;},
       supplies(id,work,save,finish){events.job={id,work,save,finish};}
     },
@@ -152,4 +153,48 @@ test('failed storage and changed profiles never play the next scene or grant a v
   assert.equal(b.events.battle.onWin(),false);
   b.events.battle.onLeave();
   assert.equal(b.events.writes,0);assert.equal(b.trail.stage(b.read()),'thief');
+});
+
+
+test('the optional fireside choice preserves the quest and saves once on the selected hero',()=>{
+  const {read,enter,trail,events}=setup({pipNight:{stage:'return'}});
+  const old=read();
+  assert.equal(enter().guidance('orenHome').target,'oren');
+  assert(enter().action('oren'));
+  assert.equal(trail.stage(read()),'sella');
+  assert.equal(events.scene.id,'remembered');
+  events.scene.options.onHearth();
+  const first=events.hearth;
+  assert.equal(first.pick,null);
+  assert.equal(first.keep('other'),false);
+  events.slot='another-hero';
+  assert.equal(first.keep('blanket'),false);
+  events.slot='hero-one';
+  assert(first.keep('blanket'));
+  assert.equal(first.keep('hand'),false);
+  assert.equal(read().story.pipNight.hearth,'blanket');
+  const local=read();
+  assert.equal(local.silver,old.silver);assert.equal(local.xp,old.xp);
+  assert.deepEqual(local.inventory,old.inventory);
+  const chapter=enter();
+  chapter.action('oren');
+  events.choices.find(([label])=>label==='Sit with Pip')[1]();
+  assert.equal(events.hearth.pick,'blanket');
+  assert.equal(chapter.guidance('street').target,'sella');
+  assert(chapter.action('sella'));
+  assert.match(events.line,/brass compass/);
+  assert.equal(trail.stage(read()),'sounding');
+});
+
+test('completed and skipped saves do not have to replay the memory fight',()=>{
+  for(const phase of ['sella','sounding','finished']){
+    const {read,enter,trail,events}=setup({pipNight:{stage:phase},eastVillagePosition:{room:'orenHome'}});
+    const old=read();
+    enter().action('oren');
+    events.choices.find(([label])=>label==='Sit with Pip')[1]();
+    assert.equal(events.hearth.pick,null);
+    assert.deepEqual(read(),old);
+    assert(events.hearth.keep('hand'));
+    assert.equal(trail.stage(read()),phase);
+  }
 });
