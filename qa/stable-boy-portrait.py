@@ -146,30 +146,57 @@ def play(reopen, base, w,h):
     expect(go).to_have_text('Face the stable boy',timeout=35000)
     go.tap()
     button('Raise your guard').tap()
-    button('54').tap()
-    expect(p.get_by_text('Your guard slipped. Try again.',exact=True)).to_be_visible()
-    button('54').tap()
-    expect(button('Try again')).to_be_visible()
-    button('Try again').tap()
-    button('Raise your guard').tap()
-    for n in ('46','37'):button(n).tap()
+    play=p.locator('.rowan-play')
+    expect(play).to_have_attribute('data-phase','run')
+    expect(play).to_have_attribute('data-phase','climb')
+    expect(play).to_have_attribute('data-phase','aim')
+    def problem():
+        a,b=map(int,re.fullmatch(r'(\d\d) \+ (\d) = \?',play.locator('.rowan-equation').inner_text()).groups())
+        answers=play.locator('.rowan-answers button')
+        nums=list(map(int,answers.all_inner_texts()))
+        assert len(set(nums))==len(nums)==3 and a+b in nums and b>0
+        return a+b,nums
+    def answer():
+        n,_=problem()
+        button(str(n)).tap()
+        expect(play.locator('.right')).to_have_text(str(n))
+        expect(play.locator('.rowan-line')).to_have_text('Shield up!')
+        expect(play).to_have_attribute('data-phase','bounce',timeout=6000)
+    total,options=problem()
+    wrong=next(n for n in options if n!=total)
+    button(str(wrong)).tap()
+    expect(play.locator('.miss')).to_have_text(str(wrong))
+    expect(play.locator('.rowan-line')).to_contain_text('Try a')
+    expect(play).to_have_attribute('data-phase','fall')
+    for _ in range(2):
+        button('Untimed shield').tap()
+        assert problem()==(total,options)
+    answer()
+    expect(play).to_have_attribute('data-phase','fall')
+    second_kind=play.get_attribute('data-throw')
     if out:=os.getenv('WM_ROWAN_SHOTS'):p.screenshot(path=f'{out}/{w}-duel.png')
+    answer()
+    expect(play).to_have_attribute('data-phase','aim')
+    assert sorted([second_kind,play.get_attribute('data-throw')])==['dung','hay']
     p.evaluate("""() => {
         const original=Storage.prototype.setItem;
         Storage.prototype.setItem=function(k,v){
-          if(k==='math-quest-willowmere-v3' && JSON.parse(v).story?.stableBoy==='trusted' && !window.wmDenied){
+          if(k==='math-quest-willowmere-v3' && JSON.parse(v).story?.stableRaftersV1 && !window.wmDenied){
             window.wmDenied=true;throw new DOMException('Full','QuotaExceededError');
           }
           return original.call(this,k,v);
         };
     }""")
-    button('34').tap()
-    expect(button('Try saving again')).to_be_focused()
+    answer()
+    expect(button('Try saving again')).to_be_focused(timeout=10000)
     assert read()['xp']==7 and read()['story']['stableBoy']=='found'
     button('Try saving again').tap()
     expect(p.get_by_text('Rowan trusts you · +8 XP',exact=True)).to_be_visible()
     button('Ask about the lantern').tap()
-    expect(p.get_by_text('“The rats won’t cross this light.”',exact=True)).to_be_visible()
+    expect(p.get_by_text('The rats won’t cross this light.',exact=True)).to_be_visible()
+    button('Ask about the horses').tap()
+    button('Which way?').tap()
+    expect(play.locator('.rowan-speech')).to_contain_text('Ripple' if w==320 else 'Bracken')
     button('Back to trail').tap()
     p.reload(wait_until='domcontentloaded')
     expect(go).to_have_text('Talk to Rowan',timeout=35000)
@@ -177,7 +204,7 @@ def play(reopen, base, w,h):
     go.tap()
     expect(button('Ask about the lantern')).to_be_visible()
     expect(button('Raise your guard')).to_have_count(0)
-    assert read()=={**save,'xp':15,'story':{**save['story'],'stableBoy':'trusted'}}
+    assert read()=={**save,'xp':15,'story':{**save['story'],'stableBoy':'trusted','stableRaftersV1':True}}
     assert not errors,errors
     assert read_bale()==original_bale
     p.context.close()

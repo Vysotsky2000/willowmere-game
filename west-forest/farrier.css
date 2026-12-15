@@ -1,0 +1,169 @@
+/* Workshop controls live on the trail, including the two persistent audio
+   and fullscreen controls. The brass jaws are part of the actual workbench. */
+.in-workshop .controls, .in-workshop .location, .in-workshop #notice,
+.in-workshop #rowan-cue { display:none; }
+.in-workshop main > header { justify-content:flex-end; }
+.farrier {
+  position:absolute;
+  inset:0;
+  color:#fff0cb;
+  pointer-events:none;
+  background:linear-gradient(to top,#0a1413 0,#0b1715ed 19%,transparent 38%);
+}
+.farrier button {
+  -webkit-tap-highlight-color:transparent;
+  cursor:pointer;
+  color:#fbe8bc;
+  background:#122520ee;
+  border-color:#d6b779;
+  min-height:46px;
+}
+.farrier-out {
+  position:absolute;
+  left:max(10px,env(safe-area-inset-left));
+  top:max(10px,env(safe-area-inset-top));
+}
+.farrier-voice {
+  --mouth:102px;
+  position:absolute;
+  width:max-content;
+  max-width:min(41vw,165px);
+  margin:0;
+  padding:9px 10px;
+  border-radius:14px;
+  border:1px solid #edca7c;
+  background:#241e16;
+  box-shadow:inset 0 0 12px #9456124d, 0 4px 12px #0f0908a8;
+  transform:translateY(-100%);
+  font:600 clamp(.95rem,4.2vw,1.1rem)/1.2 Georgia,serif;
+}
+.farrier-voice::after {
+  content:"";
+  position:absolute;
+  left:var(--mouth);
+  bottom:-7px;
+  width:12px;
+  height:12px;
+  transform:translateX(-50%) rotate(45deg);
+  background:#281f15;
+  border-right:1px solid #edca7c;
+  border-bottom:1px solid #edca7c;
+}
+.farrier-hud {
+  position:absolute;
+  bottom:max(16px,env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  width:min(92vw,420px);
+  display:grid;
+  justify-items:stretch;
+  gap:9px;
+  font:600 clamp(.93rem,4vw,1.05rem)/1.28 system-ui,sans-serif;
+  text-align:center;
+  text-shadow:0 2px 5px #090502;
+}
+.farrier-hud p { margin:0; }
+.farrier-hud .smith-title { color:#ffdc94; font:700 clamp(1.22rem,5.6vw,1.55rem)/1.15 Georgia,serif; }
+.farrier-hud .shoe-next { color:#b3dfd5; }
+.farrier-hud .primary {
+  background:linear-gradient(#fce3a7,#d8ae69);
+  color:#251d11;
+  font-size:1rem;
+  min-height:50px;
+  border-color:#ffe7ae;
+  box-shadow:0 2px 15px #080703ad;
+  margin-top:6px;
+}
+.farrier-hud .farrier-gauge {
+  justify-self:center;
+  position:relative;
+  padding:0;
+  width:min(88vw,42dvh,360px);
+  background:transparent;
+  border:0;
+  opacity:1;
+  border-radius:13px;
+  filter:drop-shadow(0 4px 5px #0b0704a6);
+}
+.farrier-gauge canvas { width:100%; display:block; }
+.farrier-hud .farrier-gauge:not(:disabled) {
+  filter:drop-shadow(0 0 6px #ffc867bd);
+}
+.farrier .shoe-rack {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.farrier:is([data-stage="measure"],[data-stage="slide"]) .shoe-rack button { opacity:.72; }
+.shoe-rack button {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  padding:5px 1px 8px;
+  gap:2px;
+  background:radial-gradient(ellipse at 50% 18%,#4b4031,#231c16 83%);
+  font:700 clamp(1.16rem,5.6vw,1.44rem)/1.1 Georgia,serif;
+  box-shadow:inset 0 0 0 3px #221710,inset 0 0 0 4px #ac844843,0 3px #724323;
+  border-radius:11px;
+  text-shadow:0 1px 3px #100903;
+}
+.shoe-rack canvas { display:block; width:min(97%,10.2dvh,98px); }
+.shoe-rack .lifted canvas { visibility:hidden; }
+.shoe-rack .missed {
+  opacity:.55;
+  border-color:#916549;
+  text-decoration:line-through;
+}
+.farrier[data-stage="seat"] .lifted { border-color:#cdf8be; opacity:1; }
+.farrier[data-stage="seat"] .shoe-hint { color:#c2f0bd; }
+.moving-shoe { position:absolute; left:0; top:0; filter:drop-shadow(0 2px 3px #130b08); }
+.farrier[data-stage="seat"] .moving-shoe {
+  filter:drop-shadow(0 0 1px #fff4be) drop-shadow(0 0 6px #ecb34d);
+}
+.horse-journal {
+  background:#1c302a;
+  margin:0 0 14px;
+  border-radius:10px;
+  padding:12px;
+  border:1px solid #987b49;
+}
+.horse-journal h3 {
+  color:#ffdb93;
+  font:700 1.12rem/1.2 Georgia,serif;
+  margin:0;
+}
+.horse-journal p { font-size:.97rem; line-height:1.35; margin:6px 0; }
+.horse-journal button { width:100%; margin:5px 0 0; }
+#hoof-note {
+  position:absolute;
+  width:min(85vw,330px);
+  padding:10px 13px;
+  left:50%;
+  bottom:max(27%,159px);
+  transform:translateX(-50%);
+  margin:0;
+  background:#151d18f7;
+  border:1px solid #c29c59;
+  border-radius:10px;
+  font:600 1rem/1.25 Georgia,serif;
+  color:#ffe1a7;
+  text-align:center;
+  pointer-events:none;
+}
+body.in-workshop #hoof-note {display:none;}
+@media (max-height:720px) {
+  .farrier-hud { bottom:max(10px,env(safe-area-inset-bottom)); gap:6px; }
+  .farrier-hud .primary { min-height:46px; }
+  .farrier-hud .farrier-gauge { width:min(86vw,40dvh); }
+  .farrier-voice { padding:8px 9px; }
+  .farrier .shoe-rack { gap:10px; }
+}
+@media (min-aspect-ratio:115/100) {
+  .farrier-hud { left:78%; width:min(40vw,388px); }
+  .farrier-voice { max-width:min(39vw,35dvh,213px); padding:6px 8px; font-size:clamp(.85rem,3.5dvh,1.06rem); }
+  .farrier { background:linear-gradient(to left,#0a1413,#0b1715ed 38%,transparent 53%); }
+  .farrier-hud .farrier-gauge { width:min(38vw,61dvh); }
+  .shoe-rack canvas { width:min(90%,14dvh); }
+  #hoof-note { width:210px; left:10px; transform:none; bottom:125px; }
+}

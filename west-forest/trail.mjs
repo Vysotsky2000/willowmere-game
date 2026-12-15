@@ -5,14 +5,19 @@ import { showSurvival } from './survival.mjs?v=oak1';
 import { clearLine, ground, maps, places as trailPlaces, distance, feetFree, resumeFeet, pathTo, raised, baseAt, roadCrossing } from './movement.mjs?v=return-apron1';
 import { stallOpenings, openingAt, returnToYard, roomSpawn, atRoomExit } from './stable-room.mjs';
 import { baleFoot, balePlace, baleForVisit, finishBale, drawRoomBale } from './stable-bale.mjs?v=persistence1';
-import { rowanHay, rowanBase, hitsHideoutBale, rowanArt, rowanStage, advanceRowan, drawRowan, rowanDuel } from './stable-boy.mjs?v=sister-talk1';
+import { rowanHay, rowanBase, hitsRowan, rowanArt, rowanStage, advanceRowan, horseLead, rowanDuel } from './stable-boy.mjs?v=loft1';
+import { drawLoft, drawRowan, drawThrow } from './rowan-loft.mjs?v=loft1';
+import { workshop, shedDoor, prints, trackNote, shoeState, advanceShoe, shoeObjective, horseNote,
+  nextLead, farrierLead } from './farrier-story.mjs?v=shoe1';
+import { paintEave } from './farrier-paint.mjs?v=shoe1';
 import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=hoofprint-cue1';
 import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
 import { watchSites } from './west-watch-rules.mjs?v=root-arithmetic1';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
 import { westScene, westBattle, westSoundSettings, refreshWestSound } from './west-music.mjs?v=roam1';
-const places = { ...trailPlaces, ...watchSites, mosswood:{map:"forest",name:"Mosswood path",x:92,y:555}, rowanHay };
+const places = { ...trailPlaces, ...watchSites, mosswood:{map:"forest",name:"Mosswood path",x:92,y:555}, rowanHay,
+  farrier:workshop, prints };
 const forestAnchors=Object.values(places).filter(p=>p.map==='forest');
 const $ = (id) => document.getElementById(id);
 const canvas = $('trail'),
@@ -28,7 +33,8 @@ const profiles = window.WillowmereProfiles,
 if (!profiles.readSlot(slot) || !profiles.selectedExplicitly()) location.replace('/village-2d/');
 const read = () => profiles.readSlot(slot);
 const startingSave = read();
-let rowanStatus = rowanStage(startingSave), rowanSearching = false;
+let rowanStatus = rowanStage(startingSave), rowanSearching = false, rowanSession = null;
+let shoe = shoeState(startingSave), farrierSession = null, insideWorkshop = false;
 const roamKey=key+'-west-roam-v1';
 let roamHistory={};
 try { roamHistory=JSON.parse(localStorage.getItem(roamKey)||'{}')||{}; } catch {}
@@ -65,6 +71,7 @@ else {
     const position = draft && resumeFeet(draft.scene, draft.x, draft.y, opened, wild ? [{...wild, rx:19, ry:6}] : []);
     if (position) {
       scene = draft.scene;
+      insideWorkshop = scene === 'forest' && draft.workshop === true && distance(position,workshop) <= 26;
       if (scene === 'inside') savedBaleId = draft.baleId;
       hero = { ...position, face: draft.face || 'left' };
       entryOpening = Number.isInteger(draft.entryOpening) && stallOpenings[draft.entryOpening] ? draft.entryOpening : 0;
@@ -77,7 +84,7 @@ else {
 function remember() {
   if (profiles.activeSlot() !== slot) return;
   try {
-    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted, parkedMount, entryOpening, baleId: scene === 'inside' ? roomBale?.id ?? savedBaleId : undefined }));
+    localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted, parkedMount, entryOpening, workshop:insideWorkshop || undefined, baleId: scene === 'inside' ? roomBale?.id ?? savedBaleId : undefined }));
   } catch {}
 }
 function record(action, id) {
@@ -147,11 +154,100 @@ function loadRoom() {
 }
 let rowanPictures;
 function loadRowan() {
-  rowanPictures ??= Promise.all([
+  return rowanPictures ??= Promise.all([
     image('rowan', rowanArt),
-    image('rowanHay', 'bale-art/bound.svg')
+    image('rowanRun', 'rowan-moves-v1.svg'),
+    image('rowanProps', 'rowan-timber-v1.svg'),
+    import('../assets/willowmere-inventory.js').then(() => {
+      const gear = window.WillowmereInventory;
+      const worn = gear.itemById(gear.wornId(read(), 'shield'));
+      return image('rowanShield', worn?.picture || '/assets/wooden-shield-v1.svg');
+    })
   ]).catch(() => { rowanPictures = null; });
 }
+let kitArt, cottageArt;
+function loadKit() {
+  return kitArt ??= image('kit','farrier-kit-v1.svg').catch(() => {kitArt=null;});
+}
+async function visitFarrier() {
+  if (farrierSession || scene!=='forest' || !nearby(workshop) || sheet.open || liveRoam) return;
+  stop();
+  cantering=false;
+  try {
+    const [room] = await (cottageArt ??= Promise.all([
+      import('./farrier-room.mjs?v=shoe1'),loadKit(),
+      image('hearth','farrier-hearth-v1.svg'),image('company','farrier-company-v1.svg')
+    ]));
+    if (!images.kit) throw Error('Workshop tools unavailable');
+    if (farrierSession || scene!=='forest' || !nearby(workshop) || sheet.open ||
+        liveRoam || profiles.saveKey()!==key) return;
+    stop();
+    clearTimeout(noticeTimer);
+    $('notice').textContent='';
+    shoe=shoeState(read());
+    farrierSession=room.openWorkshop({
+      images,shoe,quest,
+      save(action,width) {
+        if(!farrierSession || profiles.saveKey()!==key) return false;
+        const state=read();
+        if(!advanceShoe(state,action,width)) return false;
+        try {localStorage.setItem(key,JSON.stringify(state));} catch {return false;}
+        shoe=shoeState(state);
+        return true;
+      },
+      exit(follow) {
+        farrierSession=null;
+        insideWorkshop=false;
+        selected=null;
+        stop();
+        remember();
+        sync();
+        if (follow) navigate('prints');
+        else go.focus({preventScroll:true});
+      }
+    });
+    insideWorkshop=true;
+    remember();
+    sync();
+  } catch {
+    cottageArt=null;
+    insideWorkshop=false;
+    remember();
+    notice('The cottage could not open. Tap the old door to try again.');
+  }
+}
+
+function journal() {
+  const lead=nextLead(quest);
+  return '<section class="horse-journal" aria-label="Horse journal"><h3>Horse journal</h3><p>'+
+    horseNote(quest,shoe)+'</p>'+(shoe?.fitted?'<p>'+lead.hint+'</p>'+
+      (lead.id && scene==='forest'?'<button type="button" data-follow>'+lead.label+'</button>':''):'')+'</section>';
+}
+
+function followTracks() {
+  const lead=nextLead(quest);
+  close();
+  if(!shoe?.fitted || scene!=='forest' || !lead.id) return;
+  if(!lead.horse) return navigate(lead.id);
+  // Stop beside the existing wild horse. Keep all of the original brush,
+  // hoof and trunk checks, and leave taming to the usual Approach action.
+  const h=lead.horse;
+  const free=(x,y)=>ground('forest',x,y,opened);
+  for (let i=0;i<12;i++) {
+    const angle=i*Math.PI/6, end={x:h.x+31*Math.cos(angle),y:h.y+31*Math.sin(angle)};
+    if(!clearLine(end,h,free)) continue;
+    const walk=pathTo(scene,hero,end,footprints(),opened);
+    if(walk?.length) {
+      selected=null;
+      route=walk;
+      notice(lead.hint);
+      sync();
+      return;
+    }
+  }
+  navigate(lead.id);
+}
+
 let baleArt;
 function setBale(fight) {
   roomBale = fight?.status === 'ready' || fight?.status === 'won' ? fight : null;
@@ -299,6 +395,8 @@ function notice(text) {
   }, 3200);
 }
 function close() {
+  farrierSession?.leave();
+  rowanSession?.dispose();
   if (sheet.open) sheet.close();
   sync();
 }
@@ -353,7 +451,8 @@ function active() {
     const [target, clue] = objective(quest, 'stable', lesson);
     return target === 'stalls' ? ['innerStalls', clue] : ['roomExit', 'Step outside to the stable yard.'];
   }
-  return objective(quest, scene, lesson);
+  return shoeObjective(quest,shoe,rowanStatus==='trusted',scene,distance(hero,workshop)<158) ||
+    objective(quest, scene, lesson);
 }
 function nearbyHorse() {
   if (scene !== 'forest' || !quest.started) return null;
@@ -369,8 +468,11 @@ function targetId() {
   if (scene === 'stable' && nearby(places.doorway)) return 'doorway';
   if (places.hayBale && nearby(balePlace)) return 'hayBale';
   if (scene==='inside' && nearby(rowanHay)) return 'rowanHay';
+  if (scene==='forest' && nearby(workshop)) return 'farrier';
+  if (scene==='forest' && shoe?.fitted && nearby(prints)) return 'prints';
   if (scene==='forest' && nearby(places.mosswood)) return 'mosswood';
-  if (!main) return Object.keys(places).find(id => places[id].map === scene && nearby(places[id])) || null;
+  if (!main) return Object.keys(places).find(id => (id!=='prints'||shoe?.fitted) &&
+    places[id].map === scene && nearby(places[id])) || null;
   return Object.keys(watchSites).find(id => places[id].map === scene && nearby(places[id])) || main;
 }
 function nearby(place) {
@@ -398,6 +500,8 @@ function verb(id) {
   if (id === 'gate') return 'Enter forest';
   if (id === 'village') return 'Return to village';
   if (id === 'home') return 'Enter stable yard';
+  if (id === 'farrier') return 'Enter farrier’s cottage';
+  if (id === 'prints') return 'Read hoofprints';
   if (id === 'hut') return delivery === 'packed' ? 'Leave the feed' : 'Look at the hitching peg';
   const h = nextHorse(quest);
   return id === 'horse' && h
@@ -426,6 +530,14 @@ function sync() {
   const dayButton = $('forest-daylight');
   if (dayButton) dayButton.setAttribute('aria-pressed', String(lighting === 'daylight'));
   hudText($('clue'), id==='rowanHay' && rowanStatus==='hidden' ? 'Something rustles in the hay.' : selected && watchSites[id] ? 'Optional encounter · '+p.name : active()[1]);
+  const note = $('hoof-note');
+  note.hidden = !shoe?.fitted || scene!=='forest' || !!farrierSession || sheet.open ||
+    !!route.length || distance(hero,prints)>140;
+  if (!note.hidden) hudText(note,trackNote);
+  const cue = $('rowan-cue');
+  cue.hidden = scene !== 'inside' || sheet.open || rowanSearching || !images.inside ||
+    !!route.length || rowanHay.x - hero.x < innerWidth / (2*zoom) - 18;
+  if (!cue.hidden) hudText(cue, rowanStatus === 'hidden' ? 'Rustling hay →' : 'Rowan →');
   const tally = $('herd-progress');
   const showTally = quest.started && !quest.trained;
   if(tally.hidden===showTally)tally.hidden=!showTally;
@@ -438,16 +550,18 @@ function sync() {
   hudText(stickLabel, move.toUpperCase());
   if (stickControl.getAttribute('aria-label') !== move) {
     stickControl.setAttribute('aria-label', move);
-    canvas.setAttribute('aria-label', move + ' with arrow keys, the thumbstick, or tap the painted trail');
   }
+  const canvasLabel = farrierSession ? 'Farrier’s cottage. Tap the floor to walk.' :
+    move + ' with arrow keys, the thumbstick, or tap the painted trail';
+  if (canvas.getAttribute('aria-label') !== canvasLabel) canvas.setAttribute('aria-label',canvasLabel);
   const travel = mounted ? (route.length ? 'Riding' : 'Ride') : (route.length ? 'Walking' : 'Walk');
   hudText(go, at ? verb(id) : p ? travel + ' to ' + p.name : '');
   go.disabled = !images[scene] || (!at && route.length > 0);
   hudText($('back'), scene === 'inside' ? 'To yard' : scene === 'stable' ? 'To village' : 'To stable');
   $('saddle').hidden = !quest.trained || lesson || scene === 'inside';
   hudText($('saddle'), mounted ? 'Dismount' : 'Mount');
-  canvas.dataset.scene = scene;
-  canvas.dataset.mounted = String(mounted);
+  canvas.dataset.scene = farrierSession ? 'farrier' : scene;
+  canvas.dataset.mounted = String(!farrierSession && mounted);
   const paceButton=$('ride-pace'), eligible=mounted&&quest.trained&&scene==='forest'&&!lesson;
   paceButton.hidden=!eligible;
   if(!eligible)cantering=false;
@@ -475,6 +589,7 @@ function enterScene(id, entry) {
   const wasInside = scene === 'inside';
   if (wasInside) { ++baleVisit; setBale(null); }
   scene = id;
+  if (id==='forest') void loadKit();
   walkDistance = 0;
   lastBrush = null;
   squeeze = null;
@@ -545,21 +660,45 @@ function changeRowan(previous,next) {
   if(profiles.saveKey()!==key || scene!=='inside')return false;
   const save=read(),current=rowanStage(save);
   if(current===next){rowanStatus=current;return 'existing';}
+  const alreadyPaid = save?.story?.stableBoy === 'trusted';
   if(!advanceRowan(save,previous,next))return false;
   try { localStorage.setItem(key,JSON.stringify(save)); } catch { return false; }
   rowanStatus=next;
-  return 'new';
+  return alreadyPaid ? 'existing' : 'new';
 }
-function meetRowan() {
+$('rowan-cue').onclick = () => {
+  if (!rowanSearching && scene === 'inside' && !sheet.open) navigate('rowanHay');
+};
+async function meetRowan() {
   if(rowanSearching||sheet.open||profiles.saveKey()!==key||scene!=='inside')return;
-  loadRowan();
-  rowanStatus=rowanStage(read());
-  if(rowanStatus!=='hidden'){
-    const talk=window.WillowmereSisterTalk;
-    return rowanDuel({show,panel,stage:rowanStatus,art:!!images.rowan,saveTrust:()=>changeRowan('found','trusted'),
-      askSister:talk?.optionalEligible(read())?{label:talk.label,act:()=>talk.ask({id:'rowan',read,close,back:meetRowan})}:null});
-  }
   stop();
+  remember();
+  rowanStatus = rowanStage(read());
+  if (rowanStatus !== 'hidden') {
+    const art = await loadRowan();
+    if (rowanSearching || sheet.open || profiles.saveKey() !== key || scene !== 'inside' || !nearby(rowanHay)) return;
+    if (!art) { notice('The loft is still dark. Try Rowan again.'); return; }
+    const talk = window.WillowmereSisterTalk;
+    stop();
+    rowanSearching = true;
+    rowanSession = rowanDuel({
+      stage:rowanStatus, origin:{...hero},
+      lead:farrierLead(horseLead(quest,lesson,delivery),quest,shoe,lesson,delivery),
+      saveTrust:() => changeRowan('found','trusted'),
+      askSister:talk?.optionalEligible(read()) ?
+        {label:talk.label, act:() => talk.ask({id:'rowan',read,close,back:meetRowan})} : null,
+      leave(target) {
+        rowanSession = null;
+        rowanSearching = false;
+        selected = null;
+        stop();
+        sync();
+        if (target) navigate(target);
+        else go.focus({preventScroll:true});
+      }
+    });
+    return;
+  }
   rowanSearching=true;
   const state=read(), wis=Number(state.stats?.WIS??10),rank=Number(state.skills?.Search??0);
   const end=()=>{rowanSearching=false;stop();sync();go.focus({preventScroll:true});};
@@ -576,7 +715,7 @@ function meetRowan() {
   });
 }
 function act(id, crossedRoad = false) {
-  if (!id || rowanSearching) return;
+  if (!id || rowanSearching || farrierSession) return;
   if (id === 'rowanHay'){if(scene==='inside'&&nearby(rowanHay))meetRowan();return;}
   if (id === 'horse') {
     const horse = nearbyHorse();
@@ -639,7 +778,9 @@ function act(id, crossedRoad = false) {
   if (id === 'stalls' || id === 'innerStalls') {
     selected = null;
     if (delivery === 'ready') packRideFeed();
-    else showStalls(quest, ui);
+    else if(!quest.started && rowanStatus==='trusted' && !shoe?.fitted) {
+      showStalls(quest,{...ui,notice:()=>notice('Pass the split oak on the way to the farrier’s cottage.')});
+    } else showStalls(quest, ui);
     return;
   }
   if (id === 'practice' && lesson) {
@@ -650,6 +791,15 @@ function act(id, crossedRoad = false) {
       notice(read()?.testKit ? 'Ride learned. Mount or dismount on either trail.' : 'Ride learned! West Trail Rider badge in Pack.');
     }
     sync();
+    return;
+  }
+  if (id === 'farrier') {void visitFarrier();return;}
+  if (id === 'prints' && shoe?.fitted) {
+    stop();
+    remember();
+    show(journal());
+    const follow=panel.querySelector('[data-follow]');
+    if(follow)follow.onclick=followTracks;
     return;
   }
   if (id === 'hut' && delivery === 'packed') {
@@ -685,9 +835,11 @@ $('ride-pace').onclick = () => {
   sync();
 };
 $('routes').onclick = () => {
-  const here = Object.entries(places).filter(([id, p]) => p.map === scene && id!=='rowanHay');
+  const here = Object.entries(places).filter(([id, p]) => p.map === scene &&
+    id!=='rowanHay' && (id!=='prints' || shoe?.fitted));
   show(
-    '<h2>Paths</h2><p>Choose where to ' + (mounted ? 'ride' : 'walk') + '.</p><div class="list">' +
+    '<h2>Paths</h2><p>Choose where to ' + (mounted ? 'ride' : 'walk') + '.</p>' +
+      (shoe || rowanStatus==='trusted' ? journal() : '') + '<div class="list">' +
       here
         .map(
           ([id, p]) =>
@@ -714,6 +866,7 @@ $('routes').onclick = () => {
   const dayButton = $('forest-daylight');
   if (dayButton) dayButton.onclick = () => setForestLight(lighting === 'daylight' ? 'torchlit' : 'daylight', true);
   panel.onclick = (e) => {
+    if (e.target.closest('[data-follow]')) return followTracks();
     const id = e.target.closest('[data-path]')?.dataset.path;
     if (id) {
       close();
@@ -732,7 +885,7 @@ const directions = {
   s: [0, 1]
 };
 addEventListener('keydown', (e) => {
-  if (!liveRoam && !sheet.open && !rowanSearching && directions[e.key]) {
+  if (!liveRoam && !sheet.open && !rowanSearching && !farrierSession && directions[e.key]) {
     e.preventDefault();
     keys.add(e.key);
     route = [];
@@ -744,7 +897,7 @@ addEventListener('blur', () => {
   stop();
   remember();
 });
-addEventListener('pagehide', () => {liveRoam?.abort();remember();});
+addEventListener('pagehide', () => {liveRoam?.abort();rowanSession?.dispose();remember();});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stop();
@@ -761,6 +914,7 @@ addEventListener('storage', (e) => {
   else if (e.key === key) {
     const saved = read();
     rowanStatus = rowanStage(saved);
+    shoe = shoeState(saved);
     opened = openedPassages(saved);
     pendingCrossing = null;
     squeeze = null;
@@ -774,12 +928,13 @@ addEventListener('storage', (e) => {
   }
 });
 canvas.addEventListener('pointerup', (e) => {
+  if (farrierSession) return farrierSession.tap(e.clientX,e.clientY);
   if (sheet.open||liveRoam||rowanSearching) return;
   const pt = {
     x: (e.clientX - innerWidth / 2) / zoom + camera.x,
     y: (e.clientY - innerHeight / 2) / zoom + camera.y
   };
-  if (scene === 'inside' && rowanStatus === 'hidden' && hitsHideoutBale(pt)) {
+  if (scene === 'inside' && hitsRowan(pt, rowanStatus)) {
     if (nearby(rowanHay)) act('rowanHay');
     else navigate('rowanHay');
     return;
@@ -789,6 +944,11 @@ canvas.addEventListener('pointerup', (e) => {
     return;
   }
   if (scene === 'forest') {
+    if (Math.abs(pt.x-shedDoor.x)<22 && pt.y>shedDoor.y-51 && pt.y<shedDoor.y+10) {
+      if(nearby(workshop)) act('farrier');
+      else navigate('farrier');
+      return;
+    }
     const wild = horseActors()[0];
     if (wild && nearbyHorse() && Math.abs(wild.x-pt.x) < 26 && pt.y <= wild.y+4 && pt.y >= wild.y-48) {
       act('horse');
@@ -798,7 +958,8 @@ canvas.addEventListener('pointerup', (e) => {
   // Forest landmarks also have a Paths entry. A tap on the turf beside one
   // should reach that patch of turf.
   const landmarkRadius = scene === 'forest' ? 9 : 27;
-  const landmark = Object.entries(places).find(([id, p]) => id !== 'rowanHay' && p.map === scene && distance(pt, p) < landmarkRadius);
+  const landmark = Object.entries(places).find(([id, p]) => id !== 'rowanHay' &&
+    (id!=='prints'||shoe?.fitted) && p.map === scene && distance(pt, p) < landmarkRadius);
   if (landmark) {
     const [id, p] = landmark;
     selected = id;
@@ -1080,9 +1241,9 @@ function beginRoam(ticket){
     westBattle(ticket.kind==='rootlurker'?'west-roam-root':'west-roam-light');
   }).catch(()=>{complete();notice('The forest falls quiet.');});
 }
-function drawPlayer(now, brush) {
-  const facing = hero.face, height = scene === 'inside' ? 64 : 49.6,
-    frame = window.WillowmereAppearance.stride(walkDistance,height,walking);
+function drawPlayer(now, brush, stance) {
+  const facing = (stance || hero).face, height = scene === 'inside' ? 64 : 49.6,
+    frame = stance?.frame ?? window.WillowmereAppearance.stride(walkDistance,height,walking);
   brush.save();
   if (squeeze) {
     const lift = Math.sin(squeeze.progress * Math.PI);
@@ -1093,13 +1254,13 @@ function drawPlayer(now, brush) {
   if (mounted) horse(herd[0], hero.x, hero.y, facing, 62, brush);
   if (scene === 'forest' && lighting === 'moonlit') brush.filter = moonShade;
   window.WillowmereAppearance.draw(brush, {
-    ...(mounted ? travel.riderPose({...hero,y:hero.y-(walking&&!rideReduced.matches?(cantering?2.7:1.35)*Math.abs(Math.sin(hoofDistance/(cantering?9:13))):0)}) : {...hero, row:facing === 'up' ? 2 : facing === 'down' ? 0 : 1, frame}),
+    ...(mounted ? travel.riderPose({...hero,y:hero.y-(walking&&!rideReduced.matches?(cantering?2.7:1.35)*Math.abs(Math.sin(hoofDistance/(cantering?9:13))):0)}) : {...(stance || hero), row:facing === 'up' ? 2 : facing === 'down' ? 0 : 1, frame}),
     height, grounded: !mounted,
     fallback: images.hero
   });
   brush.restore();
 }
-function render(now) {
+function render(now, dt) {
   const m = maps[scene],
     w = innerWidth,
     h = innerHeight,
@@ -1108,10 +1269,23 @@ function render(now) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
   }
+  if (farrierSession) {
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    farrierSession.draw(ctx,dt,w,h,now,rideReduced.matches);
+    return;
+  }
   zoom = Math.max(1.05, Math.min(1.65, h / m.height));
   const clamp = (v, world, half) =>
     world < 2 * half ? world / 2 : Math.max(half, Math.min(world - half, v));
   camera = { x: clamp(hero.x, m.width, w / (2 * zoom)), y: clamp(hero.y, m.height, h / (2 * zoom)) };
+  const action = rowanSession?.step(dt, rideReduced.matches);
+  if (action) {
+    // Keep both hands, the upper beam, the floor and the touch strip in frame.
+    const wide = w > h && h <= 540;
+    zoom = wide ? (h - 12) / 326 : Math.min(w / 201, (h - Math.min(185,h*.28)) / 315);
+    camera = {x: wide ? 600 + .2*w/zoom : 603, y:h/(2*zoom)};
+    rowanSession.anchor(w/2 + (action.boy.x - camera.x)*zoom, (action.boy.y - 48)*zoom);
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#102020';
   ctx.fillRect(0, 0, w, h);
@@ -1120,7 +1294,7 @@ function render(now) {
   const night = scene === 'forest' && lighting === 'moonlit';
   const forestDay = scene === 'forest' && lighting === 'daylight';
   ctx.drawImage(night ? images.moonlit : forestDay ? images.forest : nightPaint[scene], 0, 0, m.width, m.height);
-  if (scene === 'stable' || scene === 'inside') paintStableTorch(ctx, hero, mounted, scene === 'inside' ? 64 / 49.6 : 1);
+  if (scene === 'stable' || scene === 'inside') paintStableTorch(ctx, action?.hero || hero, mounted, scene === 'inside' ? 64 / 49.6 : 1);
   if (scene === 'forest' && !forestDay) {
     const at = travel.flame(hero, mounted);
     const glow = ctx.createRadialGradient(at.x, at.y, 2, at.x, at.y, 85);
@@ -1134,12 +1308,17 @@ function render(now) {
     ctx.restore();
   }
   drawTracks();
+  if(scene==='forest' && camera.x - w/(2*zoom)<555)
+    paintEave(ctx,images.kit,lighting,shoe?.fitted);
   const actors = horseActors().map((h) => ({ x: h.x, y: h.y, draw: (brush) => horse(h, h.x, h.y, undefined, 54, brush) }));
   if (scene === 'inside') {
-    actors.push({
-      ...rowanBase(rowanStatus),
-      draw: brush => drawRowan(brush, images.rowan, rowanStatus, now, images.rowanHay)
-    });
+    const boy = action?.boy || rowanBase(rowanStatus);
+    // Stall fronts cover the horses. Their ladder and climber belong on
+    // the aisle side of those fronts, still behind feet on the floor.
+    actors.push({x:581, y:205, onStalls:true,
+      draw:brush => drawLoft(brush, images.rowanProps, now, rideReduced.matches)});
+    actors.push({x:boy.x, y:Math.max(205, boy.y), onStalls:true,
+      draw:brush => drawRowan(brush, images, rowanStatus, boy, now, rideReduced.matches)});
   }
   if (roomBale) {
     const fallen = roomBale.status === 'won';
@@ -1176,7 +1355,8 @@ function render(now) {
     }
     ctx.restore();
   }
-  actors.push({ x: hero.x, y: hero.y, draw: (brush) => drawPlayer(now, brush) });
+  const player = action?.hero || hero;
+  actors.push({ x: player.x, y: player.y, draw: (brush) => drawPlayer(now, brush, action?.hero) });
   actors
     .sort((a, b) => a.y - b.y)
     .forEach((a) => {
@@ -1185,6 +1365,7 @@ function render(now) {
         return;
       }
       a.draw(ctx);
+      if (a.onStalls) return;
       for (const prop of raised[scene]) {
         if (a.x + 36 < prop.x || a.x - 36 > prop.x + prop.w || a.y < prop.y || a.y >= baseAt(prop, a.x))
           continue;
@@ -1193,6 +1374,7 @@ function render(now) {
     });
   if (scene === 'forest' && !forestDay) travel.shade(ctx, travel.flame(hero, mounted),
     camera.x - w / (2 * zoom), camera.y - h / (2 * zoom), w / zoom, h / zoom);
+  if (action) drawThrow(ctx, images, action);
   canvas.dataset.feet = Math.round(hero.x) + ',' + Math.round(hero.y);
 }
 let lastUi = 0;
@@ -1200,7 +1382,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
   lastTime = now;
   const prior={x:hero.x,y:hero.y};
-  walking = !liveRoam && !sheet.open && !rowanSearching && !document.hidden && move(dt,now);
+  walking = !liveRoam && !sheet.open && !rowanSearching && !farrierSession && !document.hidden && move(dt,now);
   if(!walking&&(!mounted||sheet.open||document.hidden))rideContact(dt,0,0,now);
   const stride=walking?distance(hero,prior):0;
   if(mounted&&stride>0){
@@ -1220,7 +1402,7 @@ function frame(now) {
     lastSave = now;
   }
   if (!document.hidden) {
-    render(now);
+    render(now, dt);
     if (now - lastUi > 160) {
       sync();
       lastUi = now;
@@ -1258,6 +1440,10 @@ async function start() {
     updateMusic();
     sync();
     await setForestLight(travel.lightMode(key), false);
+    if (scene==='forest') {
+      void loadKit();
+      if(insideWorkshop)void visitFarrier();
+    }
     requestAnimationFrame(frame);
   } catch {
     show(
