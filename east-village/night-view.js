@@ -57,13 +57,13 @@
     }
     requestAnimationFrame(run);
   }
-  function scene(id,stolen=false,replay=false){
+  function scene(id,stolen=false,replay=false,{onHearth}={}){
     const scenes={
       homecoming:['pip-homecoming','Brina’s bakery','Oren','You brought him home. Thank you.','Oren kneels as Pip leans against him. Brina smiles in the doorway.'],
       forgotten:['pip-forgotten','Oren’s cottage','Oren','Why is there a dog in my house?','Pip looks up. Oren holds a candle beside the empty bed, lead and wet pawprints.'],
       glimpse:['culvert-glimpse','Blackwater Row','You',stolen?'I know that thread. It stole my memory of my sister’s face.':'A Memory Thief. It took Oren’s memory of Pip.','A pale thread leads to a long-fingered Shade under the arch.'],
       released:['pip-homecoming','A memory set free','You','There you are. Both of you.','The broken image of Pip and Oren is whole again.'],
-      remembered:['pip-remembered','Oren’s cottage','Oren','Pip!','Oren kneels and holds Pip in his blanket. Pip closes his eyes.']
+      remembered:['pip-remembered','Oren’s cottage','Oren','Pip! You stayed.','Oren kneels and holds Pip in his blanket. Pip closes his eyes.']
     };
     const [file,place,who,line,alt]=scenes[id];
     const d=panel(place,'pip-scene');
@@ -90,7 +90,8 @@
     const exit={homecoming:'Take Pip’s supper',forgotten:'Look around',remembered:'Stay a moment',released:'Return to Oren',glimpse:'Follow the thread'};
     if(id==='homecoming')actions.append(button('Talk to Brina',()=>next('Brina','Take this to Oren’s cottage tonight. Pip loves my stew.','Take Pip’s supper'),'pip-optional'));
     if(id==='glimpse'&&stolen)actions.append(button('What else?',()=>next('You','I still don’t know why I came here. But I can help Oren.','Follow the thread'),'pip-optional'));
-    actions.append(button(replay?'Close':exit[id],close));
+    if(id==='remembered'&&!replay&&onHearth)actions.append(button('Sit with Pip',()=>{close();onHearth();}));
+    actions.append(button(replay?'Close':id==='remembered'&&onHearth?'Continue':exit[id],close,onHearth?'pip-optional':undefined));
     foot.append(speaker,words,actions);
     d.append(wrap,make('header','',place),foot);
     if(!quiet.matches&&!replay&&['homecoming','forgotten','remembered'].includes(id))approach(d,id);
@@ -98,13 +99,48 @@
     if(replay)d.append(button('Skip',close,'pip-skip'));
     actions.lastChild.focus({preventScroll:true});
   }
+  function hearth(pick,keep){
+    const d=panel('By Oren’s fire','pip-scene');
+    d.dataset.beat='hearth';
+    const wrap=make('div','pip-painting');
+    wrap.append(picture('homes/pip-asleep','Pip rests safely by the hearth.'));
+    const foot=make('footer'),speaker=make('small','','Oren'),words=make('p');
+    const actions=make('div','pip-responses');
+    words.setAttribute('role','status');
+    const close=()=>d.close();
+    const lines={
+      blanket:'His old blanket. He kept my place warm, even when I didn’t know him.',
+      hand:'He knows your hand now, too. I’m glad he has you to remember.'
+    };
+    function ending(id){
+      words.textContent=lines[id];
+      actions.replaceChildren(button('Continue',close));
+      actions.firstChild.focus({preventScroll:true});
+    }
+    function choose(id){
+      if(!keep(id)){words.textContent='That moment couldn’t be saved. Try again.';return;}
+      ending(id);
+    }
+    foot.append(speaker,words,actions);d.append(wrap,make('header','','By Oren’s fire'),foot);
+    if(pick){ending(pick);return;}
+    words.textContent='When I’d forgotten his name, he still slept by my boots.';
+    actions.append(button('Set out his blanket',()=>choose('blanket')),button('Hold out your hand',()=>choose('hand')));
+    foot.append(button('Maybe later',close,'pip-optional'));
+    actions.firstChild.focus({preventScroll:true});
+  }
   function journal(save,room,next){
     const d=panel('Journal','pip-book');
     const guide=trail.guidance(save,room)||next;
     d.append(make('small','','Journal'),make('h2','',trail.title));
     if(guide)d.append(make('strong','',guide.goal+' '+guide.objective));
     const notes=make('ol');
-    for(const line of trail.notes(save).reverse())notes.append(make('li','',line));
+    const lines=trail.notes(save);
+    if(trail.reached(save,'sella')){
+      const pick=save.story.pipNight?.hearth;
+      if(pick==='blanket')lines.push('I put Pip’s blanket by the fire. Oren said Pip had kept his place warm.');
+      if(pick==='hand')lines.push('I held out my hand. Pip nudged it, then settled by Oren’s boots.');
+    }
+    for(const line of lines.reverse())notes.append(make('li','',line));
     d.append(notes);
     const actions=make('div','pip-responses');
     for(const [phase,id,title] of [['supper','homecoming','Bakery'],['inspect','forgotten','Candle'],['oil','glimpse','Culvert'],['sella','remembered','Pip']]){
@@ -189,5 +225,5 @@
     }
     if(work)arrange();else answer();
   }
-  root.WillowmereNightView={scene,journal,ledger,supplies};
+  root.WillowmereNightView={scene,hearth,journal,ledger,supplies};
 })(window);
