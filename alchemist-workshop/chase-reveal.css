@@ -35,3 +35,16 @@
 #chase-reveal .cr-dead-lamp{margin:0;padding:6px 12px;display:flex;align-items:center;gap:13px;background:#252820;border-top:1px solid #766950}
 #chase-reveal .cr-dead-lamp img{flex:none;width:clamp(74px,22vw,99px);height:auto;border:1px solid #74664c}
 .cr-dead-lamp figcaption{max-width:20em;color:#e0d8c3;font:500 15px/1.4 Georgia,serif}
+
+/* Keep the speaker’s face visible and point toward his mouth. */
+#chase-reveal[data-beat="recognition"] .cr-speech {
+  top: 4%;
+  right: 30%;
+}
+#chase-reveal[data-beat="recognition"] .cr-speech::before {
+  right: calc(-1 * clamp(24px, 9.2vw, 45px));
+  bottom: calc(-1 * clamp(18px, 6.4vw, 39px));
+  width: clamp(37px, 13.2vw, 65px);
+  height: clamp(20px, 7vw, 42px);
+  clip-path: polygon(0 0, 27% 0, 100% 100%);
+}
