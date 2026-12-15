@@ -38,14 +38,12 @@ def play(browser, base, size):
    end=q['read_hero'](page)
    gained=(end[0]-start[0])*dx+(end[1]-start[1])*dy
    steps=page.evaluate("""() => {testObserver.disconnect();
-     const floor=WillowmereEastLayout.rooms.street.floor;
-     return testFootsteps.filter(([x,y])=>{x/=10;y*=.15;
-       let hit=false;for(let i=0,j=floor.length-1;i<floor.length;j=i++){const [a,b]=floor[i],[c,d]=floor[j];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit}
-       // Closed boundary can round across by a tenth of a world unit.
-       return !hit && ![[.02,0],[-.02,0],[0,.02],[0,-.02]].some(([u,v])=>{
-         let h=false;for(let i=0,j=floor.length-1;i<floor.length;j=i++){const [a,b]=floor[i],[c,d]=floor[j];if((b>y+v)!=(d>y+v)&&x+u<(c-a)*(y+v-b)/(d-b)+a)h=!h}return h;
-       });
-     });
+     const {floor,laneFloor,obstacles}=WillowmereEastLayout.rooms.street;
+     const ground=[floor,...laneFloor],inside=WillowmereIndoorGeometry.inside;
+     const open=(x,y)=>ground.some(p=>inside(p,x,y))&&!obstacles.some(p=>inside(p,x,y));
+     // data-hero rounds each coordinate to a tenth of a world unit.
+     return testFootsteps.filter(([x,y])=>![-.05,0,.05].some(dx=>
+       [-.05,0,.05].some(dy=>open((x+dx)/10,(y+dy)*.15))));
    }""")
    assert not steps,steps
    assert not errors,errors
