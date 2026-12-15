@@ -1,13 +1,13 @@
-import {calls,goal,knows,rooms} from './journal.js';
+import {calls,goal,knows,rooms} from './journal.js?v=toma1';
 
 // Each beat uses the actor already standing in the room. Cancelling a line
 // leaves the player beside that actor with a short, repeatable next step.
-export function people({read,show,save,explore,exit,visitRats,knock,tone,challenge}){
+export function people({read,show,save,explore,exit,visitRats,knock,tone,challenge,inside,runHome}){
   function speak(speaker,lines,buttons,options={}){
-    const q=read(),bank=q.room==='bank';
+    const q=read(),bank=q.room==='bank'||inside();
     const [say,...more]=lines;
     show({mode:'talk',speaker,focus:speaker,say,
-      title:bank?'Willow Bank':rooms[q.room],goal:bank?'The Boy Beneath the River':goal(q)[1],
+      title:inside()?'Garden Cottage':bank?'Willow Bank':rooms[q.room],goal:bank?'The Boy Beneath the River':goal(q)[1],
       backLabel:bank?'Leave':'Back',walk:!bank,
       buttons:more.length?[['Next',()=>speak(speaker,more,buttons,options)]]:buttons,
       ...options});
@@ -17,6 +17,24 @@ export function people({read,show,save,explore,exit,visitRats,knock,tone,challen
 
   function family(){
     const q=read();
+    if(q.rescue==='rats'){
+      speak('help',['Help! Get them off me!'],[['Drive off the rats',challenge],['Step back',exit]],
+        {goal:'Save Toma from the two rats.'});
+      return;
+    }
+    if(q.rescue==='safe'){
+      speak('toma',[
+        inside()?'I left a light on for Ned.':'You saved me. Thank you.',
+        'My son Ned hasn’t come home.',
+        'He swam after his red boat.',
+        'He taps it twice.',
+        'I tap once. It means “I’m here.”',
+        'My rope leads to a cave. Find the red float.',
+        'Will you find Ned for me?'
+      ],[['I’ll find Ned',()=>save('accept',inside()?visitRats:runHome)],['Not now',inside()?exit:runHome]],
+      {goal:'Listen to Toma.'});
+      return;
+    }
     if(q.boy==='home'){
       speak('answer',['I’m here, Ned.'],[['Listen',()=>{
         speak('hug',['I knew you’d tap back.'],[['Back to the village',exit],['Visit the rats',visitRats]],
@@ -24,12 +42,12 @@ export function people({read,show,save,explore,exit,visitRats,knock,tone,challen
       }]],{goal:'Ned is home.'});
       return;
     }
-    if(q.boy==='bank'){
+    if(q.boy==='inside'){
       const n=q.knocks||0;
       if(n===2){
         speak('toma',['Two taps… Ned?'],[['Tap once',()=>save('reply',()=>{
           knock();family();
-        })]],{goal:'Answer Ned on the wooden pier.'});
+        })]],{goal:'Answer Ned on the wooden floor.'});
       }else{
         speak('son',[n?'One more.':'Will he still know it’s me?'],
           [[n?'Tap again':'Tap the boat',()=>save('knock',()=>{knock();family();})]],
@@ -37,14 +55,9 @@ export function people({read,show,save,explore,exit,visitRats,knock,tone,challen
       }
       return;
     }
-    speak('toma',[
-      'My son Ned hasn’t come home.',
-      'He swam after his red boat.',
-      'He taps it twice.',
-      'I tap once. It means “I’m here.”',
-      'My rope leads to a cave. Look for the red float.',
-      'Will you look for him?'
-    ],[['I’ll find Ned',()=>save('accept',exit)],['Not now',exit]]);
+    speak('toma',['His boots are dry now. I’ll keep the fire lit.'],
+      [['Walk to the red float',visitRats]],
+      {goal:'Toma is safe. Follow his rope at the red float.'});
   }
   function rill(){
     const q=read();

@@ -81,6 +81,7 @@ The well house and bakery keep their original floor paintings. Bed and chest bas
 | `east-village/art/house-drain.svg` | Iron bars and the little rim surround the drain. No cobbles or lane shadows are attached. |
 | `east-village/art/house-order.svg` | Paper, dark order board and its pin only; the wall and counter remain in the room painting. |
 | `east-village/art/house-pip.svg` | Two isolated terrier poses, transparent air between the legs, no floor or cast shadow. |
+| `east-village/art/pip-stick.svg` | The hazel twig and its red yarn move together. Clear space between the yarn ends shows the cottage floor or Pip’s muzzle. The shadow stays on the floor during the throw. |
 | `east-village/art/house-prints.svg` | Four separate wet pawprints on clear alpha, without a piece of painted pavement. |
 | `east-village/art/house-rope.svg` | The coiled lead and brass snap are separate from the floor. Gaps between coils retain alpha. |
 | `east-village/art/house-shutters-open.svg` | Open shutters, sill, and the two neighbors behind it. Facade and paving are transparent. |

@@ -1,10 +1,10 @@
-import {rooms,journal,apply,goal,allowed,lead,knows,drips,still} from './journal.js';
-import {turn} from './duel.js';
-import {points} from './paths.js';
-import {walkers} from './walk.js';
-import {painter,loadRoom} from './paint.js';
-import {panel} from './panel.js';
-import {people} from './people.js';
+import {rooms,journal,apply,goal,allowed,lead,knows,drips,still} from './journal.js?v=toma1';
+import {turn} from './duel.js?v=toma1';
+import {points,inCottage} from './paths.js?v=toma1';
+import {walkers} from './walk.js?v=toma1';
+import {painter,loadRoom} from './paint.js?v=toma1';
+import {panel} from './panel.js?v=toma1';
+import {people} from './people.js?v=toma1';
 
 const wayOut={ledge:'up',market:'ledge',court:'market',cut:'market',nest:'cut',well:'cut'};
 const arrows={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',
@@ -18,7 +18,9 @@ export function mount(host,world){
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const ui=panel(host,back,(x,y)=>{if(x||y)manual();});
   const draw=painter(ui.canvas,world.atlas);
-  const cast=people({read:()=>q,show,save,explore,exit,visitRats:world.visitRats,knock,tone,challenge});
+  const inside=()=>world.mode==='cottage';
+  const floor=()=>inside()?inCottage(q):q;
+  const cast=people({read:()=>q,show,save,explore,exit,visitRats:world.visitRats,knock,tone,challenge,inside,runHome});
 
   // Short effects share the original mixer's mute, fade and visibility bus.
   function tone(note){
@@ -55,7 +57,7 @@ export function mount(host,world){
     const next=journal(world.read());
     if(next.version===q.version)return;
     q=next;
-    if(q.room==='bank')exit();else enter(q.room);
+    if(inside()||q.room==='bank')exit();else enter(q.room);
   }
   function save(type,done,params={}){
     if(!alive())return exit();
@@ -70,10 +72,22 @@ export function mount(host,world){
       ]);
       return;
     }
-    q=scene.q=journal(current);walk?.update(q);
+    q=scene.q=journal(current);walk?.update(floor());
     if(type==='escort')walk.follow({x:690,y:698});
     if(type==='restore')scene.returnAt=performance.now();
     done(result);
+  }
+
+  function runHome(){
+    scene.runAt=performance.now();scene.land=world.land;scene.player=world.hero;
+    show({mode:'run',title:'Toma runs home',goal:'Look for the red roof west of the garden.',
+      note:'He’ll wait inside Garden Cottage.',backLabel:'Skip'});
+  }
+  function safe(){
+    const ask=q.rescue==='safe';
+    show({mode:'safe',title:'Garden Cottage',goal:'Toma is safe inside.',
+      note:ask?'You can still ask him about Ned.':'His rope leads to the cave.',backLabel:'Leave',
+      buttons:ask?[['Go to Garden Cottage',world.walkHome]]:[['Walk to the red float',world.visitRats]]});
   }
 
   // The rope holds a diver between strokes. No countdown while a child
@@ -98,7 +112,15 @@ export function mount(host,world){
         'Air '+Math.ceil(v.air/v.maxAir*100)+'%   ·   Depth '+v.depth+'%',buttons,primary:!v.question||!!q.rope});
   }
   function explore(message=''){
-    const sites=points(q),[active,line]=goal(q),target=sites.find(p=>p.id===active);
+    const sites=points(floor());
+    if(inside()){
+      const toma=sites.find(p=>p.id==='toma');
+      show({mode:'walk',title:'Garden Cottage',goal:q.boy==='bank'?'Bring Ned to his father.':'Walk over to Toma.',
+        note:'Toma is by the fire.',walk:true,backLabel:'Leave',buttons:[['Talk to Toma',()=>choose(toma)]]});
+      ui.map(sites,'toma',choose);
+      return;
+    }
+    const [active,line]=goal(q),target=sites.find(p=>p.id===active);
     const extra=sites.some(p=>p.id==='mallow'||p.id==='fenn');
     show({mode:'walk',goal:line,backLabel:'Way out',walk:true,
       note:message||(lead(q)?'Keep Ned close.':extra?'Blue names are optional.':
@@ -111,7 +133,11 @@ export function mount(host,world){
     keys.clear();ui.keys.reset();
     const ok=walk.walk({x:p.tx,y:p.ty},()=>{
       walk.hero.face=p.x<walk.hero.x-80?'left':p.x>walk.hero.x+80?'right':'up';
-      if(p.id==='up'){
+      if(inside()){
+        if(p.id==='outside')exit();
+        else if(q.boy==='bank')save('arrive',cast.family);
+        else cast.family();
+      }else if(p.id==='up'){
         show({mode:'exit',title:'Dry Ledge',goal:'The rope goes back to the red float.',
           note:lead(q)?'You and Ned hold the rope.':'You can come back down this way.',
           buttons:[['Swim up',()=>save('swimUp',exit)],['Stay',()=>explore()]]});
@@ -127,7 +153,7 @@ export function mount(host,world){
       else if(p.id==='thief')challenge();
       else cast[p.id]();
     });
-    ui.notice(ok?'Walking to '+p.label+'…':'Try the open stone floor.');
+    ui.notice(ok?'Walking to '+p.label+'…':inside()?'Try the wooden floor.':'Try the open stone floor.');
   }
   function pool(line='Put a bowl under each drip.'){
     if(still(q))return explore('Light shows the golden cord!');
@@ -142,10 +168,10 @@ export function mount(host,world){
     save('challenge',()=>fight());
   }
   function retreat(){
-    save('flee',()=>explore('You stepped back. Try again here.'));
+    save('flee',()=>q.rescue==='rats'?cast.family():explore('You stepped back. Try again here.'));
   }
   function fight(message=''){
-    const f=q.fight,enemy=f.kind==='king'?'King Rusk':'Memory Thief';
+    const f=q.fight,enemy=f.kind==='rats'?'Save Toma':f.kind==='king'?'King Rusk':'Memory Thief';
     const prompt=turn(f);
     if(!prompt){
       show({mode:'fight',focus:f.kind,title:enemy,goal:'Your guard broke. You are safe here.',
@@ -153,9 +179,9 @@ export function mount(host,world){
         buttons:[['Try again',()=>save('retry',()=>fight())],['Step back',retreat]]});
       return;
     }
-    const target=f.kind==='king'?'Locks':'Threads';
+    const target=f.kind==='rats'?'Rats':f.kind==='king'?'Locks':'Threads';
     show({mode:'fight',focus:f.kind,title:enemy,goal:prompt.instruction,backLabel:'Retreat',
-      status:'Guard '+f.guard+' / '+(q.fed?4:3)+'    ·    '+target+' '+prompt.remaining+' / 3',
+      status:'Guard '+f.guard+' / '+(q.fed?4:3)+'    ·    '+target+' '+prompt.remaining+' / '+prompt.total,
       eq:prompt.text,note:message||(prompt.hit?'Strike':'Defend'),primary:false,
       buttons:prompt.options.map(value=>[value,()=>save('answer',result=>{
         if(result==='hit'||result==='won'){
@@ -169,6 +195,7 @@ export function mount(host,world){
           scene.missAt=performance.now();tone('slip');
         }
         if(result==='won'){
+          if(f.kind==='rats'){cast.family();return;}
           explore(f.kind==='king'?'You have the crown. Take it to Rill.':'The memory is free. Carry it to Ned.');
         }else fight(result==='miss'?'Guard −1. Try that one again.':result==='safe'?'Safe!':result==='hit'?'One down!':'');
       },{value})])});
@@ -190,10 +217,13 @@ export function mount(host,world){
       return;
     }
     if(!alive()||ticket!==loading)return;
-    walk=rooms[id]?walkers(q):null;
+    walk=inside()||rooms[id]?walkers(floor()):null;
     scene={art,id,q,hero:walk?.hero,depth:0,targetDepth:0,
       tapAt:-Infinity,hitAt:-Infinity,missAt:-Infinity,returnAt:-Infinity,evadeAt:-Infinity};
-    if(id==='bank')cast.family();
+    if(inside())explore();
+    else if(id==='bank'){
+      if(q.fight)fight();else cast.family();
+    }
     else if(id==='throat'){
       dive=window.WillowmereCurrentDive.create({practice:false,clam:false,clapper:false});
       swim();
@@ -201,7 +231,8 @@ export function mount(host,world){
     else explore();
   }
   function back(){
-    if(!scene||['bank','throat'].includes(scene.id)||mode==='blocked')return exit();
+    if(!scene||inside()||scene.id==='throat'||mode==='blocked')return exit();
+    if(scene.id==='bank'&&!q.fight)return exit();
     if(q.fight)return retreat();
     if(mode==='walk'){
       const target=points(q).find(p=>p.id===wayOut[q.room]);
@@ -212,7 +243,7 @@ export function mount(host,world){
     }else explore();
   }
   function manual(){
-    if(mode==='talk'&&walk)explore();
+    if(mode==='talk'&&walk&&!inside())explore();
     if(mode==='walk')walk.stop();
   }
   ui.canvas.addEventListener('click',event=>{
@@ -220,10 +251,10 @@ export function mount(host,world){
     const rect=ui.canvas.getBoundingClientRect();
     const target={x:(event.clientX-rect.left)/rect.width*1024,y:(event.clientY-rect.top)/rect.height*1536};
     keys.clear();ui.keys.reset();
-    const site=points(q).find(p=>Math.abs(target.x-p.x)<87&&
+    const site=points(floor()).find(p=>Math.abs(target.x-p.x)<87&&
       (p.gate?Math.abs(target.y-p.y)<86:target.y<=p.y&&target.y>=p.y-184));
     if(site)return choose(site);
-    if(!walk.walk(target))ui.notice('Try the open stone floor.');
+    if(!walk.walk(target))ui.notice(inside()?'Try the wooden floor.':'Try the open stone floor.');
   });
   const events={signal:off.signal,capture:true};
   for(const name of ['keydown','keyup'])document.addEventListener(name,event=>{
@@ -252,18 +283,19 @@ export function mount(host,world){
       if(!scene||stopped)return;
     }
     scene.reduced=motion.matches;scene.ned=walk?.child;
+    if(mode==='run'&&now-scene.runAt>=(motion.matches?780:2900))safe();
     const delta=scene.targetDepth-scene.depth;
     const effects=now-Math.max(scene.tapAt,scene.hitAt,scene.missAt,scene.evadeAt)<680||now-scene.returnAt<1100;
-    if(!lastPaint||moving||scene.hero?.moving||scene.ned?.moving||delta||effects||
-      !scene.reduced&&['well','ledge','throat'].includes(scene.id)||now-lastPaint>500){
+    if(!lastPaint||mode==='run'||moving||scene.hero?.moving||scene.ned?.moving||delta||effects||
+      !scene.reduced&&(['well','ledge','throat'].includes(scene.id)||q.rescue==='rats')||now-lastPaint>500){
       scene.depth+=motion.matches?delta:Math.sign(delta)*Math.min(Math.abs(delta),dt*82);
       draw(scene,now);lastPaint=now;
     }
   }
-  enter(q.room!=='bank'?q.room:world.mode==='swim'?'throat':'bank');
+  enter(inside()?'cottage':q.room!=='bank'?q.room:world.mode==='swim'?'throat':'bank');
   frame=requestAnimationFrame(tick);
   return {back,sync,stop(){
     stopped=true;loading++;off.abort();ui.stop();clearTimeout(tapTimer);cancelAnimationFrame(frame);
-  },music:()=>q.fight?q.fight.kind==='king'?'rat':'memory-thief':mode==='swim'?'diving':
+  },music:()=>inside()?'mystery':q.fight?q.fight.kind==='thief'?'memory-thief':'rat':mode==='swim'?'diving':
     ['pool','favor'].includes(mode)?'puzzle':'mystery'};
 }

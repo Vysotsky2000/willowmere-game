@@ -22,7 +22,13 @@ export function turn(f) {
   if(!f||!f.guard)return null;
   const {kind,roll,beat}=f;
   let q;
-  if(kind==='king'){
+  if(kind==='rats'){
+    q=[
+      strike(6,rat[roll%4],'Drive the first rat off the pier.'),
+      dodge(f,'Step between Toma and the last rat.'),
+      strike(6,rat[(roll+1)%4],'Chase the last rat away.')
+    ][beat];
+  }else if(kind==='king'){
     // Three distinct high sixes. Watch which side the chain sweeps across.
     const left=!!(roll%2);
     const r=i=>rat[(roll+i)%rat.length];
@@ -48,7 +54,8 @@ export function turn(f) {
   }
   if(!q)return null;
   if(q.options.length===3)q.options=permutations[(roll+beat*5)%6].map(i=>q.options[i]);
-  return {...q,hit:[0,2,4].includes(beat),remaining:3-Math.floor((beat+1)/2)};
+  const total=kind==='rats'?2:3;
+  return {...q,hit:beat%2===0,total,remaining:total-Math.floor((beat+1)/2)};
 }
 
 export function answer(f,value) {
@@ -59,5 +66,5 @@ export function answer(f,value) {
     return f.guard?'miss':'lost';
   }
   f.beat++;
-  return f.beat===5?'won':prompt.hit?'hit':'safe';
+  return prompt.hit&&prompt.remaining===1?'won':prompt.hit?'hit':'safe';
 }

@@ -1,4 +1,4 @@
-import {start,answer} from './duel.js';
+import {start,answer} from './duel.js?v=toma1';
 
 // One small, optional record in the existing character. Neither campaign
 // completion nor Pip's story is a prerequisite. No writes on inspection.
@@ -14,10 +14,12 @@ export const calls=['Low','High','High','Low'];
 export const drips=[1,4];
 export const still=q=>drips.every(i=>q.cups?.includes(i));
 export const lead=q=>q.boy==='walking';
-export const freed=q=>['thread','awake','walking','bank','home'].includes(q.boy);
+export const freed=q=>['thread','awake','walking','bank','inside','home'].includes(q.boy);
 export const knows=q=>q.crown==='told';
 export const openWell=q=>knows(q)&&(q.boy==='promise'||freed(q));
-export const first=()=>({version:0,room:'bank',boy:'lost',crown:'none'});
+// Only new starts carry this field. Every released river save already
+// accepted Toma’s request, including old saves partway through the taps.
+export const first=()=>({version:0,room:'bank',boy:'lost',crown:'none',rescue:'rats'});
 export function journal(save) {
   return save?.story?.riverBoy||first();
 }
@@ -34,16 +36,19 @@ export function allowed(q,to) {
 export function apply(save,expected,event,defense,random) {
   if(!save||save.testKit||!event)return false;
   const old=journal(save);
-  if(old.version!==expected||(!old.version&&event.type!=='accept'))return false;
+  if(old.version!==expected||(!old.version&&event.type!=='challenge'))return false;
+  if(old.rescue==='rats'&&!['challenge','retry','answer','flee'].includes(event.type))return false;
+  if(old.rescue==='safe'&&event.type!=='accept')return false;
   const q={...old}, {room,boy,crown}=q;
   let result=true;
   if(q.fight&&!['answer','flee','retry'].includes(event.type))return false;
   switch(event.type){
     case 'accept':
-      if(old.version||save.story?.riverBoy)return false;
+      if(room!=='bank'||q.rescue!=='safe')return false;
+      delete q.rescue;
       break;
     case 'dive':
-      if(room!=='bank'||boy==='bank'||(!q.rope&&event.bed!==true))return false;
+      if(room!=='bank'||boy==='bank'||boy==='inside'||(!q.rope&&event.bed!==true))return false;
       q.room='ledge';q.from='bank';q.rope=true;
       break;
     case 'swimUp':
@@ -91,10 +96,11 @@ export function apply(save,expected,event,defense,random) {
       break;
     case 'challenge':
     case 'retry': {
+      const rats=room==='bank'&&q.rescue==='rats';
       const king=room==='court'&&crown==='agreed';
       const thief=room==='well'&&boy==='promise'&&knows(q)&&still(q);
-      if((!king&&!thief)||(event.type==='retry'&&q.fight?.guard!==0))return false;
-      q.fight=start(king?'king':'thief',q.fed,defense,random);
+      if((!rats&&!king&&!thief)||(event.type==='retry'&&q.fight?.guard!==0))return false;
+      q.fight=start(rats?'rats':king?'king':'thief',q.fed,defense,random);
       break;
     }
     case 'flee':
@@ -107,7 +113,8 @@ export function apply(save,expected,event,defense,random) {
       result=answer(f,event.value);
       if(!result)return false;
       if(result==='won'){
-        if(room==='court'&&crown==='agreed'&&f.kind==='king')q.crown='won';
+        if(room==='bank'&&q.rescue==='rats'&&f.kind==='rats')q.rescue='safe';
+        else if(room==='court'&&crown==='agreed'&&f.kind==='king')q.crown='won';
         else if(room==='well'&&boy==='promise'&&knows(q)&&still(q)&&f.kind==='thief')q.boy='thread';
         else return false;
         delete q.fight;
@@ -122,12 +129,16 @@ export function apply(save,expected,event,defense,random) {
       if(room!=='nest'||boy!=='awake')return false;
       q.boy='walking';
       break;
+    case 'arrive':
+      if(room!=='bank'||boy!=='bank')return false;
+      q.boy='inside';
+      break;
     case 'knock':
-      if(room!=='bank'||boy!=='bank'||q.knocks>=2)return false;
+      if(room!=='bank'||boy!=='inside'||q.knocks>=2)return false;
       q.knocks=(q.knocks||0)+1;
       break;
     case 'reply':
-      if(room!=='bank'||boy!=='bank'||q.knocks!==2)return false;
+      if(room!=='bank'||boy!=='inside'||q.knocks!==2)return false;
       q.boy='home';
       save.xp=(Number(save.xp)||0)+8;
       save.silver=(Number(save.silver)||0)+3;
@@ -143,7 +154,13 @@ export function apply(save,expected,event,defense,random) {
 export function goal(q) {
   if(q.fight)return [q.fight.kind,q.fight.guard?'Watch your foe.':'Try again or step back.'];
   const {room,boy,crown}=q;
-  if(room==='bank')return boy==='bank'?['toma','Take Ned to Toma.']:['float','Swim from the red float.'];
+  if(room==='bank'){
+    if(q.rescue==='rats')return ['rats','Drive the rats away from Toma.'];
+    if(q.rescue==='safe')return ['toma','Ask Toma at Garden Cottage.'];
+    if(boy==='bank')return ['cottage','Take Ned to Garden Cottage.'];
+    if(boy==='inside')return ['toma','Talk to Toma inside Garden Cottage.'];
+    return ['float','Swim from the red float.'];
+  }
   if(lead(q)){
     if(room==='ledge')return ['up','Take Ned up the rope.'];
     const to={nest:'cut',cut:'market',market:'ledge'}[room];

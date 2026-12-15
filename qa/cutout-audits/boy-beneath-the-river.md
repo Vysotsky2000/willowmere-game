@@ -6,7 +6,9 @@ The new paintings are WebP rasters wrapped in SVG. Each room draws one opaque sc
 
 - `village-2d/under-river/art/toma.svg` includes Toma's clothes and coil of rope. His feet sort against the village walker beside the garden. The existing road and shore stay open.
 - `village-2d/under-river/art/float.svg` includes the cork and its tied rope. The moving ring belongs to the water. The approach is on the dry side of the float.
-- `village-2d/under-river/art/hug.svg` keeps father and son in a single embrace. Clear space around both sets of boots lets the existing jetty show through. The village also uses this silhouette after the reply.
+- `village-2d/under-river/art/run.svg` contains three poses of Toma running west. Checked all three at native size and at walking scale on light, dark and checker backgrounds. His coat, rope and boots stay inside each frame. The contact shadow sits on the lane around the garden.
+- `village-2d/under-river/art/cottage.svg` is the opaque Garden Cottage interior. The player and Ned walk from the lower edge to the hearth on the open floor. The table, bed, stove and Toma’s boots are outside that walking area.
+- `village-2d/under-river/art/hug.svg` keeps father and son in a single embrace. Clear space around both sets of boots lets the wooden floor show through after the last tap.
 - `village-2d/under-river/art/throat.svg` is a full underwater scene. The original swimmer follows the painted rope toward the arch.
 - `village-2d/under-river/art/ledge.svg` is the Dry Ledge scene. Feet stop above the pool. The lower rope and upper tunnel connect to the same patch of open stone.
 
