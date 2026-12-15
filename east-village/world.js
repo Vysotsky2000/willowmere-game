@@ -26,7 +26,7 @@
   let joystick,ready=false,paused=false,roomVersion=0,entryClock=0,previousDialog=false;
   let errands=[],errandIndex=0,lastSearch,paintedProps=[],figures=[],dog=null, furnitureFlash=null;
   let streetLamps=null,streetStride=0,pipInspection=null;
-  let laneFloor=[],buildingPieces=[],districtDepth=null;
+  let laneFloor=[],streetBounds=null,buildingPieces=[],districtDepth=null;
   let orenDoor=null,orenReveal=false,orenDoorAt=-Infinity;
   let bakeryReveal=false,bakeryLightsAt=-Infinity,bakeryDoor=null,canalForeground=[];
   // A harmless street moment, distinct from the Night Witness and fights.
@@ -336,11 +336,18 @@
           id,art:image(id),transition:transition*unit,x:x*unit,y:y*unit,w:w*unit,h:h*unit,
           contact:contact.map(([cx,cy])=>[cx*unit,cy*unit])
         }));
-        laneFloor=(layout.laneFloor||[]).map(poly=>poly.map(([x,y])=>[x*width/100,y*height/100]));
-        floor=layout.floor.map(([x,y])=>[width*x/100,height*y/100]);
+        const scalePolygon=poly=>poly.map(([x,y])=>[width*x/100,height*y/100]);
+        laneFloor=(layout.laneFloor||[]).map(scalePolygon);
+        floor=scalePolygon(layout.floor);
+        streetBounds=id==='street'&&layout.laneFloor
+          ? [floor,...laneFloor,...(layout.obstacles||[]).map(scalePolygon)]
+            .map(points=>({points,...window.WillowmereIndoorGeometry.bounds(points)}))
+          : null;
         targets=Object.entries(layout.places).map(([id,[x,y,tx,ty]])=>({id,...point(x,y),anchor:point(tx,ty)}));
         const version=id==='street'&&layout.checkpointVersion;
         const restored=entry?.room==='street';
+        // An old save can predate Nera taking her place beside the culvert.
+        if(streetBounds&&restored)syncActor();
         const approach=name=>targets.find(t=>t.id===name&&walkable(t.x,t.y));
         const legacy=version&&restored&&entry.streetVersion!==version;
         let spot=typeof entry==='string'?approach(entry):legacy?null:entry;
@@ -356,8 +363,9 @@
             if(walkable(laneX,entry.y))spot={x:laneX,y:entry.y};
           }
         }
-        if(!spot&&restored&&!legacy&&layout.streetBases?.some(poly=>inside(poly,entry.x*100/width,entry.y*100/height))){
-          // Recover a checkpoint on a newly surveyed post to its nearest lane.
+        if(!spot&&restored&&!legacy&&(onActorFeet(entry.x,entry.y)||
+           layout.streetBases?.some(poly=>inside(poly,entry.x*100/width,entry.y*100/height)))){
+          // Recover a checkpoint on a new obstacle to the nearest open ground.
           for(let r=1;r<=20&&!spot;r++){
             for(let i=0;i<16;i++){
               const angle=i*Math.PI/8,x=entry.x+r*Math.cos(angle),y=entry.y+r*Math.sin(angle);
@@ -374,7 +382,6 @@
         if(version&&spawn.id)scene.dataset.arrivalAnchor=spawn.id==='exit'?'west-bridge':spawn.id;
         Object.assign(hero,{x:spawn.x,y:spawn.y,face:'up'});
         syncActor();
-        if(version&&restored)resolveStreetOverlap();
         // Loading a versioned street must not commit an automatic migration.
         // Walking sets dirty; real transitions may still save their door return.
         ready=true;dirty=!(version&&restored);entryClock=performance.now();lastPlace=null;
@@ -401,29 +408,55 @@
     byId('east-retry').onclick=()=>{byId('east-retry').hidden=true;load(true);};
     load(false);
   }
+  function onActorFeet(x,y){return actor&&((x-actor.x)/12)**2+((y-actor.y)/6)**2<=1;}
   function walkable(x,y){
     if(room==='lampBend'&&bend.blocked(story,x))return false;
     return Number.isFinite(x)&&Number.isFinite(y)&&(inside(floor,x,y)||laneFloor.some(poly=>inside(poly,x,y)))&&
-      (!actor||((x-actor.x)/12)**2+((y-actor.y)/6)**2>1)&&
+      !onActorFeet(x,y)&&
       !(layout.obstacles||[]).some(poly=>inside(poly,x*100/width,y*100/height))&&
       !Object.entries(layout.woodObstacles||{}).some(([id,poly])=>
         story.eastHouses?.woodwork?.[id]&&inside(poly,x*100/width,y*100/height));
   }
-  function resolveStreetOverlap(){
-    // The street floor was validated before the actor loaded. Rounding a
-    // checkpoint next to Nera can now place the boots just inside her.
-    // Use the nearest clear whole-unit spot locally, never a distant door.
-    if(!actor||walkable(hero.x,hero.y))return;
-    let best=null,distance=13*13+1;
-    for(let dx=-13;dx<=13;dx++)for(let dy=-13;dy<=13;dy++){
-      const x=hero.x+dx,y=hero.y+dy,d=dx*dx+dy*dy;
-      if(d<distance&&walkable(x,y)){best={x,y};distance=d;}
+  // The road and yard polygons overlap. Crossing a seam between them is legal,
+  // but a short diagonal may also graze a post between two sampled positions.
+  function streetCrossings(a,b){
+    const hits=[],dx=b.x-a.x,dy=b.y-a.y;
+    const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
+    for(const box of streetBounds){
+      if(box.right<left||box.left>right||box.bottom<top||box.top>bottom)continue;
+      const p=box.points;
+      for(let i=0,j=p.length-1;i<p.length;j=i++){
+        const x=p[j][0],y=p[j][1],ex=p[i][0]-x,ey=p[i][1]-y;
+        const det=dx*ey-dy*ex;
+        if(!det)continue;
+        const t=((x-a.x)*ey-(y-a.y)*ex)/det,u=((x-a.x)*dy-(y-a.y)*dx)/det;
+        if(t>=0&&t<=1&&u>=0&&u<=1)hits.push({t,ex,ey});
+      }
     }
-    if(best)Object.assign(hero,best);
+    return hits.sort((a,b)=>a.t-b.t);
+  }
+  function streetClear(a,b){
+    if(!walkable(b.x,b.y))return false;
+    const dx=b.x-a.x,dy=b.y-a.y;
+    // Test the closest point on the segment in the actor’s 12 by 6 ellipse.
+    if(actor&&(dx||dy)){
+      const t=((actor.x-a.x)*dx+4*(actor.y-a.y)*dy)/(dx*dx+4*dy*dy);
+      if(t>0&&t<1&&onActorFeet(a.x+dx*t,a.y+dy*t))return false;
+    }
+    const hits=streetCrossings(a,b);
+    if(!hits.length)return true;
+    // Membership is constant between adjacent edge crossings.
+    let last=0;
+    hits.push({t:1});
+    for(const {t} of hits){
+      const mid=(last+t)/2;
+      if(t>last&&!walkable(a.x+dx*mid,a.y+dy*mid))return false;
+      last=t;
+    }
+    return true;
   }
   function clear(a,b){
-    // Short cuts across Blackwater’s thin obstacle edges can pass a coarser
-    // route check, then stall as the hero tries to take the next step.
+    if(streetBounds)return streetClear(a,b);
     // The painted well steps have a pointed notch. A long shortcut here
     // can cut across both sides of it between two otherwise valid samples.
     // Reject true floor-edge crossings, leaving edge touches and the normal
@@ -448,7 +481,8 @@
   function pathTo(target){
     if(!walkable(target.x,target.y))return [];
     if(clear(hero,target))return [target];
-    const step=16,cols=Math.ceil(width/step),rows=Math.ceil(height/step),count=cols*rows;
+    // The old grid misses turns on the narrow bank and the watch steps.
+    const step=streetBounds?8:16,cols=Math.ceil(width/step),rows=Math.ceil(height/step),count=cols*rows;
     const at=i=>({x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step});
     function nearest(p){
       let best=-1,length=Infinity;
@@ -631,6 +665,13 @@
     for(const [cos,sin] of streetTurns){
       const step={x:old.x+dx*cos-dy*sin,y:old.y+dx*sin+dy*cos};
       if(clear(old,step)){Object.assign(hero,step);return;}
+    }
+    // A shallow push into the wall can miss all of the trial headings.
+    // Keep only the requested motion along its edge, at the stick's own pace.
+    if(streetBounds)for(const {ex,ey} of streetCrossings(old,next)){
+      const along=(dx*ex+dy*ey)/(ex*ex+ey*ey);
+      const step={x:old.x+along*ex,y:old.y+along*ey};
+      if(dist(old,step)>.01&&clear(old,step)){Object.assign(hero,step);return;}
     }
   }
   function step(dt){
