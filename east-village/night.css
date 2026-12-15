@@ -1,0 +1,193 @@
+/* The current objective is the travel control. It stays available when a
+   door or clue is beyond the narrow camera, even with all speech closed. */
+#night-journal{
+  float:right;margin:2px 0 0 8px;padding:5px 10px;min-height:44px;
+  border-radius:7px;border:1px solid #9e8457;background:#332c20;color:#f5deb0;
+  font:600 13px system-ui,sans-serif;cursor:pointer;touch-action:manipulation
+}
+#east-objective[data-walk]{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;
+  border-left:2px solid #bb945b;padding:4px 7px;min-height:41px;line-height:1.27;
+  background:linear-gradient(90deg,#a48b5025,transparent);touch-action:manipulation
+}
+#east-objective[data-walk]::after{content:'›';font:24px/1 Georgia;color:#ecc784}
+#east-objective[data-walk]:active{background-color:#405049}
+#east-objective[data-walk]:focus-visible{outline:1px solid #dfc492}
+#east-places [data-place=welcome] span,#east-places [data-place=river] span{background:#29231cec}
+#east-places button:is([data-place=tools],[data-place=drawer],[data-place=ledger]) span{max-width:90px}
+#east-world:has(#east-scene[data-room=lampBend]) #east-side,
+#east-world:has(#east-scene[data-room=lampHouse]) #east-side{display:none}
+
+.pip-panel{
+  color:#f7ead5;font-family:Georgia,serif;overscroll-behavior:contain;
+  border:1px solid #987b52;padding:0;background:#0e171a;isolation:isolate;
+  width:min(440px,calc(100vw - 20px));max-height:calc(100dvh - 24px);
+  border-radius:12px;box-shadow:0 10px 50px #000b
+}
+.pip-panel::backdrop{background:#050b10dc}
+.pip-panel button,#east-combat .pip-shutters button{
+  min-height:46px;min-width:44px;font:650 15px/1.2 system-ui,sans-serif;
+  color:#fff0cf;border:1px solid #b59059;border-radius:7px;padding:8px 13px;
+  background:linear-gradient(170deg,#6a5031,#382919);touch-action:manipulation;cursor:pointer
+}
+.pip-panel button.pip-optional{background:#172327;color:#eddcbc;border-color:#7c7260}
+.pip-panel button:active{filter:brightness(1.22)}
+.pip-panel button:focus-visible,.pip-shutters button:focus-visible{outline:2px solid #ffe5ac}
+.pip-panel small,.pip-scene header{
+  color:#ebc385;letter-spacing:.13em;text-transform:uppercase;
+  font:650 11px/1.35 system-ui,sans-serif
+}
+.pip-scene[open]{
+  position:fixed;inset:0;width:min(100vw,64dvh);height:100dvh;max-width:100vw;max-height:100dvh;
+  border-radius:0;border:none;display:flex;flex-direction:column;background:#10191b;overflow:hidden
+}
+.pip-scene header{
+  position:absolute;top:0;left:0;right:0;padding:max(24px,env(safe-area-inset-top)) 16px 46px;
+  text-align:center;font-size:12px;text-shadow:0 1px 4px black;
+  background:linear-gradient(#071116c9,transparent);color:#f8dfb5;z-index:2
+}
+.pip-painting,.pip-approach{
+  position:relative;width:100%;min-height:0;flex:1;overflow:hidden;
+  background:radial-gradient(#384746,#10191b 65%)
+}
+.pip-painting img{width:100%;height:100%;object-fit:cover;display:block}
+.pip-scene footer{
+  text-align:center;position:relative;padding:31px 16px max(19px,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,#10191b 20px,#0c1619);margin-top:-23px;z-index:2
+}
+.pip-scene footer small::before,.pip-scene footer small::after{
+  display:inline-block;content:'';vertical-align:middle;margin:0 12px;width:38px;height:1px;background:#c5a67370
+}
+.pip-scene footer p{font:clamp(21px,5.8vw,28px)/1.22 Georgia,serif;margin:7px auto 17px;max-width:20em;text-wrap:balance}
+.pip-responses{display:flex;align-items:stretch;justify-content:center;gap:8px}
+.pip-responses button{flex:1;padding:9px 8px}
+.pip-skip{position:absolute;z-index:3;right:8px;top:12px}
+.pip-approach{
+  position:absolute;inset:0 0 16%;height:auto;z-index:1;
+  background:linear-gradient(#15203022,#29170813),url('./art/oren-home.svg') center bottom / cover
+}
+.pip-approach[data-place=bakery]{
+  background:radial-gradient(ellipse at 68% 64%,#e2903a5e,transparent 65%),
+    url('./art/fight-lane.svg') center center / cover no-repeat #121b20
+}
+.pip-scene:has(.pip-approach) footer p,.pip-scene:has(.pip-approach) footer small{visibility:hidden}
+.pip-keeper{position:absolute;right:9%;bottom:21%;height:50%;transform:scaleX(-1);filter:drop-shadow(0 4px 3px #120d0799)}
+.pip-terrier{
+  position:absolute;bottom:19%;width:23%;aspect-ratio:224/172;
+  background:url('./art/house-pip.svg') 0 0/200% 100%;filter:drop-shadow(0 3px 2px #14100c91)
+}
+.pip-waits .pip-terrier{bottom:18%}
+.pip-wisp{position:absolute;left:62%;top:22%;width:14%;height:1px;
+  box-shadow:0 0 9px 2px #9fdcfd70;rotate:-15deg;animation:pip-wisp 3.2s ease-in-out infinite}
+.pip-scene[data-beat=glimpse] .pip-wisp{left:56%;top:33%;width:19%}
+.pip-scene[data-beat=released] .pip-painting{
+  background:radial-gradient(ellipse at 48% 44%,#ffc17847,#14141672),url('./art/lamplighter.svg') center/cover
+}
+.pip-scene[data-beat=released] .pip-picture{animation:pip-whole 4.6s both}
+.pip-sliver{
+  position:absolute;inset:0;clip-path:inset(0 calc(80% - var(--sliver)*20%) 0 calc(var(--sliver)*20%));
+  animation:pip-join 2.9s ease-in-out both
+}
+@keyframes pip-wisp{50%{translate:8px -4px;opacity:.35}}
+@keyframes pip-whole{0%,24%{opacity:0}33%,74%{opacity:1}100%{opacity:0}}
+@keyframes pip-join{
+  from{opacity:.55;translate:calc((var(--sliver) - 2)*14px) calc((var(--sliver) - 2)*45px)}
+  48%,70%{translate:0;opacity:1}to{opacity:0}
+}
+.pip-book[open]{
+  display:grid;gap:12px;padding:22px 18px 18px;
+  background:radial-gradient(ellipse at top left,#38352c66,transparent 70%),linear-gradient(155deg,#203033,#101b1d 75%)
+}
+.pip-book h2,.pip-book p{margin:0}
+.pip-book h2{font-size:clamp(22px,6vw,29px);line-height:1.1;color:#ffebc7;font-weight:500;text-wrap:balance}
+.pip-book p{font-size:19px;line-height:1.38}
+.pip-book strong{font:600 15px/1.35 system-ui,sans-serif;color:#f0d396}
+.pip-book ol{padding:0;margin:0;max-height:40dvh;overflow:auto;border-block:1px solid #776039;list-style:none}
+.pip-book:not(.pip-ledger):not(.pip-work) ol{max-height:clamp(90px,calc(100dvh - 467px),40dvh)}
+.pip-book li{margin:10px 0;font:16px/1.33 Georgia,serif}
+.pip-book li+li{padding-top:9px;border-top:1px solid #89755542}
+.pip-book .pip-responses{display:grid;grid-template-columns:1fr 1fr}
+.pip-ledger img{width:100%;height:min(32dvh,280px);object-fit:contain}
+.pip-work{background-color:#141d1d}
+.pip-material{
+  position:relative;min-height:122px;height:clamp(129px,25dvh,218px);border-radius:7px;overflow:hidden;
+  background:#122129
+}
+.pip-material>img{width:100%;height:100%;object-fit:cover;object-position:center 15%;opacity:.84}
+.pip-material>strong{
+  display:block;position:absolute;bottom:0;width:100%;padding:19px 0 9px;
+  font:700 clamp(31px,8vw,42px) Georgia,serif;text-align:center;color:#ffe9be;
+  background:linear-gradient(transparent,#08161ee6 46%)
+}
+.pip-work .pip-status{font:600 15px/1.24 system-ui,sans-serif;color:#ffdc9c;text-align:center}
+.pip-numbers{display:flex;gap:10px}
+.pip-numbers button{flex:1;font-size:26px;min-height:53px}
+.pip-numbers button.pip-optional{font-size:15px;min-height:44px}
+.pip-numbers:empty{display:none}
+.pip-oil,.pip-planks{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;height:auto;padding:8px;background:#0c1519}
+.pip-oil button,.pip-planks button{padding:59px 0 6px;position:relative;background:#202d30;border-color:#7b745e;min-height:83px}
+.pip-oil button::before{
+  content:'';position:absolute;inset:5px 0 26px;
+  background:url('/garden-roots/art/hand-lantern.svg') center/contain no-repeat;filter:grayscale(.8) brightness(.52)
+}
+.pip-oil button:disabled{background:radial-gradient(#a268275e,transparent);cursor:default;border-color:#624821}
+.pip-oil button:disabled::before{filter:drop-shadow(0 0 7px #ec8d38)}
+.pip-planks button{padding:8px 0;min-height:57px}
+.pip-planks button:disabled{opacity:.35}
+.pip-span{
+  grid-column:1/-1;display:flex;align-items:center;height:92px;border:1px solid #64523c;
+  background:url('./art/bend/ferrySteps.svg') bottom/cover
+}
+.pip-span span{
+  display:grid;place-items:center;background:linear-gradient(#4d321f,#89603a,#372415);
+  height:44px;border:1px solid #2c2015;font-weight:bold
+}
+#east-combat[data-kind=thief]{--arena:url('./art/lamplighter.svg')}
+#east-combat[data-kind=toad]{
+  --arena:url('./art/bend/ferrySteps.svg');
+  background-size:100% 100%,auto 146%,auto;
+  background-position:center,21% top,center;
+}
+#east-combat .east-foe[data-foe=thief]{height:97%;width:72%;right:0;bottom:6%}
+#east-combat .east-foe[data-foe=thief] canvas{width:100%;height:100%;object-fit:contain;object-position:center bottom}
+#east-combat .east-foe[data-foe=toad]{height:53%;width:56%;right:2%;bottom:8%}
+#east-combat[data-kind=thief] .east-foe-hit canvas{animation:east-painted-recoil .44s ease-out both}
+#east-combat[data-kind=thief] .east-foe-falling canvas{animation:east-painted-fall .44s ease-out both}
+.pip-footbridge{
+  position:absolute;left:-10%;bottom:4%;width:68%;height:12%;transform:skewY(-7deg);
+  filter:drop-shadow(0 6px 4px #110f0daa);
+}
+.pip-footbridge,.pip-footbridge::before,.pip-footbridge::after{
+  background:url('/assets/boarded-door-planks-v1.svg') center 62%/100% 720% no-repeat;
+  border-block:2px solid #291b14
+}
+.pip-footbridge::before,.pip-footbridge::after{content:'';position:absolute;inset:33% 0 33%;background-position-y:59%}
+.pip-footbridge::after{inset:67% 0 0;background-position-y:63%}
+#east-combat[data-kind=toad][data-trap-beat=exposed] .east-foe-paint{rotate:8deg;translate:1% 9%}
+#east-combat[data-kind=toad][data-trap-beat=exposed] .east-trap-props::after{
+  content:'';position:absolute;inset:78% 0 0;background:linear-gradient(170deg,transparent,#2c616d9e,transparent);
+  animation:pip-current .85s infinite alternate
+}
+@keyframes pip-current{to{translate:4% -7%;opacity:.55}}
+#east-combat .pip-shutters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#east-combat .pip-shutters button{
+  background-image:linear-gradient(#17191122,#100b06ac),url('/garden-roots/art/shutter-mirror.svg');
+  background-size:cover,300% auto;background-position-y:center;
+  font-size:24px;padding:18px 0 8px;text-shadow:0 1px 5px #000
+}
+#east-combat[data-trap-beat=exposed] .pip-lamplight{
+  position:absolute;inset:-12% 0 0;clip-path:polygon(35% 0,57% 0,100% 88%,51% 75%);
+  background:linear-gradient(#ffdf97e8,#ffda84a3 58%,transparent)
+}
+#east-combat[data-kind=thief][data-trap-beat=exposed] .east-foe-paint{filter:drop-shadow(0 0 8px #ffd393)}
+@media(max-height:700px){
+  .pip-book[open]{gap:9px;padding:14px}.pip-book p{font-size:16px}
+  .pip-work .pip-status{font-size:14px}.pip-book ol{max-height:30dvh}
+  .pip-scene footer{padding-inline:10px}.pip-scene footer p{font-size:21px}
+  .pip-panel button{font-size:14px}.pip-numbers button{font-size:25px}
+  #east-combat[data-kind=thief] .east-fight-field{inset:16% 0 32%}
+}
+@media(prefers-reduced-motion:reduce){
+  .pip-panel *{animation:none!important;transition:none!important}
+  .pip-approach,.pip-sliver{display:none}
+}
