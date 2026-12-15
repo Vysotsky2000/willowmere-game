@@ -37,7 +37,10 @@
     const wood=root.WillowmereRootwood, woodwork=wood?.bind({read:()=>save,write,world,routeTarget});
     const active=()=>profiles.saveKey()===key&&campaign.canEnter(save,'eastVillage');
     const stepsOpen=()=>!!(save.story.eastGrateRaised||save.story.eastSunriseFreed);
-    const legal=room=>rooms.includes(room)&&(room!=='depth'||stepsOpen());
+    const pipTrail=root.WillowmerePipNight;
+    const night=root.WillowmereNightChapter?.bind({read:()=>save,write,world,pause,active});
+    const legal=room=>room==='lampBend'?!!pipTrail?.bendOpen(save):room==='lampHouse'?!!pipTrail?.houseOpen(save):
+      rooms.includes(room)&&(room!=='depth'||stepsOpen());
     function sceneStory(){
       const story=save.story||{};
       // Freeing the dawn required all of these encounters. A sparse old
@@ -88,6 +91,9 @@
     // One chapter-long reason, with a room-specific action that works after reload.
     // These are derived clues: visiting Edra/Sella never changes quest progress.
     function guidance(room){
+      return pipTrail?.guidance(save,room)||wellGuidance(room);
+    }
+    function wellGuidance(room){
       const s=sceneStory();
       const goal=memory?.descended(save)?'You carried the cure below.':
         memory?.hasCure(save)?'Take the cure below and find her before she loses herself.':
@@ -134,6 +140,9 @@
       return toward('bakery','brina','Ask Brina why her flame casts no light.','Start at Brina’s bakery. Its window went dark.');
     }
     function label(id){
+      const task=night?.label(id);
+      if(task)return task;
+      if(id==='drain'&&pipTrail?.reached(save,'supper')&&!pipTrail.reached(save,'sella'))return null;
       const s=sceneStory();
       switch(id){
         case 'brina':return 'Talk to Brina';
@@ -322,6 +331,7 @@
     const trail=s=>s.story?.eastNera||{};
     const missing=s=>witnesses.find(witness=>!(trail(s).heard&witness.bit));
     function side(room){
+      if(pipTrail?.forgotten(save))return null;
       const t=trail(save);
       if(t.met||(!t.heard&&!t.asked))return null;
       if(t.sent)return room==='street'
@@ -433,10 +443,15 @@
     function action(id){
       reload();
       if(!active()||busy||!label(id))return false;
+      if(night?.action(id))return true;
       const s=sceneStory();
       switch(id){
         case 'brina':
           if(!s.eastBrinaHeard&&!write(f=>{f.story.eastBrinaHeard=true;}))return false;
+          if(night?.step()==='supper'){
+            world.speak('Give that bowl to Oren while it’s warm.',art('pip-homecoming'),offer('brina'),'Brina');
+            break;
+          }
           world.speak(s.eastBakeryLit?'My oven’s bright again. The root ran toward the village well.':'My oven’s gone dark. Look at the roots around its mouth.',homeArt(s.eastBakeryLit?'oven-relit':'cold-oven'),offer('brina'));
           break;
         case 'oven':
@@ -444,6 +459,7 @@
           world.speak('The root is gone. The oven casts your shadow again.',homeArt('oven-relit'));
           break;
         case 'oren': {
+          if(night?.talk(offer('oren')))break;
           const [line,picture]=s.eastGrateRaised
             ? ['The public well is next door. Those steps lead to the sluice.',homeArt('gold-steps')]
             : s.eastBellHeard
@@ -462,6 +478,10 @@
         case 'weights':liftGrate();break;
         case 'guardian':return fight('guardian');
         case 'sunrise':
+          if(s.eastSunriseFreed&&night?.step()==='finished'){
+            world.speak('The fork rings against the third cut. Her compass pointed down.',homeArt('sounding-plate'),null,'Lower Cistern · Third Arch');
+            break;
+          }
           if(s.eastSunriseFreed){
             world.speak('Three cuts in bronze: “Lower Cistern · Third Arch.”',homeArt('sounding-plate'));
             break;
@@ -546,6 +566,9 @@
     }
     function step(length,room){
       if(room!=='street'||busy||!Number.isFinite(length)||length<=0)return false;
+      // Leave the walk to supper quiet. The two authored fights replace
+      // random lane ambushes while the lantern trail is active.
+      if(night?.step()&&!['sounding','finished'].includes(night.step()))return false;
       distance+=length;
       if(distance<nextEncounter)return false;
       distance=0;
@@ -570,7 +593,7 @@
       if(!memory?.active(save)||memory.descended(save))return null;
       const item=(target,text)=>({quest:'compass',target,text:'Girl with the compass: '+text});
       if(memory.hasCure(save)){
-        const path=guidance(room);
+        const path=wellGuidance(room);
         return item(path.target,path.objective);
       }
       if(!memory.asked(save,'alchemist'))return item('exit','Ask the Alchemist about her.');
@@ -581,18 +604,19 @@
       if(!id)return null;
       const {room:where,place,person}=evidence[id];
       if(!memory.available(save,id)){
-        const path=guidance(room);
+        const path=wellGuidance(room);
         return item(path.target,path.objective);
       }
       return item(routeTarget(room,where,place),'Ask '+person+' about her.');
     }
     const houseSides=room=>{
+      if(room==='lampBend'||room==='lampHouse')return [];
       const all=[...(houses?.sides(room)||[]),...(woodwork?.sides(room)||[])];
       const compass=compassSearch(room);
       if(compass)all.push(compass);
       return all;
     };
-    return {lampStates,saveLamp,houseSides,selectedSearch,selectSearch,read:()=>save,sceneStory,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
+    return {lampStates,saveLamp,houseSides,selectedSearch,selectSearch,read:()=>save,sceneStory,wellGuidance,objective:room=>guidance(room).objective,guidance,side,action,step,streetWalk,location,remember,active,label,setRoom};
   }
   root.WillowmereEastChapter=Object.freeze({bind});
 })(globalThis);

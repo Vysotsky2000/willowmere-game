@@ -250,8 +250,9 @@
 /healer/moth-dialogue.js?v=3
 /badges/book.js?v=gentle-defense1
 /memory-trail.js?v=bakery-bridge1
+/east-village/night-trail.js?v=1
 -->
-<script src="./boot-story-a8c5ab6ffe16c287.js" data-village-boot="story"></script><script src="/memory-surprise.js?v=once1" defer></script><!-- village-boot:road
+<script src="./boot-story-bda1d33901038225.js" data-village-boot="story"></script><script src="/memory-surprise.js?v=once1" defer></script><!-- village-boot:road
 /village-campaign.js?v=wellwater1
 /indoor-joystick.js
 ./road-centerlines-v1.js
@@ -2782,6 +2783,8 @@
       const guide=campaign.describe(state);
       const trail=window.WillowmereMemoryTrail;
       if(state.story?.memoryThief?.retreated)return {...guide,objective:'Walk the lane to face the Memory Thief again.'};
+      const night=window.WillowmerePipNight?.mapGuide(state,guide);
+      if(night)return night;
       const destination=trail?.destination(state);
       const house=guide.houses.find(h=>h.id===destination);
       // A stolen memory can occur on the very first road. Continue guiding

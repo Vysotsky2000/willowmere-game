@@ -26,7 +26,13 @@
   <script defer src="./oven-trap.js?v=2"></script>
   <script defer src="./lane-trap.js?v=pursuit1"></script>
   <script defer src="./cistern-trap.js?v=1"></script>
-  <script defer src="./combat.js?v=pursuit1"></script>
+  <link rel="stylesheet" href="./night.css?v=1">
+  <script defer src="/combat/memory-thief-art.js"></script>
+  <script defer src="./night-trail.js?v=1"></script>
+  <script defer src="./night-view.js?v=1"></script>
+  <script defer src="./night-chapter.js?v=1"></script>
+  <script defer src="./night-fights.js?v=cord1"></script>
+  <script defer src="./combat.js?v=cord1"></script>
   <script defer src="./counterweight.js"></script>
   <script defer src="/memory-trail.js?v=blackwater1"></script>
   <script defer src="./house-stories.js?v=speaking-lips1"></script>
@@ -35,7 +41,7 @@
   <script defer src="./building-puzzle-music.js?v=1"></script>
   <script defer src="./rootwood.js?v=oren-cottage1"></script>
   <script defer src="/memory-surprise.js?v=once1"></script>
-  <script defer src="/skill-challenge.js?v=grain1"></script><script defer src="/sister-conversations.js?v=optional2"></script><script defer src="./chapter.js?v=speaking-lips1"></script>
+  <script defer src="/skill-challenge.js?v=grain1"></script><script defer src="/sister-conversations.js?v=optional2"></script><script defer src="./chapter.js?v=night-cord-speaker1"></script>
   <script defer src="./layout.js?v=clear-trails1"></script>
   <link rel="preload" as="image" href="./art/blackwater-outdoor-pieces-1.svg">
   <link rel="preload" as="image" href="./art/blackwater-outdoor-pieces-2.svg">
@@ -53,7 +59,8 @@
   <script defer src="./pip-grate.js?v=1"></script>
   <script defer src="./bakery-door.js?v=brina-sill1"></script>
   <script defer src="./oren-door.js?v=oren-sill1"></script>
-  <script defer src="./world.js?v=astra-audit-20261214b"></script>
+  <script defer src="./night-bend.js?v=1"></script>
+  <script defer src="./world.js?v=night-cord-speaker1"></script>
 </head>
 <body>
   <main id="east-world">
@@ -65,6 +72,7 @@
           <button type="button" id="east-pack" data-wmi-open aria-haspopup="dialog">Pack</button>
         </div>
       </div>
+      <button type="button" id="night-journal" hidden>Journal</button>
       <p id="east-purpose"></p>
       <p id="east-objective" role="status" aria-label="Current objective"></p>
       <p id="east-side" aria-label="Optional objective" hidden></p>

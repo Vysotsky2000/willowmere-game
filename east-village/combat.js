@@ -7,9 +7,11 @@
     briar: {name:'Oven Briar', art:'/east-village/art/fight-oven-briar.svg', hp:5},
     stalker: {name:'Wellroot Stalker', art:'/east-village/art/fight-wellroot.svg', hp:5},
     guardian: {name:'Bellbound Root', art:'/east-village/art/fight-bellbound.svg', hp:14},
+    thief:{name:'Memory Thief',art:'/combat/memory-thief-v1.svg',hp:9},
+    toad:{name:'Briar Toad',art:'/combat/briar-toad-v1.svg',hp:5},
     pip:{name:'Culvert Shadow',art:'/combat/memory-thief-v1.svg',hp:3}
   };
-  const arenas={street:'East Village · Night lane',oven:'Brina’s bakery · Oven room',guardian:'Beneath the well · Bell chamber',pip:'Blackwater Row · Lane drain'};
+  const arenas={toad:'Blackwater Row · Flooded walk',thief:'Lamplighter’s house · Shutters',street:'East Village · Night lane',oven:'Brina’s bakery · Oven room',guardian:'Beneath the well · Bell chamber',pip:'Blackwater Row · Lane drain'};
   const areas = [[7,8],[9,8],[8,8],[7,9],[6,8],[7,7],[6,9]];
   let active = null;
 
@@ -26,9 +28,9 @@
     return shuffled([value, value + offsets[0], value + offsets[1]]);
   }
   function open({kind,save,onWin,onLeave,ringBell,onPipResult,streetIndex=0}) {
-    const encounters = {oven:root.WillowmereOvenTrap, street:root.WillowmereLaneTrap, guardian:root.WillowmereCisternTrap};
+    const encounters = {toad:root.WillowmereNightFights,thief:root.WillowmereNightFights,oven:root.WillowmereOvenTrap, street:root.WillowmereLaneTrap, guardian:root.WillowmereCisternTrap};
     if (active || (kind!=='pip'&&!encounters[kind])) return false;
-    const actors = kind==='street' ? ['briar','stalker'] : [kind==='oven' ? 'briar' : kind==='pip' ? 'pip' : 'guardian'];
+    const actors = kind==='street' ? ['briar','stalker'] : [kind==='oven' ? 'briar' : kind];
     // Every other lane encounter scatters the pair instead of knocking both out.
     const lanePair = kind==='street' && streetIndex%2===1 ? 2 : 1;
     const shield = gear.itemById(gear.wornId(save,'shield'));
@@ -267,6 +269,16 @@
     }
     function showPayout(streetResult,receipt) {
       if (!stage.open) return;
+      if(kind==='thief'||kind==='toad'){
+        const release=kind==='thief';
+        stage.dataset.trapBeat='won';
+        title.textContent=release?'The cord breaks':'A clear crossing';
+        tell.textContent=release?'Oren’s memory of Pip floats free.':'The current carries the toad off the boards.';
+        el('.east-withdraw').hidden=true;
+        const next=button(release?'Catch the memory':'Continue',finish);
+        actions.append(next);next.focus({preventScroll:true});
+        return;
+      }
       if (streetResult==='escaped') stage.dataset.trapBeat = 'escaped';
       title.textContent = kind==='guardian' ? 'The bell breaks the roots' : kind==='oven' ? 'The oven burns bright' : 'The street clears';
       tell.textContent = kind==='guardian' ? 'Gold light runs through the cistern.' :

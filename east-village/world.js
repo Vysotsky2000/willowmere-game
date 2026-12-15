@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const profiles=window.WillowmereProfiles;
+  const night=window.WillowmerePipNight, bend=window.WillowmereNightBend;
+  let lower=null;
   const resumeThief=window.WillowmereMemoryTrail.resumeRoad(profiles.readSlot(profiles.activeSlot()));
   if(resumeThief&&profiles.selectedExplicitly()){location.replace(resumeThief);return;}
   const byId = id => document.getElementById(id);
@@ -154,6 +156,16 @@
     story={...latest};
     const clue=chapter.guidance(room);
     focus=clue.target;
+    const journal=byId('night-journal'),objective=byId('east-objective');
+    journal.hidden=!night.stage(chapter.read());
+    objective.toggleAttribute('data-walk',!!clue.night);
+    if(clue.night){
+      objective.tabIndex=0;objective.setAttribute('role','button');
+      objective.setAttribute('aria-label',clue.objective+' Walk to this place.');
+    }else{
+      objective.removeAttribute('tabindex');objective.setAttribute('role','status');
+      objective.setAttribute('aria-label','Current objective');
+    }
     const lead=chapter.side(room);
     sideFocus=lead?.target||null;
     const side=byId('east-side');side.hidden=!lead;
@@ -168,6 +180,14 @@
     if(ready){
       syncActor();
       prepareProps();
+      // Warm just the next illustration during the walk to its interaction.
+      // No extra story art is fetched by visitors who have yet to rescue Pip.
+      const next={welcome:'pip-homecoming',thread:'culvert-glimpse',shuttersLight:'pip-homecoming',
+        oren:night.stage({story})==='return'?'pip-remembered':'pip-forgotten'};
+      if(clue.night&&next[focus])image(next[focus]);
+      if(focus==='welcome'){
+        for(const asset of ['fight-lane','oren-standing','house-pip'])image(asset);
+      }
     }
     for(const [id,value] of [['east-purpose',clue.goal],['east-objective',clue.objective]]){
       const el=byId(id);if(el.textContent!==value)el.textContent=value;
@@ -194,7 +214,17 @@
       ...point(p.x,p.y),width:width*p.w/100,solid:p.solid,art:image(p.art),when:p.when,
       platform:p.art.startsWith('house-bed')&&house.woodwork?.platform?image('oren-platform'):null
     }));
-    if(house.dog==='home'&&layout.pipGrate){
+    const stay=night.reached({story},'supper')&&!night.reached({story},'sella');
+    const byOren=room==='orenHome'&&night.reached({story},'supper');
+    if(byOren){
+      const restored=night.reached({story},'sella');
+      // Replace the sleeping-in-bed painting while the real dog is beside Oren.
+      const bed=paintedProps.find(p=>p.when==='home');
+      if(bed)bed.art=image('house-bed');
+      if(!dog?.home||dog.restored!==restored){
+        dog={...point(30,65),home:true,restored,room,facing:1,art:image('house-pip'),pace:0,walked:-Infinity};
+      }
+    }else if(house.dog==='home'&&layout.pipGrate&&!stay){
       if(!dog?.watch){
         const paws=point(...layout.pipGrate.paws);
         dog={x:paws.x+(reduced.matches?0:6),y:paws.y,paws,room,watch:true,facing:-1,
@@ -212,7 +242,7 @@
   }
   // Follow the player's recent footsteps around the same corners and furniture.
   function followDog(){
-    if(!dog)return;
+    if(!dog||dog.home)return;
     if(dog.watch){
       const distance=dist(dog,hero);
       if(distance<59&&!dog.nearby){
@@ -282,7 +312,7 @@
     if(id==='well'){image('dry-bucket');image('well-grate');}
     byId('east-name').textContent=layout.title;
     byId('east-leave').textContent=id==='street'?'Return to the bridge':id==='depth'?'Climb to the well workroom':
-      'Step outside';
+      id==='lampBend'?'Back to the upper lane':id==='lampHouse'?'Back to the ferry steps':'Step outside';
     byId('east-retry').hidden=true;interact.hidden=true;places.replaceChildren();buttons.clear();
     scene.dataset.room=id;delete scene.dataset.hero;delete scene.dataset.arrivalAnchor;delete scene.dataset.bakeryLights;delete scene.dataset.culvertLamp;delete scene.dataset.culvertShade;delete scene.dataset.culvertArt;delete scene.dataset.foreground;delete scene.dataset.foregroundReady;
     refresh();
@@ -290,7 +320,7 @@
       const img=image(layout.art,retry);
       function start(){
         if(generation!==roomVersion)return;
-        background=img;width=layout.worldWidth||1000;height=width*img.naturalHeight/img.naturalWidth;
+        background=img;width=layout.worldWidth||1000;height=layout.worldHeight||width*img.naturalHeight/img.naturalWidth;
         canalForeground=(layout.canalForeground||[]).map(([id,left,top,w,h,foot])=>({
           id,art:image(id),left:left/img.naturalWidth*width,top:top/img.naturalHeight*height,
           w:w/img.naturalWidth*width,h:h/img.naturalHeight*height,y:foot/img.naturalHeight*height,
@@ -356,7 +386,12 @@
         setupPlaces();resize();followCamera();persist();refresh();
         if(revealFurniture)showFurniture(revealFurniture);
       }
-      if(img.complete&&img.naturalWidth) start();
+      if(id==='lampBend'){
+        bend.load(image,retry).then(plates=>{
+          if(generation!==roomVersion)return;
+          lower=bend.create(plates);start();
+        }).catch(()=>{if(generation===roomVersion)byId('east-retry').hidden=false;});
+      }else if(img.complete&&img.naturalWidth) start();
       else {
         const failed=()=>{if(generation===roomVersion)byId('east-retry').hidden=false;};
         img.onload=start;img.onerror=failed;
@@ -367,6 +402,7 @@
     load(false);
   }
   function walkable(x,y){
+    if(room==='lampBend'&&bend.blocked(story,x))return false;
     return Number.isFinite(x)&&Number.isFinite(y)&&(inside(floor,x,y)||laneFloor.some(poly=>inside(poly,x,y)))&&
       (!actor||((x-actor.x)/12)**2+((y-actor.y)/6)**2>1)&&
       !(layout.obstacles||[]).some(poly=>inside(poly,x*100/width,y*100/height))&&
@@ -483,6 +519,7 @@
       b.firstChild.textContent=caption;
       b.toggleAttribute('data-current',t.id===focus);
       b.toggleAttribute('data-side',t.id===sideFocus||t.id===errands[errandIndex]?.target);
+      if(t.id==='wetRope'&&night.forgotten({story}))b.firstChild.textContent='Pip’s lead';
       if(t.id==='shutters'&&story.eastHouses?.bread==='fed')b.firstChild.textContent='Open shutters';
       if(t.id==='dogBed'&&story.eastHouses?.dog==='home')b.firstChild.textContent='Dog bed · Pip';
       if(t.id==='dogBed'&&story.eastHouses?.woodwork?.platform)b.firstChild.textContent='Raised bed'+(story.eastHouses.dog==='home'?' · Pip':'');
@@ -497,6 +534,8 @@
   function leave(){
     if(!chapter.active()){location.replace('/village-2d/');return;}
     if(room==='street'){persist();chapter.setRoom('street');location.assign('/village-2d/');}
+    else if(room==='lampHouse')moveToRoom('lampBend','lampDoor');
+    else if(room==='lampBend')moveToRoom('street','river');
     else if(room==='depth')moveToRoom('well','down');
     else if(room==='well')moveToRoom('street','publicWell');
     else moveToRoom('street',room==='orenHome'?'well':room);
@@ -572,7 +611,9 @@
     // Fill the stage. A player can pan across the entire painting by walking.
     camera.scale=Math.max(sw/width,sh/height)*(layout.cameraZoom||1);
     const visibleW=sw/camera.scale,visibleH=sh/camera.scale;
-    camera.left=clamp(hero.x-visibleW*.49,0,Math.max(0,width-visibleW));
+    // At the landing, frame the arch to the right without changing zoom.
+    const lead=room==='lampBend'?clamp((hero.x-725)/205,0,1)*visibleW*.235:0;
+    camera.left=clamp(hero.x-visibleW*.49+lead,0,Math.max(0,width-visibleW));
     camera.top=clamp(hero.y-visibleH*.70,0,Math.max(0,height-visibleH));
     scene.dataset.camera=[camera.left.toFixed(1),camera.top.toFixed(1),camera.scale.toFixed(4)].join(',');
   }
@@ -646,6 +687,15 @@
       if(t>=1)plantPaws();
     }
     if(!amount)persist();
+    if(dog?.home&&actor){
+      const target=dog.restored?{x:actor.x-40,y:actor.y+18}:point(31,63);
+      const distance=dist(dog,target);
+      if(distance>1){
+        const f=reduced.matches?1:Math.min(1,dt*70/distance);
+        dog.x+=(target.x-dog.x)*f;dog.y+=(target.y-dog.y)*f;
+        dog.pace+=distance*f;dog.walked=performance.now();
+      }
+    }
     if(actor){
       const remaining=dist(actor,actor.goal),pace=Math.min(remaining,dt*42);
       if(remaining>1){
@@ -661,8 +711,8 @@
     for(const t of targets){
       if(actor && t.id===layout.npc.id){
         // Keep both the conversation and the touch target with the speaker.
-        t.anchor={x:actor.x,y:actor.y-(room==='street'?layout.npc.height:5)};
-        if(room!=='street'){t.x=actor.x;t.y=actor.y+29;}
+        t.anchor={x:actor.x,y:actor.y-(room==='street'?layout.npc.height:dog?.home?layout.npc.height+7:5)};
+        if(room!=='street'){t.x=actor.x+(dog?.home?79:0);t.y=actor.y+29;}
       }
       const b=buttons.get(t.id),d=dist(t,hero),pin=layout.inspectionPins?.[t.id];
       const distant=pin&&d>126;
@@ -670,6 +720,7 @@
       if(t.id==='culvertLamp'&&actor&&layout.npc.id==='nera')
         p.y=Math.min(p.y,screen(actor).y-layout.npc.height*camera.scale);
       if(t.label&&d<best){best=d;closest=t;}
+      if(room==='lampHouse'&&t.id===focus&&t.label&&d<65){best=0;closest=t;}
       // Hidden places still remain discoverable by approaching their true door.
       const neraClose=t.id!=='nera'||(d<(layout.edraWatch?105:155)&&(speech.hidden||speaker!==actor));
       const inFrame=p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
@@ -788,7 +839,7 @@
     if(!near&&room==='street'&&streetLamps?.cue)near={id:'outdoorLamp',label:'Relight lamp'};
     interact.toggleAttribute('data-wick',near?.id==='outdoorLamp');
     const grateOnMap=dog?.watch&&near?.id==='drain'&&(!buttons.get('drain')?.hidden||pipInspection);
-    interact.hidden=!visible||!near||grateOnMap||(room==='well'&&near.id==='exit');
+    interact.hidden=!visible||!near||grateOnMap||(['well','lampHouse','lampBend'].includes(room)&&near.id==='exit');
     if(near&&interact.textContent!==near.label)interact.textContent=near.label;
   }
   function glow(x,y,r,colour,power){
@@ -1156,7 +1207,7 @@
     if(room!=='street'||!layout.pipGrate||!dog?.watch)return;
     if(!dog.nearby)attendGrate();
     const inspection=window.WillowmerePipGrate.open(background,dog.iron,reduced.matches);
-    const guide=chapter.guidance('street');
+    const guide=chapter.wellGuidance('street');
     const text=guide.target==='publicWell'&&!story.eastWaterRestored&&errands[errandIndex]?.quest!=='compass'?
       'Pip noses the root. Check the Well workroom.':
       'Pip watches the daylight slip beneath his paws.';
@@ -1165,7 +1216,7 @@
   }
   function drawDog(now,g=ctx){
     if(!dog.art.naturalWidth)return;
-    const h=heroHeight()*(dog.watch ? .45 : .33),w=h*224/172;
+    const h=heroHeight()*(dog.watch||dog.home ? .45 : .33),w=h*224/172;
     const frame=!reduced.matches&&now-dog.walked<180?Math.floor(dog.pace/9)%2:0;
     window.WillowmereAppearance.floorContact(g,dog.x,dog.y,w*.38,.15,.25);
     g.save();g.translate(dog.x,dog.y);g.scale(dog.facing,1);
@@ -1262,7 +1313,8 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#131918';ctx.fillRect(0,0,view.clientWidth,view.clientHeight);
     if(!ready)return;
     followCamera();ctx.scale(camera.scale,camera.scale);ctx.translate(-camera.left,-camera.top);
-    ctx.drawImage(background,0,0,width,height);
+    if(room==='lampBend')lower.draw(ctx,story,hero,now,reduced.matches,glow);
+    else ctx.drawImage(background,0,0,width,height);
     if(room==='street'&&layout.receiverLights){streetReceiverLight(now);cottageDoor(now);}
     let lampShade=null;
     if(room==='street'&&streetLamps){
@@ -1288,9 +1340,10 @@
     if(room==='orenHome'){
       const fire=point(...layout.hearth);
       glow(fire.x,fire.y,38,'251,145,67',reduced.matches?.13:.13+.015*Math.sin(now*.006));
-    }else{
+    }else if(room!=='lampBend'&&room!=='lampHouse'){
       nightLight(now,h,side);atmosphere(now);
     }
+    bend.trace(ctx,room,story,now,reduced.matches,glow,width,height);
     if(room==='street'&&!layout.receiverLights){torchRoots(now,h,side);streetShadows(h);}
     const passing=room==='street'&&paintCulvert(now,dt);
     if(!passing&&scene.dataset.culvertShade)delete scene.dataset.culvertShade;
@@ -1319,6 +1372,7 @@
         drawProp(figure);
       }
     }
+    if(room==='lampBend')lower.front(ctx,hero);
     if(room==='street')streetLamps?.drawCue(ctx);
     if(dog?.watch&&speech.hidden&&now-dog.growledAt<1750){
       const x=dog.x-h*.37,y=dog.y-h*.51;
@@ -1355,6 +1409,19 @@
     return true;
   }});
   joystick=window.WillowmereIndoorJoystick.attach(byId('east-stick'),(x,y)=>{if(x||y){route=[];destination=null;}});
+  const objective=byId('east-objective');
+  function walkObjective(){
+    if(!free()||!objective.hasAttribute('data-walk'))return;
+    const target=targets.find(t=>t.id===focus);
+    if(target&&label(target.id))go(target,target.id);
+  }
+  objective.addEventListener('click',walkObjective);
+  objective.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.stopPropagation();e.preventDefault();walkObjective();}
+  });
+  byId('night-journal').onclick=()=>{
+    if(free()){hush();stop();persist();window.WillowmereNightView.journal(chapter.read(),room,chapter.guidance(room));}
+  };
   track.addEventListener('click',()=>{
     const target=targets.find(t=>t.id===errands[errandIndex]?.target);
     if(free()&&target&&label(target.id))go(target,target.id);
