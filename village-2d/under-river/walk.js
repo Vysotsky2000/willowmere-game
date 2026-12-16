@@ -1,4 +1,4 @@
-import {path,clear,distance,points,spawn} from './paths.js?v=toma1';
+import {path,clear,distance,points,spawn} from './paths.js?v=keeps1';
 import {lead} from './journal.js?v=toma1';
 
 // A tap, the thumbstick and the keyboard all move the same pair of feet.

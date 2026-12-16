@@ -1,6 +1,7 @@
 // The existing bank, Garden Cottage doorstep and red float are three
 // different walking destinations. No change to the village collision map.
-const title='The Boy Beneath the River';
+const title='The Boy Beneath the River',sequel='What the River Keeps';
+const revisit=q=>q?.boy==='home'&&!q.rescue;
 const father={x:1280,y:596},bank={x:1313,y:508},door={x:978,y:554};
 // Toma's run and the map walk share the same bends around the fenced
 // garden. After a road encounter, rejoin the nearest clear part of the lane.
@@ -56,6 +57,8 @@ const waiting=q=>q?.rescue==='safe'||q?.boy==='bank'||q?.boy==='inside';
 export const atHome=save=>!save.testKit&&!danger(record(save));
 export function objective(save) {
   const q=record(save);
+  if(revisit(q)&&!save.testKit&&save.story.riverKeeps&&!save.story.riverKeeps.done&&q.room==='bank')
+    return 'Continue the search at Garden Cottage.';
   if(!q||q.boy==='home')return null;
   if(danger(q))return 'Save Toma from the rats by the bridge.';
   if(q.rescue==='safe')return 'Ask Toma about Ned at Garden Cottage.';
@@ -75,13 +78,16 @@ export function arrival(save,hero){
 export function map(save) {
   if(save.testKit)return '';
   const q=record(save),home=q?.boy==='home';
-  const line=objective(save)||(home?'Ned is home at Garden Cottage.':'Rats have trapped Toma by the river above the bridge!');
+  const chapter=revisit(q)&&save.story.riverKeeps;
+  const heading=revisit(q)?sequel:title;
+  const line=objective(save)||(chapter?.done?'Their lantern is still moving. Return via Garden Cottage.':
+    home?'A light still burns at Garden Cottage.':'Rats have trapped Toma by the river above the bridge!');
   const cottage='<button type="button" data-sheet-action="village-map-toma-home">'+
-    (home?'Visit Toma and Ned':'Go to Garden Cottage')+'</button>';
+    (chapter?'Return to Garden Cottage':home?'Visit Toma and Ned':'Go to Garden Cottage')+'</button>';
   const river='<button type="button" data-sheet-action="village-map-river-boy">'+
     (danger(q)?'Save Toma from the rats':'Walk to the red float')+'</button>';
   const actions=danger(q)?river:waiting(q)?cottage:home?cottage+river:river+cottage;
-  return '<section class="campaign-fishing-guide" aria-label="'+title+'"><strong>'+title+
+  return '<section class="campaign-fishing-guide" aria-label="'+heading+'"><strong>'+heading+
     '</strong><p>'+line+'</p>'+actions+'</section>';
 }
 
@@ -178,7 +184,11 @@ export function attach(world) {
     prompt.hidden=true;auto=false;world.saveBank();
     const host=world.open(),sheet=host.closest('[role="dialog"]');
     const oldLabel=sheet.getAttribute('aria-label');
-    sheet.setAttribute('aria-label',title);
+    // Decide only on entry. The visit that pays for the reunion always
+    // finishes the old scene, even after its final answering tap.
+    const later=mode==='cottage'&&revisit(q);
+    sheet.setAttribute('aria-label',later?sequel:title);
+    if(later)host.setAttribute('aria-label',sequel);
     const token='river-'+Date.now();
     const alive=()=>visit?.host===host&&host.isConnected&&valid();
     const off=new AbortController(),opts={signal:off.signal};
@@ -216,7 +226,8 @@ export function attach(world) {
     function load(){
       host.innerHTML='<p>Following the river…</p><button type="button">Back to the bank</button>';
       host.querySelector('button').onclick=exit;
-      Promise.all([import('./visit.js?v=toma1'),style()]).then(([{mount}])=>{
+      const code=later?import('../river-keeps/visit.js?v=keeps1'):import('./visit.js?v=toma1');
+      Promise.all([code,style()]).then(([{mount}])=>{
         if(!alive()){exit();return;}
         Object.assign(instance,mount(host,{...world,alive,exit,mode,
           visitRats(){exit();world.followRiver();},

@@ -48,6 +48,7 @@ export function points(q) {
   });
 }
 export function spawn(q) {
+  if(q.surface)return q.surface.entry;
   const exits=plan[q.room].exits;
   const [,,x,y]=exits[q.from]||exits.up||Object.values(exits)[0];
   return {x,y,face:y<725?'down':'up'};
@@ -61,6 +62,8 @@ export function inside(poly,x,y){
   return inPoly;
 }
 export function walkable(q,x,y) {
+  // Side chapters supply a transient surface, never a saved location.
+  if(q.surface)return q.surface.contains(x,y);
   const {floor,bases}=plan[q.room];
   if(!inside(floor,x,y))return false;
   if(q.room==='cottage'&&q.boy==='inside'&&((x-451)/53)**2+((y-914)/31)**2<1)return false;
