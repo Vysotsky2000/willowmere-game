@@ -306,7 +306,7 @@ function mirror(){const s=read();if(s.story.cottageComplete||s.story.cottageShad
 }
 function hangingBells(){const s=read();openDialog('The hanging bells',s.story.cottageShadeDefeated?'The brass bells answer your touch with gentle music. Every note is its own again.':
  'Twelve brass bells hang on the shelf, but only eleven have clappers. A torn silver thread leads down toward the blue handbell by the door. Something has taken the twelfth note.',[{label:'Remember the pattern'}],art.room);}
-function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('The blue handbell','The blue crack has gone dark. When you lift the little bell, it answers with a warm copper note. The thing inside has fled.',[{label:'Go to Ilya',primary:true,act:()=>walkToObjective('keeper')}],art.room);return;}
+function handbell(){const s=read();if(s.story.cottageShadeDefeated){openDialog('The blue handbell','The blue crack has gone dark. When you lift the little bell, it answers with a warm copper note. The thing inside has fled.',[{label:'Go to Ilya',primary:true,immediate:true,act:()=>walkToObjective('keeper')}],art.room);return;}
  if(!s.story.cottageMirrorHeard){
   const [target,clue]=objective(s.story);
   const label={journal:'Go to the journal',clock:'Go to the clock',mirror:'Go to the mirror'}[target];
