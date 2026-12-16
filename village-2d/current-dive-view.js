@@ -71,7 +71,7 @@
    panel.dataset.glint=String(v.canTakeClapper||(!v.reachedBed&&v.depth>58));
    plotAir(v);
    const hasFind=v.loot.clapper||v.loot.clam;
-   const bedLine=v.canTakeClapper?'Lift the clapper.':v.canTakeClam?'Take a clam, or swim up.':hasFind?'Swim up with your finds.':'You reached the steps. Swim up.';
+   const bedLine=v.canTakeClapper?'Lift the clapper.':v.canTakeClam?'Take a clam, or swim up.':hasFind?'Answer to swim up and keep your finds.':'You reached the steps. Swim up.';
    const line=({practice:'Try one kick.',descent:v.depth>=49?'Dive to the glint.':'Kick past the roots.',bed:bedLine,ascent:hasFind?'Answer to swim up with your finds.':'Kick toward the light.',drowned:'Out of breath. Back on the bank.',surfaced:'You broke the surface.'})[phase];
    if(line&&heading.textContent!==line)heading.textContent=line;
    surface.hidden=!['practice','descent','bed','ascent'].includes(phase);
