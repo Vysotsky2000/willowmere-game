@@ -72,3 +72,28 @@ test('Village Map opens dedicated Rune Creatures without changing Battle now',()
   assert.match(arena,/if\(!a\.unlocked\|\|a\.won\)return/);
   assert.doesNotMatch(arena,/localStorage|sessionStorage|fetch\(/);
 });
+
+test('standalone Rune Locks deal six distinct equations, even with repeated dice',()=>{
+  for(const dice of [()=>1,n=>n,()=>0,()=>NaN]){
+    const deck=undo.practiceDeck(dice);
+    let previous='';
+    for(let round=0;round<12;round++){
+      const seen=new Set();
+      for(let i=0;i<6;i++){
+        const q=deck.next();
+        assert.ok(!seen.has(q.question));
+        assert.notEqual(q.question,previous);
+        assert.equal(q.factor*(q.answer+(q.minus?-q.offset:q.offset)),q.rhs);
+        assert.ok(q.factor>=3&&q.factor<=6&&q.offset>=2&&q.offset<=5);
+        previous=q.question;seen.add(previous);
+      }
+    }
+  }
+});
+test('only the standalone lesson draws from the six-lock deck',()=>{
+ const html=readFileSync(new URL('../combat/undo-practice.html',import.meta.url),'utf8');
+ assert.match(html,/undo-equations\.js\?v=2/);
+ assert.match(html,/deck=api\.practiceDeck\(dice\)/);
+ assert.match(html,/q=deck\.next\(\);steps=lesson\(q,opened%3===2/);
+ assert.match(html,/opened%6===0\?'Keep practising':'Next lock'/);
+});
