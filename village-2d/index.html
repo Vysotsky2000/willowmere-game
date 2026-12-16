@@ -167,7 +167,7 @@
   <p class="encounter-progress" role="status">Opening battle…</p>
   <div class="bottom">
     <div class="wm-joystick" id="joystick" role="group" tabindex="0" aria-label="Drag joystick to walk in any direction"><div class="wm-joystick-knob" aria-hidden="true">✦</div><span class="wm-joystick-label">WALK</span></div>
-    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><div class="zooms"><button id="characters" aria-label="Choose saved character">☰ Saves</button></div><button id="village-map" type="button" disabled>Map loading…</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="return-clapper" type="button" hidden>Return clapper</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
+    <div class="tools"><button id="character" aria-label="View character level and skills">✦ Hero</button><div class="zooms"><button id="characters" aria-label="Choose saved character">☰ Saves</button></div><button id="village-map" type="button" disabled>Map loading…</button><button id="search-button" type="button" aria-label="Search the surroundings" hidden>⌕ Search</button><button id="fish-button" type="button" aria-label="Fish from the riverbank" hidden>Fish</button><button id="swim-button" aria-label="Attempt to swim downstream" hidden>≈ Swim downstream</button><button id="return-clapper" type="button" hidden>Return clapper</button><button id="dive-button" type="button" aria-label="Dive at the quiet riverbank" hidden>↓ Dive</button><button id="interact" aria-label="Inspect a nearby place" hidden>Inspect</button><button id="east-woods-entry" type="button" hidden>Enter East Woods</button><div class="zooms"><button id="zoomout" aria-label="Zoom out">−</button><button id="zoomin" aria-label="Zoom in">+</button></div></div>
   </div>
   <div class="sheet-shade" id="sheet-shade" hidden><section class="sheet" role="dialog" aria-modal="true" aria-label="Character, level and skills"><button class="sheet-close" id="sheet-close" aria-label="Close character panel">✕</button><div id="sheet-content"></div></section></div>
   <div class="horror-veil" id="horror-veil" role="dialog" aria-modal="true" aria-label="The Candlegrin approaches" hidden>
@@ -337,6 +337,7 @@
     const message=document.querySelector('#message'),note=document.querySelector('#note');
     const interact=document.querySelector('#interact'),resumeStableButton=document.querySelector('#resume-stable-road');
     resumeStableButton.onclick=()=>{
+      if(pausedCampaignRoad==='east-woods'){followEastWoods();return;}
       if(pausedCampaignRoad===stableRoadId){followStableLane();return;}
       if(pausedCampaignRoad===millRoadId){followMillRoad();return;}
       if(pausedCampaignRoad===riverRoadId||pausedCampaignRoad===tomaHomeId){followRiverMap(pausedCampaignRoad===tomaHomeId);return;}
@@ -1145,6 +1146,7 @@
         }
         return;
       }
+      if(action==='east-woods'){followEastWoods();return;}
       if(action==='west-stable'){followStableLane();return;}
       if(action==='show-daily-hunt'){
         showCharacter();
@@ -2490,6 +2492,9 @@
       else if(reachedRiver)message.textContent=globalThis.WillowmereRiverBoy?.arrival(readProgress(),hero)||villageArrivalHint(readProgress(),hero);
       else if(destination||!resumeStableButton.hidden)message.textContent=villageArrivalHint(readProgress(),hero,reachedFishing);
       route=[];destination=null;clearPausedCampaignRoad();resumeStableButton.hidden=true;
+      if(doorId==='east-woods'){
+        saveVillagePosition();updateNearby();message.textContent='Tap Enter East Woods.';return;
+      }
       if(country){
         updateNearby();
         if(nearby?.country===country.side)message.textContent='Tap Walk to '+country.name+'.';
@@ -2898,7 +2903,8 @@
       const guideToStable=!active&&showStableQuestAfterMill(state);
       const deliverNell=state.inventory?.villagerFlower&&state.story?.villagerFlowerAsked&&!state.story?.villagerFlowerDone;
       const stableStatus='<p id="west-stable-road-status" class="campaign-walk-hint" role="status"></p>';
-      const stableButton='<button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus;
+      const stableButton='<button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus+
+        (!guide.testKit?'<button type="button" data-sheet-action="east-woods">East Woods · Ride or walk</button>':'');
       const fishingButton='<button type="button" data-sheet-action="village-map-fishing">Catch a fish for supper</button>';
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+storyGuidance(state,guide,active)+
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
@@ -3954,6 +3960,47 @@
       });
     }
     fishButton.onclick=startFishing;
+    const eastWoodsEntry=document.getElementById('east-woods-entry');
+    // Keep this separate from the East Village and Millstream Towpath interactions.
+    const eastWoodsTrailhead={x:1472,y:870};
+    let openingEastWoods=false;
+    function nearEastWoodsTrail(){
+      return !openingEastWoods&&Math.hypot(hero.x-eastWoodsTrailhead.x,hero.y-eastWoodsTrailhead.y)<=31&&
+        searchAvailable()&&profiles.selectedExplicitly()&&profiles.saveKey()===saveKey&&
+        !readProgress().testKit&&free(hero.x,hero.y)&&lineFree(hero,eastWoodsTrailhead);
+    }
+    function followEastWoods(){
+      if(encounter.pending||riverSwim.isActive()||!profiles.selectedExplicitly()||profiles.saveKey()!==saveKey||readProgress().testKit)return;
+      // The road mesh stops at the towpath. Keep the final meadow leg
+      // physical and verify both ends before committing to this walk.
+      const d=eastWoodsTrailhead,bank={x:1457,y:668};
+      const walk=lineFree(hero,d)?[]:lineFree(bank,d)?planMapWalk(bank):null;
+      if(!walk||!free(d.x,d.y)){
+        const hint=sheetShade.hidden?null:sheetContent.querySelector('#west-stable-road-status');
+        if(hint){
+          hint.textContent='Walk back to the cobbled road, then try East Woods again.';
+          hint.scrollIntoView({block:'nearest'});
+        }else toast('Reach the cobbled road to follow the bank.');
+        return;
+      }
+      closeSheet();clearPausedCampaignRoad();resumeStableButton.hidden=true;
+      route=[...walk,d];destination={...d,campaignId:'east-woods'};
+      message.textContent='Follow the bank to the East Woods.';
+    }
+    eastWoodsEntry.onclick=async()=>{
+      if(!nearEastWoodsTrail())return;
+      openingEastWoods=true;eastWoodsEntry.disabled=true;
+      try{
+        const {eastWoodsSeam,trailPath,trailhead}=await import('/east-woods/save-seam.mjs');
+        openingEastWoods=false;
+        if(!nearEastWoodsTrail()||trailhead.x!==eastWoodsTrailhead.x||trailhead.y!==eastWoodsTrailhead.y)return;
+        cancelWalk();joystick.reset();pressed.clear();keyDirs.clear();saveVillagePosition();
+        const seam=eastWoodsSeam({profiles,ss:sessionStorage,ls:localStorage,trainedRule:s=>window.WillowmereHerdState.progress(s).trained});
+        if(!seam.stage({x:hero.x,y:hero.y,face:hero.face})){toast('The trail could not save your place. Try again.');return;}
+        location.assign(trailPath);
+      }catch{toast('The East Woods did not load. Try again.');}
+      finally{openingEastWoods=false;eastWoodsEntry.disabled=false;}
+    };
     function currentSearchSite(state=readProgress()){
       return window.WillowmereHiddenSearch?.at(hero,state,site=>free(hero.x,hero.y)&&lineFree(hero,site))||null;
     }
@@ -4023,6 +4070,7 @@
       });
     }
     function updateNearby(){
+      eastWoodsEntry.hidden=!nearEastWoodsTrail();
       refreshSearchButton();
       refreshFishButton();
       diveButton.hidden=!searchAvailable()||!diveHere();
@@ -4748,7 +4796,7 @@
         (river?.rescue==='safe'||river?.boy==='bank'||river?.boy==='inside');
       const resumeRiver=!arrivalState.testKit&&(resumeHome?{name:'Garden Cottage'}:
         pausedCampaignRoad===riverRoadId&&fishing?.spot?{name:river&&!river.rescue?'red float':'Toma'}:null);
-      const resumeHouse=resumeCountry||resumeFishing||resumeRiver||(pausedRoadRevisit
+      const resumeHouse=pausedCampaignRoad==='east-woods'?{name:'East Woods'}:resumeCountry||resumeFishing||resumeRiver||(pausedRoadRevisit
         ?(revisit?guide.houses.find(h=>h.id===pausedCampaignRoad):null)
         :resumeEast?eastLane:resumeSketch?{name:'Garrick’s Cottage'}:resumeMill?{name:'Old Mill'}:pausedCampaignRoad&&pausedCampaignRoad===guide.next
           ?guide.houses.find(h=>h.id===pausedCampaignRoad&&(h.ready||h.enter)):null);
@@ -4817,7 +4865,7 @@
     window.addEventListener('pagehide',()=>{
       clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
       const id=destination?.campaignId;
-      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===fishingRoadId||id===riverRoadId||id===tomaHomeId||id==='eastVillage'||countryRoadGate(id))){
+      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===fishingRoadId||id===riverRoadId||id===tomaHomeId||id==='eastVillage'||id==='east-woods'||countryRoadGate(id))){
         try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now()}));}catch(e){}
       }
       if(enteringWorkshopPack&&!changingCharacter&&profiles.saveKey()===saveKey){

@@ -155,3 +155,59 @@ test('Standing at, behind and beside each painted object respects the separate f
     for(const p of route){assert.ok(clearLine(before,p,roomFloor));before=p;}
   }
 });
+
+test('Bracken needs the completed Ripple job and three returned horses; fits once and survives reload',async()=>{
+  const {fitBracken}=await import('../west-forest/farrier-story.mjs');
+  const {advance,canBeginLesson,herd}=await import('../west-forest/herd.mjs');
+  const s={story:{anotherQuest:'kept'},skills:{Ride:2}};
+  assert.ok(advance(s,'start'));
+  assert.ok(advanceShoe(s,'measure',13));
+  assert.equal(fitBracken(s),false);
+  assert.ok(advanceShoe(s,'fit',13));
+  for (const h of herd) {
+    assert.ok(advance(s,'befriend',h.id));
+    assert.equal(fitBracken(s),false, 'following is not home');
+    assert.ok(advance(s,'return'));
+  }
+  assert.equal(canBeginLesson(s),false);
+  assert.equal(advance(s,'learn'),false);
+  assert.ok(fitBracken(s));
+  assert.equal(fitBracken(s),false);
+  assert.deepEqual(shoeState(s),{width:13,fitted:true});
+  const resumed=JSON.parse(JSON.stringify(s));
+  assert.equal(resumed.story.anotherQuest,'kept');
+  assert.equal(resumed.skills.Ride,2);
+  assert.equal(canBeginLesson(resumed),true);
+  assert.ok(advance(resumed,'learn'));
+  assert.equal(resumed.skills.Ride,3);
+  assert.equal(canBeginLesson(resumed),false);
+  delete resumed.story.westFarrier;
+  assert.equal(progress(resumed).trained,true,'legacy training is not revoked');
+  assert.equal(advance(resumed,'learn'),false);
+});
+
+test('farrier interaction explicitly fits Bracken and gives a next step',async()=>{
+  const {openWorkshop}=await import('../west-forest/farrier-room.mjs?v=bracken-shoe1');
+  const {fitBracken}=await import('../west-forest/farrier-story.mjs');
+  const {canBeginLesson}=await import('../west-forest/herd.mjs');
+  const data={story:{westHerd:{started:true,home:['bracken','ripple','ember']},
+    westFarrier:{version:1,width:13,fitted:true}}};
+  const voice={setAttribute(){}}, hud={querySelector(){return null;}}, moving={};
+  const root={dataset:{},setAttribute(){},querySelector(sel){return {'.farrier-voice':voice,'.farrier-hud':hud,'.moving-shoe':moving}[sel];}};
+  const prior=globalThis.document;
+  const priorWindow=globalThis.window;
+  try {
+    globalThis.window={};
+    globalThis.document={createElement:()=>root,querySelector:()=>({append(){}}),
+      body:{classList:{add(){}}},addEventListener(){}};
+    openWorkshop({images:{},shoe:shoeState(data),quest:progress(data),
+      lessonReady:false,save:action=>action==='bracken' && fitBracken(data)});
+    assert.equal(root.dataset.stage,'bracken');
+    assert.match(hud.innerHTML,/Shoe Bracken/);
+    assert.equal(canBeginLesson(data),false);
+    root.onclick({target:{closest:()=>({dataset:{do:'bracken'}})}});
+    assert.equal(root.dataset.stage,'bracken-done');
+    assert.match(hud.innerHTML,/West Stable/);
+    assert.equal(canBeginLesson(data),true);
+  } finally {globalThis.document=prior;globalThis.window=priorWindow;}
+});

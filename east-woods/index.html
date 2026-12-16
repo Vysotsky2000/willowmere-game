@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#122524">
+  <title>East Woods | Willowmere</title>
+  <link rel="stylesheet" href="trail.css">
+  <link rel="preload" href="trails.svg" as="image">
+  <link rel="preload" href="creatures.svg" as="image">
+  <link rel="preload" href="foliage.svg" as="image">
+  <script src="/profile-saves.js"></script>
+  <script src="/west-forest/herd-state.js"></script>
+  <script src="/west-forest/woodland-travel.js"></script>
+  <script src="/indoor-joystick.js"></script>
+  <script src="/assets/willowmere-inventory.js"></script>
+  <script src="/assets/hero-appearance-v2.js"></script>
+  <script src="/combat/legacy-encounters.js"></script>
+  <script src="/battle-music.js"></script>
+</head>
+<body>
+  <canvas id="woods" aria-label="East Woods. Tap the trail or use the thumbstick, arrow keys or Paths."></canvas>
+  <main id="explore" hidden>
+    <header class="row">
+      <div id="location" class="panel"><div class="eyebrow">East Woods</div><h1 id="place">Village trailhead</h1></div>
+      <button id="music-toggle" aria-label="Play music">♫</button>
+      <button id="paths" class="brass">Paths</button>
+    </header>
+    <div id="trail-cue" class="cue" role="status"></div>
+    <section class="bottom row" aria-label="Trail controls">
+      <div id="stick" class="wm-joystick" role="group" aria-label="Move through the East Woods" tabindex="0">
+        <span class="wm-joystick-knob" aria-hidden="true">✥</span><span class="wm-joystick-label" aria-hidden="true" id="motion">WALK</span>
+      </div>
+      <nav>
+        <button id="action" class="brass" hidden></button>
+        <button id="mount" hidden>Mount Bracken</button>
+        <button id="gait" hidden>Canter</button>
+        <label id="breath" class="bar" hidden><span>Breath</span><progress max="1" value="1"></progress></label>
+      </nav>
+    </section>
+  </main>
+  <section id="race" aria-label="The Lantern Run" hidden>
+    <div class="top row">
+      <div class="panel ranks">
+        <label class="bar">Bracken<progress id="us" max="1" value="0"></progress></label>
+        <label class="bar">Hare<progress id="them" max="1" value="0"></progress></label>
+      </div>
+      <button id="pause">Pause</button>
+    </div>
+    <output id="count" hidden></output>
+    <div class="bottom panel controls">
+      <div id="command" role="status"></div>
+      <div class="row"><button id="trot">Trot</button><button id="canter">Canter</button></div>
+      <label class="bar">Breath<progress id="wind" max="1" value="1"></progress></label>
+    </div>
+  </section>
+  <section id="fight" aria-label="Forest battle" hidden>
+    <div class="top row">
+      <div class="panel stats"><div class="eyebrow" id="enemy"></div><strong id="score"></strong></div>
+      <button id="leave">Retreat</button>
+    </div>
+    <div class="bottom panel controls">
+      <div id="charge" role="status"></div>
+      <div id="task"><b id="verb"></b> <span id="question"></span></div>
+      <div id="answers" class="row"></div>
+      <div class="row timer"><progress id="clock" max="1" value="1" aria-label="Time left"></progress><button id="timing">Untimed</button></div>
+    </div>
+  </section>
+  <dialog id="sheet" class="panel" aria-labelledby="heading">
+    <div id="sheet-content"></div>
+  </dialog>
+  <div id="loading" class="panel" role="status"><div class="eyebrow">Willowmere</div><h1>East Woods</h1>
+    <p id="load-text">Following the bridle path…</p><a href="/village-2d/">Back to village</a>
+  </div>
+  <script type="module" src="trail.mjs"></script>
+</body>
+</html>

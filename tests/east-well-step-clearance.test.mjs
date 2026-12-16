@@ -14,8 +14,8 @@ const point=([x,y])=>({x:x*width/100,y:y*height/100});
 const floor=layout.floor.map(p=>[point(p).x,point(p).y]);
 const hero={},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const source=read('world.js');
-const {walkable,pathTo,clear}=runInNewContext(source.slice(source.indexOf('  function walkable('),source.indexOf('  function label('))+
-  '({walkable,pathTo,clear})',{room,layout,hero,dist,width,height,floor,laneFloor:[],actor:null,inside:geometry.inside,story:{}});
+const {walkable,pathTo,clear}=runInNewContext(source.slice(source.indexOf('  function onActorFeet('),source.indexOf('  function label('))+
+  '({walkable,pathTo,clear})',{room,layout,hero,dist,width,height,floor,laneFloor:[],streetBounds:null,actor:null,inside:geometry.inside,story:{}});
 
 test('First Sounding: steps to the far side of the notch and back stay on painted floor',()=>{
   const entry=point(layout.spawn),otherSide={x:295,y:375};

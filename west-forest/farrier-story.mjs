@@ -1,11 +1,11 @@
-import {nextHorse} from './herd.mjs?v=hoofprint-cue1';
+import {nextHorse, progress, shoeSizes} from './herd.mjs?v=bracken-shoe1';
 
 // The bay under the left eave has its own approach. The front step at
 // (418,239) remains the forester's feed drop and hitching peg.
 export const shedDoor = {x:322,y:232};
 export const workshop = {map:'forest', x:345, y:269, name:'Farrier’s cottage'};
 export const prints = {map:'forest', x:431, y:296, name:'Fresh hoofprints'};
-export const sizes = [11, 13, 15];
+export const sizes = shoeSizes;
 export const trackNote = 'Hoofprints lead deeper into the woods. None turn back.';
 
 export function shoeState(save) {
@@ -31,6 +31,14 @@ export function advanceShoe(save, action, width) {
   } else if (action === 'fit' && prior && !prior.fitted && width === prior.width) {
     save.story.westFarrier.fitted = true;
   } else return false;
+  return true;
+}
+
+export function fitBracken(save) {
+  const q = progress(save);
+  if (!q.started || q.home.length !== 3 || q.trained || !shoeState(save)?.fitted ||
+      save.story.westFarrier.brackenFitted === true) return false;
+  save.story.westFarrier.brackenFitted = true;
   return true;
 }
 
