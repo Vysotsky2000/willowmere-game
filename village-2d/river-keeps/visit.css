@@ -1,0 +1,48 @@
+/* Add only the chapter's letters, invisible touch targets and dialogue
+   placement. Use the river sheet's safe areas, colors, joystick and mixer. */
+#river-visit.rk .ur-head strong{font-size:clamp(17px,5.1vw,21px);line-height:1.06}
+#river-visit.rk .ur-head{gap:7px;padding-block:6px}
+#river-visit.rk .ur-head .ur-goal{margin-top:5px;text-wrap:balance}
+#river-visit.rk .ur-foot{gap:10px}
+#river-visit.rk .ur-buttons button{font-size:14px;white-space:normal;line-height:1.15}
+#river-visit.rk .ur-buttons [data-number]{font-size:22px}
+#river-visit.rk .ur-speech{max-width:min(74%,258px);text-wrap:balance}
+#river-visit.rk .ur-speech[data-below]::after{top:-7px;bottom:auto;transform:translateX(-50%) rotate(225deg);background:#242821}
+#river-visit.rk .ur-buttons button:only-child{max-width:285px}
+#river-visit.rk .rk-pin{
+  pointer-events:auto;position:absolute;transform:translate(-50%,-50%);
+  display:flex;justify-content:center;align-items:center;min-width:44px;width:14%;height:9.5%;
+  border:0;box-shadow:none;padding:0;background:transparent;border-radius:45%;
+}
+#river-visit.rk .rk-pin span{
+  position:absolute;display:none;pointer-events:none;width:max-content;max-width:96px;
+  padding:5px 6px;border:1px solid #b99e70bb;border-radius:5px;color:#fbefd0;
+  background:#0d181aeb;box-shadow:0 2px 4px #0008;font:700 13px/1.1 Georgia,serif;
+}
+#river-visit.rk .rk-labels span,#river-visit.rk .rk-pin:focus-visible span,
+#river-visit.rk .rk-pin:active span{display:block}
+#river-visit.rk [data-site=back] span{font:600 11px/1.1 system-ui,sans-serif;max-width:124px}
+#river-visit.rk .rk-letter{
+  position:absolute;z-index:2;left:9%;width:82%;top:12%;padding:24px 20px 18px;
+  margin:0;color:#392512;letter-spacing:.005em;font:italic 500 clamp(18px,5.1vw,24px)/1.36 Georgia,serif;
+  border-radius:2px 7px 2px 8px;border:1px solid #ba8743;transform:rotate(-1.6deg);
+  background:linear-gradient(100deg,#b5995a40,transparent 10%,#fffdf312 51%,#9263331c 51.5%,#fffdf531 53%,transparent 92%,#7e562d42),
+    linear-gradient(178deg,#ebd093,#f4dfab 49%,#d5b67a 50%,#edd49c 52%,#ebd298);
+  box-shadow:inset 0 0 24px #a56f3473,0 8px 26px #030303a8;
+}
+#river-visit.rk .rk-letter::after{content:"Ned";display:block;margin:.6em 10% 0;text-align:right;font-style:italic}
+#river-visit.rk[data-mode=throw] .ur-stage canvas{cursor:crosshair}
+#river-visit.rk[data-mode=question] .ur-buttons{gap:5px}
+#river-visit.rk[data-mode=film] .ur-status{font-size:14px;letter-spacing:.018em}
+@media(max-width:355px){
+  #river-visit.rk .ur-buttons button{font-size:13px;padding-inline:5px}
+  #river-visit.rk .ur-head .ur-goal{font-size:12px}
+  #river-visit.rk .rk-pin span{font-size:12px}
+  #river-visit.rk .rk-letter{padding:18px 15px 14px}
+}
+@media(max-height:560px){
+  #river-visit.rk .rk-letter{top:4%;max-height:92%;overflow:auto;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  #river-visit.rk .rk-letter{transform:none}
+}
