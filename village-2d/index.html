@@ -3024,7 +3024,7 @@
       if(!planned){toast('Step onto the road and try again.');return;}
       if(float&&planned.at(-1)!==story.float&&lineFree(planned.at(-1),story.float))planned.push({...story.float});
       clearPausedCampaignRoad();resumeStableButton.hidden=true;
-      route=planned;destination={...planned.at(-1),campaignId:cottage?tomaHomeId:riverRoadId};
+      route=planned;destination={...planned.at(-1),campaignId:cottage?tomaHomeId:riverRoadId,urgentTomaApproach:target==='Toma'};
       message.textContent='Following the road to '+target+'…';
     }
     function followFishingMap(){
@@ -4509,7 +4509,7 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      let manualStride=0,followedEastWoods=null,followedFishing=null;
+      let manualStride=0,followedEastWoods=null,followedFishing=null,urgentTomaApproachFrame=false;
       if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),stride=woodlandTravel.pace(livedState,mounted,180)*dt*Math.min(1,n);
         manualStride=stride;
@@ -4519,6 +4519,8 @@
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         if(destination?.campaignId==='east-woods')followedEastWoods=destination;
         if(destination?.optionalFishing===true)followedFishing=destination;
+        // Sample before arrival can clear the destination on this very frame.
+        urgentTomaApproachFrame=destination?.urgentTomaApproach===true;
         const step=Math.min(d,woodlandTravel.pace(livedState,mounted)*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk(true);}
         else {
@@ -4599,8 +4601,8 @@
               launchEncounter(undefined,0,null,false,'surprise');
             else if(memoryDue&&ordinaryLane&&!developerMode&&now>=encounter.readyAt)
               launchEncounter(undefined,0,null,false,true);
-            else if(!calmFishingApproach&&weight>0&&firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
-            else if(!calmFishingApproach&&weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt){
+            else if(!calmFishingApproach&&weight>0&&firstPack===2&&!urgentTomaApproachFrame&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
+            else if(!calmFishingApproach&&weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt&&!urgentTomaApproachFrame){
               const keepTarget=firstPack===1&&onWesternLane();
               launchEncounter(undefined,keepTarget?1:0);
             }
