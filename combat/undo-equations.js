@@ -31,6 +31,26 @@
       lastHint:'Undo '+op+' '+offset+': '+(minus?'add ':'subtract ')+offset+' on both sides.'
     };
   }
+  // The standalone practice page deals six distinct equations at a time.
+  // Keep the original dice weighting (two minus faces for one plus face).
+  function practiceDeck(dice){
+    const cards=[];
+    for(let factor=1;factor<=4;factor++)for(let inner=1;inner<=4;inner++)
+      for(let offset=1;offset<=4;offset++)for(let sign=1;sign<=3;sign++){
+        const rolls=[factor,inner,offset,sign];
+        cards.push(question(()=>rolls.shift()));
+      }
+    const used=new Set();
+    let previous='';
+    return {next(){
+      if(used.size===6)used.clear();
+      const available=cards.filter(card=>!used.has(card.question)&&card.question!==previous);
+      const at=Math.max(0,Math.min(available.length-1,Math.floor(Number(dice(available.length))||1)-1));
+      const card=available[at];
+      used.add(card.question);previous=card.question;
+      return card;
+    }};
+  }
   function makeRound(exercise){
     let step=1;
     return {
@@ -108,5 +128,5 @@
   }
   show();
 }
-  return Object.freeze({offer,question,makeRound,lesson,makeLessonRound,mount});
+  return Object.freeze({offer,question,practiceDeck,makeRound,lesson,makeLessonRound,mount});
 });
