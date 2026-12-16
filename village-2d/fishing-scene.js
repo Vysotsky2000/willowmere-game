@@ -82,7 +82,7 @@
       else if(result==='wave')wave();
       else if(result==='landing'){
         scene.dataset.stage='landing';landingFrom=bob;net.hidden=false;
-        field.replaceChildren();clearSlip();heading.textContent='';
+        field.replaceChildren();clearSlip();heading.textContent='Lifting the net…';
       }else if(result==='slip'){
         clearTimeout(slipTimer);slip.textContent='Not a multiple of '+run.table+'.';
         slipTimer=setTimeout(clearSlip,1700);
@@ -119,7 +119,7 @@
     function startReveal(){
       previous=null;
       rolling=true;rollTime=0;die.hidden=false;footer.hidden=true;
-      scene.dataset.stage='rolling';heading.textContent='On the bank';
+      scene.dataset.stage='rolling';heading.textContent='Rolling for your catch…';
     }
     function showPrize(){
       rolling=false;scene.dataset.stage='done';
