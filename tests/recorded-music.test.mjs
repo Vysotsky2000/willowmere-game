@@ -97,7 +97,7 @@ test('all compact renditions match their manifest and preserve the original sour
   }
 });
 
-function battleFixture({path='/alchemist-workshop/',muted=false,bridge=true,blocked=false}={}){
+function battleFixture({path='/alchemist-workshop/',muted=false,bridge=true,blocked=false,recordings=true}={}){
   const docEvents={},navEvents={},requests=[],audios=[],nodes=[],buttons=[],timers=[],villageStates=[];
   const store=new Map(muted?[['willowmere-overworld-music-enabled-v1','0']]:[]);
   let oscillatorCount=0,interval=null;
@@ -124,10 +124,11 @@ function battleFixture({path='/alchemist-workshop/',muted=false,bridge=true,bloc
     removeAttribute(){}load(){}
   }
   const document={hidden:false,readyState:'complete',body:{append:button=>buttons.push(button)},
-    createElement:()=>({style:{},setAttribute(){}}),addEventListener:(name,fn)=>docEvents[name]=fn};
+    createElement:()=>({style:{},attributes:{},setAttribute(name,value){this.attributes[name]=value;}}),addEventListener:(name,fn)=>docEvents[name]=fn};
   const window={Audio,AudioContext:Engine,location:{pathname:path},addEventListener:(name,fn)=>navEvents[name]=fn,
     WillowmereMusic:{refreshButton(){if(window.WillowmereBattleMusic)villageStates.push({...window.WillowmereBattleMusic.status()});}},
     WillowmereRecordedMusic:{load(track,{signal}){const task=deferred();requests.push({track,signal,...task});return task.promise;}}};
+  if(!recordings)delete window.WillowmereRecordedMusic;
   vm.runInNewContext(source('battle-music.js'),{window,document,AbortController,
     localStorage:{getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)},
     setTimeout:callback=>(timers.push(callback),timers.length),setInterval:callback=>(interval=callback,1),clearInterval:()=>{interval=null;}});
@@ -209,4 +210,27 @@ test('saved mute delays uploads and recordings support browsers without a media 
   f.resolve(2);await flush();assert.equal(f.audios[2].volume,.52);
   f.api.start('slime');await flush();f.drainFades();assert.equal(f.audios[2].paused,true);
   assert.ok(f.oscillators()>0);assert.ok(f.clock(),'unaffected enemies retain their procedural scores');
+});
+
+test('rat and crow music controls name the uploaded recordings without changing playback',async()=>{
+  for(const [enemy,track,title,fallback] of [
+    ['rat','three-cries-above-strings','Three Cries Above','Teeth in the Bracken'],
+    ['crow','birds','Birds','Three Cries Above']
+  ]){
+    const f=battleFixture({path:'/combat/'});f.api.start(enemy);
+    const button=f.buttons[0];
+    assert.equal(button.title,title);
+    assert.equal(button.attributes['aria-label'],'Play '+title+' music');
+    assert.equal(f.requests.length,0);
+    f.gesture();await flush();
+    assert.equal(f.requests[0].track,track);
+    f.resolve(0);await flush();
+    assert.equal(f.audios[0].src,'blob:'+track);
+    assert.equal(button.attributes['aria-label'],'Turn off '+title+' music');
+    f.api.setEnabled(false);
+    assert.equal(button.attributes['aria-label'],'Play '+title+' music');
+    assert.equal(f.audios[0].paused,true);
+    const legacy=battleFixture({path:'/combat/',recordings:false});legacy.api.start(enemy);
+    assert.equal(legacy.buttons[0].title,fallback);
+  }
 });

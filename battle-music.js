@@ -10,6 +10,7 @@
   let kind='battle',embedded=false,mix=1;
   let gestureSeen=false,pageActive=true,playbackVersion=0,resumeRequest=null,recordedPlayer=null;
   const recordedTracks={'alchemist-workshop':'alchemist1',crow:'birds',rat:'three-cries-above-strings',puzzle:'puzzle1',mystery:'strange1'};
+  const recordedTitles=Object.freeze({birds:'Birds','three-cries-above-strings':'Three Cries Above'});
   const recordedLevels={'alchemist-workshop':.68,crow:.76,rat:.52,puzzle:.4,mystery:.62};
   const recordedPositions=new Map();
   const MediaAudio=root.Audio||(typeof Audio==='function'?Audio:null);
@@ -46,7 +47,7 @@
     button.hidden=!battle||embedded;
     button.textContent=!enabled?'♫ Off':resumeRequest&&recordedTrack()?'♫ Loading':!unlocked?
       (room==='alchemist-workshop'?'♫ Play':'♫ Play music'):(room==='alchemist-workshop'?'♫ On':'♫ Music on');
-    const label=battle==='duke'?'Duke Gnaw':battle==='shades'?'Moon Shade':cues[battle]?.title||'Battle';
+    const label=recordedTitles[recordedTrack()]??(battle==='duke'?'Duke Gnaw':battle==='shades'?'Moon Shade':cues[battle]?.title||'Battle');
     button.title=label;
     if(room==='sluice-warden')button.style.top='auto',button.style.bottom='max(8px,env(safe-area-inset-bottom))';
     button.setAttribute('aria-label',(!enabled||(!unlocked&&!resumeRequest)?'Play ':'Turn off ')+label+' music');
