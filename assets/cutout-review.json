@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": [
+    {"path":"east-woods/foliage.svg","role":"cutout","kind":"prop","usage":"Feet-sorted fern, foxglove, spruce sapling and hazel along the East Woods bridle trails.","review":{"checkerboard":true,"noTerrain":true,"notes":"Cutout leaves, open branches and stems only. No soil, terrain or painted floor shadow."}},
+    {"path":"east-woods/creatures.svg","role":"cutout","kind":"character","usage":"The Lanternhare, Mossback and Fenlight on the bridle trails, in duels and on the race route.","review":{"checkerboard":true,"noTerrain":true,"notes":"Isolated paws and tail flame, gaps under bark armour and within the reed ring. Clear beneath claws and roots. No terrain or painted floor shadow."}},
+    {"path":"east-woods/trails.svg","role":"scene","usage":"The bridle trail map behind all actors and the Paths chart.","reason":"Painted forest, two bridges, river and meadow. Never redrawn over a moving figure."},
     {"path":"village-2d/river-keeps/art/bucket.svg","role":"cutout","kind":"prop","usage":"Counterweight at the side lift.","review":{"checkerboard":true,"noTerrain":true,"notes":"Iron bucket, ore and suspended chain. Clear inside each link. Chain continues out of the frame."}},
     {"path":"village-2d/river-keeps/art/cage.svg","role":"cutout","kind":"prop","usage":"Wooden side lift car.","review":{"checkerboard":true,"noTerrain":true,"notes":"Platform and hook with gaps between uprights and slats. No wall or cave ground."}},
     {"path":"village-2d/river-keeps/art/brass.svg","role":"cutout","kind":"prop","usage":"Turning handle of the side lift.","review":{"checkerboard":true,"noTerrain":true,"notes":"Round wheel and central bolt. Transparent space between all eight spokes."}},

@@ -1,4 +1,4 @@
-import { herd } from './herd.mjs';
+import { herd } from './herd.mjs?v=bracken-shoe1';
 const pony = (h, cls = '') =>
   '<img src="pony.svg" class="' + h.coat + ' ' + cls + '" alt="' + h.name + '">';
 function rack(q) {
@@ -34,6 +34,10 @@ export function showStalls(q, ui) {
     action = 'return';
   } else if (q.home.length < 3) {
     text = 'Look for hoofprints in the west forest.';
+  } else if (!q.trained && !ui.lessonReady) {
+    text = ui.farrierHint;
+    label = 'Find the farrier';
+    action = 'farrier';
   } else if (!q.trained) {
     text = 'Bracken is ready. Mount up, then ride to the practice rail.';
     label = 'Mount for your lesson';
@@ -49,6 +53,7 @@ export function showStalls(q, ui) {
   );
   ui.panel.onclick = (e) => {
     const a = e.target.closest('[data-action]')?.dataset.action;
+    if (a === 'farrier') return ui.findFarrier();
     if (a === 'lesson') {
       ui.beginLesson();
       return;

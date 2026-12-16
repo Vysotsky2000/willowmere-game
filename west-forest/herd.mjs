@@ -4,6 +4,14 @@ export const {herd, progress} = globalThis.WillowmereHerdState;
 export function nextHorse(q) {
   return herd.find((h) => !q.home.includes(h.id) && !q.following.includes(h.id));
 }
+export const shoeSizes = [11, 13, 15];
+export function canBeginLesson(save) {
+  const q = progress(save), shoe = save?.story?.westFarrier;
+  return q.started && q.home.length === herd.length && !q.trained &&
+    shoe?.version === 1 && shoeSizes.includes(shoe.width) &&
+    shoe.fitted === true && shoe.brackenFitted === true;
+}
+
 export function advance(save, action, id) {
   const q = progress(save);
   if (action === 'start' && !q.started) q.started = true;
@@ -11,7 +19,7 @@ export function advance(save, action, id) {
   else if (action === 'return' && q.started && q.following.length) {
     q.home.push(...q.following);
     q.following = [];
-  } else if (action === 'learn' && q.home.length === herd.length && !q.trained) {
+  } else if (action === 'learn' && canBeginLesson(save)) {
     q.trained = true;
     const before = Number(save.skills?.Ride);
     save.skills = { ...save.skills, Ride: (Number.isFinite(before) ? Math.max(0, before) : 0) + 1 };

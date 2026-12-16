@@ -8,10 +8,10 @@ import { baleFoot, balePlace, baleForVisit, finishBale, drawRoomBale } from './s
 import { rowanHay, rowanBase, hitsRowan, rowanArt, rowanStage, advanceRowan, horseLead, rowanDuel } from './stable-boy.mjs?v=loft1';
 import { drawLoft, drawRowan, drawThrow } from './rowan-loft.mjs?v=loft1';
 import { workshop, shedDoor, prints, trackNote, shoeState, advanceShoe, shoeObjective, horseNote,
-  nextLead, farrierLead } from './farrier-story.mjs?v=shoe1';
+  nextLead, farrierLead, fitBracken } from './farrier-story.mjs?v=bracken-shoe1';
 import { paintEave } from './farrier-paint.mjs?v=shoe1';
-import { herd, progress, nextHorse, objective, advance } from './herd.mjs?v=hoofprint-cue1';
-import { showStalls, meetHorse } from './encounters.mjs?v=oat-focus1';
+import { herd, progress, nextHorse, objective, advance, canBeginLesson } from './herd.mjs?v=bracken-shoe1';
+import { showStalls, meetHorse } from './encounters.mjs?v=bracken-shoe1';
 import { firstRide, advanceRide, perHorse, spare, choices, reward } from './first-ride.mjs?v=feed-count1';
 import { watchSites } from './west-watch-rules.mjs?v=root-arithmetic1';
 import { nightGrades, nightCanvas, stableLight, paintStableTorch } from './night-palette.mjs?v=grounded1';
@@ -34,7 +34,7 @@ if (!profiles.readSlot(slot) || !profiles.selectedExplicitly()) location.replace
 const read = () => profiles.readSlot(slot);
 const startingSave = read();
 let rowanStatus = rowanStage(startingSave), rowanSearching = false, rowanSession = null;
-let shoe = shoeState(startingSave), farrierSession = null, insideWorkshop = false;
+let shoe = shoeState(startingSave), lessonReady = canBeginLesson(startingSave), farrierSession = null, insideWorkshop = false;
 const roamKey=key+'-west-roam-v1';
 let roamHistory={};
 try { roamHistory=JSON.parse(localStorage.getItem(roamKey)||'{}')||{}; } catch {}
@@ -75,7 +75,7 @@ else {
       if (scene === 'inside') savedBaleId = draft.baleId;
       hero = { ...position, face: draft.face || 'left' };
       entryOpening = Number.isInteger(draft.entryOpening) && stallOpenings[draft.entryOpening] ? draft.entryOpening : 0;
-      lesson = draft.lesson === true && quest.home.length === 3 && !quest.trained && scene !== 'forest';
+      lesson = draft.lesson === true && lessonReady && scene !== 'forest';
       mounted = scene !== 'inside' && draft.mounted === true && (quest.trained || lesson);
       parkedMount = scene === 'inside' && draft.parkedMount === true && (quest.trained || lesson);
     }
@@ -87,6 +87,14 @@ function remember() {
     localStorage.setItem(positionKey, JSON.stringify({ ...hero, scene, lesson, mounted, parkedMount, entryOpening, workshop:insideWorkshop || undefined, baleId: scene === 'inside' ? roomBale?.id ?? savedBaleId : undefined }));
   } catch {}
 }
+function refreshShoe(save) {
+  shoe = shoeState(save);
+  lessonReady = canBeginLesson(save);
+  if (lesson && !lessonReady) {
+    lesson = false;
+    if (!quest.trained) mounted = parkedMount = false;
+  }
+}
 function record(action, id) {
   if (profiles.activeSlot() !== slot) {
     location.replace('/village-2d/');
@@ -97,6 +105,7 @@ function record(action, id) {
   const changed = action === 'pack-ride' || action === 'deliver-ride' ? advanceRide(save, action, id) : advance(save, action, id);
   if (!changed) {
     quest = progress(save);
+    refreshShoe(save);
     delivery = firstRide(save);
     sync();
     return false;
@@ -109,6 +118,7 @@ function record(action, id) {
     return false;
   }
   quest = progress(save);
+  refreshShoe(save);
   delivery = firstRide(save);
   remember();
   sync();
@@ -175,7 +185,7 @@ async function visitFarrier() {
   cantering=false;
   try {
     const [room] = await (cottageArt ??= Promise.all([
-      import('./farrier-room.mjs?v=shoe1'),loadKit(),
+      import('./farrier-room.mjs?v=bracken-shoe1'),loadKit(),
       image('hearth','farrier-hearth-v1.svg'),image('company','farrier-company-v1.svg')
     ]));
     if (!images.kit) throw Error('Workshop tools unavailable');
@@ -184,15 +194,17 @@ async function visitFarrier() {
     stop();
     clearTimeout(noticeTimer);
     $('notice').textContent='';
-    shoe=shoeState(read());
+    const state=read();
+    quest=progress(state);
+    refreshShoe(state);
     farrierSession=room.openWorkshop({
-      images,shoe,quest,
+      images,shoe,quest,lessonReady,
       save(action,width) {
         if(!farrierSession || profiles.saveKey()!==key) return false;
         const state=read();
-        if(!advanceShoe(state,action,width)) return false;
+        if(!(action==='bracken' ? fitBracken(state) : advanceShoe(state,action,width))) return false;
         try {localStorage.setItem(key,JSON.stringify(state));} catch {return false;}
-        shoe=shoeState(state);
+        refreshShoe(state);
         return true;
       },
       exit(follow) {
@@ -440,7 +452,14 @@ function footprints() {
   }
   return bases;
 }
+function fittingRequired() {
+  return quest.started && quest.home.length === 3 && !quest.trained && !lessonReady;
+}
+function fittingHint() {
+  return shoe?.fitted ? 'Ask the farrier to shoe Bracken.' : 'Help the farrier fit Ripple’s shoe.';
+}
 function active() {
+  if (fittingRequired()) return [scene === 'inside' ? 'roomExit' : scene === 'stable' ? 'gate' : 'farrier', fittingHint()];
   if (delivery === 'ready') return scene === 'forest'
     ? ['home', 'Optional: pack feed at West Stable.']
     : [scene === 'inside' ? 'innerStalls' : 'stalls', 'Optional: pack feed at the stalls.'];
@@ -492,7 +511,7 @@ function verb(id) {
       : quest.following.length
         ? 'Return horses'
         : quest.home.length === 3
-          ? 'Learn to ride'
+          ? lessonReady ? 'Learn to ride' : 'Ask about riding'
           : 'Check stalls';
   if (id === 'doorway') return 'Enter stable';
   if (id === 'roomExit') return 'Step outside';
@@ -621,7 +640,23 @@ const ui = {
   record,
   notice,
   panel,
+  get lessonReady() {return lessonReady;},
+  get farrierHint() {return fittingHint();},
+  findFarrier() {
+    close();
+    if (scene === 'inside') goOutside();
+    navigate('gate');
+  },
   beginLesson: () => {
+    if (profiles.activeSlot() !== slot) return;
+    const save = read();
+    quest = progress(save);
+    refreshShoe(save);
+    if (!lessonReady || scene === 'forest') {
+      close();
+      sync();
+      return;
+    }
     if (scene === 'inside') goOutside();
     lesson = true;
     mounted = true;
@@ -683,7 +718,7 @@ async function meetRowan() {
     rowanSearching = true;
     rowanSession = rowanDuel({
       stage:rowanStatus, origin:{...hero},
-      lead:farrierLead(horseLead(quest,lesson,delivery),quest,shoe,lesson,delivery),
+      lead:fittingRequired() ? {target:'roomExit', action:'Walk to the yard', news:'All three horses are home!', clue:fittingHint()} : farrierLead(horseLead(quest,lesson,delivery),quest,shoe,lesson,delivery),
       saveTrust:() => changeRowan('found','trusted'),
       askSister:talk?.optionalEligible(read()) ?
         {label:talk.label, act:() => talk.ask({id:'rowan',read,close,back:meetRowan})} : null,
@@ -914,11 +949,11 @@ addEventListener('storage', (e) => {
   else if (e.key === key) {
     const saved = read();
     rowanStatus = rowanStage(saved);
-    shoe = shoeState(saved);
     opened = openedPassages(saved);
     pendingCrossing = null;
     squeeze = null;
     quest = progress(saved);
+    refreshShoe(saved);
     if (scene === 'forest') {
       const {x, y} = resumeFeet(scene, hero.x, hero.y, opened, footprints()) ?? places.home;
       Object.assign(hero, {x, y});

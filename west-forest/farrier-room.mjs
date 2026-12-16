@@ -1,5 +1,5 @@
 import {clearLine,distance} from './movement.mjs?v=return-apron1';
-import {sizes,gauge,trackNote,nextLead} from './farrier-story.mjs?v=shoe1';
+import {sizes,gauge,trackNote,nextLead} from './farrier-story.mjs?v=bracken-shoe1';
 import {paintWorkshop,paintGauge,paintShoe,fitShoe,benchSound,
   framing,roomFloor,smith,mare,anvil} from './farrier-paint.mjs?v=shoe1';
 
@@ -26,7 +26,7 @@ export function workshopPath(start,goal) {
   return [];
 }
 
-export function openWorkshop({images,shoe,quest,save,exit}) {
+export function openWorkshop({images,shoe,quest,lessonReady,save,exit}) {
   const root=document.createElement('section');
   root.className='farrier';
   root.setAttribute('aria-label','Farrier’s cottage');
@@ -39,6 +39,7 @@ export function openWorkshop({images,shoe,quest,save,exit}) {
   const hud=root.querySelector('.farrier-hud'),voice=root.querySelector('.farrier-voice');
   const moving=root.querySelector('.moving-shoe');
   const width=shoe?.width || sizes[Math.floor(Math.random()*sizes.length)];
+  const brackenWaiting=quest.started && quest.home.length===3 && !quest.trained && !lessonReady;
   const memory=quest.home.includes('ripple')||quest.following.includes('ripple');
   const player={x:197,y:522,face:'up',frame:1};
   // Once the shoe is secure Ripple can rejoin her established pool route.
@@ -153,8 +154,24 @@ export function openWorkshop({images,shoe,quest,save,exit}) {
       return;
     }
     finished=true;
-    if(phase==='error')rest();
+    if(action==='bracken')brackenDone();
+    else if(phase==='error')rest();
     return true;
+  }
+  function offerBracken() {
+    stage('bracken');
+    speak('Bracken needs new shoes before you ride.');
+    hud.innerHTML='<p class="smith-title">The retired farrier</p><p>The farrier leads Bracken to the hitching post.</p>'+
+      button('bracken','Shoe Bracken');
+    focus();
+  }
+  function brackenDone() {
+    stage('bracken-done');
+    speak('There. Now Bracken’s ready for your first ride.');
+    hud.innerHTML='<p class="smith-title">Bracken’s shoes are fitted.</p><p>Start your lesson at West Stable.</p>'+
+      button('exit','Back outside');
+    benchSound('fit');
+    focus();
   }
   function rest() {
     moving.hidden=true;
@@ -163,7 +180,7 @@ export function openWorkshop({images,shoe,quest,save,exit}) {
     state.handling=false;
     stage('settled');
     speak(memory?'She rested at last.':'She’ll head for the slate pool.');
-    hud.innerHTML='<p class="smith-title">Ripple lowers her head.</p>'+button('tracks','Look out back');
+    hud.innerHTML='<p class="smith-title">Ripple lowers her head.</p>'+(brackenWaiting ? button('next-horse','Ask about Bracken') : button('tracks','Look out back'));
     benchSound('rest');
     focus();
   }
@@ -210,14 +227,16 @@ export function openWorkshop({images,shoe,quest,save,exit}) {
     }
     else if(el.dataset.size)fit(Number(el.dataset.size));
     else if(action==='retry'&&phase==='error')persist(pending);
+    else if(action==='next-horse'&&phase==='settled')offerBracken();
+    else if(action==='bracken'&&phase==='bracken')persist('bracken');
     else if(action==='tracks'&&phase==='settled')showTracks();
     else if(action==='follow'&&phase==='tracks')leave(true);
   };
   function tap(x,y) {
-    if(!['welcome','settled','tracks'].includes(phase))return;
+    if(!['welcome','settled','tracks','bracken','bracken-done'].includes(phase))return;
     const view=framing(innerWidth,innerHeight);
     const at={x:(x-view.left)/view.scale,y:(y-view.top)/view.scale};
-    if(at.x>250&&at.x<341&&at.y>61&&at.y<204&&finished) {
+    if(at.x>250&&at.x<341&&at.y>61&&at.y<204&&finished && !(brackenWaiting && phase!=='tracks')) {
       if(phase==='settled')showTracks();
       else leave(true);
       return;
@@ -227,7 +246,8 @@ export function openWorkshop({images,shoe,quest,save,exit}) {
     const overProp=[smith,mare,anvil].some(o=>(o!==mare||state.sheltered)&&Math.abs(at.x-o.x)<o.rx &&
       at.y<=o.y-o.ry-(o===anvil?54:28) && at.y>o.y-(o===anvil?104:154));
     if(overProp) {
-      if(finished)showTracks();
+      if(finished && brackenWaiting && phase==='settled')offerBracken();
+      else if(finished && !['bracken','bracken-done'].includes(phase))showTracks();
       else requestBench();
       return;
     }
@@ -290,7 +310,9 @@ export function openWorkshop({images,shoe,quest,save,exit}) {
     }
     paintWorkshop(c,images,state,w,h,now,reduced);
   }
-  if(finished)showTracks();
+  if(finished && brackenWaiting)offerBracken();
+  else if(finished && lessonReady)brackenDone();
+  else if(finished)showTracks();
   else if(measured) {
     Object.assign(player,approach,{face:'left'});
     path=[];

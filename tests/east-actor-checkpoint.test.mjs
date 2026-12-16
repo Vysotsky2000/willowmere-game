@@ -15,20 +15,23 @@ const floor=layout.floor.map(point),laneFloor=(layout.laneFloor||[]).map(poly=>p
 const [x,y]=point([layout.npc.x,layout.npc.y]);
 const actor={x,y},hero={};
 const source=read('world.js');
-const ctx={room,layout,hero,width,height,floor,laneFloor,actor,inside:geometry.inside,story:{}};
-const {walkable,resolve}=runInNewContext(source.slice(source.indexOf('  function walkable('),source.indexOf('  function clear('))+
-  '({walkable,resolve:typeof resolveStreetOverlap==="function"?resolveStreetOverlap:()=>{}})',ctx);
+const ctx={room,layout,hero,width,height,floor,laneFloor,actor,inside:geometry.inside,story:{},
+  id:room,targets:[],point:(...p)=>{const [x,y]=p.map(Number);return {x:x*width/100,y:y*height/100};},
+  streetBounds:true,syncActor:()=>{},chapter:{guidance:()=>({target:null})}};
+const from=source.indexOf('        const version=id===');
+const to=source.indexOf('        if(version&&spawn.id)',from);
+assert.ok(from>=0&&to>from);
+const {walkable,resolve}=runInNewContext(source.slice(source.indexOf('  function onActorFeet('),source.indexOf('  function streetCrossings('))+
+  'function resolve(entry){'+source.slice(from,to)+'return [spawn.x,spawn.y];}({walkable,resolve})',ctx);
 function resume(x,y){
-  Object.assign(hero,{x,y});
-  resolve();
-  return [hero.x,hero.y];
+  return Array.from(resolve({room:'street',streetVersion:layout.checkpointVersion,x,y}));
 }
 
 test('rounding next to Nera cannot leave feet inside her on reload',()=>{
   assert.equal(walkable(899.9,346.62),true);
   assert.equal(walkable(900,347),false);
   assert.deepEqual(resume(900,347),[900,346]);
-  assert.match(source,/syncActor\(\);\s*if\(version&&restored\)resolveStreetOverlap\(\);/);
+  assert.match(source,/if\(streetBounds&&restored\)syncActor\(\);/);
 });
 
 test('restore only invalid feet on the same lane; no Nera or clear feet stay put',()=>{

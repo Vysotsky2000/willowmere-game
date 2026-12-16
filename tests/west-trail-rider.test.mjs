@@ -3,6 +3,7 @@ import test from 'node:test';
 import badges from '../badges/progress.js';
 import art from '../badges/art.js';
 import {advance,herd} from '../west-forest/herd.mjs';
+import {advanceShoe,fitBracken} from "../west-forest/farrier-story.mjs";
 import {art as packArt} from '../assets/collection-view.mjs';
 const id='west-trail-rider',mill='mill-gatekeeper';
 const badge=s=>badges.describe(s).items.find(i=>i.id===id);
@@ -17,6 +18,8 @@ test('Trail rider needs three real stall returns and the completed riding lesson
   assert.equal(badge(s).earned,false);
   assert.equal(badges.pin(s,id),false);
  }
+ assert.equal(advanceShoe(s,'measure',13),true);assert.equal(advanceShoe(s,'fit',13),true);
+ assert.equal(fitBracken(s),true);
  assert.equal(badges.reveal(s,id),false);assert.equal(advance(s,'learn'),true);
  assert.equal(badge(s).earned,true);assert.equal(badge(s).count,4);
  assert.equal(s.skills.Ride,3);assert.equal(advance(s,'learn'),false);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { progress, advance, objective, herd } from '../west-forest/herd.mjs';
+import { advanceShoe, fitBracken } from "../west-forest/farrier-story.mjs";
 import {
   places,
   raised,
@@ -30,6 +31,12 @@ test('rescue, early return and riding lesson merge into an old character exactly
     assert.ok(advance(original, 'return'));
     assert.equal(advance(original, 'return'), false);
   }
+  assert.equal(advance(original, 'learn'), false);
+  assert.ok(advanceShoe(original, 'measure', 13));
+  assert.equal(advance(original, 'learn'), false);
+  assert.ok(advanceShoe(original, 'fit', 13));
+  assert.equal(advance(original, 'learn'), false);
+  assert.ok(fitBracken(original));
   assert.ok(advance(original, 'learn'));
   assert.equal(advance(original, 'learn'), false);
   assert.equal(original.skills.Ride, 3);
