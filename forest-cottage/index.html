@@ -30,6 +30,9 @@ button:focus-visible{outline:3px solid #f1d49e;outline-offset:2px}button:active{
 @media(max-width:420px){.dialog{padding:12px}.portrait{width:88px;height:98px}.dialog h2{font-size:18px}.dialog p{font-size:13px}.dialog-actions{grid-template-columns:1fr}}
 #face-echo[hidden]{display:none}#face-echo{background:linear-gradient(145deg,#28454c,#152730);border-color:#8db6ba}
 
+/* Keep the handbell heading clear of the 44px close button on narrow phones. */
+.wm-check-overlay .wm-check-panel h2{margin-inline-end:54px;overflow-wrap:anywhere}
+
 /* An illustrated, skippable memory before the player meets the keeper. */
 .name-memory{height:clamp(140px,25dvh,222px);position:relative;isolation:isolate;overflow:hidden;margin:0 0 8px;
  border:1px solid #a19576;border-radius:9px;background:#172730 url('/assets/forest-battle-clearing-v1.svg') center 59%/cover no-repeat}
