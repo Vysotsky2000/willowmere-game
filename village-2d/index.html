@@ -428,9 +428,9 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false;
+    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false,pausedEastWoodsBattleSpent=false;
     function clearPausedCampaignRoad(){
-      pausedCampaignRoad=null;pausedRoadRevisit=false;
+      pausedCampaignRoad=null;pausedRoadRevisit=false;pausedEastWoodsBattleSpent=false;
       try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
     }
     try{
@@ -449,6 +449,7 @@
         const age=at-paused?.at;
         if(paused?.save===roadOwner&&typeof paused.id==='string'&&age>=0&&age<roadResumeTimeout){
           pausedCampaignRoad=paused.id;pausedRoadRevisit=paused.revisit===true;
+          pausedEastWoodsBattleSpent=paused.id==='east-woods'&&paused.battleSpent===true;
         }
       }
       if(saved&&at-saved.at>=0&&at-saved.at<roadResumeTimeout&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
@@ -467,7 +468,9 @@
           if(id){
             pausedCampaignRoad=id;
             pausedRoadRevisit=saved.campaignRoad?.id===id&&saved.campaignRoad?.save===roadOwner&&saved.campaignRoad.revisit===true;
-            sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at,...(pausedRoadRevisit?{revisit:true}:{})}));
+            pausedEastWoodsBattleSpent=id==='east-woods';
+            sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at,...(pausedRoadRevisit?{revisit:true}:{}),
+              ...(pausedEastWoodsBattleSpent?{battleSpent:true}:{})}));
           }
         }
       }
@@ -3983,8 +3986,10 @@
         }else toast('Reach the cobbled road to follow the bank.');
         return;
       }
+      const battleSpent=pausedCampaignRoad==='east-woods'&&pausedEastWoodsBattleSpent||
+        destination?.campaignId==='east-woods'&&destination.battleSpent===true;
       closeSheet();clearPausedCampaignRoad();resumeStableButton.hidden=true;
-      route=[...walk,d];destination={...d,campaignId:'east-woods'};
+      route=[...walk,d];destination={...d,campaignId:'east-woods',battleSpent};
       message.textContent='Follow the bank to the East Woods.';
     }
     eastWoodsEntry.onclick=async()=>{
@@ -4494,7 +4499,7 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      let manualStride=0;
+      let manualStride=0,followedEastWoods=null;
       if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),stride=woodlandTravel.pace(livedState,mounted,180)*dt*Math.min(1,n);
         manualStride=stride;
@@ -4502,6 +4507,7 @@
       }
       else if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
+        if(destination?.campaignId==='east-woods')followedEastWoods=destination;
         const step=Math.min(d,woodlandTravel.pace(livedState,mounted)*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk(true);}
         else {
@@ -4542,11 +4548,15 @@
       if(!millWhispered&&!livedStory.sluiceWardenDefeated&&!livedStory.candlegrinDefeated&&moved>.01&&Math.hypot(hero.x-millEntry[0],hero.y-millEntry[1])<92){
         millWhispered=true;toast('A tiny bell rings from behind the old mill shutters.');
       }
-      if(ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
+      // A guided trip to the forest can roll one ordinary road battle. On
+      // its return, let the player actually reach the trailhead. Keep manual
+      // roaming, quest encounters, and the distance counters unchanged.
+      const calmEastApproach=!!followedEastWoods&&(followedEastWoods.battleSpent===true||!destination);
+      if(!calmEastApproach&&ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
         !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
         witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')&&
         memoryTrail.eligible(livedState)&&!memoryDue)memoryWalk.walk(dt,memoryRemaining);
-      if(Number.isFinite(surpriseLeft)&&surpriseLeft>0&&ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
+      if(!calmEastApproach&&Number.isFinite(surpriseLeft)&&surpriseLeft>0&&ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
         !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
         witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')){
         surpriseWalk.walk(dt,surpriseLeft);
@@ -4562,7 +4572,7 @@
             launchEncounter(undefined,hunt.id==='sixes'?2:1,hunt);
           else{cancelWalk();showCharacter();}
         }else if(atTracks)launchEncounter(undefined,pacing.trackedPackSize(livedState,forest.zoneAt(hero)?.id));
-        else if(!destination?.ratTracks){
+        else if(!calmEastApproach&&!destination?.ratTracks){
           const weight=walkEncounterWeight(hero.x,hero.y,livedState,forestCanopy);
           encounter.walked=pacing.advanceDistance(encounter.walked,moved,weight>0,weight);
           const ordinaryLane=weight>0||(!forestHere&&!riverSwim.entryAt(hero,82)&&!(hero.x>1060&&hero.x<1400&&hero.y>610&&hero.y<754));
@@ -4866,7 +4876,8 @@
       clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
       const id=destination?.campaignId;
       if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===fishingRoadId||id===riverRoadId||id===tomaHomeId||id==='eastVillage'||id==='east-woods'||countryRoadGate(id))){
-        try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now()}));}catch(e){}
+        try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now(),
+          ...(id==='east-woods'&&destination.battleSpent===true?{battleSpent:true}:{})}));}catch(e){}
       }
       if(enteringWorkshopPack&&!changingCharacter&&profiles.saveKey()===saveKey){
         const state=readProgress();
