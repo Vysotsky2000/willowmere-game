@@ -428,9 +428,9 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false,pausedEastWoodsBattleSpent=false;
+    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false,pausedEastWoodsBattleSpent=false,pausedFishingBattleSpent=false;
     function clearPausedCampaignRoad(){
-      pausedCampaignRoad=null;pausedRoadRevisit=false;pausedEastWoodsBattleSpent=false;
+      pausedCampaignRoad=null;pausedRoadRevisit=false;pausedEastWoodsBattleSpent=false;pausedFishingBattleSpent=false;
       try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
     }
     try{
@@ -450,6 +450,7 @@
         if(paused?.save===roadOwner&&typeof paused.id==='string'&&age>=0&&age<roadResumeTimeout){
           pausedCampaignRoad=paused.id;pausedRoadRevisit=paused.revisit===true;
           pausedEastWoodsBattleSpent=paused.id==='east-woods'&&paused.battleSpent===true;
+          pausedFishingBattleSpent=paused.id===fishingRoadId&&paused.battleSpent===true;
         }
       }
       if(saved&&at-saved.at>=0&&at-saved.at<roadResumeTimeout&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
@@ -469,8 +470,9 @@
             pausedCampaignRoad=id;
             pausedRoadRevisit=saved.campaignRoad?.id===id&&saved.campaignRoad?.save===roadOwner&&saved.campaignRoad.revisit===true;
             pausedEastWoodsBattleSpent=id==='east-woods';
+            pausedFishingBattleSpent=id===fishingRoadId&&saved.campaignRoad?.fishingBattleSpent===true;
             sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at,...(pausedRoadRevisit?{revisit:true}:{}),
-              ...(pausedEastWoodsBattleSpent?{battleSpent:true}:{})}));
+              ...(pausedEastWoodsBattleSpent||pausedFishingBattleSpent?{battleSpent:true}:{})}));
           }
         }
       }
@@ -576,7 +578,10 @@
       const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
       const stableRoadFor=naturalRoad&&destination?.westStable?saveKey:null;
       const campaignId=workshopPack?'alchemistWorkshop':naturalRoad?destination?.campaignId:null;
-      const campaignRoad=campaignId?{id:campaignId,save:saveKey,...(naturalRoad&&destination?.revisit?{revisit:true}:{})}:null;
+      const fishingBattleSpent=campaignId===fishingRoadId&&naturalRoad&&destination?.optionalFishing===true&&
+        (destination.battleSpent===true||(!hunt&&!memoryAmbush));
+      const campaignRoad=campaignId?{id:campaignId,save:saveKey,...(naturalRoad&&destination?.revisit?{revisit:true}:{}),
+        ...(fishingBattleSpent?{fishingBattleSpent:true}:{})}:null;
       clearPausedCampaignRoad();
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       let foe=typeof forcedFoe==='string'?forcedFoe:trailSize>1?'rat':hunt?.foe||encounterFoe();
@@ -3033,8 +3038,13 @@
       }
       const planned=planFishingMapRoute();
       if(!planned){toast('Reach the cobbled road and try again. Look beside the garden north of the stone bridge.',4900);return;}
+      // A regular visit to fish can have one ordinary fight. The same
+      // physical road also leads to the bell-clapper story; don't cap that.
+      const optionalFishing=!clapperRoadStage(state);
+      const battleSpent=optionalFishing&&(pausedCampaignRoad===fishingRoadId&&pausedFishingBattleSpent||
+        destination?.campaignId===fishingRoadId&&destination.optionalFishing===true&&destination.battleSpent===true);
       clearPausedCampaignRoad();resumeStableButton.hidden=true;
-      route=planned;destination={...planned.at(-1),fishingStop:true,campaignId:fishingRoadId};
+      route=planned;destination={...planned.at(-1),fishingStop:true,campaignId:fishingRoadId,optionalFishing,battleSpent};
       warmFishingBank();
       message.textContent='Following the road to the '+(clapperRoadStage(state)?'riverbank':'fishing spot')+'…';
     }
@@ -4499,7 +4509,7 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      let manualStride=0,followedEastWoods=null;
+      let manualStride=0,followedEastWoods=null,followedFishing=null;
       if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),stride=woodlandTravel.pace(livedState,mounted,180)*dt*Math.min(1,n);
         manualStride=stride;
@@ -4508,6 +4518,7 @@
       else if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&route.length){
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         if(destination?.campaignId==='east-woods')followedEastWoods=destination;
+        if(destination?.optionalFishing===true)followedFishing=destination;
         const step=Math.min(d,woodlandTravel.pace(livedState,mounted)*dt);
         if(d<=step+.01){hero.x=next.x;hero.y=next.y;route.shift();if(!route.length&&!destination?.ratTracks)cancelWalk(true);}
         else {
@@ -4552,6 +4563,7 @@
       // its return, let the player actually reach the trailhead. Keep manual
       // roaming, quest encounters, and the distance counters unchanged.
       const calmEastApproach=!!followedEastWoods&&(followedEastWoods.battleSpent===true||!destination);
+      const calmFishingApproach=!!followedFishing&&(followedFishing.battleSpent===true||!destination);
       if(!calmEastApproach&&ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
         !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
         witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')&&
@@ -4587,8 +4599,8 @@
               launchEncounter(undefined,0,null,false,'surprise');
             else if(memoryDue&&ordinaryLane&&!developerMode&&now>=encounter.readyAt)
               launchEncounter(undefined,0,null,false,true);
-            else if(weight>0&&firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
-            else if(weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt){
+            else if(!calmFishingApproach&&weight>0&&firstPack===2&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
+            else if(!calmFishingApproach&&weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt){
               const keepTarget=firstPack===1&&onWesternLane();
               launchEncounter(undefined,keepTarget?1:0);
             }
@@ -4877,7 +4889,7 @@
       const id=destination?.campaignId;
       if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===fishingRoadId||id===riverRoadId||id===tomaHomeId||id==='eastVillage'||id==='east-woods'||countryRoadGate(id))){
         try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now(),
-          ...(id==='east-woods'&&destination.battleSpent===true?{battleSpent:true}:{})}));}catch(e){}
+          ...((id==='east-woods'||id===fishingRoadId&&destination.optionalFishing===true)&&destination.battleSpent===true?{battleSpent:true}:{})}));}catch(e){}
       }
       if(enteringWorkshopPack&&!changingCharacter&&profiles.saveKey()===saveKey){
         const state=readProgress();

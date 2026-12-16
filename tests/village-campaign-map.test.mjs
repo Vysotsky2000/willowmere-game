@@ -60,7 +60,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  let state={story:{}}, rendered='', focusSelector='', clearedRoad=0;
  const fishingArt=[];
  class Image {set src(value){fishingArt.push([value,this.fetchPriority]);}}
- const context={Image,countryGates:{},window:{},sketchRoadId:'garrick-cottage',fishingRoadId:'fishing-bank',resumeStableButton:{hidden:false},clearPausedCampaignRoad(){clearedRoad++;},canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
+ const context={Image,countryGates:{},window:{},sketchRoadId:'garrick-cottage',fishingRoadId:'fishing-bank',pausedCampaignRoad:null,pausedFishingBattleSpent:false,resumeStableButton:{hidden:false},clearPausedCampaignRoad(){clearedRoad++;},canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
   villagePlaces:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
@@ -84,7 +84,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.deepEqual(fishingArt,[['./fishing-willow-bank.svg','low']]);
  context.warmFishingBank();
  assert.equal(fishingArt.length,1,'Do not start a second request in the same visit');
- assert.equal(JSON.stringify(context.destination),'{"x":1301,"y":574,"fishingStop":true,"campaignId":"fishing-bank"}');
+ assert.equal(JSON.stringify(context.destination),'{"x":1301,"y":574,"fishingStop":true,"campaignId":"fishing-bank","optionalFishing":true,"battleSpent":false}');
  assert.equal(clearedRoad,1);
  assert.equal(context.resumeStableButton.hidden,true);
  state.inventory={riverPerch:true};context.showVillageMap();
