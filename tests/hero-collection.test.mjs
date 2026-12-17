@@ -4,7 +4,7 @@ import I from '../assets/willowmere-inventory.js';
 import L from '../village-2d/letters.js';
 import P from '../badges/progress.js';
 import search from '../village-2d/hidden-search.js';
-import {collection, togglePin, describeHero, detail, art, badgeView} from '../assets/collection-view.mjs';
+import {collection, togglePin, describeHero, detail, art, badgeView, findsView} from '../assets/collection-view.mjs';
 
 const view = s => collection(s,I,L,P);
 const pin = (s,kind,id) => togglePin(s,kind,id,I,L,P);
@@ -82,4 +82,21 @@ test('Swim rank explains the next painted move without changing other skill help
     'Flip from the deep bank by the garden.'
   ]);
   assert.equal(records(2).find(skill => skill.name === 'Open Lock').help, 'Pick locked doors');
+});
+
+test('Pack Letters gives only the next unfiled roadside clue without editing saves',()=>{
+  const clues=[
+    [{},/Walk right from the healer’s door\. Tap Search\./],
+    [{'western-verge':true},/Look for Search at Library lane\./],
+    [{'western-verge':true,'library-lane':true},/Look for Search at Riverside reeds\./],
+    [{'western-verge':true,'library-lane':true,'riverside-reeds':true},null]
+  ];
+  for (const [searchFinds,clue] of clues) {
+    const s={searchFinds},before=reload(s),c=view(s);
+    const letters=findsView(c,true),keepsakes=findsView(c,false);
+    assert.match(letters,new RegExp(Object.keys(searchFinds).length+' of 3 roadside letters filed'));
+    if(clue) assert.match(letters,clue); else assert.doesNotMatch(letters,/Tap Search\.|Look for Search at/);
+    assert.doesNotMatch(keepsakes,/Tap Search\.|Look for Search at/);
+    assert.deepEqual(s,before);
+  }
 });
