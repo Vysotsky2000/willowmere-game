@@ -1034,6 +1034,7 @@
       if(site.id==='healerDoor'){
         const learned=progress?.failures<4?'The lock won’t turn. The next try is easier.':'The lock still holds. You can try again.';
         openSheet('<div class="rune">'+(passed?'✦':'◇')+'</div><h2>'+(passed?'Lock opened':'Still locked')+'</h2>'+
+          (!passed&&q.mistakes===0?'<p>You got every answer right. The die rolled too low.</p>':'')+
           '<p>'+(passed?'Go inside to find Alden.':learned)+'</p>'+
           (passed?'<button class="primary" data-sheet-action="enter-healer">Enter the healer’s house</button>':
             '<button class="primary" data-sheet-action="retry-healer">Try the lock again</button>')+
