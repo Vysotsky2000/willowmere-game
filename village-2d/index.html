@@ -1984,10 +1984,11 @@
       if(resumeHealerAmbush(s))return;
       const lock=campaign.healerLockProgress(s);
       openSheet('<div class="rune">◇</div><h2>Pick the healer’s lock</h2>'+
-        '<p>No training is required. Your Open Lock skill and the math check improve your roll. Failed attempts teach you the lock, adding up to +4.</p>'+
-        (lock.bonus?'<p>Lock familiarity: <b>+'+lock.bonus+'</b></p>':'')+
-        (lock.ambush==='spent'?'<p>The rat is gone. You can keep trying without another ambush.</p>':
-          '<p><b>Careful:</b> '+(lock.failures===1?'One more failure':'Two failures')+' will draw out a forest rat. It only happens once.</p>')+
+        '<p>You can try now. Match the math answers to boost your dice roll.</p>'+
+        '<p>A failed roll gives +1 for next time, up to +4.</p>'+
+        (lock.bonus?'<p>Bonus from earlier tries: <b>+'+lock.bonus+'</b></p>':'')+
+        (lock.ambush==='spent'?'<p>The rat is gone. It won’t come back.</p>':
+          '<p><b>Careful:</b> '+(lock.failures===1?'One more failed roll':'Two failed rolls')+' will bring out a rat. After that, you can retry in peace.</p>')+
         '<div class="skill-actions"><button class="primary" data-sheet-action="pick-healer">Try the lock</button><button data-sheet-action="close">Step away</button></div>');
     }
     // Only the narrow stone foundations are physical obstacles. The player
