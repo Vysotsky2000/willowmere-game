@@ -4,7 +4,7 @@
   'use strict';
   const hunts=[
     {id:'carry',foe:'slime',goal:1,instruction:'Win a fight using addition with carrying.'},
-    {id:'sixes',foe:'rat',goal:1,instruction:'Beat a rat pack using the 6× table.'},
+    {id:'sixes',foe:'rat',goal:1,instruction:'Beat a rat pack. Get one answer right from the 6× table.'},
     {id:'block',foe:'hound',goal:2,instruction:'Win two fights. Subtract to block a hound in each.'}
   ];
   function offer(save,state){
