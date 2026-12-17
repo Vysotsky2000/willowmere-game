@@ -129,7 +129,7 @@ def run(browser, url, w, h):
     day=20791; monday=day-4
     fixture(p,{'sixWinStreak':{'day':day,'victories':2,'current':2,'best':2,'completedDay':day-1,
         'weekStart':monday,'lights':[True,False,True,True,False,False,False]}})
-    expect(hero(p)).to_contain_text('6× table')
+    expect(hero(p)).to_contain_text('Get one answer right from the 6× table.')
     find(p)
     panel=solve(p,'sixes')
     expect(panel).to_contain_text('4/6 enemies defeated')
