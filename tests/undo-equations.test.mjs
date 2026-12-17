@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import undo from '../combat/undo-equations.js';
+import session from '../combat/undo-session.js';
 
 test('every generated equation has one positive answer and distinct plausible alternatives',()=>{
   for(let a=1;a<=4;a++)for(let b=1;b<=4;b++)for(let c=1;c<=4;c++)for(let d=1;d<=3;d++){
@@ -93,7 +94,45 @@ test('standalone Rune Locks deal six distinct equations, even with repeated dice
 test('only the standalone lesson draws from the six-lock deck',()=>{
  const html=readFileSync(new URL('../combat/undo-practice.html',import.meta.url),'utf8');
  assert.match(html,/undo-equations\.js\?v=2/);
- assert.match(html,/deck=api\.practiceDeck\(dice\)/);
- assert.match(html,/q=deck\.next\(\);steps=lesson\(q,opened%3===2/);
+ assert.match(html,/practiceDeck:api\.practiceDeck/);
+ assert.match(html,/undo-session\.js\?v=1/);
  assert.match(html,/opened%6===0\?'Keep practising':'Next lock'/);
+});
+
+const runeFixture=(storage,slot='1',seed=44)=>session.create({
+  storage,slot,seed:()=>seed,practiceDeck:undo.practiceDeck,stepsFor:undo.lesson
+});
+test('tab checkpoint restores exact mid-lock step and completed receipt only once',()=>{
+  const values=new Map();
+  const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+  const x=runeFixture(storage), orig=x.current().q.question;
+  assert.equal(x.next(),false);
+  assert.equal(x.advance(),true);assert.equal(x.advance(),true);
+  const mid=runeFixture(storage,'1',12);
+  assert.equal(mid.current().q.question,orig);assert.equal(mid.current().index,2);
+  assert.equal(mid.advance(),true);assert.equal(mid.advance(),true);
+  assert.equal(mid.advance(),false);
+  const done=runeFixture(storage,'1',99);
+  assert.equal(done.current().opened,1);assert.equal(done.current().index,4);
+  assert.equal(done.current().q.question,orig);
+  assert.equal(done.next(),true);
+  assert.notEqual(done.current().q.question,orig);
+  assert.equal(runeFixture(storage,'1',99).current().opened,1);
+});
+test('new set, separate slots, corrupted storage, and unavailable storage are isolated',()=>{
+  const values=new Map();
+  const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+  const one=runeFixture(storage,'1');
+  one.advance();
+  const two=runeFixture(storage,'2',71);
+  assert.equal(two.current().index,0);two.advance();two.advance();
+  one.reset();assert.equal(one.current().index,0);
+  assert.equal(runeFixture(storage,'2').current().index,2);
+  const f=runeFixture({getItem(){throw Error('disabled');},setItem(){throw Error('disabled');}});
+  assert.equal(f.current().index,0);assert.equal(f.advance(),true);
+  for(const payload of ['{','{"seed":1,"card":4096,"index":0}','{"seed":1,"card":0,"index":5}']){
+    const bad=runeFixture({getItem:()=>payload,setItem(){}});
+    assert.equal(bad.current().index,0);assert.equal(bad.current().opened,0);
+  }
+  assert.ok([...values].every(([k])=>k.startsWith('willowmere-rune-practice-v1:')));
 });
