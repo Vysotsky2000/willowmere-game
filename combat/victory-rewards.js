@@ -73,14 +73,13 @@
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     const {level,old,end}=el.dataset,from=Number(old),to=Number(end),gain=to-from;
     if(gain<=0)return;
-    const earned=el.querySelector('.vr-numbers strong');
+    // Keep the settled reward amount visible while the progress bar animates.
     const bar=el.querySelector('.vr-track i'),[label,count]=el.querySelectorAll('.vr-scale span');
     const up=el.querySelector('.vr-up'),initial=progress(Number(level),from);
     const stepMs=Math.max(16,Math.min(43,980/gain));
     let step=0,last;
     function display(){
       const p=progress(Number(level),from+step);
-      earned.textContent='+'+step+' XP';
       bar.style.transform='scaleX('+p.xp/p.target+')';
       label.textContent='Level '+p.level;
       count.textContent=p.xp+' / '+p.target+' XP';
