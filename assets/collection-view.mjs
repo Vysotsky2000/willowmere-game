@@ -117,9 +117,13 @@ const section = (title, items, c) => items.length ? '<h3 class="wc-title">'+titl
 export function findsView(c, lettersOnly) {
   const hearthFinds = c.finds.filter(f=>hearth.includes(f.id));
   const filed = c.notes.filter(n=>n.filed).length;
+  const next = c.notes.find(n=>!n.filed);
+  const lead = !next ? '' : next.id==='searchAldenNote'
+    ? 'Walk right from the healer’s door. Tap Search.'
+    : 'Look for Search at '+next.where+'.';
   return '<div class="wc-switch"><button data-wmi-tab="keepsakes" aria-pressed="'+!lettersOnly+'">Keepsakes</button>'+
     '<button data-wmi-tab="letters" aria-pressed="'+lettersOnly+'">Letters</button></div>'+
-    (lettersOnly ? '<p class="wmi-intro">'+filed+' of '+c.notes.length+' roadside letters filed. Search along the village roads.</p>'+section('Letter folio',c.letters,c) :
+    (lettersOnly ? '<p class="wmi-intro">'+filed+' of '+c.notes.length+' roadside letters filed.</p>'+(lead?'<p class="wmi-intro">'+escape(lead)+'</p>':'')+section('Letter folio',c.letters,c) :
       section('Moth’s hearth · '+hearthFinds.length+' / 3',hearthFinds,c)+section('In your pack',c.finds.filter(f=>!hearth.includes(f.id)),c)+
       (c.finds.length?'':'<p class="wmi-empty">Your keepsakes go here. Try Search when it lights up on a village road.</p>'));
 }
