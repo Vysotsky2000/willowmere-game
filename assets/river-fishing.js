@@ -85,5 +85,5 @@
     if(!canGift(save)||!inventory.changePerch(save,-1))return false;
     save.story.mothFishGift=true;return true;
   }
-  return {spot,at,count:inventory.perchCount,cast,advance,pop,finishLanding,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
+  return {spot,at,roundCount:shoals.length,count:inventory.perchCount,cast,advance,pop,finishLanding,roll,land,canGift,giveFish,thankYou:'Moth purrs so loudly his whiskers shake. He leaves the tail on your boot.'};
 });

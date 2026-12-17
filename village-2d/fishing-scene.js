@@ -37,8 +37,13 @@
     function clearSlip(){
       clearTimeout(slipTimer);slip.textContent='';
     }
+    function showProgress(){
+      const targets=run.bubbles.filter(n=>n%run.table===0);
+      const found=targets.filter(n=>run.popped.has(n)).length;
+      slip.textContent='Round '+(run.wave+1)+' of '+fishing.roundCount+' · '+found+'/'+targets.length+' found';
+    }
     function wave(){
-      clearSlip();
+      clearSlip();showProgress();
       heading.textContent='Pop multiples of '+run.table+'.';
       const buttons=run.bubbles.map((n,i)=>{
         const b=document.createElement('button');
@@ -85,8 +90,8 @@
         field.replaceChildren();clearSlip();heading.textContent='Lifting the net…';
       }else if(result==='slip'){
         clearTimeout(slipTimer);slip.textContent='Not a multiple of '+run.table+'.';
-        slipTimer=setTimeout(clearSlip,1700);
-      }else if(result==='pull')clearSlip();
+        slipTimer=setTimeout(showProgress,1700);
+      }else if(result==='pull'){clearSlip();showProgress();}
       if(event.detail===0&&field.firstElementChild)field.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }
     function netPosition(t){
