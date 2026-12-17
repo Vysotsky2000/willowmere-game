@@ -205,7 +205,7 @@
         if(!items.length)return slot.id==='shield'?'<h3>Shield</h3>'+slotRow(s,slot)+'<p class="wmi-shield-help">Equip to block attacks with math.</p>':'';
         return '<h3>'+esc(slot.name)+'</h3>'+items.map(item=>gearRow(item,s,c)).join('')+(slot.id==='shield'?'<p class="wmi-shield-help">Equip to block attacks with math.</p>':'');
       }).join('');
-      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">Worn gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
+      content.innerHTML='<div class="wmi-bag-banner"><p class="wmi-intro">'+owned.length+' owned items.</p>'+dressingButton+'<button type="button" data-wmi-tab="equipped">View equipped gear</button></div>'+sections+'<p class="wmi-foot">Visit Torren at the Worn Shield for more secondhand equipment.</p>';
     }else if(tab==='potions'){
       const A=window.WillowmereAlchemy, clarity=window.WillowmereClarity.status(s);
       const turns=A.poisonTurns(s);
