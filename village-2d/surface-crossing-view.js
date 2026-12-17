@@ -13,7 +13,7 @@
       '<div class="wm-swim-top"><strong>Swim downstream</strong><button type="button" data-swim-exit>Back to bank</button></div>'+
       '<div class="wm-swim-bottom"><p data-swim-label></p><div class="wm-swim-question"><strong data-swim-prompt></strong><span data-swim-clock></span></div>'+
       '<div data-swim-choices></div><button type="button" data-swim-untimed aria-pressed="false">Untimed: Off</button><span class="wm-swim-feedback" aria-live="polite"></span></div>';
-    const $=s=>panel.querySelector(s), labels={practice:'Try one stroke.',cross:'Find the far bank.',landed:'Far bank reached.',returned:'You’re back at the start.'};
+    const $=s=>panel.querySelector(s), labels={practice:'Try one stroke.',cross:'Find the far bank.',landed:'Good strokes. Float with the current.',returned:'You’re back at the start.'};
     const choices=$('[data-swim-choices]'),clock=$('[data-swim-clock]'), label=$('[data-swim-label]'),prompt=$('[data-swim-prompt]'),timing=$('[data-swim-untimed]');
     let ended=false,frame=0,last=0,animation=null,finish=0,clockText='',pulseAt=0,pulse='';
     const wake=$('.wm-swim-wake'),g=wake.getContext('2d');
