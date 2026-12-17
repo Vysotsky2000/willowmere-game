@@ -3,7 +3,7 @@ import {eastWoodsSeam,villagePath} from './save-seam.mjs';
 import {createLedger,racePrize,stakeList} from './trail-ledger.mjs';
 import {woodlandScene} from './woodland-scene.mjs';
 import {startRun,changeGait,tickRun,zone,sample,finishLine} from './lantern-run.mjs';
-import {duel,foes,answer,tickDuel} from './woodland-duel.mjs';
+import {duel,foes,answer,tickDuel,isWoodlandRematch} from './woodland-duel.mjs?v=rematch1';
 import {westScene,westBattle} from '../west-forest/west-music.mjs?v=roam1';
 
 const $=id=>document.getElementById(id);
@@ -118,10 +118,11 @@ function exploreUI(){
   $('explore').hidden=false;
   const stop=goal.length?null:atStop(),id=stop?.at||'';
   const actions={gate:'Return to village',cross:'Talk to hare',mossback:'Track Mossback',fenlight:'Watch Fenlight',sentry:'Search garden'};
-  $('action').hidden=!actions[id];text('action',actions[id]||'');
+  const rematch=isWoodlandRematch(state,id);
+  $('action').hidden=!actions[id];text('action',rematch?'Spar with '+foes[id].name+' again':actions[id]||'');
   if(id!==near){
     near=id;
-    if(stop)cue(stop.at==='gate'?'Follow the trail east to the white hare.':stop.clue);
+    if(stop)cue(rematch?'The path is clear. You can spar again.':stop.at==='gate'?'Follow the trail east to the white hare.':stop.clue);
     else if(!goal.length)cue('');
   }
   text('place',stop?.name||destination||(hero.mounted?'Bridle trails':'Forest path'));
@@ -241,13 +242,14 @@ function ride(dt){
 function track(kind){
   if(!active||finished||run||battle||atStop()?.at!==kind||!refresh())return;
   const foe=foes[kind];intro(foe.name,kind,kind==='mossback'?'Fern Hollow':'Lily Pool');
-  add('p',foe.approach);
+  const rematch=isWoodlandRematch(state,kind);
+  add('p',rematch?foe.rematch:foe.approach);
   if(hero.mounted){
     add('p','Leave Bracken out of the fight.','small');
     button('Dismount','dismount',()=>{close();mount();track(kind);});
   }else{
     add('p',foe.defend+' first. Land three hits before three mistakes. Retreat anytime.','small');
-    button('Fight '+foe.name,'fight',()=>beginDuel(kind));
+    button((rematch?'Spar with ':'Fight ')+foe.name,'fight',()=>beginDuel(kind));
   }
   button('Walk away','close',close,'secondary');show();
 }
@@ -315,6 +317,7 @@ async function resolve(outcome){
   clearChallenge();
   if(!refresh())return;
   if(!result.ok){safety();return;}
+  near='';exploreUI();
   const receipt=result.receipt;
   if(raced){
     intro(won?'You beat the hare!':'The hare wins','cross','The Lantern Run');

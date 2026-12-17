@@ -6,6 +6,7 @@ export const foes=Object.freeze({
     cue:'A claw scrapes the roots. He lowers his head.',
     opening:'The plates of bark slide apart.',
     approach:'He claws a furrow across the path. Then a second, nearer your boots.',
+    rematch:'He peers out from the ferns and scratches one line in the dirt. An invitation, this time.',
     won:'A strip of bark comes loose. He sniffs your boot and backs into the ferns.',
     lost:'Mossback shoves you into the bracken.'
   },
@@ -14,10 +15,17 @@ export const foes=Object.freeze({
     cue:'The reeds bend. A light dives at you.',
     opening:'A ring of reeds rises in its wake.',
     approach:'One reflection keeps moving when the ripples stop. It turns to look at you.',
+    rematch:'The blue spark circles once and waits. You can try the ring again.',
     won:'The reeds spring open. A single blue spark skips across the pool.',
     lost:'Cold reeds catch your ankle. You scramble ashore.'
   }
 });
+// Use a saved receipt only for the immediately previous win against this foe.
+export function isWoodlandRematch(state,kind){
+  const progress=state?.story?.eastWoods,last=progress?.last;
+  return Object.hasOwn(foes,kind)&&last?.kind===kind&&last.outcome==='won'&&
+    Number.isSafeInteger(last.round)&&last.round>0&&last.round===progress.round;
+}
 function prompt(b){
   const c=foes[b.kind];
   b.action=b.attacking?c.counter:c.defend;

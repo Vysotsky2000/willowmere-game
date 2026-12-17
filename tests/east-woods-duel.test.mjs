@@ -68,3 +68,17 @@ for(const kind of ['mossback','fenlight']){
     assert.equal(s.gold,4);assert.deepEqual(s.inventory,{coldIronSword:true,gardenVegetables:2});
   });
 }
+
+test('only the exact last saved win marks an immediate spar rematch',async()=>{
+ const {isWoodlandRematch,foes}=await import('../east-woods/woodland-duel.mjs');
+ for(const name of ['mossback','fenlight']){
+  const won={story:{eastWoods:{round:2,last:{kind:name,outcome:'won',round:2}}}};
+  assert.equal(isWoodlandRematch(won,name),true);
+  assert.notEqual(foes[name].rematch,foes[name].approach);
+  assert.equal(isWoodlandRematch(won,'race'),false);
+  assert.equal(isWoodlandRematch(won,name==='mossback'?'fenlight':'mossback'),false);
+  assert.equal(isWoodlandRematch({story:{eastWoods:{round:3,last:won.story.eastWoods.last}}},name),false);
+  assert.equal(isWoodlandRematch({story:{eastWoods:{round:2,last:{kind:name,outcome:'lost',round:2}}}},name),false);
+  assert.equal(isWoodlandRematch({},name),false);
+ }
+});
