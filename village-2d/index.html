@@ -2412,6 +2412,7 @@
     const riverSwim=window.WillowmereRiverSwim.create({hero,free,findShore:nearest,notify:toast,
       onLand:()=>{route=[];destination=null;saveVillagePosition();lastSavedX=hero.x;lastSavedY=hero.y;lastPositionSave=performance.now();}});
     let arrivedStoryDoor=null;
+    const stableArrivalCue='Tap Enter West Stable.';
     const fishingArrivalCue='Riverbank: Fish, Swim or Dive.';
     const healerDoorArrivalCue='Tap Inspect the Healer’s Cottage door.';
     const clapperArrivalCue='Tap Return clapper.';
@@ -2431,6 +2432,7 @@
       const country=countryRoadGate(doorId);
       const visitGarrick=reached&&destination?.campaignId===sketchRoadId;
       const reachedFishing=reached&&destination?.fishingStop&&fishHere();
+      const reachedStable=reached&&destination?.westStable===true&&atStableEntrance(hero);
       const reachedRiver=doorId===riverRoadId||doorId===tomaHomeId;
       if(destination?.dailyHunt)message.textContent='You stopped following the hunt.';
       else if(destination?.ratTracks)message.textContent='You stopped following the rat tracks.';
@@ -2444,7 +2446,7 @@
         updateNearby();
         if(nearby?.country===country.side)message.textContent='Tap Walk to '+country.name+'.';
       }
-      if(cueStoryDoor(door)||reachedFishing||reachedRiver||country){
+      if(cueStoryDoor(door)||reachedFishing||reachedRiver||reachedStable||country){
         // A reload just after the road completes should keep the doorstep,
         // rather than the position saved on the earlier five-second tick.
         saveVillagePosition();
@@ -2511,6 +2513,7 @@
     // The short western lane is mapped from the certified existing roads.
     // A patrol heads farther west/south on repeat trips, not around the plaza.
     const stableLane={x:137.6,y:500.8},bridlePost={x:122,y:494};
+    const atStableEntrance=position=>!!position&&Math.hypot(position.x-bridlePost.x,position.y-bridlePost.y)<32;
     function drawBridlePost(){
       // Start the unchanged art just before the post can enter the camera.
       if(!effectVisible(bridlePost.x,bridlePost.y-27,30,55))return;
@@ -2651,6 +2654,7 @@
       if(!requestedFishing&&position&&step==='looking'&&diveHere(position))return clapperDiveCue;
       const riverHint=!requestedFishing&&position&&globalThis.WillowmereRiverBoy?.arrival(state,position);
       if(riverHint)return riverHint;
+      if(atStableEntrance(position))return stableArrivalCue;
       if(!requestedFishing&&state.story?.compassMemoryTaken){
         const guide=villageGuide(state);
         if(guide.investigation)return 'Village Map → '+campaign.chapters.find(c=>c.id===guide.next).name+'.';
@@ -4062,7 +4066,7 @@
         const d=Math.hypot(hero.x-forestNest.entry[0],hero.y-forestNest.entry[1]);
         if(d<best+8){candidate=forestNest;best=d;}
       }
-      if(Math.hypot(hero.x-bridlePost.x,hero.y-bridlePost.y)<32){
+      if(atStableEntrance(hero)){
         nearby={id:'westStable'};interact.hidden=false;interact.textContent='Enter West Stable';interact.setAttribute('aria-label','Enter West Stable');return;
       }
       for(const [side,gate] of Object.entries(countryGates)){
@@ -4593,6 +4597,7 @@
       if(now-lastNearbyUpdate>180){
         updateNearby();lastNearbyUpdate=now;
         if((message.textContent===fishingArrivalCue&&!fishHere())||
+           (message.textContent===stableArrivalCue&&!atStableEntrance(hero))||
            ([clapperArrivalCue,clapperDiveCue].includes(message.textContent)&&!diveHere()))message.textContent=villageArrivalHint(readProgress(),hero);
         if(arrivedStoryDoor&&nearby!==arrivedStoryDoor.door){
           if(message.textContent===arrivedStoryDoor.prompt)message.textContent=villageArrivalHint(readProgress(),hero);

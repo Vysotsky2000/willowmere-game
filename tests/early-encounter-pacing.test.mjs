@@ -105,7 +105,10 @@ test('The arrival note names the actual map button before the first win and the 
  const sample=village.slice(village.indexOf('    function villageArrivalHint('),village.indexOf('    function mapQuestHint('));
  const scope={pacing,campaign,thirdStep,diveHere:p=>dive.at(p,()=>true),healerDoorCheck:{entry:[438,563]},
   clapperArrivalCue:'Tap Return clapper.',clapperDiveCue:'Tap Dive to find the brass clapper.',fishingArrivalCue:'Riverbank: Fish, Swim or Dive.',fishHere:(state,position)=>!state.testKit&&position.x===1301&&position.y===574};
- vm.runInNewContext(sample+'this.hint=villageArrivalHint;',scope);
+ const stableNear=village.slice(village.indexOf('    const stableLane='),village.indexOf('    function drawBridlePost('));
+ const stableCue=village.match(/^    const stableArrivalCue=.*$/m)?.[0];
+ assert(stableCue&&stableNear.includes('const atStableEntrance='));
+ vm.runInNewContext(stableNear+stableCue+'\n'+sample+'this.hint=villageArrivalHint;',scope);
  assert.equal(scope.hint({story:{},inventory:{}}),'Take a few steps to start your first battle.');
  assert.equal(scope.hint({inventory:{lockpickTools:true}}),'Tap Village Map. Follow the road to the healer’s door.');
  assert.equal(scope.hint({testKit:true}),'Tap the path or drag the thumbstick to walk.');
@@ -123,6 +126,9 @@ test('The arrival note names the actual map button before the first win and the 
  assert.equal(scope.hint({...back,story:{...back.story,healerDoorOpen:true}},{x:438,y:563}),'Tap Enter.');
  const postMill={story:{...Object.fromEntries(campaign.chapters.filter(chapter=>chapter.id!=='eastVillage').map(chapter=>[chapter.complete,true])),sluiceWardenDefeated:true}};
  assert.equal(scope.hint(postMill),'Village Map → East Village.');
+ assert.equal(scope.hint(postMill,{x:137.6,y:500.8}),'Tap Enter West Stable.');
+ assert.equal(scope.hint(back,{x:122,y:494}),'Tap Enter West Stable.');
+ assert.equal(scope.hint(postMill,{x:155,y:494}),'Village Map → East Village.');
  assert.equal(scope.hint(postMill,{x:1301,y:574}),'Village Map → East Village.');
  const nearbyClapper={story:{...postMill.story,gardenRootsComplete:true,thirdStepRecovery:'looking'}};
  assert.equal(scope.hint(nearbyClapper,dive.spot),'Tap Dive to find the brass clapper.');
