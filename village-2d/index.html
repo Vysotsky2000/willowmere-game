@@ -412,9 +412,9 @@
     const workshopVillageReturnKey='willowmere-workshop-return';
     const rootsVillageReturnKey='willowmere-garden-roots-return';
     const sluiceVillageReturnKey='willowmere-sluice-return';
-    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false,pausedEastWoodsBattleSpent=false,pausedFishingBattleSpent=false;
+    let encounterResult='',pausedCampaignRoad=null,pausedRoadRevisit=false,pausedEastWoodsBattleSpent=false,pausedFishingBattleSpent=false,pausedStableBattleSpent=false;
     function clearPausedCampaignRoad(){
-      pausedCampaignRoad=null;pausedRoadRevisit=false;pausedEastWoodsBattleSpent=false;pausedFishingBattleSpent=false;
+      pausedCampaignRoad=null;pausedRoadRevisit=false;pausedEastWoodsBattleSpent=false;pausedFishingBattleSpent=false;pausedStableBattleSpent=false;
       try{sessionStorage.removeItem(pausedCampaignRoadKey);}catch(e){}
     }
     try{
@@ -435,6 +435,7 @@
           pausedCampaignRoad=paused.id;pausedRoadRevisit=paused.revisit===true;
           pausedEastWoodsBattleSpent=paused.id==='east-woods'&&paused.battleSpent===true;
           pausedFishingBattleSpent=paused.id===fishingRoadId&&paused.battleSpent===true;
+          pausedStableBattleSpent=paused.id===stableRoadId&&paused.battleSpent===true;
         }
       }
       if(saved&&at-saved.at>=0&&at-saved.at<roadResumeTimeout&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)){
@@ -455,8 +456,9 @@
             pausedRoadRevisit=saved.campaignRoad?.id===id&&saved.campaignRoad?.save===roadOwner&&saved.campaignRoad.revisit===true;
             pausedEastWoodsBattleSpent=id==='east-woods';
             pausedFishingBattleSpent=id===fishingRoadId&&saved.campaignRoad?.fishingBattleSpent===true;
+            pausedStableBattleSpent=id===stableRoadId&&saved.campaignRoad?.stableBattleSpent===true;
             sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({save:roadOwner,id,at,...(pausedRoadRevisit?{revisit:true}:{}),
-              ...(pausedEastWoodsBattleSpent||pausedFishingBattleSpent?{battleSpent:true}:{})}));
+              ...(pausedEastWoodsBattleSpent||pausedFishingBattleSpent||pausedStableBattleSpent?{battleSpent:true}:{})}));
           }
         }
       }
@@ -561,11 +563,13 @@
       encounter.pending=true;encounter.count++;
       const naturalRoad=typeof forcedFoe!=='string'&&route.length>0;
       const stableRoadFor=naturalRoad&&destination?.westStable?saveKey:null;
-      const campaignId=workshopPack?'alchemistWorkshop':naturalRoad?destination?.campaignId:null;
+      const campaignId=workshopPack?'alchemistWorkshop':stableRoadFor?stableRoadId:naturalRoad?destination?.campaignId:null;
+      const stableBattleSpent=!!stableRoadFor&&(destination?.battleSpent===true||
+        (!hunt&&!memoryAmbush&&!workshopPack&&!pacing.starterRat(readProgress())));
       const fishingBattleSpent=campaignId===fishingRoadId&&naturalRoad&&destination?.optionalFishing===true&&
         (destination.battleSpent===true||(!hunt&&!memoryAmbush));
       const campaignRoad=campaignId?{id:campaignId,save:saveKey,...(naturalRoad&&destination?.revisit?{revisit:true}:{}),
-        ...(fishingBattleSpent?{fishingBattleSpent:true}:{})}:null;
+        ...(fishingBattleSpent?{fishingBattleSpent:true}:{}),...(stableBattleSpent?{stableBattleSpent:true}:{})}:null;
       clearPausedCampaignRoad();
       route=[];destination=null;resumeStableButton.hidden=true;joystick?.reset();pressed.clear();keyDirs.clear();
       let foe=typeof forcedFoe==='string'?forcedFoe:trailSize>1?'rat':hunt?.foe||encounterFoe();
@@ -2525,8 +2529,10 @@
         }else toast('Reach the cobbled road, then follow the stable sign.');
         return;
       }
+      const battleSpent=(pausedCampaignRoad===stableRoadId&&pausedStableBattleSpent)||
+        (destination?.westStable===true&&destination.battleSpent===true);
       closeSheet();clearPausedCampaignRoad();resumeStableButton.hidden=true;
-      route=planned.points;destination={...planned.end,westStable:true};
+      route=planned.points;destination={...planned.end,westStable:true,campaignId:stableRoadId,battleSpent};
       message.textContent='Follow the horseshoe sign to West Stable.';
     }
     const workshopDoor=campaignBuilding('alchemistWorkshop').entry;
@@ -4440,7 +4446,7 @@
       let dx=joystick.x,dy=joystick.y;
       const dirs=new Set([...pressed,...keyDirs]);
       if(dirs.has('left'))dx--;if(dirs.has('right'))dx++;if(dirs.has('up'))dy--;if(dirs.has('down'))dy++;
-      let manualStride=0,followedEastWoods=null,followedFishing=null,urgentTomaApproachFrame=false;
+      let manualStride=0,followedEastWoods=null,followedFishing=null,followedStable=null,urgentTomaApproachFrame=false;
       if(!searchCheck&&!healerLockCheck&&!swimChecking&&!horrorPreview&&!riverSwim.isActive()&&!bridgeHorror.locked()&&!pilgrimHide.checking()&&!roadFollower.isChecking()&&!encounter.pending&&horrorVeil.hidden&&(dx||dy)){
         const n=Math.hypot(dx,dy),stride=woodlandTravel.pace(livedState,mounted,180)*dt*Math.min(1,n);
         manualStride=stride;
@@ -4450,6 +4456,7 @@
         const next=route[0],vx=next.x-hero.x,vy=next.y-hero.y,d=Math.hypot(vx,vy);
         if(destination?.campaignId==='east-woods')followedEastWoods=destination;
         if(destination?.optionalFishing===true)followedFishing=destination;
+        if(destination?.westStable===true)followedStable=destination;
         // Sample before arrival can clear the destination on this very frame.
         urgentTomaApproachFrame=destination?.urgentTomaApproach===true;
         const step=Math.min(d,woodlandTravel.pace(livedState,mounted)*dt);
@@ -4497,6 +4504,9 @@
       // roaming, quest encounters, and the distance counters unchanged.
       const calmEastApproach=!!followedEastWoods&&(followedEastWoods.battleSpent===true||!destination);
       const calmFishingApproach=!!followedFishing&&(followedFishing.battleSpent===true||!destination);
+      // The starter story rat still appears. Once an ordinary fight interrupts
+      // this optional detour, let the next Resume reach the horseshoe sign.
+      const calmStableApproach=!!followedStable&&(followedStable.battleSpent===true||!destination);
       if(!calmEastApproach&&ready&&!developerMode&&!document.hidden&&moved>.08&&moved<22&&
         !riverSwim.isActive()&&!bridgeHorror.isActive()&&sheetShade.hidden&&horrorVeil.hidden&&
         witnessVeil.hidden&&!horrorPreview&&!encounter.pending&&!document.querySelector('.wm-check-overlay')&&
@@ -4532,8 +4542,8 @@
               launchEncounter(undefined,0,null,false,'surprise');
             else if(memoryDue&&ordinaryLane&&!developerMode&&now>=encounter.readyAt)
               launchEncounter(undefined,0,null,false,true);
-            else if(!calmFishingApproach&&weight>0&&firstPack===2&&!urgentTomaApproachFrame&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
-            else if(!calmFishingApproach&&weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt&&!urgentTomaApproachFrame){
+            else if(!calmFishingApproach&&weight>0&&firstPack===2&&!calmStableApproach&&!urgentTomaApproachFrame&&encounter.walked>=80&&fartherDownWesternLane(priorX,priorY))launchEncounter(undefined,2);
+            else if(!calmFishingApproach&&weight>0&&encounter.walked>=encounter.next&&now>=encounter.readyAt&&!calmStableApproach&&!urgentTomaApproachFrame){
               const keepTarget=firstPack===1&&onWesternLane();
               launchEncounter(undefined,keepTarget?1:0);
             }
@@ -4820,9 +4830,9 @@
     window.addEventListener('pagehide',()=>{
       clearTimeout(encounterRecoveryTimer);encounterRecoveryTimer=0;
       const id=destination?.campaignId;
-      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===fishingRoadId||id===riverRoadId||id===tomaHomeId||id==='eastVillage'||id==='east-woods'||countryRoadGate(id))){
+      if(!changingCharacter&&profiles.saveKey()===saveKey&&(id===sketchRoadId||id===millRoadId||id===stableRoadId||id===fishingRoadId||id===riverRoadId||id===tomaHomeId||id==='eastVillage'||id==='east-woods'||countryRoadGate(id))){
         try{sessionStorage.setItem(pausedCampaignRoadKey,JSON.stringify({id,save:saveKey,at:Date.now(),
-          ...((id==='east-woods'||id===fishingRoadId&&destination.optionalFishing===true)&&destination.battleSpent===true?{battleSpent:true}:{})}));}catch(e){}
+          ...((id==='east-woods'||id===stableRoadId||id===fishingRoadId&&destination.optionalFishing===true)&&destination.battleSpent===true?{battleSpent:true}:{})}));}catch(e){}
       }
       if(enteringWorkshopPack&&!changingCharacter&&profiles.saveKey()===saveKey){
         const state=readProgress();
