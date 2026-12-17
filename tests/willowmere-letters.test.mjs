@@ -36,6 +36,16 @@ test('Real album handler shows unlocked contents, keeps the ending optional, and
  let markup='';
  const scope={window:{WillowmereLetters:letters,WillowmereInventory:inventory},readProgress:()=>s,escapeText:x=>x,openSheet:x=>markup=x};
  vm.runInNewContext(v.slice(v.indexOf('    function letterScroll('),v.indexOf('    function showBadgeBook(')),scope);
+ const untouched=structuredClone(s);
+ delete s.inventory.searchAldenNote;
+ scope.showLetters();
+ assert.match(markup,/Walk right from the healer’s door\. Tap Search\./);
+ assert.match(markup,/Look for Search at Library lane\./);
+ assert.doesNotMatch(markup,/third river step|letter-guess-step/i);
+ assert.deepEqual(s,{inventory:{},searchFinds:{}});
+ s.inventory=untouched.inventory;
+ scope.showLetters();
+ assert.doesNotMatch(markup,/Walk right from the healer’s door/);
  scope.showLetters('searchLibraryNote');assert.doesNotMatch(markup,/flood register|optional mystery/i);
  scope.showLetters('searchAldenNote');assert.match(markup,/In the margin:.*third river step/);assert.match(markup,/Collected original.*letter-scroll-paper/);
  Object.assign(s.searchFinds,{'library-lane':true,'riverside-reeds':true});
