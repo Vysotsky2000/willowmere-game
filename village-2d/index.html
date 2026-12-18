@@ -65,6 +65,22 @@
     .sheet button:disabled {opacity:.52}.sheet .primary {background:linear-gradient(#745b35,#493b2a);border-color:#e2bb73;}.sheet .stat-row {display:flex;justify-content:space-between;gap:10px;padding:8px 1px;border-bottom:1px solid #ccac7440;font:13px system-ui,sans-serif;}
     .sheet .healer-roll-details{margin-top:12px;border-top:1px solid #ccac7440}.healer-roll-details summary{display:list-item;min-height:44px;padding:12px 0;cursor:pointer;color:#e3d1ac;font-size:13px}.healer-roll-details summary:focus-visible{outline:2px solid #f6d999;outline-offset:3px}
     .sheet .quest-art{display:block;width:100%;height:min(27vh,185px);object-fit:cover;object-position:center 36%;border-radius:10px;border:1px solid #a58c63;margin:10px 0;box-shadow:0 6px 20px #0008}
+    /* Keep all 959×540 quest portraits in their original framing. The cue
+       shares that coordinate system and scrolls with the painting. */
+    .sheet #sheet-content:has(.portrait-pair)>h2{text-wrap:balance}
+    .sheet .quest-art.portrait-wide{aspect-ratio:959/540;height:auto}
+    .sheet .portrait-frame{position:relative;margin:10px 0;border:1px solid #a58c63;overflow:hidden;border-radius:10px}
+    .sheet .portrait-frame>.quest-art{margin:0;border:0;border-radius:0}
+    .sheet .portrait-pair{position:relative;display:flex;flex-direction:column-reverse;--ink:#33251f;--gold:#c59e69;margin:10px 0}
+    .sheet .speaking-art{margin:0}
+    .sheet .speaking-art .garden-lamp-label{left:5px;right:auto}
+    .portrait-cue{position:absolute;z-index:2;bottom:1px;left:1px;width:calc(100% - 2px);height:auto;overflow:visible;pointer-events:none;fill:var(--ink);stroke:var(--gold);visibility:hidden}
+    .portrait-cue path{vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-width:.85}
+    .is-painted>.portrait-cue{visibility:visible}
+    .sheet .portrait-pair p{position:relative;z-index:1;margin:0 4px -3px;padding:8px 10px;border:1px solid var(--gold);border-radius:11px;color:#fff1d7;background:var(--ink);overflow-wrap:anywhere}
+    .quest-speech[data-line]{display:grid}
+    .quest-speech[data-line]::after{content:attr(data-line);visibility:hidden;pointer-events:none;user-select:none}
+    .quest-speech[data-line]::after,.quest-speech[data-line]>span{grid-area:1 / 1}
     .sheet .mill-bell-art{display:block;width:min(100%,168px);height:auto;border:1px solid #a58c63;border-radius:10px;margin:10px 0}
     .sheet .boarded-door-art{display:block;width:100%;height:min(37dvh,285px);object-fit:contain;background:#080e15;border-radius:10px;border:1px solid #a58c63;margin:12px 0;box-shadow:0 8px 24px #000b}
     .horror-veil{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 57% 38%,#17131b 0%,#060910 50%,#010204 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;color:#f2e3cb;padding:22px;text-align:center;}
@@ -243,7 +259,7 @@
 ./road-centerlines-v1.js
 ./river-dive.js?v=1
 -->
-<script src="./boot-road-d652123884f279f4.js" data-village-boot="road"></script><link rel="stylesheet" href="./current-dive.css?v=1"><!-- village-boot:river
+<script src="./boot-road-f59de02b3d733a2b.js" data-village-boot="road"></script><link rel="stylesheet" href="./current-dive.css?v=1"><!-- village-boot:river
 ./current-dive.js?v=1
 ./current-dive-view.js?v=surface-save1
 ./river-wraith.js?v=2
@@ -1556,19 +1572,52 @@
     const alchemistArt='/assets/portrait-alchemist-quest-v1.webp';
     const gardenerArt='/assets/portrait-gardener-quest-v1.webp';
     const villagerArt='/assets/portrait-flower-villager-v1.webp';
+    // Speech only when the whole line is a quotation by this painted actor.
+    // The same images also illustrate notes, narration and flower closeups.
+    const portraitCues=new Map([
+      [villagerArt,'M663 -3 Q608 123 486 169 Q634 138 731 -3'],
+      [gardenerArt,'M467 -3 Q583 120 687 125 Q600 103 534 -3'],
+      [alchemistArt,'M688 -3 Q613 139 503 177 Q652 147 750 -3']
+    ]);
+    function portraitSpeech(art,line){
+      const cue=portraitCues.get(art);
+      if(!cue)return false;
+      const pic=sheetContent.querySelector('.quest-art,.garden-wall>img');
+      if(!pic)return false;
+      // A scrolled previous reply must not leave the new title or close button above the panel.
+      sheetContent.parentElement.scrollTop=0;
+      if(pic.classList.contains('quest-art'))pic.classList.add('portrait-wide');
+      if(!/^“[^”]+”$/.test(line))return false;
+      let frame=pic.closest('.garden-wall');
+      if(!frame){
+        frame=document.createElement('div');frame.className='portrait-frame';
+        pic.before(frame);frame.append(pic);
+      }
+      frame.classList.add('speaking-art');
+      const pair=document.createElement('div');pair.className='portrait-pair';
+      const words=frame.nextElementSibling;
+      frame.before(pair);pair.append(frame,words);
+      pair.insertAdjacentHTML('beforeend','<svg class="portrait-cue" viewBox="0 0 959 540" preserveAspectRatio="none" aria-hidden="true"><path d="'+cue+'"/></svg>');
+      function painted(){if(pic.naturalWidth)pair.classList.add('is-painted');else frame.hidden=true;}
+      if(pic.complete)painted();else{pic.onload=painted;pic.onerror=painted;}
+      return true;
+    }
     function questPanel(name,line,art,choices,opts={}){
       const controls=(choices||[{label:'Continue exploring',action:'close'}]).map(c=>
         '<button '+(c.primary?'class="primary" ':'')+'data-sheet-action="'+escapeText(c.action)+'">'+escapeText(c.label)+'</button>').join('');
       openSheet('<div class="rune">✦</div><h2>'+escapeText(name)+'</h2><img class="'+(opts.door?'boarded-door-art':'quest-art')+'" src="'+art+'" alt="'+(opts.door?'Painted barricaded door with the warning KEEP OUT':'Painted portrait of '+escapeText(name))+'" width="440" height="185">'+
         '<p class="quest-speech" aria-live="polite"></p>'+(opts.roll?'<div data-wm-door-roll></div>':'')+'<div class="skill-actions">'+controls+'<button type="button" data-story-language hidden></button></div>');
       const p=sheetContent.querySelector('.quest-speech'),language=globalThis.WillowmereStoryLanguage;
+      const voiced=portraitSpeech(art,line);
       if(language?.get(line)){
         p.textContent=line;
         language.bind(sheetContent.querySelector('[data-story-language]'),[p]);
         return;
       }
       if(opts.immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){p.textContent=line;return;}
-      let n=0;questTypingTimer=setInterval(()=>{n=Math.min(n+2,line.length);p.textContent=line.slice(0,n);
+      let words=p;
+      if(voiced){p.dataset.line=line;words=document.createElement('span');p.append(words);}
+      let n=0;questTypingTimer=setInterval(()=>{n=Math.min(n+2,line.length);words.textContent=line.slice(0,n);
         if(n===line.length)clearInterval(questTypingTimer);},28);
     }
     function inspectForestHollow(){
@@ -1831,6 +1880,7 @@
       openSheet('<section class="garden-visit"><h2>'+title+'</h2><div class="garden-painting '+(flowers?'flower-bed':'garden-wall '+(lampRestored?'lamp-restored':'lamp-dark'))+'">'+
         '<img src="'+gardenerArt+'" alt="'+art+'">'+lamp+sketch+(item?'<span class="garden-keepsake">'+item+'</span>':'')+
         '</div><p class="garden-words" role="status">'+line+'</p><div class="garden-actions">'+controls+'</div></section>');
+      if(!flowers)portraitSpeech(gardenerArt,line);
     }
     function inspectFlowerVillager(){
       const s=readProgress();
@@ -2182,7 +2232,24 @@
     };
     const rawFree=(x,y)=>{x=Math.round(x);y=Math.round(y);return x>=5&&y>=5&&x<W-5&&y<H-5&&pixels[(y*W+x)*4]>180;};
     const free=(x,y)=>rawFree(x,y)&&rawFree(x+4,y)&&rawFree(x-4,y)&&rawFree(x,y+3)&&rawFree(x,y-3);
-    const lineFree=(a,b)=>{const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/5));for(let i=0;i<=n;i++){const t=i/n;if(!free(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;}return true;};
+    const lineFree=(a,b)=>{
+      if(![a?.x,a?.y,b?.x,b?.y].every(Number.isFinite)||!free(a.x,a.y)||!free(b.x,b.y))return false;
+      const dx=b.x-a.x,dy=b.y-a.y,sx=Math.sign(dx),sy=Math.sign(dy);
+      // The same five foot samples are constant between half-pixel raster crossings.
+      // Check each visited interval (including crossings) rather than possibly skipping a thin post.
+      let gx=Math.round(a.x),gy=Math.round(a.y),t=0;
+      while(t<1){
+        const tx=sx?(gx+sx/2-a.x)/dx:Infinity,ty=sy?(gy+sy/2-a.y)/dy:Infinity;
+        const next=Math.min(1,tx,ty);
+        if(next>t){const mid=(t+next)/2;if(!free(a.x+dx*mid,a.y+dy*mid))return false;}
+        if(next>=1)break;
+        if(!free(tx===next?gx+sx/2:a.x+dx*next,ty===next?gy+sy/2:a.y+dy*next))return false;
+        if(tx===next)gx+=sx;
+        if(ty===next)gy+=sy;
+        t=next;
+      }
+      return true;
+    };
 
     const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     const nearest=(p,radius=80)=>{
