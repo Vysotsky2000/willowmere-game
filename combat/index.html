@@ -1408,6 +1408,27 @@ function takeBattleMultiplier(id){
  }
  return fight.lastTableMultiplier=fight.tableBag.shift();
 }
+// Shuffle only the two required library encounters. The optional cursed
+// book, tavern Shade and road encounters keep their own math.
+function takeLibraryFact(fight,missing){
+ if(!fight.libraryFactBag?.length){
+  const pool=[];
+  for(let a=missing?6:3;a<=9;a++){
+   for(let b=missing?6:a;b<=9;b++){
+    if(a*b>=12)pool.push([a,b]);
+   }
+  }
+  for(let i=pool.length-1;i>0;i--){
+   const j=M.dice(i+1)-1;
+   [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  if(pool[0].join(':')===fight.lastLibraryFact)[pool[0],pool[1]]=[pool[1],pool[0]];
+  fight.libraryFactBag=pool;
+ }
+ const pair=fight.libraryFactBag.shift();
+ fight.lastLibraryFact=pair.join(':');
+ return !missing&&M.dice(2)===1?[pair[1],pair[0]]:pair;
+}
 function placeValueQuestion(subtract){
  const left=(M.dice(5)+4)*10+(subtract?M.dice(4)-1:M.dice(4)+5);
  const right=M.dice(3)*10+M.dice(6)+3;
@@ -1465,6 +1486,13 @@ M.creatureQuestion=function(id){
   answer=a*b+(minus?-extra:extra);
   return {question:a+' × '+b+(minus?' − ':' + ')+extra+' = ?',answer:answer,
    kind:'Two-step',fact:[a,b],hint:'Multiply first.'};
+ }
+ if(fight?.source==='library'&&(fight.shelfShade||id==='ink-wraith')){
+  const missing=id==='moonshade';
+  [a,b]=takeLibraryFact(fight,missing);
+  return missing?
+   {question:'? × '+b+' = '+(a*b),answer:a,kind:'Missing factor',fact:[a,b]}:
+   {question:a+' × '+b+' = ?',answer:a*b,kind:'Multiplication',fact:[a,b]};
  }
  if(id==='moonshade'||id==='shadecat'||id==='listener'||id==='night-witness'){
   a=M.dice(4)+5;b=M.dice(4)+5;answer=a;
