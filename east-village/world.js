@@ -765,7 +765,7 @@
       // Hidden places still remain discoverable by approaching their true door.
       const neraClose=t.id!=='nera'||(d<(layout.edraWatch?105:155)&&(speech.hidden||speaker!==actor));
       const inFrame=p.x>=17&&p.x<=sw-17&&p.y>24&&p.y<sh-4;
-      const bakeryEdge=t.id===focus&&!inFrame&&((room==='street'&&['bakery','publicWell'].includes(t.id))||(room==='bakery'&&t.id==='oven'&&story.eastBrinaHeard&&!story.eastBakeryLit)||(room==='depth'&&t.id==='exit'&&story.eastWaterRestored&&!story.eastWellThanksSeen)||(room==='well'&&((t.id==='villagers'&&story.eastWaterRestored&&!story.eastWellThanksSeen)||(t.id==='weights'&&story.eastBellHeard&&!story.eastGrateRaised)||(t.id==='down'&&story.eastGrateRaised))));
+      const bakeryEdge=(t.id===focus&&!inFrame&&((room==='street'&&['bakery','publicWell'].includes(t.id))||(room==='bakery'&&t.id==='oven'&&story.eastBrinaHeard&&!story.eastBakeryLit)||(room==='depth'&&t.id==='exit'&&story.eastWaterRestored&&!story.eastWellThanksSeen)||(room==='well'&&((t.id==='villagers'&&story.eastWaterRestored&&!story.eastWellThanksSeen)||(t.id==='weights'&&story.eastBellHeard&&!story.eastGrateRaised)||(t.id==='down'&&story.eastGrateRaised)))))||(!inFrame&&(room==='street'&&t.id==='well'&&t.id===sideFocus&&story.eastNera?.asked&&!story.eastNera?.sent));
       const edge=bakeryEdge?(p.x<17?'left':p.x>sw-17?'right':p.y<=24?'up':'down'):'';
       if(edge){if(b.dataset.edge!==edge)b.dataset.edge=edge;}
       else if(b.hasAttribute('data-edge'))b.removeAttribute('data-edge');
