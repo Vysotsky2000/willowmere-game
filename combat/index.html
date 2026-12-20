@@ -1910,7 +1910,8 @@ else await M.wait(280);
 if(M.battle!==b||M.battleDone)return;
 M.$("monster").classList.remove("hurt");M.$("fighter").classList.remove("hurt");
 if(M.s.hp<=0){M.defeat();return;}
-if(shield===null&&!wardMessage)M.fightMessage(witnessHit?"The shadow pulls away. Cut again.":"Stay focused. Choose the correct answer to attack.");
+if(shield===null&&!wardMessage)M.fightMessage(witnessHit?"The shadow pulls away. Cut again.":
+ b.lastAnswerCorrect?"Correct, but "+attacker.name+" struck back.":"Stay focused. Choose the correct answer to attack.");
 M.combatQuestion();
 }finally{if(witnessHit)M.$('battle').classList.remove('witness-threat');b.incomingPending=false;b.shieldRaised=false;}
 };
