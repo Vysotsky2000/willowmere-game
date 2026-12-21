@@ -728,7 +728,8 @@
         inventory:{lockpickTools:false,...(saved.inventory||{})}};
     }
     function refreshStoryHud(s){
-      const title=document.getElementById('story-objective'),current=globalThis.WillowmereRiverBoy?.objective(s)||villageGuide(s).objective;
+      const title=document.getElementById('story-objective'),guide=villageGuide(s);
+      const current=riverStoryLead(s,guide)?.line||globalThis.WillowmereRiverBoy?.objective(s)||guide.objective;
       if(title.textContent!==current)title.textContent=current;
     }
     function saveProgress(s){
@@ -2842,6 +2843,37 @@
       return {...guide,next:house.id,objective:trail.recall(state),investigation:true,
         houses:guide.houses.map(h=>({...h,current:h.id===house.id}))};
     }
+    // The map and HUD should point to the same story. A side trip never
+    // replaces the main lead, and a completed chapter never reopens itself.
+    function riverStoryLead(state,guide){
+      const story=state.story||{},shore=globalThis.WillowmereRiverBoy;
+      if(!shore||state.testKit||guide.next||guide.investigation||story.memoryThief?.retreated||!story.eastSunriseFreed)return null;
+      const river=story.riverBoy,chapter=story.riverKeeps,cottage='village-map-toma-home',bank='village-map-river-boy';
+      if(river?.boy==='home'&&!river.rescue){
+        if(chapter?.done)return null;
+        return chapter&&chapter.room!=='cottage'
+          ?{line:'Continue Ned’s trail from Garden Cottage.',reason:'Toma is waiting at home. Return there to pick up the trail.',action:cottage,button:'Return to Garden Cottage'}
+          :{line:'Check on Ned at Garden Cottage.',reason:'Toma and Ned are home. Stop by to see how they’re doing.',action:cottage,button:'Go to Garden Cottage'};
+      }
+      const line=shore.objective(state);
+      if(!river||river.rescue==='rats')
+        return {line:'Save Toma from the rats by the bridge.',reason:'A man at the river is calling for help.',action:bank,button:'Follow the road to Toma'};
+      if(shore.waiting(river))
+        return {line:line||'Visit Toma at Garden Cottage.',reason:'Toma can tell you more at home, away from the rats.',action:cottage,button:'Go to Garden Cottage'};
+      return line?{line,reason:'Toma is counting on you to bring Ned home.',action:bank,button:'Follow the road to the red float'}:null;
+    }
+    function stableStoryCard(state){
+      if(!showStableQuestAfterMill(state))return '';
+      const q=state.story.westHerd||{},home=Array.isArray(q.home)?q.home:[],shoe=state.story.westFarrier;
+      const all=['bracken','ripple','ember'].every(id=>home.includes(id));
+      const line=!q.started?'Rowan’s stalls are empty. Ask him what happened to the horses.':
+        all?shoe?.brackenFitted&&shoe?.fitted?'The horses are shod. Ask for a lesson at the stalls.':
+          shoe?.fitted?'Ask the farrier to shoe Bracken before your lesson.':'The horses are home. Help the farrier fit Ripple’s shoe.':
+        q.following?.length?'Lead the horses you found back to their stalls.':'Follow the hoofprints from the west gate to find the missing horses.';
+      return '<section class="campaign-fishing-guide" aria-label="The missing horses"><strong>The missing horses · Optional</strong>'+
+        '<p>'+escapeText(line)+'</p><button type="button" data-sheet-action="west-stable">Follow road to West Stable</button>'+
+        '<p id="west-stable-road-status" class="campaign-walk-hint" role="status"></p></section>';
+    }
     function storyGuidance(state,guide,active){
       if(active?.id==='healer'&&!guide.investigation&&state.story?.healerRescueLetter)
         return '<span class="story-purpose">Alden’s plea</span><strong data-story-objective>Help Alden, the village healer.</strong>'+
@@ -2929,16 +2961,19 @@
       const topRoute=!battleFirst&&pathPoints&&selected?.id===active?.id;
       const routeAction=pathPoints&&!topRoute?routeButton(selected,true):
         (!pathPoints&&(selected?.enter||selected?.ready)?'<p class="campaign-walk-hint">No clear route from here. Use the thumbstick to reach the cobbled road, then check this map again.</p>':'');
-      const guideToStable=!active&&showStableQuestAfterMill(state);
+      const guideToStable=showStableQuestAfterMill(state),horseLead=stableStoryCard(state),riverLead=riverStoryLead(state,guide);
       const deliverNell=state.inventory?.villagerFlower&&state.story?.villagerFlowerAsked&&!state.story?.villagerFlowerDone;
       const stableStatus='<p id="west-stable-road-status" class="campaign-walk-hint" role="status"></p>';
-      const stableButton='<button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus+
+      const stableButton=(horseLead?'':'<button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus)+
         (!guide.testKit?'<button type="button" data-sheet-action="east-woods">East Woods · Ride or walk</button>':'');
       const fishingButton='<button type="button" data-sheet-action="village-map-fishing">Catch a fish for supper</button>';
-      openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+storyGuidance(state,guide,active)+
+      const mainCard=riverLead?'<strong data-story-objective>'+escapeText(riverLead.line)+'</strong><p>'+
+        escapeText(riverLead.reason)+'</p><button class="primary" type="button" data-sheet-action="'+riverLead.action+'">'+
+        escapeText(riverLead.button)+'</button>':storyGuidance(state,guide,active)+
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
-          '<button type="button" data-sheet-action="village-map-follow-eastVillage">Visit East Village</button>':'')+'</section>'+
-        clapperGuide+(globalThis.WillowmereRiverBoy?.map(state)||'')+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
+          '<button type="button" data-sheet-action="village-map-follow-eastVillage">Visit East Village</button>':'');
+      openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+mainCard+'</section>'+
+        horseLead+clapperGuide+(!riverLead?(globalThis.WillowmereRiverBoy?.map(state)||''):'')+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
           (fishingSpot?fishingButton:'')+stableButton+'</div>':'')+
         '<div class="skill-actions">'+(canBattleNow&&Number(state.roamWins)>=3?'<button class="primary" type="button" data-sheet-action="rune-creatures">Rune Creatures · Algebra</button>':'')+'<button type="button" data-sheet-action="rune-locks">Rune Locks · Practice</button></div>'+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
