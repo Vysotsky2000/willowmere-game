@@ -848,6 +848,7 @@ function act(id, crossedRoad = false) {
   }
   if (id === 'hut') notice('A horsehair catches on the empty hitching peg.');
   else if (id === 'oak' && nextHorse(quest)?.id === 'bracken' && quest.started) notice('Hoofprints turn behind the oak.');
+  else if (id === 'pool' && nextHorse(quest)?.id === 'ripple' && quest.started) notice('Hoofprints lead around the edge of the pool.');
   else notice('The trail is quiet here.');
   selected = null;
   sync();
