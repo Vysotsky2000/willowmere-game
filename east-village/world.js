@@ -281,6 +281,7 @@
     if(resumePath?.room===room&&ready){
       const target=targets.find(t=>t.id===resumePath.id);
       if(target&&label(target.id))go(target,target.id);
+      else if(resumePath.point)go(resumePath.point);
     }
     resumePath=null;
   }
@@ -560,6 +561,36 @@
       b.setAttribute('aria-label',t.label||names[t.id]||exits[room]);
     }
   }
+  // A thumb landing just off the cobbles should still take the player
+  // to the lane. Do not reinterpret a tap on a house, rail, or actor.
+  function streetTap(at){
+    if(walkable(at.x,at.y))return at;
+    const solid=(layout.obstacles||[]).map(poly=>poly.map(([x,y])=>[x*width/100,y*height/100]));
+    if(onActorFeet(at.x,at.y)||solid.some(poly=>inside(poly,at.x,at.y)))return at;
+    const candidates=[];
+    const limit=Math.min(16,12/camera.scale);
+    // Use the nearest points on the painted floor edges, just inside them.
+    for(const poly of [floor,...laneFloor])for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+      const [x,y]=poly[j],[u,v]=poly[i],dx=u-x,dy=v-y,len=Math.hypot(dx,dy);
+      if(!len)continue;
+      const t=clamp(((at.x-x)*dx+(at.y-y)*dy)/(len*len),0,1);
+      const px=x+t*dx,py=y+t*dy;
+      for(const side of [-1,1]){
+        const to={x:px-side*dy/len*2,y:py+side*dx/len*2};
+        const d=dist(at,to);
+        if(d>limit||!walkable(to.x,to.y))continue;
+        // Never snap across a thin prop or the near side of a building.
+        const blocked=streetCrossings(at,to).some(({t})=>{
+          const x=at.x+(to.x-at.x)*t,y=at.y+(to.y-at.y)*t;
+          const dt=.005;
+          return [-dt,dt].some(n=>solid.some(poly=>inside(poly,x+(to.x-at.x)*n,y+(to.y-at.y)*n)));
+        });
+        if(!blocked)candidates.push({to,d});
+      }
+    }
+    candidates.sort((a,b)=>a.d-b.d);
+    return candidates.find(({to})=>pathTo(to).length)?.to||at;
+  }
   function go(p,id){
     const path=pathTo(p);
     if(!path.length)return;
@@ -708,8 +739,9 @@
         if(room==='street'&&chapter.streetWalk(dt,openStreet))return;
         if(openStreet){
           // A fight interrupts travel in the lane. Continue the walk to the
-          // chosen door after either fighting or backing away.
+          // chosen door or tapped paving after either fighting or backing away.
           if(destination)resumePath={id:destination,room};
+          else if(route.length)resumePath={point:{...route.at(-1)},room};
           if(chapter.step(moved,room))return;
           resumePath=null;
         }
@@ -1500,7 +1532,7 @@
     const at={x:camera.left+(e.clientX-rect.left)/camera.scale,y:camera.top+(e.clientY-rect.top)/camera.scale};
     if(pipInspection){hush();return;}
     if(room==='street'&&streetLamps?.relight(hero,at))return;
-    go(at);
+    go(streetBounds?streetTap(at):at);
   });
   moveToRoom(saved.room,saved);requestAnimationFrame(loop);
 })();
