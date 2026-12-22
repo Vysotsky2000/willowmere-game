@@ -1,4 +1,4 @@
-import {battle,lift,questions} from './journal.js?v=keeps1';
+import {battle,lift,questions} from './journal.js?v=quay1';
 
 // A signal can be seen again until the pair go down. The gallery commits
 // the chosen question before its answer, so a reload cannot buy a second one.

@@ -1,5 +1,6 @@
-import {actors,camera,point,windows,archX,poolX} from './stage.js?v=keeps1';
-import {other} from './journal.js?v=keeps1';
+import {lamps,weights,liftLevel} from './quay.js?v=quay1';
+import {actors,camera,point,windows,archX,poolX} from './stage.js?v=quay1';
+import {other} from './journal.js?v=quay1';
 import {wet,depth} from './eels.js?v=keeps1';
 
 const shared=new Set(['cottage','toma','ned','stride-a','stride-b','crowned']);
@@ -10,6 +11,8 @@ const cast={
   mine:['stone','claw','pin','empty','cart','hide','crowned','bucket','cage','brass'],
   gallery:['ned','nera','moss','crouch','sprint','bound','stride-a','stride-b','run','race','flinch','shield','paw','boot'],
   echo:['toma','mimic','paw','mica','lamp'],
+  quay:['deck','weight','lamp','brass','eel','fin','grip','flinch','shield','nera','run','race',
+    'crouch','bound','sprint','stride-a','stride-b','boot','paw'],
   city:['sprint','bound','stride-a','stride-b','run','race','lamp']
 };
 export function source(id){
@@ -121,6 +124,48 @@ function echo(ctx,s,t){
     ring(ctx,507,820,84,.58,.44,'#e0c282',2);
   }
 }
+function quay(ctx,s,t){
+  const {art,q,film}=s;
+  for(let i=0;i<lamps.length;i++){
+    const [,x,y,h]=lamps[i];
+    if(i<s.lit){
+      glow(ctx,x,y-h*.26,h*1.76,.46);
+      glow(ctx,x,y-h*.26,h*.67,.83+.05*Math.sin(t*4+i));
+      image(ctx,art.lamp,x,y,h);
+    }else{
+      ctx.save();ctx.filter='grayscale(1) brightness(.42)';
+      image(ctx,art.lamp,x,y,h,.76);ctx.restore();
+    }
+  }
+  const tug=s.pose==='tug'&&!s.reduced?Math.min(1,(s.time-s.poseAt)/.55):1;
+  const level=film?.id==='raise'&&!s.reduced?Math.min(1,film.time):liftLevel(q)*tug;
+  // The deck starts underwater. Its top rises to the lip of the far bank.
+  ctx.save();
+  ctx.globalAlpha=.19+.81*level;
+  ctx.drawImage(art.deck,475,473+94*(1-level),270,322-94*(1-level));
+  ctx.restore();
+  if(level<1){
+    for(let i=0;i<3;i++)ring(ctx,610,607+42*i,85+9*Math.sin(t*2+i),.47,.12);
+    glow(ctx,354,721,154,.36);
+  }
+  if(q.trail&&film?.id!=='undertow'){
+    for(const [x,y] of [[455,420],[585,396],[715,363],[839,326]]){
+      image(ctx,art.boot,x-12,y,50,.92,false,1);
+      image(ctx,art.boot,x+22,y+21,39,.94,false,1);
+      image(ctx,art.paw,x+52,y+45,34,.97);
+    }
+  }
+  if(s.pose==='rig'||s.pose==='tug'){
+    // Lines attach to the centres of the live, pressable iron weights.
+    for(const [i,n] of weights.entries()){
+      const x=1024*(.17+.22*i),end=1536*(q.weights?.includes(n) ? .83 : .69);
+      ctx.save();ctx.lineWidth=8;ctx.strokeStyle='#1f1712';
+      ctx.beginPath();ctx.moveTo(x,939);ctx.lineTo(x,end);ctx.stroke();
+      ctx.lineWidth=4;ctx.strokeStyle='#b69257';ctx.setLineDash([8,3]);ctx.stroke();ctx.restore();
+      image(ctx,art.brass,x,968,69);
+    }
+  }
+}
 function floor(ctx,s,t){
   const {art,id,q}=s;
   ctx.drawImage(art[id],0,0,1024,1536);
@@ -165,6 +210,7 @@ function floor(ctx,s,t){
   }
   if(id==='echo')echo(ctx,s,t);
   if(id==='city')city(ctx,s,t);
+  if(id==='quay')quay(ctx,s,t);
 }
 function effects(ctx,s,t){
   const {hero,id}=s;
@@ -214,7 +260,10 @@ export function painter(canvas,atlas){
       // the hero legible on that short stretch, as in Chain Court.
       const behind=!s.film&&!s.q.fight&&s.id!=='city'&&!a.flat&&id!=='table'&&s.hero.y<y&&y-s.hero.y<h*.65;
       const fade=behind?Math.min(1,.51+Math.abs(s.hero.x-x)/w):1;
-      image(ctx,img,x,y,h,(a.alpha??1)*fade,a.flip);
+      if(a.angle){
+        ctx.save();ctx.translate(x,y-h/2);ctx.rotate(a.angle);
+        image(ctx,img,0,h/2,h,(a.alpha??1)*fade,a.flip);ctx.restore();
+      }else image(ctx,img,x,y,h,(a.alpha??1)*fade,a.flip);
       if(id==='lamp')glow(ctx,x,y-h*.28,44+4*Math.sin(t*7),.87,'#ffb53f');
       if(id==='mimic')glow(ctx,x,y-h*.61,54,.25+.15*Math.sin(t*5));
     }
@@ -224,7 +273,7 @@ export function painter(canvas,atlas){
     const a=players.find(p=>p.key===s.speaker);
     if(a){
       // Pair shots need room for the taller listener's head as well.
-      const beside=s.speaker==='ned'&&s.id==='gallery'?players.find(p=>p.key==='girl'):null;
+      const beside=s.speaker==='ned'&&['gallery','quay'].includes(s.id)?players.find(p=>p.key==='girl'):null;
       return point(cam,a.x,beside?beside.y-beside.h:a.y-.97*a.h);
     }
     if(s.speaker==='voice')return point(cam,archX(s.q.voice),330);

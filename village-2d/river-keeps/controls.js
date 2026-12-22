@@ -1,12 +1,13 @@
+import {weights} from './quay.js?v=quay1';
 import {panel} from '../under-river/panel.js?v=toma1';
-import {title,rooms,goal} from './journal.js?v=keeps1';
+import {title,rooms,goal} from './journal.js?v=quay1';
 
 let style;
 export function layout(){
   if(style)return style;
   style=new Promise((ok,fail)=>{
     const link=document.createElement('link');
-    link.rel='stylesheet';link.href=new URL('./visit.css?v=keeps1',import.meta.url).href;
+    link.rel='stylesheet';link.href=new URL('./visit.css?v=quay1',import.meta.url).href;
     link.onload=ok;link.onerror=()=>{link.remove();style=null;fail(Error('No chapter layout'));};
     document.head.append(link);
   });
@@ -29,10 +30,27 @@ export function controls(host,back,move){
     host.dataset.pose=s.pose||'';host.dataset.beat=s.film?.id||'';
     pins.classList.remove('rk-labels');
     letter.hidden=!text;letter.textContent=text||'';
+    if(view.weight){
+      const hooks=get('.ur-bowls');
+      weights.forEach((n,i)=>{
+        const el=document.createElement('button');
+        el.type='button';el.className='rk-weight';
+        el.style.left=(17+22*i)+'%';
+        el.setAttribute('aria-pressed',String(!!s.q.weights?.includes(n)));
+        el.setAttribute('aria-label','Weight '+n);
+        el.textContent=n;
+        el.onclick=()=>{if(el.isConnected)view.weight(n);};
+        hooks.append(el);
+      });
+    }
+    line(s,speaker,say);
+  }
+  function line(s,speaker,say){
+    s.speaker=speaker;
+    speech.hidden=!speaker;
     if(speaker){
       get('.ur-speech b').textContent=speaker==='girl'?(s.known?'Nera':'The girl'):names[speaker];
       get('.ur-speech span').textContent=say;
-      speech.hidden=false;
     }
     last='';
   }
@@ -76,5 +94,6 @@ export function controls(host,back,move){
   function caption(text){
     if(status.textContent!==text)status.textContent=text;
   }
-  return {...ui,show,anchor,map,labels,caption};
+  function heading(text){get('.ur-goal').textContent=text;}
+  return {...ui,show,line,anchor,map,labels,caption,heading};
 }

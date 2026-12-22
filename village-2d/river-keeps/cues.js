@@ -1,5 +1,5 @@
-import {other} from './journal.js?v=keeps1';
-import {archX} from './stage.js?v=keeps1';
+import {other} from './journal.js?v=quay1';
+import {archX} from './stage.js?v=quay1';
 import {drip} from './eels.js?v=keeps1';
 
 // All sound uses the village mixer. Captions and physical reactions trigger
@@ -48,6 +48,13 @@ export function direct(s,dt,ui,tone){
   }else if(f.id==='chase'){
     if(passed(.21))ui.caption('Moss!');
     if(passed(1.32))ui.caption('');
+  }else if(f.id==='undertow'){
+    if(passed(.12))ui.line(s,'girl','Ned! My hand!');
+    if(passed(1.46))ui.line(s,null);
+    if(passed(1.55)){tone('splash');ui.notice('She pulls him clear.');}
+    if(passed(2.22))s.pulses.push({x:280,y:505,color:'#defbff',at:s.time});
+    if(passed(3.21)){ui.heading('The eel slips away.');ui.line(s,'ned','You came back for me.');}
+    if(passed(5.2)){ui.line(s,null);ui.heading('Where is she taking them?');ui.notice('They follow her down the stairs.');}
   }else if(f.id==='street'){
     if(passed(3.18))ui.notice('They haven’t reached those houses yet.');
   }else if((f.id==='snare'||f.id==='shatter')&&passed(.28))tone('low');

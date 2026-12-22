@@ -136,7 +136,7 @@ test('every interaction is reachable from every other site across gate, route an
     mine:[{},{pin:true,oil:true,route:'side'},{route:'rails'}],
     gallery:[{},{gone:true}],
     echo:[{voice:'left'},{voice:'right',tapped:true,revealed:true,oil:true},{voice:'left',tapped:true,revealed:true,oil:true}],
-    city:[{}]
+    city:[{},{done:true}],quay:[{done:true},{done:true,bridge:true},{done:true,bridge:true,trail:true}]
   };
   assert.deepEqual(Object.keys(stages),Object.keys(rooms));
   for(const [id,variants] of Object.entries(stages))for(const state of variants){
@@ -254,5 +254,95 @@ test('canonical people, registered paintings and alpha cutouts stay in the game 
     const key=name.split('.')[0];assert.equal(source(key),new URL(name,art).href);
     assert.equal(record.role,rooms[key]?'scene':'cutout');
     if(record.role==='cutout')assert(record.review.checkerboard&&record.review.noTerrain);
+  }
+});
+
+import {weights,load,liftLevel,lightStreet} from '../village-2d/river-keeps/quay.js';
+
+function overlook(){
+  const t=run('none',()=>.1);
+  t.toMine('net');t.side();t.go('gallery');t.yes('ask',1);t.yes('call');t.yes('chase');
+  t.go('echo');t.yes('tap');t.yes('pool','right');t.yes('choose','right');
+  t.yes('mica');t.yes('lure','left');t.go('city');
+  t.no('go','quay');t.no('weight',24);t.yes('watch');t.no('watch');t.go('quay');
+  return t;
+}
+
+test('the old overlook stays replayable and only the two exact sets lock the deck',()=>{
+  const solved=[];
+  for(let mask=0;mask<16;mask++){
+    const t=overlook(),old={...t.q()};
+    const chosen=weights.filter((_,i)=>mask&(1<<i));
+    t.no('trail');t.no('pull');t.no('weight','24');t.no('weight',42);t.no('unhook');
+    for(const n of chosen)t.yes('weight',n);
+    assert.equal(load(t.q()),chosen.reduce((a,b)=>a+b,0));
+    if(!mask)continue;
+    t.no('pull',null,t.q().version-1);
+    t.yes('pull');t.no('pull');
+    t.go('city');t.no('watch');t.no('weight',6);t.go('quay');
+    for(const key of Object.keys(old))if(key!=='version')assert.deepEqual(t.q()[key],old[key]);
+    assert.deepEqual(t.q().weights,chosen);
+    if(load(t.q())===42){
+      solved.push(chosen);assert.equal(liftLevel(t.q()),1);
+      t.no('weight',24);t.no('unhook');t.yes('trail');t.no('trail');
+      t.go('city');t.go('quay');t.no('trail');
+      assert(t.q().bridge&&t.q().trail&&t.q().done);
+    }else{
+      t.no('trail');assert(!t.q().bridge);
+      if(load(t.q())<42)assert(liftLevel(t.q())>0&&liftLevel(t.q())<1);
+      else assert.equal(liftLevel(t.q()),0);
+      t.yes('weight',chosen[0]);assert.equal(liftLevel(t.q()),0);
+      t.yes('weight',chosen[0]);assert.equal(load(t.q()),chosen.reduce((a,b)=>a+b,0));
+      t.yes('unhook');assert.equal(load(t.q()),0);
+      t.yes('weight',18);t.yes('weight',24);t.yes('pull');assert(t.q().bridge);
+    }
+  }
+  assert.deepEqual(solved,[[24,18],[24,12,6]]);
+});
+
+test('both walking controls stay on the one deck and out of the wheel and canal',()=>{
+  const t=overlook(),make=()=>({surface:surface('quay',t.q())});
+  const walk=walkers(make()),to={x:610,y:493};
+  const move=(dx,dy,n=60)=>{for(let i=0;i<n;i++)walk.tick(.033,dx,dy);};
+  Object.assign(walk.hero,{x:610,y:994});
+  move(0,-1);assert(walk.hero.y>=775);
+  t.yes('weight',24);t.yes('pull');walk.update(make());
+  assert(!walk.walk(to));move(0,-1);assert(walk.hero.y>=775);
+  assert(!walkable(make(),354,806));assert(!walkable(make(),145,1100));
+  t.yes('weight',18);t.yes('pull');walk.update(make());
+  move(0,-1,9);assert(walk.hero.y<700);
+  move(-1,0);assert(walk.hero.x>=545);
+  move(1,0);assert(walk.hero.x<=675);
+  move(0,-1);assert(walk.hero.y<=508&&walk.hero.y>=488);
+  t.yes('trail');walk.update(make());
+  assert(walk.walk({x:873,y:323}));move(0,0);assert.equal(walk.hero.x,873);
+  assert(walk.walk({x:501,y:1371}));move(0,0,120);assert.equal(walk.hero.y,1371);
+  for(const x of [198,379,520,707,800])assert(!walkable(make(),x,618));
+});
+
+test('lamps lead the walker once each, then the girl pulls Ned clear before the eel strikes',()=>{
+  for(const reduced of [true,false]){
+    const s={id:'quay',q:{bridge:true},lit:0,hero:{x:610,y:1430},time:0,reduced,pulses:[],evadeAt:-99,evade:0};
+    const headings=[],captions=[],lines=[],ui={heading:v=>headings.push(v),caption:v=>captions.push(v),notice:()=>{},line:(_,key)=>lines.push(key)};
+    for(const y of [1430,1380,1360,1420,1210,1040,890,1360,493]){
+      s.hero.y=y;lightStreet(s,()=>{},ui);
+    }
+    assert.deepEqual(captions,[1,2,3,4].map(n=>'Lamp '+n+' of 4 lights up.'));
+    s.film={id:'undertow',duration:8.8,time:0,done:()=>{}};
+    const at=time=>{while(s.film.time<time)direct(s,.04,ui,()=>{});return actors(s)};
+    const find=(time,key)=>at(time).find(a=>a.key===key);
+    const start=camera(s);
+    const ned=find(.5,'ned'),grip=find(1.55,'grip'),safe=find(2.6,'grip');
+    assert(safe.x>grip.x+90&&safe.y<grip.y-70&&safe.flip);
+    const eel=at(2.7).find(a=>['eel','fin'].includes(a.id));
+    assert(Math.abs(eel.x-ned.x)<15&&Math.abs(eel.y-43-ned.y)<45);
+    for(const key of ['girl','ned','moss'])assert(find(3.22,key));
+    const later=at(6.6);
+    assert(later.find(a=>a.key==='girl').x>later.find(a=>a.key==='ned').x);
+    assert(later.find(a=>a.key==='moss').x>450);
+    if(reduced)assert.deepEqual(camera(s),start);
+    assert.deepEqual(lines,['girl',null,'ned',null]);
+    assert.deepEqual(headings,['The eel slips away.','Where is she taking them?']);
+    assert.deepEqual(at(8.7).map(a=>a.key).sort(),['brass','hero']);
   }
 });

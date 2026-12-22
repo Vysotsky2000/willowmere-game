@@ -1,5 +1,5 @@
 import {inside,plan} from '../under-river/paths.js?v=keeps1';
-import {rooms,other} from './journal.js?v=keeps1';
+import {rooms,other} from './journal.js?v=quay1';
 
 // Feet in the 1024 by 1536 playing space. A site has a touch centre on
 // the object and a distinct place for the player to stand beside it.
@@ -18,6 +18,7 @@ const ground={
   echo:[[221,1440],[309,1083],[204,1018],[128,921],[128,784],[196,708],[274,628],[242,564],[103,455],
     [170,421],[312,498],[438,598],[590,598],[690,512],[845,420],[908,453],[792,551],[737,629],[838,737],
     [894,824],[874,919],[793,1022],[682,1080],[800,1440]],
+  quay:[[147,1450],[226,1141],[259,951],[261,775],[733,775],[761,997],[792,1124],[916,1450]],
   city:[[215,1440],[104,1279],[52,1143],[218,1075],[416,1026],[657,1018],[814,1062],[953,1144],[933,1280],[788,1440]]
 };
 const table=[[508,921],[809,854],[894,938],[889,1024],[582,1086],[514,1010]];
@@ -26,6 +27,17 @@ const away=(x,y,cx,cy,w,h)=>((x-cx)/w)**2+((y-cy)/h)**2>=1;
 const entry={cottage:[489,1290],bank:[310,1322],sluice:[473,1312],mine:[511,1301],gallery:[495,1308],
   echo:[507,1304],city:[514,1354]};
 export function surface(room,q,crowned){
+  if(room==='quay'){
+    const plaza=[[171,508],[190,415],[145,315],[690,310],[805,350],[858,272],[932,273],[908,381],[871,503]];
+    const contains=(x,y)=>{
+      if(inside(ground.quay,x,y))return away(x,y,354,808,82,37);
+      if(!q.bridge)return false;
+      if(x>=545&&x<=675&&y>=488&&y<=790)return true;
+      return !!q.trail&&inside(plaza,x,y);
+    };
+    const resume=q.weights?.length&&!q.bridge;
+    return {contains,entry:resume?{x:453,y:854,face:'up'}:{x:510,y:1430,face:'up'}};
+  }
   const contains=(x,y)=>{
     if(!inside(ground[room],x,y))return false;
     if(room==='cottage')return !inside(table,x,y)&&away(x,y,247,906,86,43);
@@ -95,6 +107,11 @@ export function sites(room,q,crowned){
     if(q.oil&&q.revealed&&!q.mica)add('mica','Silver shard',639,1031,588,979);
   }else if(room==='city'){
     add('edge','Look down',505,984,511,1053);
+    if(q.done)add('descend','Down to the street',832,1147,806,1165);
+  }else if(room==='quay'){
+    if(!q.bridge)add('canalWinch','Winch',354,735,453,854);
+    else if(!q.trail)add('danger','Cross the bridge',610,560,610,493);
+    else add('stairs','Dark stairs',881,243,873,323);
   }
   if(room!=='cottage'&&room!=='city'){
     const back=Object.keys(rooms)[Object.keys(rooms).indexOf(room)-1];
@@ -115,7 +132,9 @@ export function hint(room,q){
   if(room==='echo')return q.lured?'Follow the ripples.':q.revealed?
     q.oil&&!q.mica?'A bright chip on the near rim.':'The empty pool copies light.':
     q.tapped?'Which prints make ripples?':'Tap twice, like Ned on his boat.';
-  if(room==='city')return 'Go to the rim of the rock.';
+  if(room==='quay')return q.trail?'Follow the tracks to the stairs.':
+    q.bridge?'Tap the far end of the bridge.':'Tap the brass wheel on the left.';
+  if(room==='city')return q.done?'Follow their light down.':'Go to the rim of the rock.';
   return 'Tap a person or an object to walk over.';
 }
 

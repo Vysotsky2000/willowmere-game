@@ -1,4 +1,4 @@
-import {other} from './journal.js?v=keeps1';
+import {other} from './journal.js?v=quay1';
 
 const frames={
   fire:[495,782,1.36],table:[595,926,1.56],prints:[361,1148,2],
@@ -11,6 +11,12 @@ const frames={
 const bounded=(n,max=1)=>Math.max(0,Math.min(max,n));
 export function camera(s){
   const {focus,film,reduced}=s;
+  if(film?.id==='undertow'){
+    // One fixed view fits both landings and leaves headroom for the bubbles.
+    if(reduced)return {x:78,y:0,z:1.18};
+    const u=bounded((film.time-4.9)/3.3);
+    return {x:116+240*u,y:0,z:1.55};
+  }
   let [cx,cy,z]=frames[focus]||[512,768,1];
   // Leave space over the mimic's hood, even with the small phone's
   // two-line bubble. Its feet are part of the clue.
@@ -49,6 +55,41 @@ export function heroHeight(s){
   const y=s.hero.y;
   return s.id==='cottage'?249:s.id==='city'?218:
     s.id==='sluice'?153+bounded((y-469)/805)*68:178+bounded((y-480)/832)*55;
+}
+// The eel strikes the exact spot where Ned stood. The clasped-hand
+// cutout faces left, so the girl on the right can haul him backwards.
+function undertow(s,add){
+  const elapsed=s.film?.id==='undertow'?s.film.time:0;
+  const t=s.reduced?Math.floor(elapsed*2)/2:elapsed;
+  const stride=offset=>!s.reduced&&Math.floor(t*7+offset)%2;
+  const ripple=bounded((t-1.6)/.62);
+  if(t<3.8){
+    const [x,y]=track([[0,268,641],[1.5,280,548],[2.25,280,502],[2.8,280,534],[3.8,267,645]],t);
+    add(stride(0)?'fin':'eel',x,y+43,84,{flat:true,alpha:.45+.55*ripple,angle:-1.37});
+  }
+  if(t<1.5){
+    add('flinch',280,506,158,{key:'ned'});
+    const reach=s.reduced?0:Math.max(0,1-t/1.35);
+    add('shield',414+54*reach,493-35*reach,206,{flip:true,key:'girl'});
+  }else if(t<3){
+    const pull=bounded((t-1.55)/.76);
+    add('grip',341+113*pull,503-87*pull,205,{flip:true});
+  }else{
+    const run=(key,start,x,y,h,a,b)=>{
+      const u=bounded((t-start)/2.35);
+      if(u===1)return;
+      const [px,py]=track([[0,x,y],[.51,697,383],[.83,868,316],[1,889,220]],u);
+      add(t<=start?(key==='ned'?'flinch':'nera'):stride(1)?a:b,px,py,h*(1-.38*u),
+        {key,alpha:bounded((1-u)*7)});
+    };
+    run('girl',5,514,408,204,'run','race');
+    run('ned',5.65,392,419,158,'stride-a','stride-b');
+  }
+  if(t<=5.2)add('crouch',216,353,74,{key:'moss'});
+  else if(elapsed<8.6){
+    const [x,y]=track([[5.2,216,353],[6.5,489,389],[7.8,839,316],[8.6,890,224]],t);
+    add(stride(2)?'bound':'sprint',x,y,75-10*(t-5.2),{key:'moss',alpha:bounded((8.6-t)*4)});
+  }
 }
 function bodies(s,add,t){
   const {q,film,pose,reduced}=s;
@@ -123,6 +164,10 @@ export function actors(s){
     add('net',753,1157,270,{flip:pose==='net'});
   }
   bodies(s,add,t);
+  if(id==='quay'){
+    add('brass',354,807,159,{angle:s.film?.id==='raise'&&!reduced?s.film.time*4:0});
+    if(!q.trail||beat==='undertow')undertow(s,add);
+  }
   if(id==='mine'){
     if(s.crowned)add(pose==='hide'?'hide':'crowned',234,697,pose==='hide'?129:158,{key:'rill'});
     const f=q.fight,surge=Math.max(0,1-(t-s.hitAt)/.48);

@@ -1,4 +1,4 @@
-import {other} from './journal.js?v=keeps1';
+import {other} from './journal.js?v=quay1';
 
 // Toma's single answer comes from the reunion. The first test is useful
 // once. After the mimic learns it, only the water remains trustworthy.

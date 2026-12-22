@@ -1,3 +1,18 @@
+/* The four weights descend from the winch while the deck stays in view. */
+#river-visit.rk .rk-weight{
+  pointer-events:auto;position:absolute;top:66%;width:21%;height:15%;
+  padding:4% 0 0;transform:translateX(-50%);border:none;box-shadow:none;
+  background:transparent url(art/weight.svg) center/100% 100% no-repeat;
+  color:#fff1cf;text-shadow:0 2px 3px #000,0 0 6px #000;
+  font:700 clamp(21px,6.6vw,32px)/1 Georgia,serif;
+}
+#river-visit.rk .rk-weight[aria-pressed=true]{top:80%}
+#river-visit.rk .rk-weight[aria-pressed=true]::after{
+  content:'✓';position:absolute;top:5%;right:0;font:700 16px/1 system-ui;
+  background:#102422;border:1px solid #efd199;border-radius:50%;padding:2px;
+}
+#river-visit.rk[data-mode=winch] .ur-eq{font-size:22px}
+#river-visit.rk[data-mode=winch] .ur-note{font-size:14px}
 /* Add only the chapter's letters, invisible touch targets and dialogue
    placement. Use the river sheet's safe areas, colors, joystick and mixer. */
 #river-visit.rk .ur-head strong{font-size:clamp(17px,5.1vw,21px);line-height:1.06}
