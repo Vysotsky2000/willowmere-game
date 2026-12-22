@@ -226,7 +226,7 @@ export function attach(world) {
     function load(){
       host.innerHTML='<p>Following the river…</p><button type="button">Back to the bank</button>';
       host.querySelector('button').onclick=exit;
-      const code=later?import('../river-keeps/visit.js?v=keeps1'):import('./visit.js?v=toma1');
+      const code=later?import('../river-keeps/visit.js?v=quay1'):import('./visit.js?v=toma1');
       Promise.all([code,style()]).then(([{mount}])=>{
         if(!alive()){exit();return;}
         Object.assign(instance,mount(host,{...world,alive,exit,mode,
