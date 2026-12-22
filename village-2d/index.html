@@ -2973,7 +2973,7 @@
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
           '<button type="button" data-sheet-action="village-map-follow-eastVillage">Visit East Village</button>':'');
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+mainCard+'</section>'+
-        horseLead+clapperGuide+(!riverLead?(globalThis.WillowmereRiverBoy?.map(state)||''):'')+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
+        horseLead+clapperGuide+(!riverLead?(globalThis.WillowmereRiverBoy?.map(state,{afterHealer:active?.id==='healer'&&!guide.investigation&&!state.story?.healerRescued})||''):'')+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
           (fishingSpot?fishingButton:'')+stableButton+'</div>':'')+
         '<div class="skill-actions">'+(canBattleNow&&Number(state.roamWins)>=3?'<button class="primary" type="button" data-sheet-action="rune-creatures">Rune Creatures · Algebra</button>':'')+'<button type="button" data-sheet-action="rune-locks">Rune Locks · Practice</button></div>'+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
@@ -4012,7 +4012,7 @@
     });
     // A separate bank visit. Only the selected slot and the existing road,
     // water entry, walking atlas and mixer cross this boundary.
-    import('./under-river/shore.js?v=quay1').then(({attach})=>{
+    import('./under-river/shore.js?v=quay2').then(({attach})=>{
       globalThis.WillowmereRiverBoy=attach({hero,walkTo,owner:saveKey,profiles,read:readProgress,write:saveProgress,
         available:searchAvailable,saveBank:saveVillagePosition,atDoor:atGardenDoor,followRiver:followRiverMap,land:img,
         free,onLand:()=>!riverSwim.isActive(),byWater:()=>!!riverSwim.entryAt(hero),

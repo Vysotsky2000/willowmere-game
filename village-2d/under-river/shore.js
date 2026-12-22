@@ -75,17 +75,18 @@ export function arrival(save,hero){
   if(!near(hero,bank,21))return 'Walk to the red float.';
   return q.room!=='bank'?'Resume in the cave.':q.rope?'Swim down the rope.':'Follow Toma’s rope.';
 }
-export function map(save) {
+export function map(save,{afterHealer=false}={}) {
   if(save.testKit)return '';
   const q=record(save),home=q?.boy==='home';
+  const earlyLead=afterHealer&&!q;
   const chapter=revisit(q)&&save.story.riverKeeps;
-  const heading=revisit(q)?sequel:title;
-  const line=objective(save)||(chapter?.done?'Their lantern is still moving. Return via Garden Cottage.':
+  const heading=earlyLead?'River lead · For later':revisit(q)?sequel:title;
+  const line=earlyLead?'Help Alden first, then look for Toma by the bridge.':objective(save)||(chapter?.done?'Their lantern is still moving. Return via Garden Cottage.':
     home?'A light still burns at Garden Cottage.':'Rats have trapped Toma by the river above the bridge!');
   const cottage='<button type="button" data-sheet-action="village-map-toma-home">'+
     (chapter?'Return to Garden Cottage':home?'Visit Toma and Ned':'Go to Garden Cottage')+'</button>';
   const river='<button type="button" data-sheet-action="village-map-river-boy">'+
-    (danger(q)?'Save Toma from the rats':'Walk to the red float')+'</button>';
+    (earlyLead?'Find Toma by the bridge':danger(q)?'Save Toma from the rats':'Walk to the red float')+'</button>';
   const actions=danger(q)?river:waiting(q)?cottage:home?cottage+river:river+cottage;
   return '<section class="campaign-fishing-guide" aria-label="'+heading+'"><strong>'+heading+
     '</strong><p>'+line+'</p>'+actions+'</section>';
