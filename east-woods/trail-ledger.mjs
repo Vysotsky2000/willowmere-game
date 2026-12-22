@@ -1,3 +1,4 @@
+import {wildKinds,wildPrizes} from './wild-encounters.mjs';
 // An invitation lives in this page only. No pending charge survives a reload.
 // These are the game's existing trade goods, not a second or virtual inventory.
 const goods = Object.freeze({
@@ -10,7 +11,7 @@ const normalized = id => typeof id === 'string' ? id.replace(/[^a-z]/gi,'').toLo
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n : null;
 const progress = state => state?.story?.eastWoods || {};
 const round = s => count(progress(s).round ?? 0);
-const names = new Set(['mossback','fenlight']);
+const names = new Set(['mossback','fenlight',...wildKinds]);
 export function stakeList(s,inventory) {
   if (!s?.inventory || typeof s.inventory!=='object' || Array.isArray(s.inventory)) return [];
   // Whitelist canonical, replaceable ingredients only. No item-by-ID fallback;
@@ -105,7 +106,7 @@ export function createLedger({owner,read,commit,inventory,trained,word=randomWor
         if(isRace?!eligible(s,mounted):mounted||!names.has(ticket.kind))return deny('horse');
         const receipt={kind:ticket.kind,outcome,round:ticket.round+1};
         if(outcome==='won'){
-          const prize=isRace?racePrize:{xp:3,gold:0};
+          const prize=isRace?racePrize:(wildPrizes[ticket.kind]??{xp:3,gold:0});
           if(!pay(s,prize))return deny('save');
           Object.assign(receipt,prize);
         } else if(outcome==='lost'&&isRace){
@@ -117,7 +118,7 @@ export function createLedger({owner,read,commit,inventory,trained,word=randomWor
             receipt.item=chosen.id;receipt.label=chosen.label;
           }else if(eligibleNow.length)return deny('save');
         }else return deny('invalid');
-        putStory(s,{round:receipt.round,last:receipt});
+        putStory(s,{round:receipt.round,last:receipt,...(ticket.kind==='fenlight'&&outcome==='won'?{fenlightCalmed:true}:{})});
         if(!commit(s))return deny('save');
         return {ok:true,receipt};
       });

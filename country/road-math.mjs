@@ -27,7 +27,7 @@ const kinds=Object.freeze({
   }
 });
 export const FIRST_WALK=105,REPEAT_WALK=295;
-export const regionJob=name=>/Orchard|Green/.test(name)?'orchard':/Meadow/.test(name)?'meadow':/Towpath|Marsh/.test(name)?'water':'wood';
+export const regionJob=name=>/Orchard|Green/.test(name)?'orchard':/Meadow/.test(name)?'meadow':/Towpath|Marsh|East road junction/.test(name)?'water':'wood';
 const all=[ [7,8],[9,8],[6,9],[8,8],[7,9],[8,6],[9,9],[7,7] ];
 function shuffle(items,random){
  const copy=[...items];for(let i=copy.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;

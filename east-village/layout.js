@@ -99,7 +99,7 @@
       lamp:[87.6,28.6],root:[[87.6,28.6],[86.6,32.1],[84.1,34],[81.8,33.7],[80,36.8],[77.2,37.3],[75.2,38.8]]
     }
   };
-  const names = {towpath:'Millstream Towpath',bakery:'Brina’s bakery',well:'Oren’s cottage',publicWell:'Well workroom',wellRoom:'Back door',orenBed:'Oren’s bed',supper:'Supper table',sella:'Bell workshop',gate:'East Gate',
+  const names = {towpath:'East Woods',bakery:'Brina’s bakery',well:'Oren’s cottage',publicWell:'Well workroom',wellRoom:'Back door',orenBed:'Oren’s bed',supper:'Supper table',sella:'Bell workshop',gate:'East Gate',
     brina:'Brina',oren:'Oren',nera:'Figure in the dark',oven:'Oven',bucket:'Dry bucket',weights:'Counterweights',
     dogBed:'Dog bed',woodShelf:'Rope rack',woodBench:'Tool chest bench',scratches:'Scratched door',wetRope:'Wet rope',ovenMouth:'Oven stones',
     breadOrder:'Bread order',deliveryCrate:'Flour chest',pipTracks:'Pip’s pawprints',pipWheel:'Drain wheel',pipPlank:'Ditch planks',drain:'Lane drain',shutters:'West shutters',

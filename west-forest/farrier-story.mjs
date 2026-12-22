@@ -55,16 +55,16 @@ export function farrierLead(lead, q, shoes, lesson, delivery) {
 }
 
 const directions = {
-  bracken:'Look behind the split oak for Bracken.',
-  ripple:'Look for Ripple by the slate pool.',
-  ember:'Look for Ember in the fern glade.'
+  bracken:'Bracken’s hoofprints turn off the trail near the split oak.',
+  ripple:'Ripple’s hoofprints follow the stream near the slate pool.',
+  ember:'Ember’s hoofprints disappear among the ferns.'
 };
 export function nextLead(q) {
   if (!q.started) return {id:'home', hint:'Check the stalls at West Stable.', label:'To West Stable'};
   if (q.following.length) return {id:'home', hint:'Take your horses to the stalls.', label:'To West Stable'};
   const h = nextHorse(q);
   if (!h) return {id:null, hint:'All three horses are home.'};
-  return {id:h.place, hint:directions[h.id], label:'Track ' + h.name, horse:h};
+  return {id:h.place, hint:directions[h.id], horse:h};
 }
 
 export function horseNote(q, shoes) {

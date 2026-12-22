@@ -63,3 +63,39 @@ test('pause counters only when it is a spent guided movement frame or the final 
  assert.equal(evaluate({campaignId:'east-woods',battleSpent:false},null),true);
  assert.match(src,/else if\(!calmEastApproach&&!destination\?\.ratTracks\)\{\s*const weight=/);
 });
+
+test('east-road handoff only uses the surveyed spur with a recent same-save ticket',()=>{
+ const block=range("      const followWoods=", "      if(followSketchOnLoad)");
+ for (const [ticket,expected] of [
+   [{save:'slot-2',at:NOW-10},true],
+   [{save:'slot-1',at:NOW-10},false],
+   [{save:'slot-2',at:NOW-120001},false],
+   [null,false]
+ ]) {
+   const hero={x:100,y:100},destination={campaignId:'east-woods'},bank={x:1457,y:668};
+   let cleared=false,saved=false,calls=0;
+   runInNewContext(block,{
+     URLSearchParams,location:{search:'?followEastWoods=1',pathname:'/village-2d/'},
+     profiles:{selectedExplicitly:()=>true,saveKey:()=> 'slot-2'},saveKey:'slot-2',
+     readProgress:()=>({}),history:{replaceState(){}},
+     sessionStorage:{getItem:()=>JSON.stringify(ticket),removeItem(){cleared=true;}},
+     countryGates:{east:bank},Date:{now:()=>NOW},encounter:{pending:false},free:()=>true,lineFree:()=>true,
+     eastWoodsTrailhead:{x:1472,y:870},cancelWalk(){},hero,saveVillagePosition(){saved=true;},followEastWoods(){calls++;},destination
+   });
+   assert.equal(cleared,true);assert.equal(calls,1);assert.equal(saved,expected);
+   assert.equal(hero.x,expected?1457:100);assert.equal(!!destination.battleSpent,expected);
+ }
+});
+
+test('eastern exits no longer offer Millstream as a destination',()=>{
+ const district=readFileSync(new URL('../east-village/world.js',import.meta.url),'utf8');
+ const country=readFileSync(new URL('../country/walk.js',import.meta.url),'utf8');
+ const gates=readFileSync(new URL('../country/gates.js',import.meta.url),'utf8');
+ assert.match(district,/if\(id==='towpath'\)return 'Go to East Woods'/);
+ assert.doesNotMatch(district,/Millstream Towpath|\/country\/\?gate=east/);
+ assert.match(src,/if\(side==='east'\)return followEastWoods\(\)/);
+ assert.match(src,/if\(nearby.country==='east'\)\{followEastWoods\(\);return;\}/);
+ assert.match(gates,/east:.*name:'East Woods'/);
+ assert.match(country,/if\(explicitEast\|\|oldEast\)/);
+ assert.match(country,/location.replace\('\/village-2d\/\?followEastWoods=1'\)/);
+});

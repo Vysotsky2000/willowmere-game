@@ -179,7 +179,7 @@
     <div class="witness-choice" id="witness-choice"><small>It has caught your scent</small><h2>The Night Witness</h2><p>Your cold iron blade hums. The Witness draws back.</p><div class="actions"><button class="primary" id="witness-fight">Draw your sword</button><button id="witness-yield">Let the darkness take you</button></div></div>
     <div class="witness-wake" id="witness-wake" role="status" aria-live="polite"></div>
   </div>
-  <script src="/country/gates.js"></script>
+  <script src="/country/gates.js?v=woods2"></script>
   <script>
   (() => {
     // Keep recovery independent of the game scripts it helps the player retry.
@@ -2477,6 +2477,7 @@
       return Object.hasOwn(countryGates,side)?{...countryGates[side],side}:null;
     }
     function followCountryRoad(side){
+      if(side==='east')return followEastWoods();
       const id=countryRoadPrefix+side,gate=countryRoadGate(id);
       const path=gate&&planMapWalk(gate);
       if(!path){toast('Reach the cobbled road first.');return false;}
@@ -2965,7 +2966,8 @@
       const deliverNell=state.inventory?.villagerFlower&&state.story?.villagerFlowerAsked&&!state.story?.villagerFlowerDone;
       const stableStatus='<p id="west-stable-road-status" class="campaign-walk-hint" role="status"></p>';
       const stableButton=(horseLead?'':'<button type="button" data-sheet-action="west-stable">Follow road to West Stable · Optional</button>'+stableStatus)+
-        (!guide.testKit?'<button type="button" data-sheet-action="east-woods">East Woods · Ride or walk</button>':'');
+        (!guide.testKit&&!canRide?'<button type="button" data-sheet-action="east-woods">East Woods · Ride or walk</button>':'');
+      const ridingCard=!guide.testKit&&canRide?'<section class="campaign-fishing-guide" aria-label="Horse riding"><strong>East Woods · Horse riding</strong><p>Ride through the forest or race Lanternhare.</p><button type="button" data-sheet-action="east-woods">Follow trail to East Woods</button></section>':'';
       const fishingButton='<button type="button" data-sheet-action="village-map-fishing">Catch a fish for supper</button>';
       const mainCard=riverLead?'<strong data-story-objective>'+escapeText(riverLead.line)+'</strong><p>'+
         escapeText(riverLead.reason)+'</p><button class="primary" type="button" data-sheet-action="'+riverLead.action+'">'+
@@ -2973,7 +2975,7 @@
         (battleFirst?battleNow:topRoute?routeButton(active,true):!active?
           '<button type="button" data-sheet-action="village-map-follow-eastVillage">Visit East Village</button>':'');
       openSheet('<h2>Village Map</h2><section class="campaign-objective" aria-label="Current objective">'+mainCard+'</section>'+
-        horseLead+clapperGuide+(!riverLead?(globalThis.WillowmereRiverBoy?.map(state,{afterHealer:active?.id==='healer'&&!guide.investigation&&!state.story?.healerRescued})||''):'')+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
+        horseLead+ridingCard+clapperGuide+(!riverLead?(globalThis.WillowmereRiverBoy?.map(state,{afterHealer:active?.id==='healer'&&!guide.investigation&&!state.story?.healerRescued})||''):'')+memoryRecap(guide)+(!active?'<h3>Optional village activities</h3><div class="skill-actions">'+
           (fishingSpot?fishingButton:'')+stableButton+'</div>':'')+
         '<div class="skill-actions">'+(canBattleNow&&Number(state.roamWins)>=3?'<button class="primary" type="button" data-sheet-action="rune-creatures">Rune Creatures · Algebra</button>':'')+'<button type="button" data-sheet-action="rune-locks">Rune Locks · Practice</button></div>'+
         (canBattleNow&&!battleFirst?'<div class="skill-actions">'+battleNow+'</div>':'')+
@@ -4048,7 +4050,7 @@
     }
     fishButton.onclick=startFishing;
     const eastWoodsEntry=document.getElementById('east-woods-entry');
-    // Keep this separate from the East Village and Millstream Towpath interactions.
+    // The East Woods replace the former eastern country destination.
     const eastWoodsTrailhead={x:1472,y:870};
     let openingEastWoods=false;
     function nearEastWoodsTrail(){
@@ -4236,6 +4238,7 @@
       if(encounter.pending||!nearby||searchCheck)return;
       if(nearby.id==='outdoorLamp'){westLamps.relight(hero);return;}
       if(nearby.country){
+        if(nearby.country==='east'){followEastWoods();return;}
         saveVillagePosition();
         const id=countryRoadPrefix+nearby.country;
         const finishing=pausedCampaignRoad===id||destination?.campaignId===id;
@@ -4939,6 +4942,27 @@
       if(followDay!==null){
         history.replaceState(history.state,'',location.pathname);
         if(profiles.selectedExplicitly()&&followDay===String(window.WillowmereSixWin.status(readProgress()).day))followDailyHunt();
+      }
+      const followWoods=new URLSearchParams(location.search).get('followEastWoods');
+      if(followWoods==='1'&&profiles.selectedExplicitly()&&profiles.saveKey()===saveKey&&!readProgress().testKit){
+        history.replaceState(history.state,'',location.pathname);
+        let road=null;
+        try{
+          road=JSON.parse(sessionStorage.getItem('willowmere-east-woods-road')||'null');
+          sessionStorage.removeItem('willowmere-east-woods-road');
+        }catch{}
+        const bank=countryGates.east;
+        // A chosen eastern exit is a map seam at the already-surveyed bank,
+        // not an arbitrary jump from an unrelated location or another save.
+        const fromEastRoad=road?.save===saveKey&&Number.isFinite(road.at)&&Date.now()-road.at>=0&&Date.now()-road.at<120000&&
+          !encounter.pending&&free(bank.x,bank.y)&&lineFree(bank,eastWoodsTrailhead);
+        if(fromEastRoad){
+          cancelWalk();Object.assign(hero,{x:bank.x,y:bank.y,face:'down'});saveVillagePosition();
+        }
+        followEastWoods();
+        // Keep this short connecting spur quiet. Ordinary village-map walks
+        // still use their existing one-encounter budget.
+        if(fromEastRoad&&destination?.campaignId==='east-woods')destination.battleSpent=true;
       }
       if(followSketchOnLoad){
         followSketchOnLoad=false;
