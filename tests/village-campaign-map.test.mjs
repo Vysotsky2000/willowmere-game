@@ -60,7 +60,7 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  let state={story:{}}, rendered='', focusSelector='', clearedRoad=0;
  const fishingArt=[];
  class Image {set src(value){fishingArt.push([value,this.fetchPriority]);}}
- const context={Image,countryGates:{},window:{},sketchRoadId:'garrick-cottage',fishingRoadId:'fishing-bank',pausedCampaignRoad:null,pausedFishingBattleSpent:false,resumeStableButton:{hidden:false},clearPausedCampaignRoad(){clearedRoad++;},canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
+ const context={Image,escapeText:value=>String(value),countryGates:{},window:{},sketchRoadId:'garrick-cottage',fishingRoadId:'fishing-bank',pausedCampaignRoad:null,pausedFishingBattleSpent:false,resumeStableButton:{hidden:false},clearPausedCampaignRoad(){clearedRoad++;},canRide:false,mounted:false,forestLight:'torchlit',hero:{x:787,y:544},W:1536,H:1024,campaign,pacing,fishing,developerMode:false,closeSheet(){},fishHere:()=>false,toast(){},
   villagePlaces:Object.entries(placements).map(([id,entry])=>({id:id==='alchemistWorkshop'?'alchemist':id==='gardenRoots'?'gardener':id,entry})),
   mapSource:'./willowmere-overworld-lamps-v2.png',readProgress:()=>state,free:()=>true,lineFree:()=>true,
   exactRoadRoute:()=>null,sheetContent:{querySelector:s=>{focusSelector=s;return null;}},openSheet:h=>{rendered=h;},message:{},route:[],destination:null};
@@ -142,6 +142,9 @@ test('Map opens once the handler is ready, pins share real door coordinates, sel
  assert.match(rendered,/The roots are carrying daylight into East Village/);
  assert.match(rendered,/Follow road to East Village/);
  assert.match(rendered,/Current quest: East Village/);
+ assert.match(rendered,/The missing horses · Optional/);
+ assert.doesNotMatch(rendered.match(/<section class="campaign-objective"[\s\S]*?<\/section>/)[0],/West Stable/);
+ assert.equal((rendered.match(/id="west-stable-road-status"/g)||[]).length,1);
  assert.doesNotMatch(rendered,/village-map-follow-healer/);
  assert(context.followVillageMap('eastVillage'));
  assert.deepEqual(JSON.parse(JSON.stringify(context.destination)),{x:1512,y:653,campaignId:'eastVillage',arrivalDoorId:'eastVillage'});
