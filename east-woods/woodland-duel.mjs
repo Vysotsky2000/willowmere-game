@@ -14,10 +14,34 @@ export const foes=Object.freeze({
     name:'Fenlight',defend:'Dodge',counter:'Break the ring',seconds:8,
     cue:'The reeds bend. A light dives at you.',
     opening:'A ring of reeds rises in its wake.',
-    approach:'One reflection keeps moving when the ripples stop. It turns to look at you.',
-    rematch:'The blue spark circles once and waits. You can try the ring again.',
-    won:'The reeds spring open. A single blue spark skips across the pool.',
+    approach:'One reflection keeps moving when the ripples stop. It turns and drifts between you and the water.',
+    rematch:'The spark circles the lilies, still barring the water. It lets you approach the bank.',
+    won:'The reeds part. Beneath the lilies, you glimpse stone steps. Then the ring closes again. Fenlight lets you leave, but not enter.',
     lost:'Cold reeds catch your ankle. You scramble ashore.'
+  },
+  thornboar:{
+    name:'Thornboar',defend:'Brace',counter:'Strike the flank',seconds:7,
+    cue:'Thorns scrape over its hide. It charges low.',
+    opening:'Its tusks snag in a root. Strike the flank!',
+    approach:'A black boar tears through the brambles. Its back is covered in living thorns.',
+    won:'The boar wrenches free and crashes into the bracken.',
+    lost:'You back away as it splinters a fallen branch.',table:6,good:'The boar stumbles!',safe:'You brace against the charge!'
+  },
+  gloamowl:{
+    name:'Gloam Owl',defend:'Duck',counter:'Drive it back',seconds:8,
+    cue:'A vast shadow sweeps over the trail. Wings rush down.',
+    opening:'The owl lands, its pale wings spread.',
+    approach:'Yellow eyes open among the branches. A huge owl drops silently across your path.',
+    won:'The owl lifts off in a whirl of feathers.',
+    lost:'You scramble beneath a branch as the owl wheels away.',table:9,good:'A feather falls!',safe:'You duck the wings!'
+  },
+  briarhart:{
+    name:'Briarhart',defend:'Sidestep',counter:'Cut the vines',seconds:9,
+    cue:'Vines twist round its antlers. The stag bursts forward.',
+    opening:'The tangled vines catch on a branch. Cut them!',
+    approach:'A spectral stag steps from the mist, its crown of antlers tangled in thorny vines.',
+    won:'The vines unravel. The stag lowers its head, then dissolves into the mist.',
+    lost:'Its antlers rake the ferns. You step back to safety.',table:12,good:'The vines part!',safe:'You slip past its antlers!'
   }
 });
 // Use a saved receipt only for the immediately previous win against this foe.
@@ -31,7 +55,7 @@ function prompt(b){
   b.action=b.attacking?c.counter:c.defend;
   b.cue=b.attacking?c.opening:c.cue;
   if(b.attacking){
-    const a=b.kind==='mossback'?7:8;
+    const a=c.table??(b.kind==='mossback'?7:8);
     const tables=[3,4,5,6,7,7,8,8,9,9];
     let d=tables[Math.floor(b.random()*tables.length)];
     if(d===b.lastFactor)d=d===9?6:d+1;
@@ -47,7 +71,7 @@ function prompt(b){
   }
   b.limit=b.attacking?c.seconds:11;
   b.remaining=b.limit;
-  b.beat++;b.flash=0;b.feedback='';b.correct=null;
+  b.beat++;b.flash=0;b.feedback='';b.correct=null;b.motion=0;
 }
 export function duel(kind,defense,untimed=false,random=Math.random){
   if(!Object.hasOwn(foes,kind)||typeof defense!=='function')return null;
@@ -60,8 +84,8 @@ export function answer(b,value,beat){
   b.correct=value===b.exercise.answer;
   if(b.correct){
     if(b.attacking)b.hits++;
-    b.feedback=b.attacking?(b.kind==='mossback'?'Bark splinters!':'The reeds snap!'):
-      (b.kind==='mossback'?'Blocked!':'You slip aside!');
+    b.feedback=b.attacking?(foes[b.kind].good??(b.kind==='mossback'?'Bark splinters!':'The reeds snap!')):
+      (foes[b.kind].safe??(b.kind==='mossback'?'Blocked!':'You slip aside!'));
   }else{
     b.misses++;
     b.feedback=b.exercise.question.replace('?',String(b.exercise.answer));
@@ -72,6 +96,7 @@ export function answer(b,value,beat){
 export function tickDuel(b,dt){
   if(b.outcome||!Number.isFinite(dt)||dt<=0)return;
   dt=Math.min(.09,dt);
+  b.motion=(b.motion??0)+dt;
   if(b.flash){
     b.flash=Math.max(0,b.flash-dt);
     if(b.flash)return;

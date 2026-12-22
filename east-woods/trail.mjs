@@ -1,9 +1,10 @@
 import {points,stops,navigable,step,mountedFootprint,planRoute,distance} from './trail-layout.mjs';
 import {eastWoodsSeam,villagePath} from './save-seam.mjs';
-import {createLedger,racePrize,stakeList} from './trail-ledger.mjs';
-import {woodlandScene} from './woodland-scene.mjs';
+import {createLedger,racePrize,stakeList} from './trail-ledger.mjs?v=wild1';
+import {wildKinds,createWildPacing} from './wild-encounters.mjs';
+import {woodlandScene} from './woodland-scene.mjs?v=flicker-combat1';
 import {startRun,changeGait,tickRun,zone,sample,finishLine} from './lantern-run.mjs';
-import {duel,foes,answer,tickDuel,isWoodlandRematch} from './woodland-duel.mjs?v=rematch1';
+import {duel,foes,answer,tickDuel,isWoodlandRematch} from './woodland-duel.mjs?v=flicker-combat1';
 import {westScene,westBattle} from '../west-forest/west-music.mjs?v=roam1';
 
 const $=id=>document.getElementById(id);
@@ -11,6 +12,9 @@ const text=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
 const profiles=window.WillowmereProfiles,travel=window.WillowmereWoodlandTravel;
 const inventory=window.WillowmereInventory,trained=s=>window.WillowmereHerdState.progress(s).trained;
 const owner=profiles.saveKey();
+const wildKey=owner+'-east-woods-roaming-v1';
+const roaming=createWildPacing({read:()=>JSON.parse(sessionStorage.getItem(wildKey)||'null'),write:v=>sessionStorage.setItem(wildKey,JSON.stringify(v))});
+let wild=null;
 const seam=eastWoodsSeam({profiles,ss:sessionStorage,ls:localStorage,trainedRule:trained});
 const ledger=createLedger({owner,read:seam.readForUpdate,commit:seam.commit,inventory,trained});
 const sheet=$('sheet'),content=$('sheet-content'),view=$('woods');
@@ -74,6 +78,7 @@ function safety(){
   if(!refresh())return;
   notice('The trail changed','Nothing was taken. Check your bag before trying again.');
 }
+const isWild=kind=>wildKinds.includes(kind);
 const atStop=()=>stops.find(s=>distance(hero,points[s.at])<(s.at==='gate'?58:63));
 const clearance=()=>hero.mounted?mountedFootprint:0;
 const walkable=at=>navigable(at,clearance());
@@ -119,6 +124,7 @@ function exploreUI(){
   const stop=goal.length?null:atStop(),id=stop?.at||'';
   const actions={gate:'Return to village',cross:'Talk to hare',mossback:'Track Mossback',fenlight:'Watch Fenlight',sentry:'Search garden'};
   const rematch=isWoodlandRematch(state,id);
+  $('watch-door').hidden=id!=='sentry';$('pool-look').hidden=id!=='fenlight';
   $('action').hidden=!actions[id];text('action',rematch?'Spar with '+foes[id].name+' again':actions[id]||'');
   if(id!==near){
     near=id;
@@ -153,7 +159,12 @@ function move(dt,now){
     if(hero.mounted){
       if(Math.abs(dx)>.01)hero.face=dx<0?'left':'right';
     }else hero.face=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+    const before={x:hero.x,y:hero.y};
     Object.assign(hero,p);
+    const surprise=roaming.advance(before,p);
+    if(surprise&&refresh()){
+      remember();wild=surprise;wildEncounter();return;
+    }
     if(queued&&moved<.005&&dt>.001&&len>1){
       cancelWalk();cue('A bend blocks the path. Try Paths to go around.');
     }
@@ -239,6 +250,29 @@ function ride(dt){
   raceUI();
   if(run.outcome)resolve(run.outcome);
 }
+function inspectPool(){
+  if(!canMove()||atStop()?.at!=='fenlight'||!refresh())return;
+  const calmed=state.story?.eastWoods?.fenlightCalmed||isWoodlandRematch(state,'fenlight');
+  notice('The Lily Pool',calmed?'Fenlight leaves you in peace, but the ring of reeds will not open. Stone steps disappear beneath the lilies. What is it waiting for?':'The strange light moves between you and the water. It will not let you pass.');
+}
+function inspectWatch(){
+  if(!canMove()||atStop()?.at!=='sentry')return;
+  notice('The Old Watch','The heavy door is barred from within. A lamp still burns in the upper window. Who lit it?');
+}
+function wildEncounter(){
+  if(!active||finished||run||battle||!isWild(wild))return;
+  const kind=wild,foe=foes[kind];
+  intro(foe.name,kind,'A creature blocks the trail');
+  add('p',foe.approach);
+  add('p',hero.mounted?'Bracken stamps and tosses his head. Dismount to face it.':foe.defend+' first, then counter. Three hits to drive it off.','small');
+  button(hero.mounted?'Dismount and fight':'Stand and fight','fight-wild',()=>{
+    close();
+    if(hero.mounted){hero.mounted=false;remember();}
+    beginDuel(kind);
+  });
+  button(hero.mounted?'Ride away':'Back away','retreat-wild',()=>{wild=null;close();cue('The creature disappears into the trees.');},'secondary');
+  show();
+}
 function track(kind){
   if(!active||finished||run||battle||atStop()?.at!==kind||!refresh())return;
   const foe=foes[kind];intro(foe.name,kind,kind==='mossback'?'Fern Hollow':'Lily Pool');
@@ -254,14 +288,14 @@ function track(kind){
   button('Walk away','close',close,'secondary');show();
 }
 function beginDuel(kind){
-  if(hero.mounted||battle||run||atStop()?.at!==kind||!refresh())return;
+  if(hero.mounted||battle||run||(isWild(kind)?wild!==kind:atStop()?.at!==kind)||!refresh())return;
   ticket=ledger.challenge(kind,hero.mounted);
   if(!ticket){safety();return;}
   close();stop();
   hero.face=kind==='mossback'?'right':'left';remember();
   battle=duel(kind,window.WillowmereLegacyEncounters.defenseQuestion,untimed);
   paused=false;$('explore').hidden=true;$('fight').hidden=false;
-  westBattle(kind==='mossback'?'west-roam-root':'west-roam-light');
+  westBattle(kind==='mossback'||kind==='thornboar'||kind==='briarhart'?'west-roam-root':'west-roam-light');
   text('enemy',foes[kind].name);$('answers').replaceChildren();fightUI();
 }
 function fightUI(){
@@ -292,7 +326,7 @@ function fightUI(){
 }
 function clearChallenge(){
   const raced=!!run;
-  ledger.cancel();run=null;battle=null;ticket=null;paused=false;finished=false;
+  ledger.cancel();run=null;battle=null;ticket=null;wild=null;paused=false;finished=false;
   stop();
   if(raced)Object.assign(hero,points.cross,{face:'right'});
   breath=1;near='';$('race').hidden=true;$('fight').hidden=true;
@@ -328,8 +362,8 @@ async function resolve(outcome){
   }else{
     intro(won?'The path is clear':'You fall back',kind,foes[kind].name);
     add('p',foes[kind][outcome]);
-    add('p',won?'+'+receipt.xp+' XP':'Nothing lost.','stake');
-    if(!won)button('Try again','retry',()=>track(kind));
+    add('p',won?'+'+receipt.xp+' XP'+(receipt.gold?' · +'+receipt.gold+' gold':''):'Nothing lost.','stake');
+    if(!won&&!isWild(kind))button('Try again','retry',()=>track(kind));
   }
   button('Back to the trail','close',close,won&&!raced?'brass':'secondary');show();
 }
@@ -341,6 +375,7 @@ $('action').onclick=()=>{
   else if(id==='sentry')garden();
   else if(foes[id])track(id);
 };
+$('watch-door').onclick=inspectWatch;$('pool-look').onclick=inspectPool;
 $('paths').onclick=showMap;$('mount').onclick=mount;
 $('gait').onclick=()=>{
   if(canMove()&&hero.mounted&&(gait==='canter'||breath>=.2)){
@@ -353,7 +388,7 @@ for(const id of ['canter','trot'])$(id).onclick=()=>{
 $('pause').onclick=pause;
 $('leave').onclick=()=>{if(battle&&!finished&&!paused){clearChallenge();cue('You step away. Nothing lost.');}};
 $('timing').onclick=()=>{if(battle&&!finished&&!paused){untimed=!untimed;battle.untimed=untimed;fightUI();}};
-sheet.addEventListener('cancel',e=>{if(paused||finished)e.preventDefault();});
+sheet.addEventListener('cancel',e=>{if(paused||finished)e.preventDefault();else if(wild&&!battle){wild=null;}});
 view.addEventListener('pointerdown',e=>{
   if(!canMove())return;
   const p=scene.at(e.clientX,e.clientY);
@@ -391,7 +426,7 @@ addEventListener('storage',()=>{
 addEventListener('pagehide',()=>{
   if(!active)return;
   // A new document must make a fresh offer; never settle abandoned timers.
-  remember();active=false;ledger.cancel();
+  roaming.persist();remember();active=false;ledger.cancel();
 });
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 function frame(now){

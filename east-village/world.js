@@ -517,7 +517,7 @@
   }
   function label(id){
     if(id==='culvertLamp')return layout.receiverLights?.lamp&&culvert.state==='snuffed'?'Relight the street lamp':null;
-    if(id==='towpath')return 'Walk to Millstream Towpath';
+    if(id==='towpath')return 'Go to East Woods';
     if(id==='exit')return exits[room];
     if(id==='wellRoom'&&room==='orenHome')return 'Step outside to the well';
     if(room==='street'&&['bakery','well','publicWell'].includes(id))return names[id];
@@ -549,7 +549,7 @@
       if(t.id==='nera'&&story.eastNera?.met)caption='Nera';
       if(t.id==='gate'&&layout.edraWatch)caption='Watch shelter';
       if(t.id==='culvertLamp')caption='Relight lamp';
-      if(t.id==='towpath'&&layout.receiverLights?.lamp)caption='Towpath';
+      if(t.id==='towpath')caption='East Woods';
       if(t.id==='drain'&&dog?.watch)caption=t.label;
       b.firstChild.textContent=caption;
       b.toggleAttribute('data-current',t.id===focus);
@@ -610,7 +610,14 @@
     if(!ready||!chapter.active()||!label(id))return;
     stop();persist();lastPlace=id;
     if(id==='culvertLamp'){if(!chapter.saveLamp('east-culvert','relit'))return;culvert.state='relit';culvert.since=performance.now();updateTargets();return;}
-    if(id==='towpath'){location.assign('/country/?gate=east&from=east');return;}
+    if(id==='towpath'){
+      if(!chapter.active()||!profiles.selectedExplicitly())return;
+      persist();
+      try{sessionStorage.setItem('willowmere-east-woods-road',JSON.stringify({save:profiles.saveKey(),at:Date.now()}));}
+      catch{speak('The road could not open. Try again.');return;}
+      location.assign('/village-2d/?followEastWoods=1');
+      return;
+    }
     if(id==='exit'){leave();return;}
     if(room==='street'&&(id==='bakery'||id==='well')){moveToRoom(id==='well'?'orenHome':id);return;}
     if(room==='street'&&id==='publicWell'){moveToRoom('well');return;}

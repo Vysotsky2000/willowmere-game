@@ -1,3 +1,4 @@
+import {torchMotion,torchContour,castShadow,battleMotion} from './woodland-effects.mjs';
 import {world,point,points,stops,navigable,distance} from './trail-layout.mjs';
 import {zone,sample,finishLine} from './lantern-run.mjs';
 
@@ -6,7 +7,15 @@ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const boxes={
   cross:[18,126,708,459],mossback:[740,109,810,511],fenlight:[1580,41,556,634]
 };
+const wildBoxes={thornboar:[0,0,300,300],gloamowl:[300,0,300,300],briarhart:[600,0,300,300]};
 const locals=['cross','mossback','fenlight'];
+// Traced front parapets, not the whole stone deck. Coordinates are from the
+// original 1597 × 985 painting, including the raised near-side caps.
+const nearRails=[
+ {polygon:[[630,151],[638,144],[642,132],[650,126],[660,126],[666,137],[669,145],[694,145],[724,147],[758,146],[785,147],[803,145],[807,137],[808,130],[818,130],[829,139],[832,152],[831,169],[813,176],[804,166],[777,163],[741,162],[708,163],[675,163],[665,170],[651,174],[638,171]],bounds:[609,93,855,174]},
+ {polygon:[[600,744],[613,737],[619,729],[628,728],[639,731],[644,741],[650,743],[677,743],[707,744],[738,744],[770,744],[788,741],[790,730],[796,725],[807,726],[816,738],[817,756],[807,766],[794,761],[782,757],[754,757],[725,756],[691,757],[661,758],[643,759],[636,768],[625,767],[613,764]],bounds:[583,683,840,767]}
+];
+
 const nooks={cross:[76,-5],mossback:[64,3],fenlight:[-80,6]};
 const fern=[28,119,570,424],hazel=[615,676,614,502];
 const leaves={
@@ -70,15 +79,25 @@ function bubble(g,x,y,label,left,right,top){
 }
 export async function woodlandScene(canvas){
   const g=canvas.getContext('2d',{alpha:false});
-  const urls={map:'trails.svg',atlas:'creatures.svg',foliage:'foliage.svg',sign:'/west-forest/bridle-sign.svg',
+  const urls={map:'trails.svg',atlas:'creatures.svg',wild:'wild-creatures.svg',foliage:'foliage.svg',sign:'/west-forest/bridle-sign.svg',
     pony:'/west-forest/pony.svg',fallback:'/assets/hero-walk-painterly-v1.webp'};
   const art=Object.fromEntries(await Promise.all(Object.entries(urls).map(async([id,url])=>[id,await load(url)])));
+  // Render the very same painting into a permanent dark, cool-toned map.
+  // The original painting is revealed in the moving torch pool, not replaced
+  // with an opaque black vignette over every detail.
+  const darkMap=document.createElement('canvas');darkMap.width=art.map.width;darkMap.height=art.map.height;
+  const dark=darkMap.getContext('2d');
+  dark.drawImage(art.map,0,0);
+  dark.globalCompositeOperation='multiply';dark.fillStyle='#263747';dark.fillRect(0,0,darkMap.width,darkMap.height);
+  dark.globalCompositeOperation='source-over';
+  const lightLayer=document.createElement('canvas'),lg=lightLayer.getContext('2d');
+  const maskLayer=document.createElement('canvas'),mg=maskLayer.getContext('2d');
   let camera={left:0,top:0,scale:1};
   function portrait(id){
     const c=document.createElement('canvas');c.width=420;c.height=280;c.className='portrait';
     c.setAttribute('aria-hidden','true');
-    const [x,y,w,h]=boxes[id],k=Math.min(410/w,268/h);
-    c.getContext('2d').drawImage(art.atlas,x,y,w,h,(420-w*k)/2,(280-h*k)/2,w*k,h*k);
+    const [x,y,w,h]=boxes[id]??wildBoxes[id],k=Math.min(410/w,268/h);
+    c.getContext('2d').drawImage(wildBoxes[id]?art.wild:art.atlas,x,y,w,h,(420-w*k)/2,(280-h*k)/2,w*k,h*k);
     return c;
   }
   function chart(p){
@@ -98,12 +117,25 @@ export async function woodlandScene(canvas){
     pip(m,x,y,14,'#163343');pip(m,x,y,10,'#93e4ff');
     return c;
   }
-  function creature(id,x,y,h,right,jump=0){
-    const box=boxes[id],w=h*box[2]/box[3];
-    shadow(g,x,y+1,w*.39,h*.10);
+  function creature(id,x,y,h,right,jump=0,pose=null){
+    const box=boxes[id]??wildBoxes[id],w=h*box[2]/box[3];
+    shadow(g,x,y+1,w*.39*(1-jump/Math.max(1,h)*.24),h*.10);
     g.save();g.translate(x,y-jump);if(right)g.scale(-1,1);
+    if(pose){g.rotate(pose.turn);g.scale(pose.scaleX,pose.scaleY);}
     if(id==='fenlight')glow(g,-w*.16,-h*.43,h*.93,'#e7d04a6a');
-    g.drawImage(art.atlas,...box,-w/2,-h,w,h);
+    if(id==='gloamowl'&&pose&&!still){
+      // Three overlapping sections of the painted owl. Flex the actual
+      // wings about their shoulders independently of the central torso.
+      const k=w/300,ky=h/300,ox=-w/2,oy=-h;
+      const drawWing=(sx,span,pivot,angle)=>{
+        g.save();g.translate(ox+pivot*k,oy+149*ky);g.rotate(angle);
+        g.drawImage(art.wild,300+sx,0,span,300,(sx-pivot)*k,-149*ky,span*k,h);
+        g.restore();
+      };
+      drawWing(0,122,111,pose.wing);
+      drawWing(178,122,189,-pose.wing);
+      g.drawImage(art.wild,407,0,86,300,ox+107*k,oy,86*k,h);
+    }else g.drawImage(wildBoxes[id]?art.wild:art.atlas,...box,-w/2,-h,w,h);
     if(id==='cross')glow(g,w*.27,-h*.62,h*.75,'#ffcf6996');
     g.restore();
   }
@@ -136,7 +168,7 @@ export async function woodlandScene(canvas){
     }
     const s=Math.max(w/world.width,h/world.height,battle?1.26:run?.83:clamp(w/416,.84,1.08));
     const wide=w/s,high=h/s;
-    const battleDir=battle?.kind==='fenlight'?-1:1;
+    const battleDir=battle?.kind==='fenlight'||battle?.kind==='gloamowl'?-1:1;
     const portrait=h>=520;
     const left=clamp(hero.x+(battle?battleDir*42:0)-wide*(battle&&!portrait?.26:.5),0,world.width-wide);
     const top=clamp(hero.y-high*(battle&&portrait?.43:.5),0,world.height-high);
@@ -144,13 +176,64 @@ export async function woodlandScene(canvas){
     const right=left+wide,bottom=top+high;
     const visible=(p,pad=115)=>p.x>left-pad&&p.x<right+pad&&p.y>top-pad&&p.y<bottom+pad;
     const time=still?0:now*.001;
-    const strike=battle?.flash&&battle.correct&&battle.attacking?
-      Math.sin(Math.PI*battle.flash/.63):0;
+    const pose=battle?battleMotion(battle,still):null;
+    const paintedHero=pose?{...hero,x:hero.x+battleDir*pose.heroAdvance,y:hero.y+pose.heroSide,
+      face:battleDir>0?'right':'left',moving:!!pose.heroAdvance,stride:hero.stride+Math.abs(pose.heroAdvance)*2}:hero;
     g.setTransform(ratio*s,0,0,ratio*s,-left*ratio*s,-top*ratio*s);
     g.imageSmoothingQuality='medium';
     const feet=Math.round(hero.x)+','+Math.round(hero.y);
     if(canvas.dataset.feet!==feet)canvas.dataset.feet=feet;
-    g.drawImage(art.map,0,0,world.width,world.height);
+    const light=torchMotion(travel.flame(paintedHero,hero.mounted),mode==='moonlit'?115:148,time,still);
+    g.drawImage(darkMap,0,0,world.width,world.height);
+    const lw=Math.ceil(w*ratio),lh=Math.ceil(h*ratio);
+    if(lightLayer.width!==lw||lightLayer.height!==lh){lightLayer.width=lw;lightLayer.height=lh;maskLayer.width=lw;maskLayer.height=lh;}
+    lg.setTransform(ratio*s,0,0,ratio*s,-left*ratio*s,-top*ratio*s);
+    lg.globalCompositeOperation='source-over';lg.clearRect(left,top,wide,high);
+    lg.drawImage(art.map,0,0,world.width,world.height);
+    mg.setTransform(ratio*s,0,0,ratio*s,-left*ratio*s,-top*ratio*s);
+    mg.clearRect(left,top,wide,high);
+    const radius=light.radius;
+    mg.save();mg.translate(light.x,light.y);mg.rotate(.29+.17*Math.sin(light.phase));
+    mg.scale(1.10+.045*Math.sin(light.phase*1.9),.91+.045*Math.cos(light.phase*1.5));
+    const torch=mg.createRadialGradient(0,0,15,0,0,radius);
+    for(const [f,a] of [[0,1],[.20,1],[.42,.78],[.66,.25],[.85,.06],[1,0]])torch.addColorStop(f,'rgba(255,255,255,'+Math.min(1,a*light.brightness)+')');
+    mg.fillStyle=torch;
+    // A soft scalloped edge: the radiating gradient fades before the ragged
+    // perimeter of the pool, avoiding a mechanically perfect circle.
+    mg.beginPath();
+    for(let i=0;i<48;i++){
+      const a=i/48*Math.PI*2,r=radius*torchContour(a,light.phase);
+      const x=Math.cos(a)*r,y=Math.sin(a)*r;
+      if(i)mg.lineTo(x,y);else mg.moveTo(x,y);
+    }
+    mg.closePath();mg.fill();mg.restore();
+    // Grounded foliage and signposts throw soft, branching shadows away from
+    // the torch. The light mask alone is cut; navigation and art stay intact.
+    mg.save();mg.globalCompositeOperation='destination-out';mg.filter='blur(1.6px)';
+    for(const obj of undergrowth){
+      const o={x:obj.x,y:obj.y-obj.h*.30,h:obj.h};
+      const sh=castShadow(light,o);if(!sh)continue;
+      const {near,far,nx,ny,half,farHalf,strength}=sh;
+      const fade=mg.createLinearGradient(near.x,near.y,far.x,far.y);
+      fade.addColorStop(0,'rgba(0,0,0,'+strength+')');
+      fade.addColorStop(.57,'rgba(0,0,0,'+(strength*.7)+')');
+      fade.addColorStop(1,'rgba(0,0,0,0)');
+      mg.fillStyle=fade;mg.beginPath();
+      mg.moveTo(near.x+nx*half,near.y+ny*half);
+      mg.lineTo(far.x+nx*farHalf,far.y+ny*farHalf);
+      mg.lineTo(far.x-nx*farHalf,far.y-ny*farHalf);
+      mg.lineTo(near.x-nx*half,near.y-ny*half);mg.closePath();mg.fill();
+    }
+    mg.restore();
+    const lamp=point(1494,268);
+    if(visible(lamp,120)){
+      const pool=mg.createRadialGradient(lamp.x,lamp.y,4,lamp.x,lamp.y,85);
+      pool.addColorStop(0,'rgba(255,255,255,.96)');pool.addColorStop(.4,'rgba(255,255,255,.66)');pool.addColorStop(1,'rgba(255,255,255,0)');
+      mg.fillStyle=pool;mg.fillRect(lamp.x-85,lamp.y-85,170,170);
+    }
+    lg.globalCompositeOperation='destination-in';lg.save();lg.setTransform(1,0,0,1,0,0);lg.drawImage(maskLayer,0,0);lg.restore();
+    lg.globalCompositeOperation='source-over';
+    g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(lightLayer,0,0);g.restore();
     if(run){
       for(let v=Math.ceil((run.horse+21)/53)*53;v<Math.min(finishLine,run.horse+490);v+=53){
         const p=sample(v);
@@ -190,25 +273,51 @@ export async function woodlandScene(canvas){
       let y=spot.y+dy,x=spot.x+dx;
       const isHare=id==='cross',isFen=id==='fenlight';
       const fighting=battle?.kind===id;
-      if(fighting){
-        const close=battle.flash?1:battle.attacking?0:1-battle.remaining/battle.limit;
-        const lunge=still?0:(battle.attacking?-7:34)*close;
-        x=hero.x+battleDir*(95-lunge+(still?0:15*strike));y=hero.y+3;
-      }
+      if(fighting)continue; // Draw every opponent through the same animated battle layer.
       const leap=isFen?9+Math.sin(time*3)*5:isHare?Math.max(0,Math.sin(time*3.8))*3:0;
       const height=isHare?32:isFen?60:53;
       layers.push([y,()=>creature(id,x,y,height,isFen,leap)]);
       if(isHare&&distance(hero,spot)<137)speech=[x-17,y-leap-16,hero.mounted?'Race me?':'Where’s your horse?'];
     }
-    layers.push([hero.y,()=>drawHero(hero,bob)]);
-    layers.sort((a,b)=>a[0]-b[0]);for(const [,paint] of layers)paint();
-    if(strike>0){
-      const x=hero.x+battleDir*66,y=hero.y-30;
-      glow(g,x,y,10+23*strike,'#ffe9a7c7');
+    if(battle&&pose){
+      const x=hero.x+battleDir*pose.gap,y=hero.y+3;
+      const heights={briarhart:92,gloamowl:80,thornboar:65,mossback:55,fenlight:64};
+      layers.push([y,()=>creature(battle.kind,x,y,heights[battle.kind]??58,battleDir<0,pose.jump,pose)]);
     }
-    const light=travel.flame(hero,hero.mounted);
-    if(mode!=='daylight')travel.shade(g,light,left,top,wide,high,mode==='moonlit'?.69:.29);
-    glow(g,light.x,light.y,55+Math.sin(time*8)*3,'#ffa6294c');
+    layers.push([paintedHero.y,()=>drawHero(paintedHero,bob+(pose?.heroJump??0))]);
+    layers.sort((a,b)=>a[0]-b[0]);for(const [,paint] of layers)paint();
+    // The foreground stone must hide feet or the horse's legs when they cross
+    // behind it. Reuse precisely the already-lit map pixels so cutout edges
+    // do not glow differently from the bridge underneath.
+    for(const {polygon,bounds:[x0,y0,x1,y1]} of nearRails){
+      const min=point(x0,y0),max=point(x1,y1);
+      const behind=p=>p.x>=min.x&&p.x<=max.x&&p.y>=min.y&&p.y<=max.y;
+      if(!behind(hero)&&!(run&&behind(sample(run.hare,-15))))continue;
+      g.save();g.beginPath();
+      polygon.forEach(([x,y],i)=>{const p=point(x,y);if(i)g.lineTo(p.x,p.y);else g.moveTo(p.x,p.y);});
+      g.closePath();g.clip();
+      g.drawImage(darkMap,0,0,world.width,world.height);
+      g.setTransform(1,0,0,1,0,0);g.drawImage(lightLayer,0,0);g.restore();
+    }
+    if(pose?.fx>0){
+      const x=hero.x+battleDir*(pose.hit?pose.gap:Math.max(23,pose.gap-24)),y=hero.y-25-pose.jump*.32;
+      const intensity=pose.fx;
+      g.save();g.globalAlpha=Math.min(.88,intensity);g.lineCap='round';
+      if(pose.hit){
+        g.strokeStyle='#ffe9b0';g.lineWidth=2+intensity*3;
+        g.beginPath();g.moveTo(x-battleDir*15,y+15);g.quadraticCurveTo(x+battleDir*19,y-38,x+battleDir*25,y-18);g.stroke();
+        glow(g,x,y,13+25*intensity,'#ffe9a7a7');
+      }else if(pose.fxKind==='dust'){
+        for(let i=0;i<7;i++){const f=i/7,dx=battleDir*(18+f*35);pip(g,x+dx,hero.y+Math.sin(i*2.7)*9,2+intensity*(2+f*4),'#aa9470');}
+      }else{
+        const color=pose.fxKind==='reeds'||pose.fxKind==='vines'?'#9dbb72':pose.fxKind==='wings'?'#e1d3b3':'#d9b685';
+        g.strokeStyle=color;g.lineWidth=2.3;
+        for(let i=0;i<3;i++){g.beginPath();g.moveTo(x+battleDir*(14+5*i),y-23+i*10);g.quadraticCurveTo(x-battleDir*(27-i*4),y-5+i*10,x-battleDir*12,y+16+i*7);g.stroke();}
+      }
+      g.restore();
+    }
+    travel.shade(g,light,left,top,wide,high,mode==='moonlit'?.45:.20);
+    glow(g,light.x,light.y,55*light.brightness+Math.sin(time*8)*3,'#ffa6294c');
     for(let i=0;i<123;i++){
       const p={x:(i*617.7)%world.width+Math.sin(time*.6+i)*7,y:(i*953.31)%world.height+Math.cos(time+i)*9};
       if(!visible(p,9))continue;

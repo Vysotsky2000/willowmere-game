@@ -8,7 +8,7 @@ import { baleFoot, balePlace, baleForVisit, finishBale, drawRoomBale } from './s
 import { rowanHay, rowanBase, hitsRowan, rowanArt, rowanStage, advanceRowan, horseLead, rowanDuel } from './stable-boy.mjs?v=loft1';
 import { drawLoft, drawRowan, drawThrow } from './rowan-loft.mjs?v=loft1';
 import { workshop, shedDoor, prints, trackNote, shoeState, advanceShoe, shoeObjective, horseNote,
-  nextLead, farrierLead, fitBracken } from './farrier-story.mjs?v=bracken-shoe1';
+  nextLead, farrierLead, fitBracken } from './farrier-story.mjs?v=hoofprints1';
 import { paintEave } from './farrier-paint.mjs?v=shoe1';
 import { herd, progress, nextHorse, objective, advance, canBeginLesson } from './herd.mjs?v=bracken-shoe1';
 import { showStalls, meetHorse } from './encounters.mjs?v=bracken-shoe1';
@@ -185,7 +185,7 @@ async function visitFarrier() {
   cantering=false;
   try {
     const [room] = await (cottageArt ??= Promise.all([
-      import('./farrier-room.mjs?v=bracken-shoe1'),loadKit(),
+      import('./farrier-room.mjs?v=hoofprints1'),loadKit(),
       image('hearth','farrier-hearth-v1.svg'),image('company','farrier-company-v1.svg')
     ]));
     if (!images.kit) throw Error('Workshop tools unavailable');
@@ -233,30 +233,14 @@ function journal() {
   const lead=nextLead(quest);
   return '<section class="horse-journal" aria-label="Horse journal"><h3>Horse journal</h3><p>'+
     horseNote(quest,shoe)+'</p>'+(shoe?.fitted?'<p>'+lead.hint+'</p>'+
-      (lead.id && scene==='forest'?'<button type="button" data-follow>'+lead.label+'</button>':''):'')+'</section>';
+      (lead.id && !lead.horse && scene==='forest'?'<button type="button" data-follow>'+lead.label+'</button>':''):'')+'</section>';
 }
 
 function followTracks() {
   const lead=nextLead(quest);
   close();
-  if(!shoe?.fitted || scene!=='forest' || !lead.id) return;
-  if(!lead.horse) return navigate(lead.id);
-  // Stop beside the existing wild horse. Keep all of the original brush,
-  // hoof and trunk checks, and leave taming to the usual Approach action.
-  const h=lead.horse;
-  const free=(x,y)=>ground('forest',x,y,opened);
-  for (let i=0;i<12;i++) {
-    const angle=i*Math.PI/6, end={x:h.x+31*Math.cos(angle),y:h.y+31*Math.sin(angle)};
-    if(!clearLine(end,h,free)) continue;
-    const walk=pathTo(scene,hero,end,footprints(),opened);
-    if(walk?.length) {
-      selected=null;
-      route=walk;
-      notice(lead.hint);
-      sync();
-      return;
-    }
-  }
+  if(!shoe?.fitted || scene!=='forest' || !lead.id || lead.horse) return;
+  // Known destinations can be guided; a missing horse is a discovery.
   navigate(lead.id);
 }
 

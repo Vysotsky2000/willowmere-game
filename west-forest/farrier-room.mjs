@@ -1,5 +1,5 @@
 import {clearLine,distance} from './movement.mjs?v=return-apron1';
-import {sizes,gauge,trackNote,nextLead} from './farrier-story.mjs?v=bracken-shoe1';
+import {sizes,gauge,trackNote,nextLead} from './farrier-story.mjs?v=hoofprints1';
 import {paintWorkshop,paintGauge,paintShoe,fitShoe,benchSound,
   framing,roomFloor,smith,mare,anvil} from './farrier-paint.mjs?v=shoe1';
 

@@ -211,3 +211,15 @@ test('farrier interaction explicitly fits Bracken and gives a next step',async()
     assert.equal(canBeginLesson(data),true);
   } finally {globalThis.document=prior;globalThis.window=priorWindow;}
 });
+
+test('Missing horse leads give a search clue, not a route action',()=>{
+  for (const count of [0,1,2]) {
+    const q=progress(profile(count)),lead=nextLead(q);
+    assert.equal(lead.horse.id,horses[count]);
+    assert.match(lead.hint,/hoofprints/);
+    assert.equal(lead.label,undefined);
+  }
+  const following=progress(profile());following.following=['bracken'];
+  assert.deepEqual(nextLead(following),{id:'home',hint:'Take your horses to the stalls.',label:'To West Stable'});
+  assert.equal(nextLead(progress(profile(3))).id,null);
+});

@@ -25,3 +25,5 @@ Paths, the first fork, both side clearings, both bridges and the return.
 Checked the touch views at 393 × 852 and 320 × 680 in local Chromium.
 Run `npm run verify:assets`, `npm run preview:cutouts` and
 `node --test tests/east-woods-*.test.mjs` to repeat the automated checks.
+
+- `east-woods/wild-creatures.svg`: a transparent three-cell creature atlas for actual roaming encounters. Reviewed on a checkerboard after transparent matte cleanup: separate grounded Thornboar, spread-wing Gloam Owl, and Briarhart; clear under legs, around feathers and antlers, no terrain or cast shadow. Cropped as separate portraits and actors; existing painting remains behind locomotion.

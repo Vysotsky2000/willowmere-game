@@ -1,21 +1,46 @@
-import {regions, gates, nearestRoad} from './terrain.js';
-import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=road-resume1';
+import {regions, gates, nearestRoad} from './terrain.js?v=woods2';
+import {FIRST_WALK,REPEAT_WALK,regionJob,question,award,openRoadMath} from './road-math.mjs?v=road-resume1-woods2';
 
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const area=document.querySelector('#area'), enter=document.querySelector('#enter');
 const returnCue=document.querySelector('#country-return-cue');
+const woods=document.querySelector('#east-woods');
 const map=document.querySelector('dialog'), figure=map.querySelector('figure');
 const params=new URLSearchParams(location.search);
 const owner=WillowmereProfiles.saveKey();
 const storageKey=owner+'-country-position';
 const pacingKey=owner+'-country-walk-math';
 const paramsHaveGate=params.has('gate');
+const explicitEast=params.get('gate')==='east';
+let oldEast=false;
+if(!paramsHaveGate){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');
+    const nearest=saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)&&regions.reduce((a,b)=>Math.hypot(b.x-saved.x,b.y-saved.y)<Math.hypot(a.x-saved.x,a.y-saved.y)?b:a);
+    oldEast=nearest?.name==='East road junction';
+  }catch{}
+}
+// Retire the old destination without discarding any character or roadside rewards.
+// A previous country URL or a reload inside its old area uses the same safe
+// east-bank handoff as the village exit. No arbitrary cross-save teleport.
+if(explicitEast||oldEast){
+  if(WillowmereProfiles.selectedExplicitly()){
+    try{
+      const s=JSON.parse(localStorage.getItem(owner)||'null');
+      if(s&&!s.testKit){
+        sessionStorage.setItem('willowmere-east-woods-road',JSON.stringify({save:owner,at:Date.now()}));
+        location.replace('/village-2d/?followEastWoods=1');
+      }else location.replace('/village-2d/');
+    }catch{location.replace('/village-2d/');}
+  }else location.replace('/village-2d/');
+}else{
 let walked=0,lastCard='',nextStop=FIRST_WALK,roadDialog=null,pendingCard=null;
 try{const pace=JSON.parse(sessionStorage.getItem(pacingKey));if (pace){
   if(Number.isFinite(pace.walked))walked=Math.max(0,Math.min(REPEAT_WALK,pace.walked));
   if(pace.started)nextStop=REPEAT_WALK;
   lastCard=typeof pace.lastCard==='string'?pace.lastCard:'';
   const card=pace.pendingCard;
+  if(card?.area==='Millstream Towpath')card.area='East road junction';
   if(!paramsHaveGate&&regions.some(region=>region.name===card?.area)&&
       card.job===regionJob(card.area)&&Array.isArray(card.q?.picks)&&
       card.q.picks.includes(card.q.answer)&&Array.isArray(card.wrong))pendingCard=card;
@@ -117,6 +142,12 @@ enter.onclick=()=>{
   }
   location.assign('/village-2d/');
 };
+woods.onclick=()=>{
+  if(currentGate!=='east'||roadDialog||map.open||!WillowmereProfiles.selectedExplicitly()||WillowmereProfiles.saveKey()!==owner)return;
+  try{sessionStorage.setItem('willowmere-east-woods-road',JSON.stringify({save:owner,at:Date.now()}));}
+  catch{return;}
+  location.assign('/village-2d/?followEastWoods=1');
+};
 function advance(dx,dy,dt){
   const len=Math.hypot(dx,dy);
   if(!len)return;
@@ -170,15 +201,16 @@ function frame(now){
   if(area.textContent!==closest.name)area.textContent=closest.name;
   currentGate=Object.keys(gates).find(key=>Math.hypot(gates[key].x-position.x,gates[key].y-position.y)<13);
   enter.hidden=!currentGate;
+  woods.hidden=currentGate!=='east'||roadDialog||map.open||!WillowmereProfiles.selectedExplicitly();
   if(currentGate){
     const title='Enter '+gateDestination(currentGate).name;
     if(enter.textContent!==title)enter.textContent=title;
   }
-  const cueVisible=!currentGate&&closest.name==='Millstream Towpath';
+  const cueVisible=!currentGate&&closest.name==='East road junction';
   returnCue.hidden=!cueVisible;
   if(cueVisible){
     const name=gateDestination('east').name;
-    const sign=(position.x>gates.east.x?'← ':'→ ')+name+' gate';
+    const sign=(position.x>gates.east.x?'← ':'→ ')+name+' gate · Road to East Woods';
     if(returnCue.textContent!==sign)returnCue.textContent=sign;
   }
   if(dx||dy)roadside(closest);
@@ -194,3 +226,5 @@ if(params.get('roadFor')===owner&&Object.hasOwn(gates,params.get('gate'))){
   }catch{}
 }
 requestAnimationFrame(frame);
+
+}

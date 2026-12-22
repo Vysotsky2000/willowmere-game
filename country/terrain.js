@@ -12,7 +12,7 @@ const segments=lines.flatMap(line=>line.slice(1).map((b,i)=>[point(line[i]),poin
 export const gates=Object.fromEntries(Object.entries({north:[255,162],east:[358,254],south:[255,351],west:[163,254]}).map(([id,xy])=>[id,point(xy)]));
 export const regions=[
   ['Pine Hollow',90,102],['Old Orchard',255,102],['Birch Ridge',421,102],
-  ['Mosswood',91,254],['Crofter’s Green',255,254],['Millstream Towpath',420,254],
+  ['Mosswood',91,254],['Crofter’s Green',255,254],['East road junction',420,254],
   ['Charcoal Wood',91,423],['Hay Meadow',255,423],['Willow Marsh',420,423]
 ].map(([name,x,y])=>({name,...point([x,y])}));
 export function nearestRoad(p){
