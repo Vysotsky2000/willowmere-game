@@ -1,4 +1,4 @@
-import {rooms,note} from './journal.js?v=keeps1';
+import {rooms,note} from './journal.js?v=quay1';
 
 // The cottage is also the front door to a saved expedition. Looking around
 // here must not move that checkpoint or start a second conversation reward.

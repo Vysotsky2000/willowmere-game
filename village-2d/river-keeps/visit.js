@@ -1,13 +1,14 @@
-import {journal,rooms,eligible,king,apply,allowed} from './journal.js?v=keeps1';
-import {sites,surface,hint} from './floor.js?v=keeps1';
+import {district,lightStreet,lamps} from './quay.js?v=quay1';
+import {journal,rooms,eligible,king,apply,allowed} from './journal.js?v=quay1';
+import {sites,surface,hint} from './floor.js?v=quay1';
 import {walkers} from '../under-river/walk.js?v=keeps1';
-import {controls,layout} from './controls.js?v=keeps1';
-import {loadRoom,painter} from './paint.js?v=keeps1';
-import {upstream} from './bank.js?v=keeps1';
-import {below} from './mine.js?v=keeps1';
-import {depths} from './echo.js?v=keeps1';
+import {controls,layout} from './controls.js?v=quay1';
+import {loadRoom,painter} from './paint.js?v=quay1';
+import {upstream} from './bank.js?v=quay1';
+import {below} from './mine.js?v=quay1';
+import {depths} from './echo.js?v=quay1';
 import {pool,swim,throwAt,landing,wet} from './eels.js?v=keeps1';
-import {direct,mixer} from './cues.js?v=keeps1';
+import {direct,mixer} from './cues.js?v=quay1';
 
 const arrows={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',
   a:'left',d:'right',w:'up',s:'down'};
@@ -22,7 +23,7 @@ export function mount(host,world){
   const ui=controls(host,back,(x,y)=>{if(x||y)manual();});
   const draw=painter(ui.canvas,world.atlas),tone=mixer(world);
   const api={scene:()=>s,show,talk,save,explore,choose,go,resume,visitRats,film,observe,arm,tone,ringReset};
-  const cast={...upstream(api),...below(api),...depths(api)};
+  const cast={...upstream(api),...below(api),...depths(api),...district(api)};
   const floor=()=>({surface:surface(s.id,q,s.crowned)});
   const points=()=>sites(s.id,q,s.crowned);
 
@@ -93,9 +94,13 @@ export function mount(host,world){
     if(!alive()||ticket!==loading)return;
     const state=world.read();
     if(!eligible(state)||journal(state).version!==q.version)return exit();
-    s={id,q,art,time:0,pulses:[],crowned:king(state),known:!!state.story.eastNera?.met,
+    s={id,q,art,time:0,lit:0,pulses:[],crowned:king(state),known:!!state.story.eastNera?.met,
       reduced:motion.matches,hitAt:-Infinity,evadeAt:-Infinity,evade:0,soft:!!q.crossed};
     walk=walkers(floor());s.hero=walk.hero;
+    if(id==='quay'&&q.weights?.length&&!q.bridge){
+      s.lit=lamps.length;
+      return cast.canalWinch();
+    }
     if(id==='sluice')s.pool=pool();
     if(id==='mine'&&q.fight)return cast.fight();
     if(id==='gallery'&&q.asked!=null&&!q.gone)return cast.group();
@@ -118,8 +123,13 @@ export function mount(host,world){
       buttons.push([s.soft?'Normal steps':'Soft steps',()=>{
         s.soft=!s.soft;explore(s.soft?'Quiet feet. Tap a place on the far side.':'Your boots splash at this speed.');
       }],['Watch',observe],['Show names',()=>ui.labels()]);
-    }else if(id==='city')buttons.push([q.done?'Watch again':'Walk to the edge',()=>choose('edge')]);
-    else buttons.push(['Show names',()=>ui.labels()]);
+    }else if(id==='city'){
+      if(q.done)buttons.push(['Down to the street',()=>choose('descend')]);
+      buttons.push([q.done?'Watch again':'Walk to the edge',()=>choose('edge')]);
+    }else if(id==='quay'){
+      const point=points()[0];
+      buttons.push([point.label,()=>choose(point.id)],['Overlook',()=>choose('back')]);
+    }else buttons.push(['Show names',()=>ui.labels()]);
     const view={mode:'walk',note:message||hint(id,q),backLabel:'Leave',buttons,walk:true,
       status:id==='sluice'&&!q.crossed&&q.down&&s.soft?'Soft steps':''};
     if(inStride)ui.show(s,view);else show(view);
@@ -141,7 +151,9 @@ export function mount(host,world){
       if(s.id==='sluice'&&q.down&&!q.crossed&&landing(walk.hero))return cross(cast[id]);
       cast[id]();
     });
-    ui.notice(ok?'Walking to '+p.label+'…':'Find clear ground beside it.');
+    const step=id==='danger'?'Crossing the bridge…':id==='descend'?'Walking down to the street…':
+      id==='back'&&s.id==='quay'?'Walking back to the overlook…':'Walking to '+p.label+'…';
+    ui.notice(ok?step:'Find clear ground beside it.');
   }
 
   function observe(){
@@ -178,6 +190,7 @@ export function mount(host,world){
     if(s.id==='mine'&&q.fight)return cast.retreat();
     if(mode==='bite')return exit();
     if(mode==='film'&&['snare','shatter'].includes(s.film?.id))ringReset();
+    if(mode==='film'&&s.film?.id==='undertow')s.edgeHeld=true;
     if(mode==='film'&&s.film?.id==='throw')s.pool=pool();
     explore();
   }
@@ -245,6 +258,11 @@ export function mount(host,world){
       walk.tick(dt*(slow?.39:1),ui.keys.x+d('right')-d('left'),ui.keys.y+d('down')-d('up'));
       if(!s||stopped)return;
     }
+    if(s.id==='quay'&&mode==='walk'){
+      lightStreet(s,tone,ui);
+      if(s.hero.y>508)s.edgeHeld=false;
+      else if(q.bridge&&!q.trail&&!s.edgeHeld)cast.danger();
+    }
     if(s.id==='sluice'&&(mode==='walk'||mode==='film'))water(dt,s.hero.steps-before);
     if(mode==='film')direct(s,dt,ui,tone);
     if(!s||stopped)return;
@@ -259,5 +277,5 @@ export function mount(host,world){
   return {back,sync,stop(){
     stopped=true;loading++;off.abort();ui.stop();cancelAnimationFrame(frame);
   },music:()=>s?.id==='echo'&&!q.lured?'memory-thief':s?.id==='mine'&&q.fight?'rat':
-    mode==='lift'?'puzzle':'mystery'};
+    mode==='lift'||mode==='winch'?'puzzle':'mystery'};
 }

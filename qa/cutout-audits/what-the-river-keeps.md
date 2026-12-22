@@ -57,3 +57,9 @@ available, set `WM_SHOTS` to a temporary directory and run
 from its four walkable sides, the witnesses, the crossing, both mine routes,
 the sprint out of the gallery, the reflection, and the three walkers in
 the city. The phone checks use Android emulation.
+
+## Lantern Quay
+
+- `village-2d/river-keeps/art/quay.svg` owns the shuttered street, towpaths, canal, stairs and stone landings. The lamps, brass wheel and actors sit above this painting. The winch base and canal block walking.
+- `village-2d/river-keeps/art/deck.svg` contains the timber, bolts and iron straps alone. Water shows around the tapered edges. Only the latched deck carries a walker between banks. It stays below the walker as they cross.
+- `village-2d/river-keeps/art/weight.svg` keeps the iron weight and open lifting ring. The four selectable controls add their own numbers and attachment marks. Neither cutout contains ground or water. Both were inspected on checkerboards and in the two phone layouts.

@@ -1,9 +1,11 @@
+import {rig} from './quay.js?v=quay1';
+
 // This page of the journal belongs to the selected hero. It never writes to
 // riverBoy, the village position, the inventory or the reward counters.
 export const title='What the River Keeps';
 export const rooms={
   cottage:'Garden Cottage',bank:'Willow Bend',sluice:'Flooded Sluice',
-  mine:'Drowned Mine',gallery:'Winch Gallery',echo:'Echo Pools',city:'Buried City'
+  mine:'Drowned Mine',gallery:'Winch Gallery',echo:'Echo Pools',city:'Buried City',quay:'Lantern Quay'
 };
 export const note='The girl with the black hair said to come when I heard three knocks. I heard them tonight. Please don’t follow me.';
 export const eligible=s=>!!s&&!s.testKit&&s.story?.riverBoy?.boy==='home'&&!s.story.riverBoy.rescue;
@@ -49,7 +51,7 @@ export function allowed(q,to){
   if(delta===-1)return true;
   if(delta!==1)return false;
   return !!({cottage:q.promise,bank:q.reeds,sluice:q.crossed,mine:q.route,
-    gallery:q.gone,echo:q.lured})[q.room];
+    gallery:q.gone,echo:q.lured,city:q.done})[q.room];
 }
 
 export function apply(s,version,e,defense,random=Math.random){
@@ -158,6 +160,14 @@ export function apply(s,version,e,defense,random=Math.random){
     case 'lure':
       if(room!=='echo'||!q.revealed||q.lured||q.oil&&!q.mica||e.value!==q.voice)return false;
       q.lured=true;break;
+    case 'weight':
+    case 'unhook':
+    case 'pull':
+      if(!rig(q,e.type,e.value))return false;
+      break;
+    case 'trail':
+      if(room!=='quay'||!q.bridge||q.trail)return false;
+      q.trail=true;break;
     case 'watch':
       if(room!=='city'||q.done)return false;
       q.done=true;break;
@@ -201,5 +211,7 @@ export function goal(q,room=q.room){
     if(!q.tapped)return 'Try Ned’s two taps on the stone ring.';
     return q[other(q.voice)]?'Choose a way. Trust what you saw.':'Compare the tracks by both pools.';
   }
+  if(room==='quay')return q.trail?'Why take him deeper?':
+    q.bridge?'Walk across the bridge.':'Follow the lamps to the winch.';
   return q.done?'Their light is still down there.':'Walk to the edge. Look down.';
 }
